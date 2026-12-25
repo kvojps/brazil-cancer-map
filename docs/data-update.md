@@ -63,6 +63,13 @@ uv run python -m pipeline release data-AAAA-MM-DD --data-dir "$WORK/proposal/dad
   --state-dir "$WORK/proposal/clean" --output "$WORK/assets"
 ```
 
+`release` usa uma nota padrão e reempacota o estado, o que muda os bytes dos `state-*.tar.gz`. Quando a versão muda o método ou os checksums já foram registrados, publique os próprios assets conferidos, com notas que expliquem a mudança:
+
+```bash
+gh release create data-AAAA-MM-DD "$WORK"/assets/* --repo kvojps/brazil-cancer-map \
+  --title "Dados — data-AAAA-MM-DD" --notes-file "$WORK/notes.md" --latest
+```
+
 Se a publicação falhar, confira `gh release view data-AAAA-MM-DD` e os assets antes de tentar de novo. A tag publicada é imutável e a CLI não faz rollback.
 
 A Release disponibiliza os dados abertos. O site passa a usar a nova versão após incorporar os JSON e fazer o deploy. Para a incorporação, abra uma branch de trabalho a partir de `hml`, use Node 24 (mínimo do site: 22.23.4) e `npm ci --prefix site`:
