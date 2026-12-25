@@ -22,7 +22,7 @@ test('mammography is available for breast and all in both modes, formatted as a 
 
 test('a clean link opens the initial map and defaults are omitted', () => {
   const state = readMapState(new URLSearchParams());
-  assert.deepEqual(state, { indicator: 'within_60_days', cancerType: 'all', mode: 'trend' });
+  assert.deepEqual(state, { indicator: 'within_60_days', cancerType: 'all', mode: 'status' });
   assert.equal(writeMapState(state).toString(), '');
 });
 
@@ -34,16 +34,16 @@ test('invalid fields fall back independently and prostate cannot show status', (
     indicator: 'within_60_days', cancerType: 'all', mode: 'status',
   });
   assert.deepEqual(readMapState(new URLSearchParams('tipo=breast&modo=unknown')), {
-    indicator: 'within_60_days', cancerType: 'breast', mode: 'trend',
+    indicator: 'within_60_days', cancerType: 'breast', mode: 'status',
   });
   assert.deepEqual(readMapState(new URLSearchParams('indicador=toString&tipo=constructor&modo=unknown')), {
-    indicator: 'within_60_days', cancerType: 'all', mode: 'trend',
+    indicator: 'within_60_days', cancerType: 'all', mode: 'status',
   });
 });
 
 const catalog = {
-  within_60_days: { modes: { all: ['trend', 'status'], breast: ['trend', 'status'], prostate: ['trend'] } },
-  mammography: { modes: { all: ['trend', 'status'], breast: ['trend', 'status'] } },
+  within_60_days: { modes: { all: ['status', 'trend'], breast: ['status', 'trend'], prostate: ['trend'] } },
+  mammography: { modes: { all: ['status', 'trend'], breast: ['status', 'trend'] } },
   mortality: { modes: { all: ['trend'] } },
   hpv: { modes: { all: ['status'] } },
 };
@@ -57,14 +57,40 @@ test('availability controls fallback and single-mode indicators as the catalog g
   });
   const state = readMapState(new URLSearchParams('indicador=hpv'), catalog);
   assert.deepEqual(state, { indicator: 'hpv', cancerType: 'all', mode: 'status' });
-  assert.equal(writeMapState(state).toString(), 'indicador=hpv&modo=hoje');
+  assert.equal(writeMapState(state).toString(), 'indicador=hpv');
 });
 
 test('sharing a selection round trips and canonicalization preserves unrelated URL fields', () => {
   const state = { indicator: 'mammography', cancerType: 'breast', mode: 'status' };
   const query = writeMapState(state, new URLSearchParams('source=link&tipo=bad&tipo=all&modo=trend'));
-  assert.equal(query.toString(), 'source=link&indicador=mammography&tipo=breast&modo=hoje');
+  assert.equal(query.toString(), 'source=link&indicador=mammography&tipo=breast');
   assert.deepEqual(readMapState(query, catalog), state);
+});
+
+test('every selection with a Situação opens in Como está hoje; Tendência is named in the address', () => {
+  const withStatus = {
+    within_60_days: ['all', 'breast', 'cervix', 'colorectal', 'lung'], mammography: ['all', 'breast'], cytopathology: ['all', 'cervix'],
+  };
+  for (const [indicator, types] of Object.entries(withStatus)) for (const cancerType of types) {
+    const query = new URLSearchParams({ indicador: indicator, tipo: cancerType });
+    assert.deepEqual(readMapState(query), { indicator, cancerType, mode: 'status' });
+    const trend = writeMapState({ indicator, cancerType, mode: 'trend' });
+    assert.equal(trend.get('modo'), 'tendencia');
+    assert.deepEqual(readMapState(trend), { indicator, cancerType, mode: 'trend' });
+    assert.equal(writeMapState({ indicator, cancerType, mode: 'status' }).has('modo'), false);
+  }
+});
+
+test('Tendência is omitted where it is the only reading, and refused where there is none', () => {
+  for (const [indicator, cancerType] of [['mortality', 'all'], ['within_60_days', 'prostate']]) {
+    assert.equal(writeMapState({ indicator, cancerType, mode: 'trend' }).has('modo'), false);
+  }
+  assert.equal(readMapState(new URLSearchParams('indicador=hpv&modo=tendencia')).mode, 'status');
+});
+
+test('an old modo=hoje link still opens in Como está hoje', () => {
+  assert.deepEqual(readMapState(new URLSearchParams('indicador=mammography&tipo=breast&modo=hoje')),
+    { indicator: 'mammography', cancerType: 'breast', mode: 'status' });
 });
 
 test('cytopathology is selectable for cervix and all, in both modes, as a ratio', () => {
@@ -89,7 +115,7 @@ test('mortality is trend-only for every cancer type and rates never use percent 
   }
   assert.equal(formatIndicatorValue('mortality', 4.75), '4,75 por 100 mil');
   const notes = cancerTypeNotes({ indicator: 'mortality', cancer_type: 'prostate', has_status: false }).join(' ');
-  assert.match(notes, /mortalidade tem só Tendência/);
+  assert.match(notes, /mortalidade tem só Tendência.*“Como está hoje” não está disponível.*não comparar taxas entre municípios/);
   assert.doesNotMatch(notes, /vigilância ativa/);
 });
 
@@ -98,7 +124,9 @@ test('HPV opens status for all and cervix and explains its short series', () => 
     assert.deepEqual(normalizeMapState({ indicator: 'hpv', cancerType, mode: 'trend' }),
       { indicator: 'hpv', cancerType, mode: 'status' });
     assert.equal(mapOption('hpv', cancerType, 'trend').disabled, true);
-    assert.match(cancerTypeNotes({ indicator: 'hpv', cancer_type: cancerType, has_status: true }).join(' '), /série curta.*dose única.*2024/);
+    const notes = cancerTypeNotes({ indicator: 'hpv', cancer_type: cancerType, has_status: true }).join(' ');
+    assert.match(notes, /série curta.*dose única.*2024/);
+    assert.doesNotMatch(notes, /abre em/);
   }
   assert.equal(mapOption('hpv', 'breast', 'status').disabled, true);
   assert.equal(formatIndicatorValue('hpv', 95), '95,0%');

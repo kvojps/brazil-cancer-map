@@ -55,11 +55,11 @@ function visit(page) {
 
 test('native sharing sends the municipal route from the mobile summary and preserves the visit', async t => {
   const page = await openConsultation(t, phone, { share: 'success', clipboard: 'success' },
-    recife + '?visualizacao=lista&theme=dark');
+    recife + '?modo=tendencia&visualizacao=lista&theme=dark');
   const beforeShare = await visit(page);
   await shareButton(page).click();
   await page.waitForFunction(() => window.shareCalls.length === 1);
-  assert.equal(await page.evaluate(() => window.shareCalls[0].url), base + recife);
+  assert.equal(await page.evaluate(() => window.shareCalls[0].url), base + recife + '?modo=tendencia', 'the link opens in the Tendência being read');
   assert.deepEqual(await page.evaluate(() => window.copiedLinks), []);
   assert.deepEqual(await visit(page), beforeShare);
   assert.equal(await page.getByRole('button', { name: 'Ver detalhes', exact: true }).isVisible(), true);
@@ -76,7 +76,7 @@ test('without native sharing, mobile details copy the normalized selection after
   await page.getByRole('status').filter({ hasText: /^Link copiado$/ }).waitFor();
   assert.deepEqual(await visit(page), beforeShare);
   const [link] = await page.evaluate(() => window.copiedLinks);
-  assert.equal(link, base + recife + '?tipo=cervix&modo=hoje');
+  assert.equal(link, base + recife + '?tipo=cervix');
 
   const recipient = await browser.newContext({ ...phone, colorScheme: 'dark' });
   t.after(() => recipient.close());

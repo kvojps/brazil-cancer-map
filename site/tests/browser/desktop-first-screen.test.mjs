@@ -87,10 +87,10 @@ for (const javaScriptEnabled of [true, false]) {
         assert.equal(legend.left, map.left);
         assert.equal(legend.bottom, map.bottom);
         const text = await page.locator('.legend-corner').innerText();
-        for (const part of [/Tendência( \d{4}–\d{4})?/, /Melhorando/, /Piorando/, /Estável/, /Sem direção clara/, /Dado insuficiente/, /não um ranking/]) assert.match(text, part);
+        for (const part of [/Situação em \d{4}/, /Menos de 25%/, /25% a 50%/, /50% até a meta/, /100% no prazo/, /Dado insuficiente/, /não um ranking/]) assert.match(text, part);
         assert.equal(await page.locator('#legend-full').isVisible(), false);
         await page.locator('.legend-corner-more').click();
-        assert.equal(await page.locator('.legend .trend-legend h2').isVisible(), true);
+        assert.equal(await page.locator('.legend .status-legend h2').isVisible(), true);
         assert.match(await page.locator('#legend-full').innerText(), /Origem e período dos dados/);
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('#legend-full').isVisible(), false);

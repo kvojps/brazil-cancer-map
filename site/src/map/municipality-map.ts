@@ -224,12 +224,12 @@ export async function mountMunicipalityMap(
 export function mountIndicatorPaint(
   map: MapLibreMap,
   listing: MunicipalityListing,
-): (layer: IndicatorLayer | undefined, mode?: MapMode) => void {
+): (layer: IndicatorLayer | undefined, mode: MapMode) => void {
   addInsufficientDots(map);
   addQualityHatch(map);
 
   let current: IndicatorLayer | undefined;
-  let currentMode: MapMode = "trend";
+  let currentMode: MapMode = "status";
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
   const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "20rem", className: 'municipality-tooltip' });
   let mouseHover = false;
@@ -277,7 +277,7 @@ export function mountIndicatorPaint(
     map.updateImage(HATCH_IMAGE, qualityHatchImage());
   });
 
-  return (layer, mode = "trend") => {
+  return (layer, mode) => {
     currentMode = mode;
     current = layer;
     paintFill();
