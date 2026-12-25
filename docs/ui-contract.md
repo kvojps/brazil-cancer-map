@@ -53,7 +53,7 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Estável | `#9aa0a9` | `#79818c` |
 | Sem direção clara | `#d9dde2` | `#38414b` |
 | Dado insuficiente, com pontos `#8a9099` | `#f3f2ec` | `#1e242b` |
-| Hachura da faixa C | `rgba(31,41,51,.55)` | `rgba(230,237,243,.42)` |
+| Hachura da faixa C: linha escura e linha clara | `rgba(0,0,0,.6)` e `rgba(255,255,255,.4)` | iguais |
 | Fundo do mapa | `#f6f7f9` | `#12171d` |
 | Contorno dos municípios | `#fff` | `#12171d` |
 | Situação: Menos de 25% | `#f7de72` | `#ecd660` |
@@ -66,6 +66,15 @@ distinguem por textura. Ela vale dentro de cada leitura e também entre o
 amarelo de “menos de 25%” e o âmbar de “piorando”, com simulação de
 daltonismo. O contraste reduzido de algumas classes no tema claro
 depende de legenda, texto, Lista e pontos para manter a distinção.
+
+A hachura da faixa C junta uma linha escura e uma clara, lado a lado, porque
+uma cor só não se destaca bem ao mesmo tempo do roxo escuro e dos tons
+claros. O desenho é o mesmo no mapa, na legenda, na Lista e no painel. A
+linha escura fica a pelo menos 8 de todas as classes da Situação e da
+Tendência, nos dois temas e com simulação de daltonismo. Como essa distância
+exagera a diferença entre tons muito escuros, a linha que mais se destaca
+também precisa de contraste de 2:1 com a classe. Dado insuficiente fica
+fora da regra: só tem pontos.
 
 As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou

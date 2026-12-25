@@ -158,15 +158,26 @@ export const INSUFFICIENT_CSS =
 
 /**
  * Band C gets diagonal hatching on the treatment indicator only (spec, section
- * 11.1): lines that contrast with the theme, unlike the gray dots of "dado insuficiente",
- * drawn over the trend color so the class still shows.
+ * 11.1), drawn over the class color so the class still shows. Each stripe is a dark
+ * line beside a light one, the same in both themes: whatever the class, one of the
+ * two stands out. `tile` is the side of the square the map repeats, in px; the
+ * widths are measured across the lines.
  */
-export const HATCH = { color: "var(--quality-hatch)", spacing: 6, width: 1.5 };
+export const HATCH = {
+  tile: 8,
+  lines: [
+    { color: "var(--quality-hatch)", width: 1.25 },
+    { color: "var(--quality-hatch-edge)", width: 1 },
+  ],
+};
 
-/** The hatching as CSS, over a class color. */
+/** The hatching as CSS, over a class color, with the lines as far apart as on the map. */
 export function hatchCss(color: string): string {
-  return `repeating-linear-gradient(-45deg, ${HATCH.color} 0 ${HATCH.width}px, ` +
-    `transparent ${HATCH.width}px ${HATCH.spacing}px), ${color}`;
+  const [dark, light] = HATCH.lines;
+  const end = dark!.width + light!.width;
+  const period = (HATCH.tile / Math.SQRT2).toFixed(3);
+  return `repeating-linear-gradient(135deg, ${dark!.color} 0 ${dark!.width}px, ` +
+    `${light!.color} ${dark!.width}px ${end}px, transparent ${end}px ${period}px), ${color}`;
 }
 
 /** The hatched fill as CSS, for the legend swatch, over the most common class. */
