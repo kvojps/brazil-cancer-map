@@ -40,6 +40,13 @@ import { createTerritories, type MeshTopology, type Territories } from "./territ
 
 const meshes = new WeakMap<MapLibreMap, GeoJSON.FeatureCollection>();
 const meshTerritories = new WeakMap<MapLibreMap, Territories>();
+/** How the map was last left at a canvas size, and whether its selection was under an overlay then. */
+interface SettledView { center: LngLat; zoom: number; covered: boolean }
+/**
+ * The settled views of the current selection, by canvas size. Rotating a phone and back returns to the view that was
+ * there, instead of adding up the pans each layout needs or revealing a selection the visitor had moved under the controls.
+ */
+const settledViews = new WeakMap<MapLibreMap, { code: string | undefined; bySize: Map<string, SettledView> }>();
 const selectionPoints = new WeakMap<MapLibreMap, { code: string; point: LngLat }>();
 
 const NO_TERRITORY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -225,7 +232,7 @@ export function mountIndicatorPaint(
   let current: IndicatorLayer | undefined;
   let currentMode: MapMode = "status";
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
-  const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "20rem", className: 'municipality-tooltip' });
+  const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "26rem", className: 'municipality-tooltip' });
   let mouseHover = false;
   const territories = meshTerritories.get(map)!;
   const boundarySource = map.getSource<GeoJSONSource>(BORDER_SOURCE)!;
@@ -464,8 +471,8 @@ function fitClearOfOverlays(map: MapLibreMap, bounds: LngLatBounds, overlays: Ma
   map.fitBounds(bounds, { padding, duration: 0 });
 }
 
-/** Reveal the selected point by the shortest pan out of the actual overlay rectangles. */
-function revealSelection(map: MapLibreMap, point: LngLat, overlays: MapOverlays, revealOutside: boolean): void {
+/** Where a point falls on the map, and what floats over the map now. */
+function overlaidPoint(map: MapLibreMap, point: LngLat, overlays: MapOverlays) {
   const mapBox = map.getContainer().getBoundingClientRect();
   const projected = map.project(point);
   const { legend, note, controls, floor } = overlayBoxes(overlays);
@@ -474,6 +481,12 @@ function revealSelection(map: MapLibreMap, point: LngLat, overlays: MapOverlays,
     && box.left < mapBox.right && box.right > mapBox.left && box.top < mapBox.bottom && box.bottom > mapBox.top);
   const covered = (x: number, y: number) => boxes.some(box => x >= box.left - mapBox.left && x <= box.right - mapBox.left
     && y >= box.top - mapBox.top && y <= box.bottom - mapBox.top);
+  return { mapBox, projected, boxes, covered };
+}
+
+/** Reveal the selected point by the shortest pan out of the actual overlay rectangles. */
+function revealSelection(map: MapLibreMap, point: LngLat, overlays: MapOverlays, revealOutside: boolean): void {
+  const { mapBox, projected, boxes, covered } = overlaidPoint(map, point, overlays);
   const outside = projected.x < 0 || projected.x >= mapBox.width || projected.y < 0 || projected.y >= mapBox.height;
   if (!covered(projected.x, projected.y) && (!outside || !revealOutside)) return;
   const xs = [1, mapBox.width - 1, projected.x, ...boxes.flatMap(box => [box.left - mapBox.left - 1, box.right - mapBox.left + 1])];
@@ -497,13 +510,13 @@ function frameCountry(map: MapLibreMap, overlays: MapOverlays): void {
 
 /** Restart deliberate exploration on either layout, independently of selection clearing. */
 function resetCountry(map: MapLibreMap, overlays: MapOverlays): void {
+  settledViews.delete(map);
   map.resize();
   if (isPhone()) frameCountry(map, overlays);
   else map.fitBounds(BRAZIL_BOUNDS, { padding: 16, duration: 0 });
 }
 
-/** Frame a municipality on arrival; canvas exploration only reveals the selected point if covered. */
-function focusMunicipality(map: MapLibreMap, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false): void {
+function municipalityBounds(map: MapLibreMap, code: string): LngLatBounds {
   const bounds = new LngLatBounds();
   for (const item of meshes.get(map)?.features ?? []) {
     if (String(item.properties?.CD_MUN) !== code) continue;
@@ -515,12 +528,42 @@ function focusMunicipality(map: MapLibreMap, code: string, overlays: MapOverlays
     };
     if ('coordinates' in item.geometry) visit(item.geometry.coordinates);
   }
+  return bounds;
+}
+
+/** Where the selection was clicked, or the middle of a municipality selected elsewhere. */
+function selectionPoint(map: MapLibreMap, code: string, bounds: LngLatBounds): LngLat {
+  const clicked = selectionPoints.get(map);
+  return clicked?.code === code ? clicked.point : bounds.getCenter();
+}
+
+const canvasSize = (map: MapLibreMap) => `${map.getContainer().clientWidth}x${map.getContainer().clientHeight}`;
+
+/** Remember the view at this size; `restart` forgets the other sizes, as after a move of the visitor. */
+function settleView(map: MapLibreMap, code: string | undefined, overlays: MapOverlays, restart: boolean): void {
+  let settled = settledViews.get(map);
+  if (!settled || restart || settled.code !== code) settledViews.set(map, settled = { code, bySize: new Map() });
+  const bounds = code ? municipalityBounds(map, code) : undefined;
+  let covered = false;
+  if (code && bounds && !bounds.isEmpty()) {
+    const { projected, covered: isCovered } = overlaidPoint(map, selectionPoint(map, code, bounds), overlays);
+    covered = isCovered(projected.x, projected.y);
+  }
+  settled.bySize.set(canvasSize(map), { center: map.getCenter(), zoom: map.getZoom(), covered });
+}
+
+/** Frame a municipality on arrival; canvas exploration only reveals the selected point if covered. */
+function focusMunicipality(map: MapLibreMap, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false): void {
+  const bounds = municipalityBounds(map, code);
   map.resize();
   if (!bounds.isEmpty() && map.getContainer().clientWidth) {
     if (preserveCamera) {
-      const selection = selectionPoints.get(map);
-      revealSelection(map, selection?.code === code ? selection.point : bounds.getCenter(), overlays, revealOutside);
+      const settled = settledViews.get(map);
+      const view = settled?.code === code && !revealOutside ? settled.bySize.get(canvasSize(map)) : undefined;
+      if (view && (view.zoom !== map.getZoom() || map.getCenter().distanceTo(view.center) > 0)) map.jumpTo({ center: view.center, zoom: view.zoom });
+      if (!view?.covered) revealSelection(map, selectionPoint(map, code, bounds), overlays, revealOutside);
     } else fitClearOfOverlays(map, bounds, overlays);
+    settleView(map, code, overlays, !preserveCamera);
   }
   highlightMunicipality(map, code);
 }
@@ -537,13 +580,27 @@ function clearMunicipality(map: MapLibreMap): void {
 
 /** The camera's view of a mounted map: overlays are measured and the clicked point remembered here. */
 export function createCameraRenderer(map: MapLibreMap, overlays: MapOverlays): CameraRenderer {
+  let selected: string | undefined;
+  // Only what the visitor does to the map carries an original event: drags, wheel, keys and the zoom buttons.
+  map.on('moveend', event => {
+    if ((event as { originalEvent?: Event }).originalEvent) settleView(map, selected, overlays, true);
+  });
   return {
     isVisible: () => map.getContainer().clientWidth > 0,
     frameCountry: () => frameCountry(map, overlays),
     resetCountry: () => resetCountry(map, overlays),
-    focusMunicipality: (code, { preserveCamera, revealOutside }) => focusMunicipality(map, code, overlays, preserveCamera, revealOutside),
-    highlightMunicipality: code => highlightMunicipality(map, code),
-    clearMunicipality: () => clearMunicipality(map),
+    focusMunicipality: (code, { preserveCamera, revealOutside }) => {
+      selected = code;
+      focusMunicipality(map, code, overlays, preserveCamera, revealOutside);
+    },
+    highlightMunicipality: code => {
+      selected = code;
+      highlightMunicipality(map, code);
+    },
+    clearMunicipality: () => {
+      selected = undefined;
+      clearMunicipality(map);
+    },
   };
 }
 

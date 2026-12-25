@@ -149,6 +149,7 @@
     border-right: 1px solid var(--border);
   }
   table :global([data-column="value"]) { text-align: right; white-space: nowrap; }
+  thead th[data-column="value"] { min-width: 8rem; white-space: normal; }
   tbody :global(td[data-column="value"]) { font-weight: 600; }
   tbody :global(td[data-column="trend"]), tbody :global(td[data-column="status"]) { min-width: 9.5rem; }
   tbody :global(td[data-column="origin"]), tbody :global(td[data-column="quality"]) { min-width: 11rem; }

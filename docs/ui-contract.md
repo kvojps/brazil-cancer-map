@@ -182,6 +182,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   de Dado insuficiente ou “Sem dado neste recorte”. O foco, a câmera e o
   contexto de cada visualização seguem as regras da
   [spec](spec.md#111-mapa-inicial), inclusive em rotação, recarga e nova tentativa.
+  Girar o celular e voltar retoma o enquadramento anterior, mesmo que a pessoa
+  tenha deixado a seleção sob os controles.
 
 ## Lista
 
