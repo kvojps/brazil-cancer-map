@@ -45,8 +45,8 @@ for (const colorScheme of ['light', 'dark']) {
       const collapsed = await blockText(page);
       assert.match(collapsed, /69,1%/);
       assert.match(collapsed, /dos casos com quimio ou radio, em até 60 dias · 2024/);
-      assert.match(collapsed, /Sem direção clara/);
-      assert.match(collapsed, /Tendência 2015–2024/);
+      assert.match(collapsed, /50% até a meta/);
+      assert.match(collapsed, /Referência 100,0%/);
       assert.match(collapsed, /31,8% de todos os casos sem informação de tratamento, 2024/);
       assert.ok(collapsed.includes(`Faixa C. ${WARNING}`));
       assert.equal(await page.locator('.result-value').evaluate(element => getComputedStyle(element).fontSize), '32px');
@@ -249,7 +249,7 @@ test('closed Eixos carry their results, one opens at a time, and the Eixo of the
     const results = id => page.locator(`#${id} .axis-results`);
     assert.deepEqual(await opened(), ['acesso']);
     assert.equal(await results('acesso').isVisible(), false, 'open, the block and the card already say it');
-    assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*0,22 · Sem direção clara[\s\S]*Citopatológicos/);
+    assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*0,22 · Menos de 25%[\s\S]*Citopatológicos/);
     assert.match(await results('prevencao').innerText(), /Vacina HPV[\s\S]*68,7% · 50% até a meta[\s\S]*Fumantes na capital/);
     assert.match(await results('panorama').innerText(), /Mortalidade[\s\S]*por 100 mil · Piorando[\s\S]*Casos estimados na UF[\s\S]*9\.630 por ano/);
     assert.equal(await page.locator('#deteccao .result-swatch').first().evaluate(element => element.style.background.includes('repeating-linear-gradient')), false);
@@ -322,7 +322,7 @@ test('selecting keeps the bars still, speaks only to screen readers and takes fo
     assert.equal(await search.locator('#preview-heading').evaluate(element => element === document.activeElement), true);
     const status = await box(search, '#search-status');
     assert.ok(status.width <= 1 && status.height <= 1, 'status is for screen readers only');
-    assert.match(await search.locator('#search-status').textContent(), /Balsas \(MA\): 69,1%.*Sem direção clara.*Faixa C/);
+    assert.match(await search.locator('#search-status').textContent(), /Balsas \(MA\): 69,1%.*50% até a meta.*Faixa C/);
     await search.keyboard.press('Tab');
     assert.equal(await search.getByRole('button', { name: 'Compartilhar', exact: true }).evaluate(element => element === document.activeElement), true);
     await search.keyboard.press('Tab');

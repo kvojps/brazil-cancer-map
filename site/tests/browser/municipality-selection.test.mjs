@@ -160,10 +160,11 @@ test('boundaries follow the origins of the cancer type and stay the same in both
   const page = await openMap('/', { ...Object.fromEntries(fills.map(value => [value.slice(4, -1), '#ffffff'])), '--mesh-border': '#ff00ff' });
   try {
     const all = await settledMagenta(page, ({ pixels }) => pixels > 1000, 'the boundaries are drawn');
-    await page.locator('#map-reading').selectOption('status');
-    await page.waitForTimeout(1000);
-    const status = await magenta(page);
-    assert.ok(Math.abs(status.pixels - all.pixels) < all.pixels * 0.01, `both modes share the boundaries: ${status.pixels}, ${all.pixels}`);
+    await page.locator('#map-reading').selectOption('trend');
+    for (let capture = 0; capture < 3; capture++) {
+      const { pixels } = await magenta(page);
+      assert.equal(pixels, all.pixels, 'changing the mode never redraws the boundaries');
+    }
     // Most municipalities have insufficient data in cervical cancer, and each keeps its own boundary.
     await page.locator('#cancer-type').selectOption('cervix');
     await settledMagenta(page, ({ pixels }) => pixels > all.pixels * 1.2, 'the boundaries were redrawn');

@@ -77,7 +77,7 @@ test('the consultation shows the latest filters while the indicator layer is pen
     await layerRequested.promise;
     await page.getByRole('button', { name: 'Compartilhar', exact: true }).click();
     assert.equal(await page.evaluate(() => window.sharedMunicipality),
-      base + '/municipio/261160-recife/?indicador=mammography&tipo=breast&modo=hoje');
+      base + '/municipio/261160-recife/?indicador=mammography&tipo=breast');
 
     profile.resolve();
     await ready(page);

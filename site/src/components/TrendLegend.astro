@@ -28,8 +28,8 @@ const measuredCases = measuredCasesText(period);
 const qualityPeriod = qualityPeriodText(period);
 ---
 
-<section class="legend" aria-label="Legenda da Tendência">
-  <div class="trend-legend">
+<section class="legend" aria-label="Legenda da Situação">
+  <div class="trend-legend" hidden>
     <h2>Tendência {trendPeriodText(period)}</h2>
     <p>A cor mostra como o indicador mudou ao longo dos anos. Não é um ranking entre municípios.</p>
     <p class="legend-measured-cases">{measuredCases && `${measuredCases}.`}</p>
@@ -46,7 +46,7 @@ const qualityPeriod = qualityPeriodText(period);
       }
     </ul>
   </div>
-  <div class="status-legend" hidden>
+  <div class="status-legend">
     <h2>Situação em {period.latest}</h2>
     <p>{STATUS_LEGEND}</p>
     <p class="legend-reference">Referência: 100% — o que a lei garante.</p>

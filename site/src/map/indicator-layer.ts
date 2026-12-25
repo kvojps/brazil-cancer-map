@@ -208,7 +208,7 @@ export const TREND_LABELS: Record<TrendState, string> = {
 };
 
 export interface IndicatorText {
-  /** Available modes by cancer type; first is the indicator default. */
+  /** Available modes by cancer type; the first is the default: the Situação wherever there is one (ADR 11). */
   modes: Record<string, readonly MapMode[]>;
   name: string;
   /** The name where space is short, as in the filter summary on a phone. */
@@ -226,9 +226,9 @@ export interface IndicatorText {
 export const INDICATORS: Record<string, IndicatorText> = {
   within_60_days: {
     modes: {
-      all: ["trend", "status"], breast: ["trend", "status"],
-      cervix: ["trend", "status"], prostate: ["trend"],
-      colorectal: ["trend", "status"], lung: ["trend", "status"],
+      all: ["status", "trend"], breast: ["status", "trend"],
+      cervix: ["status", "trend"], prostate: ["trend"],
+      colorectal: ["status", "trend"], lung: ["status", "trend"],
     },
     name: "Até 60 dias para começar o tratamento",
     shortName: 'Até 60 dias',
@@ -246,7 +246,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     improving: '', worsening: '',
   },
   cytopathology: {
-    modes: { all: ['trend', 'status'], cervix: ['trend', 'status'] },
+    modes: { all: ['status', 'trend'], cervix: ['status', 'trend'] },
     name: 'Citopatológicos (25–64 anos; série até 2025)',
     shortName: 'Citopatológicos',
     unit: 'ratio', valueLabel: 'Razão de citopatológicos (25–64 anos)', hasTreatmentQuality: false,
@@ -256,7 +256,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
   },
 
   mammography: {
-    modes: { all: ['trend', 'status'], breast: ['trend', 'status'] },
+    modes: { all: ['status', 'trend'], breast: ['status', 'trend'] },
     name: 'Mamografias de rastreamento (50–69 anos)',
     shortName: 'Mamografias',
     unit: 'ratio', valueLabel: 'Razão de mamografias (50–69 anos)', hasTreatmentQuality: false,
@@ -315,7 +315,7 @@ export const NO_STATUS_NOTE =
 
 export function noStatusNote(layer: Pick<IndicatorLayer, 'has_status'> & { indicator?: string }): string {
   if (layer.has_status) return '';
-  return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
+  return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação: “Como está hoje” não está disponível, para não comparar taxas entre municípios. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
 }
 
 /** The notes shown beside the cancer type selector for a layer. */
@@ -323,7 +323,7 @@ export function cancerTypeNotes(layer: Pick<IndicatorLayer, "cancer_type" | "has
   const notes: string[] = [];
   if (layer.cancer_type === ALL_CANCERS) notes.push(ALL_CANCERS_NOTE);
   if (!layer.has_status) notes.push(noStatusNote(layer));
-  if (layer.indicator === 'hpv') notes.push('O HPV abre em “como está hoje”: a série curta e a mudança para dose única em 2024 ainda não permitem calcular a Tendência.');
+  if (layer.indicator === 'hpv') notes.push('No HPV, a série curta e a mudança para dose única em 2024 ainda não permitem calcular a Tendência.');
   return notes;
 }
 

@@ -2,7 +2,7 @@
 import TrendLegend from './TrendLegend.astro';
 import {
   HATCH_CSS, STATUS_STATES,
-  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendPeriodText, trendSwatch, type Period,
+  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, type Period,
 } from '../map/indicator-layer';
 import { CORNER_CAVEAT } from '../map/legend';
 
@@ -15,10 +15,10 @@ const classes = {
 ---
 <!-- The map shows this summary and the full legend opens from ⓘ. -->
 <section class="legend-corner" aria-label="Legenda do mapa">
-  <p class="legend-corner-title">Tendência {trendPeriodText(period)}</p>
-  <p class="legend-corner-caveat">{CORNER_CAVEAT.trend}</p>
+  <p class="legend-corner-title">Situação em {period.latest}</p>
+  <p class="legend-corner-caveat">{CORNER_CAVEAT.status}</p>
   {Object.entries(classes).map(([mode, items]) => (
-    <ul data-corner-mode={mode} hidden={mode !== 'trend'}>
+    <ul data-corner-mode={mode} hidden={mode !== 'status'}>
       {items.map(item => <li><span class="swatch" style={`background: ${item.swatch}`} aria-hidden="true" /><span data-status-label={mode === 'status' ? item.state : undefined}>{item.label}</span></li>)}
       <li data-corner-quality hidden={!qualityPeriodText(period)}><span class="swatch" style={`background: ${HATCH_CSS}`} aria-hidden="true" />Faixa C</li>
     </ul>

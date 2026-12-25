@@ -223,13 +223,12 @@ export async function mountMunicipalityMap(
 export function mountIndicatorPaint(
   map: MapLibreMap,
   listing: MunicipalityListing,
-): (layer: IndicatorLayer | undefined, mode?: MapMode) => void {
+): (layer: IndicatorLayer | undefined, mode: MapMode) => void {
   addInsufficientDots(map);
   addQualityHatch(map);
 
-  let drawn = false;
   let current: IndicatorLayer | undefined;
-  let currentMode: MapMode = "trend";
+  let currentMode: MapMode = "status";
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
   const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "20rem", className: 'municipality-tooltip' });
   let mouseHover = false;
@@ -271,6 +270,16 @@ export function mountIndicatorPaint(
   });
   map.on("mouseleave", FILL_LAYER, clearHover);
 
+  // The layer whose boundaries are on the map; null before the first drawing.
+  let drawn: IndicatorLayer | undefined | null = null;
+  // Changing the mode clears the layer and shows the same one again, with the same origins and territories.
+  // Drawing in the next frame, by what is shown then, spares two redraws and a flash of every boundary.
+  const drawBoundaries = () => {
+    if (drawn === current) return;
+    drawn = current;
+    boundarySource.setData(territories.boundaries(current));
+  };
+
   // Without a layer the mesh stays neutral: no tone may suggest a class.
   const paintFill = () => map.setPaintProperty(FILL_LAYER, "fill-color",
     current ? (currentMode === "status" ? statusFill() : trendFill()) : themeColor("var(--soft)"));
@@ -280,11 +289,9 @@ export function mountIndicatorPaint(
     map.updateImage(HATCH_IMAGE, qualityHatchImage());
   });
 
-  return (layer, mode = "trend") => {
+  return (layer, mode) => {
     clearHover();
-    // The origins, and so the territories, are the same in both modes of a layer.
-    if (!drawn || layer !== current) boundarySource.setData(territories.boundaries(layer));
-    drawn = true;
+    requestAnimationFrame(drawBoundaries);
     currentMode = mode;
     current = layer;
     paintFill();

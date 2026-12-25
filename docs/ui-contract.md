@@ -8,7 +8,8 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 ## Páginas e navegação
 
 - O Mapa inicial abre com o Brasil inteiro, até 60 dias × Todos os cânceres ×
-  Tendência, sem seleção ou painel vazio. A busca fica no cabeçalho de todas
+  “Como está hoje”, sem seleção ou painel vazio. No seletor Leitura e na
+  legenda sem JavaScript, “Como está hoje” também vem primeiro. A busca fica no cabeçalho de todas
   as páginas. A navegação principal reúne Mapa, Municípios por UF e Como
   calculamos. O índice fica em `/municipios/`.
 - A logo reinicia a exploração e conserva o tema explícito válido. O item
