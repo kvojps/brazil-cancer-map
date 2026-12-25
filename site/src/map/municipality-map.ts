@@ -4,6 +4,7 @@ import {
   MapLibreMap,
   NavigationControl,
   Popup,
+  setWorkerCount,
   setWorkerUrl,
   type ExpressionSpecification,
   type FilterSpecification,
@@ -105,6 +106,8 @@ function onThemeChange(map: MapLibreMap, handler: () => void): void {
 // MapLibre looks for its worker next to its own module, which the bundler
 // does not emit; point it at the copy Vite publishes.
 setWorkerUrl(workerUrl);
+// Outside Safari MapLibre starts a single worker, where the municipalities would wait for the boundaries to be cut.
+setWorkerCount(2);
 
 const BRAZIL_BOUNDS: LngLatBoundsLike = [
   [-74.1, -33.8],
@@ -163,12 +166,12 @@ export async function mountMunicipalityMap(
     meshes.set(map, mesh);
     meshTerritories.set(map, territories);
     // MapLibre simplifies each polygon on its own, which opens gaps between neighbours, visible wherever no
-    // boundary is drawn on top. A tenth of a pixel closes them and still paints fast; the default is 0.375.
+    // boundary is drawn on top. This tolerance, in pixels, closes them and still paints fast; the default is 0.375.
     map.addSource(SOURCE_ID, {
       type: "geojson",
       data: mesh,
       promoteId: "CD_MUN",
-      tolerance: 0.1,
+      tolerance: 0.15,
     });
     map.addSource(BORDER_SOURCE, { type: "geojson", data: NO_TERRITORY });
     map.addSource(HOVER_SOURCE, { type: "geojson", data: NO_TERRITORY });
