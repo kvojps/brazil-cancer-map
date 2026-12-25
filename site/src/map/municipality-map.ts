@@ -398,22 +398,29 @@ function addInsufficientDots(map: MapLibreMap): void {
 
 /**
  * One tile of the band C hatching. It is transparent between the lines, so the
- * trend color shows through, and its three segments join across tiles into
+ * class color shows through, and its segments join across tiles into
  * continuous diagonals.
  */
 function qualityHatchImage(): ImageData {
-  const size = HATCH.spacing;
+  const size = HATCH.tile;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const context = canvas.getContext("2d")!;
-  context.strokeStyle = themeColor(HATCH.color);
-  context.lineWidth = HATCH.width;
-  context.beginPath();
-  for (const offset of [-size, 0, size]) {
-    context.moveTo(offset, size);
-    context.lineTo(offset + size, 0);
+  let start = 0;
+  for (const { color, width } of HATCH.lines) {
+    context.strokeStyle = themeColor(color);
+    context.lineWidth = width;
+    context.beginPath();
+    // Widths run across the lines; along the side of the tile the same distance is √2 longer.
+    const shift = (start + width / 2) * Math.SQRT2;
+    for (const offset of [-2 * size, -size, 0, size]) {
+      // One tile longer at both ends, so no line stops at the edge of the tile.
+      context.moveTo(offset + shift - size, 2 * size);
+      context.lineTo(offset + shift + 2 * size, -size);
+    }
+    context.stroke();
+    start += width;
   }
-  context.stroke();
   return context.getImageData(0, 0, size, size);
 }
 
