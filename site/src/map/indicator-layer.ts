@@ -304,7 +304,7 @@ export const NO_STATUS_NOTE =
 
 export function noStatusNote(layer: Pick<IndicatorLayer, 'has_status'> & { indicator?: string }): string {
   if (layer.has_status) return '';
-  return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência: “Como está hoje” não está disponível, para não comparar taxas entre municípios. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
+  return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação: “Como está hoje” não está disponível, para não comparar taxas entre municípios. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
 }
 
 /** The notes shown beside the cancer type selector for a layer. */
