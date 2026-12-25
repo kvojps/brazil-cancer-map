@@ -179,7 +179,7 @@ test('phone: rows scroll internally while UF, controls and notice remain reachab
 test('the period stays in view and the long paragraph is in Como ler esta lista, with the warning of band C', async () => {
   const page = await open(PHONE);
   try {
-    assert.match(await page.locator('.table-lede').innerText(), /^Tendência de \d{4}–\d{4} · valor de \d{4}$/);
+    assert.match(await page.locator('.table-lede').innerText(), /^Tendência de \d{4}–\d{4} · valor de 2022–2024$/);
     const paragraph = page.locator('.table-description');
     assert.equal(await paragraph.isVisible(), false);
     assert.match(await paragraph.textContent(), /Na faixa C: Muitos casos estão sem informação de tratamento/);
@@ -187,7 +187,7 @@ test('the period stays in view and the long paragraph is in Como ler esta lista,
     assert.equal(await paragraph.isVisible(), true);
     await page.locator('#map-reading').evaluate(element => { element.value = 'status'; element.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.waitForFunction(() => /^Referência/.test(document.querySelector('.table-lede').textContent));
-    assert.match(await page.locator('.table-lede').innerText(), /^Referência: .+ · valor de \d{4}$/);
+    assert.match(await page.locator('.table-lede').innerText(), /^Referência: .+ · valor de 2022–2024$/);
   } finally { await page.close(); }
 });
 

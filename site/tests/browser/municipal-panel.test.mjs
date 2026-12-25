@@ -418,7 +418,7 @@ for (const colorScheme of ['light', 'dark']) {
         assert.equal(await page.locator('[data-toggle-profile]').isVisible(), false);
         assert.equal(await page.locator('[data-clear-profile]').isVisible(), false);
         assert.ok((await page.locator('#acesso [data-cancer-type="all"] .treatment-card').innerText()).includes(WARNING));
-        assert.match(await page.locator('#acesso [data-cancer-type="all"] .card-figure').innerText(), /58,6%/);
+        assert.match(await page.locator('#acesso [data-cancer-type="all"] .card-figure').innerText(), /57,0%\s+em 2022–2024/);
         assert.equal(await noHorizontalScroll(page), true);
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await page.waitForFunction(() => scrollY > 0);
