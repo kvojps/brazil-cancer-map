@@ -31,7 +31,7 @@ const insufficient = entry?.origin === 'insufficient';
     </> : <>
       <p class="card-figure in-result"><span class="card-value">Razão {valueText(entry.value)}</span> em {data.period.latest}</p>
       {entry.origin === 'immediate_region' && <p>Há poucos exames no município; usamos os dados do seu município e vizinhos.</p>}
-      <h4>Situação em {data.period.latest}: {statusText(entry, data)}</h4>
+      <h4>Situação em {data.period.latest}: {statusText(indicator, entry, data)}</h4>
       {entry.value !== null && <meter min="0" max="1" value={entry.value} aria-label={`Razão de ${chartLabel} em relação à meta 1`} />}
       {entry.status_note && <p>{entry.status_note}</p>}
       <p>Referência: razão 1 — meta. Comparamos o número anual de exames com {cervical ? 'um terço das mulheres de 25–64 anos' : 'a metade das mulheres de 50–69 anos'}.</p>

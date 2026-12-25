@@ -170,7 +170,7 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
   |---|---|---|
   | Origem | 4.923 município, 643 região, 5 insuficientes | 5.417 município, 154 região |
   | Tendência | 938 melhorando, 535 piorando, 4.093 sem direção clara | 882 melhorando, 527 piorando, 4.162 sem direção clara |
-  | Situação | 29 alcançou, 75 perto, 5.462 longe | 109 alcançou, 250 perto, 5.212 longe |
+  | Situação (versão `0.1.0+ec33ed7`) | 3.575 menos de 25%, 1.600 em 25% a 50%, 362 em 50% até a meta, 29 em 100% ou mais | 1.320 menos de 25%, 2.327 em 25% a 50%, 1.815 em 50% até a meta, 109 em 100% ou mais |
   | Razão máxima | 1,54 | 4,16 |
 
   Os 5 insuficientes da mamografia são a Região imediata de Amparo/SP: cerca de 17 mil mulheres de 50–69 anos e poucas dezenas de exames por ano. A conferência de Recife/2025 no citopatológico, por consulta separada, deu 47.146 exames e 480.781 mulheres, ou seja, 47.146 ÷ (480.781 ÷ 3) = 0,29418.

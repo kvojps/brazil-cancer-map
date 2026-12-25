@@ -27,7 +27,7 @@ export function renderMunicipalityPreview(place: Place, region: string, layer: I
       if (entry.adjustment_note) lines.push(p('Ajuste não calculável: faltam registros para estimar a redistribuição do C55. Os anos afetados ficam sem taxa; isso não significa automaticamente dado insuficiente.'));
       lines.push(p(`${presentation.valueLabel} em ${period.latest}: ${formatIndicatorValue(indicator, entry.value)}`));
       if (layer.has_status && !mortality) {
-        lines.push(p(`Situação: ${statusText(entry, layer)}`));
+        lines.push(p(`Situação: ${statusText(indicator, entry, layer)}`));
         if (layer.reference) lines.push(p(`Referência: ${formatIndicatorValue(indicator, layer.reference.value)} — ${layer.reference.label}.`));
       }
     }

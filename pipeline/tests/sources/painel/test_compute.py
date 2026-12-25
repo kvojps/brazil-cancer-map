@@ -1,3 +1,5 @@
+import pytest
+
 from pipeline.sources.painel.models import CaseCounts
 from pipeline.sources.painel.compute import within_60_days_layer
 
@@ -49,7 +51,7 @@ def test_a_municipality_carries_its_class_and_latest_consolidated_shares():
     assert layer["municipalities"]["261160"] == {
         "origin": "municipality",
         "trend": "improving",
-        "status": "far",
+        "status": "from_50_to_reference",
         "status_note": None,
         "value": 60.0,
         "without_treatment_info": 10.0,
@@ -134,7 +136,7 @@ def test_a_registry_step_outside_chemo_radio_cases_does_not_change_the_class():
     assert layer["municipalities"]["261160"] == {
         "origin": "municipality",
         "trend": "stable",
-        "status": "far",
+        "status": "from_25_to_50",
         "status_note": None,
         # The value is over the 2024 chemo/radio cases: 158 of 400 on time.
         "value": 39.5,
@@ -172,7 +174,7 @@ def test_a_small_municipality_shows_its_immediate_region():
     assert layer["municipalities"]["260005"] == {
         "origin": "immediate_region",
         "trend": "improving",
-        "status": "far",
+        "status": "from_50_to_reference",
         "status_note": None,
         "value": 59.7,
         "without_treatment_info": 10.1,
@@ -267,8 +269,8 @@ def test_status_uses_the_same_cascade_and_chemo_radio_value_as_the_trend():
     counts = rising('261160', start=0.8, step=0) | small('260005')
     layer = within_60_days_layer(counts, immediate_region_of={'261160': '260001', '260005': '260001', '510183': '510001'}, provisional=PROVISIONAL)
     assert layer['reference'] == {'value': 100, 'label': 'o que a lei garante'}
-    assert layer['municipalities']['261160']['status'] == 'near'
-    assert layer['municipalities']['260005']['status'] == 'far'
+    assert layer['municipalities']['261160']['status'] == 'from_50_to_reference'
+    assert layer['municipalities']['260005']['status'] == 'from_50_to_reference'
     assert layer['municipalities']['510183']['status'] is None
 
 
@@ -278,9 +280,13 @@ def test_prostate_has_no_status_or_reference():
     assert layer['municipalities']['261160']['status'] is None
 
 
-def test_status_does_not_promote_a_value_rounded_up_to_the_reference():
+@pytest.mark.parametrize(('on_time', 'value', 'status'), [
+    (2499, 25.0, 'below_25'), (2500, 25.0, 'from_25_to_50'),
+    (4999, 50.0, 'from_25_to_50'), (5000, 50.0, 'from_50_to_reference'),
+    (9999, 100.0, 'from_50_to_reference'), (10000, 100.0, 'reached'),
+])
+def test_status_cuts_the_exact_share_and_not_the_published_rounding(on_time, value, status):
     counts = rising('261160')
-    counts[(2024, '261160')] = CaseCounts(cases=10000, chemo_radio=10000, chemo_radio_within_60_days=9999)
-    layer = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional=PROVISIONAL)
-    assert layer['municipalities']['261160']['value'] == 100.0
-    assert layer['municipalities']['261160']['status'] == 'near'
+    counts[(2024, '261160')] = CaseCounts(cases=10000, chemo_radio=10000, chemo_radio_within_60_days=on_time)
+    entry = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional=PROVISIONAL)['municipalities']['261160']
+    assert (entry['value'], entry['status']) == (value, status)

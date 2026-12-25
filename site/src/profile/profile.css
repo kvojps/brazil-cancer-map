@@ -4,9 +4,9 @@
   h3 { margin-top: 0; } h4 { margin-bottom: .5rem; }
   .warning { border-radius: var(--control-radius); padding: .75rem; background: var(--soft); }
   .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1rem; }
-  meter { width: 100%; height: 1.5rem; accent-color: var(--status-reached); }
-  meter::-webkit-meter-optimum-value { background: var(--status-reached); }
-  meter::-moz-meter-bar { background: var(--status-reached); }
+  meter { width: 100%; height: 1.5rem; accent-color: var(--chart); }
+  meter::-webkit-meter-optimum-value { background: var(--chart); }
+  meter::-moz-meter-bar { background: var(--chart); }
   .series-chart { max-width: 650px; overflow-x: auto; }
   /* Without scripting the full-size series scrolls locally, keeping the text readable. */
   svg { display: block; width: 100%; min-width: 570px; font-size: 16px; }

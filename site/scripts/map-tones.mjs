@@ -12,7 +12,9 @@ const TARGET_DISTANCE = 8;
 const TEXTURED_FLOOR = 6;
 
 const TREND_TOKENS = ['--trend-improving', '--trend-worsening', '--trend-stable', '--trend-no-clear-direction', '--insufficient'];
-const STATUS_TOKENS = ['--status-reached', '--status-near', '--status-far', '--insufficient'];
+const STATUS_TOKENS = ['--status-below-25', '--status-from-25-to-50', '--status-from-50-to-reference', '--status-reached', '--insufficient'];
+/** The two readings share a page over time: "menos de 25%" must not read as "piorando" after a mode change. */
+const ACROSS_READINGS = ['--status-below-25', '--trend-worsening'];
 /** Insufficient data always carries its dots, so it may sit on the floor. */
 const TEXTURED_TOKEN = '--insufficient';
 
@@ -92,10 +94,10 @@ export function resolveToken(value, tokens) {
   return tokens[name];
 }
 
-/** Every pair of classes shown together that falls short of the decision. Empty when all pass. */
+/** Every pair of classes that falls short of the decision: the ones shown together, and the yellow against the amber. Empty when all pass. */
 export function checkMapTones(tokens) {
   const failures = [];
-  for (const group of [TREND_TOKENS, STATUS_TOKENS]) {
+  for (const group of [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS]) {
     group.forEach((first, index) => {
       for (const second of group.slice(index + 1)) {
         const minimum = first === TEXTURED_TOKEN || second === TEXTURED_TOKEN ? TEXTURED_FLOOR : TARGET_DISTANCE;

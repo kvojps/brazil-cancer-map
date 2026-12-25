@@ -10,14 +10,14 @@ const themes = parseThemeTokens(readFileSync(new URL('../../src/shared/theme.css
 const DECISION = {
   light: {
     improving: '#0f6e6b', worsening: '#d68f10', stable: '#9aa0a9', no_clear_direction: '#d9dde2', insufficient: '#f3f2ec',
-    reached: '#54278f', near: '#9e9ac8', far: '#dadaeb',
+    below_25: '#f7de72', from_25_to_50: '#e09bb5', from_50_to_reference: '#1f6fb5', reached: '#2a0d4f',
     dots: '#8a9099', hatch: 'rgba(31, 41, 51, .55)', background: '#f6f7f9', outline: '#fff',
     page: '#f5f5f5', surface: '#fff', soft: '#efefef', border: '#d4d4d4', text: '#171717', muted: '#525252',
     link: '#1a56b0', focus: '#1a56b0', noticeBg: '#171717', noticeText: '#fafafa', selection: '#000',
   },
   dark: {
     improving: '#35bdb6', worsening: '#e3a42c', stable: '#79818c', no_clear_direction: '#38414b', insufficient: '#1e242b',
-    reached: '#b9a3f2', near: '#7a68b4', far: '#3d3760',
+    below_25: '#ecd660', from_25_to_50: '#e09bb5', from_50_to_reference: '#3f86d6', reached: '#e6d6ff',
     dots: '#8a9099', hatch: 'rgba(230, 237, 243, .42)', background: '#12171d', outline: '#12171d',
     page: '#0a0a0a', surface: '#1a1a1a', soft: '#2a2a2a', border: '#333', text: '#f5f5f5', muted: '#a3a3a3',
     link: '#8ab4f8', focus: '#8ab4f8', noticeBg: '#f5f5f5', noticeText: '#171717', selection: '#fff',
@@ -32,7 +32,7 @@ for (const theme of ['light', 'dark']) {
     for (const state of ['improving', 'worsening', 'stable', 'no_clear_direction', 'insufficient']) {
       assert.equal(tone(TREND_COLORS[state]), expected[state], state);
     }
-    for (const state of ['reached', 'near', 'far']) assert.equal(tone(STATUS_COLORS[state]), expected[state], state);
+    for (const state of ['below_25', 'from_25_to_50', 'from_50_to_reference', 'reached']) assert.equal(tone(STATUS_COLORS[state]), expected[state], state);
     assert.equal(tone(STATUS_COLORS.insufficient), expected.insufficient);
     assert.equal(tone(INSUFFICIENT_DOTS.color), expected.dots);
     assert.equal(tone(HATCH.color), expected.hatch);
@@ -76,4 +76,9 @@ test('a palette that loses a distance is reported', () => {
   const tokens = { ...themes.light, '--trend-stable': themes.light['--trend-improving'] };
   const failures = checkMapTones(tokens);
   assert.ok(failures.some(failure => failure.includes('improving') && failure.includes('stable')), failures.join('\n'));
+});
+
+test('a yellow that could pass for the amber of "piorando" is reported, although the two never share a map', () => {
+  const failures = checkMapTones({ ...themes.light, '--status-below-25': themes.light['--trend-worsening'] });
+  assert.ok(failures.some(failure => failure.includes('--status-below-25') && failure.includes('--trend-worsening')), failures.join('\n'));
 });

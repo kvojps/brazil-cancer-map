@@ -25,7 +25,7 @@ const chartId = `hpv-series-${cancerType}`;
     {entry.origin === 'immediate_region' && !entry.denominator_note && <p>Há menos de 20 pessoas de 9–14 anos no denominador do município; usamos os dados do seu município e vizinhos.</p>}
     {entry.origin === 'insufficient' ? <p class="in-result">{HPV_INSUFFICIENT}</p> : <>
       <p class="card-figure in-result"><span class="card-value">{formatPercent(entry.value)}</span> em {data.period.latest}</p>
-      <h4>Situação em {data.period.latest}: {statusText(entry, data)}</h4>
+      <h4>Situação em {data.period.latest}: {statusText('hpv', entry, data)}</h4>
       {entry.value !== null && <meter min="0" max="100" value={entry.value} aria-label="Cobertura HPV em relação à meta de 90%" />}
       {entry.status_note && <p>{entry.status_note}</p>}
       <p>Referência: 90% — meta para 2030, para o total e para cada sexo (Plano de Dant). A meta da OMS é para meninas.</p>
@@ -59,7 +59,7 @@ const chartId = `hpv-series-${cancerType}`;
       <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
     </SeriesChart>
     <details><summary>Ver detalhes por sexo e série em tabela</summary>
-      <p>Situação em {data.period.latest}: meninas {formatPercent(entry.by_sex.F.value)} ({statusText(entry.by_sex.F, data)}); meninos {formatPercent(entry.by_sex.M.value)} ({statusText(entry.by_sex.M, data)}). Referência para cada sexo: 90% — meta para 2030.</p>
+      <p>Situação em {data.period.latest}: meninas {formatPercent(entry.by_sex.F.value)} ({statusText('hpv', entry.by_sex.F, data)}); meninos {formatPercent(entry.by_sex.M.value)} ({statusText('hpv', entry.by_sex.M, data)}). Referência para cada sexo: 90% — meta para 2030.</p>
       {sexes.map(sex => entry.by_sex[sex].status_note && <p>{sex === 'F' ? 'Meninas' : 'Meninos'}: {entry.by_sex[sex].status_note}</p>)}
       <table><caption>Cobertura HPV com ao menos uma dose</caption>
         <thead><tr><th scope="col">Ano</th><th scope="col">Total</th><th scope="col">Meninas</th><th scope="col">Meninos</th></tr></thead>

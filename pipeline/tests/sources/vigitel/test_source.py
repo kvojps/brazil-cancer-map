@@ -45,7 +45,7 @@ def test_weighted_microdata_reaches_state_profiles_without_map_layer(tmp_path):
     assert data['value'] == pytest.approx(25)
     # Independent survey linearization: sum(w²(y-p)²) = 5.625, sum(w) = 12.
     assert data['series'][0]['standard_error'] == pytest.approx(19.773392, abs=0.00001)
-    assert data['status'] == 'far'
+    assert data['status'] == 'above_reference'
     assert data['trend']['trend_class'] == 'no_clear_direction'
     assert [p['year'] for p in data['series']] == [2020, 2021, 2023, 2024]
     assert len(list(profiles.glob('*.json'))) == 27
@@ -70,7 +70,7 @@ def test_log_trend_and_status_are_published_from_microdata(tmp_path):
     assert data['trend']['first_year'] == 2020
     assert data['trend']['last_year'] == 2024
     assert data['trend']['ci_low'] < -10 < data['trend']['ci_high']
-    assert data['status'] == 'near'
+    assert data['status'] == 'above_reference'
 
 
 def test_invalid_weights_cannot_replace_profiles(tmp_path):
@@ -82,8 +82,8 @@ def test_invalid_weights_cannot_replace_profiles(tmp_path):
     assert not (tmp_path / 'site/manifest.json').exists()
 
 
-@pytest.mark.parametrize(('value', 'status'), [(5.9, 'reached'), (7.4, 'near'), (7.401, 'far')])
-def test_published_smoking_uses_explicit_reference_cuts(tmp_path, value, status):
+@pytest.mark.parametrize(('value', 'status'), [(5.9, 'reached'), (5.901, 'above_reference'), (7.4, 'above_reference')])
+def test_published_smoking_only_reaches_or_exceeds_the_reference(tmp_path, value, status):
     raw = tmp_path / 'input.csv'
     with raw.open('w') as file:
         writer = csv.writer(file)

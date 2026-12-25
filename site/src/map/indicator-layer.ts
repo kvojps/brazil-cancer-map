@@ -205,6 +205,8 @@ export interface IndicatorText {
   unit: 'percent' | 'ratio' | 'rate';
   valueLabel: string;
   hasTreatmentQuality: boolean;
+  /** The Situação: its goal, the name of the class that reaches it and what the percentages count. */
+  status?: { goal: string; reached: string; measure: string };
   /** What "melhorando" and "piorando" mean for this indicator. */
   improving: string;
   worsening: string;
@@ -220,6 +222,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     name: "Até 60 dias para começar o tratamento",
     shortName: 'Até 60 dias',
     unit: 'percent', valueLabel: 'Em até 60 dias', hasTreatmentQuality: true,
+    status: { goal: '100%', reached: '100% no prazo', measure: 'dos casos tratados com quimioterapia ou radioterapia começaram em até 60 dias' },
     improving: "mais casos passaram a começar o tratamento em até 60 dias.",
     worsening: "menos casos passaram a começar o tratamento em até 60 dias.",
   },
@@ -228,6 +231,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     name: 'Cobertura da vacina HPV (9–14 anos)',
     shortName: 'Vacina HPV',
     unit: 'percent', valueLabel: 'Cobertura HPV (9–14 anos)', hasTreatmentQuality: false,
+    status: { goal: '90%', reached: 'Atingiu a meta (90%)', measure: 'de cobertura da vacina' },
     improving: '', worsening: '',
   },
   cytopathology: {
@@ -235,6 +239,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     name: 'Citopatológicos (25–64 anos; série até 2025)',
     shortName: 'Citopatológicos',
     unit: 'ratio', valueLabel: 'Razão de citopatológicos (25–64 anos)', hasTreatmentQuality: false,
+    status: { goal: '100%', reached: '100% ou mais', measure: 'dos exames esperados' },
     improving: 'a razão de citopatológicos aumentou; a transição para DNA-HPV exige cautela na leitura.',
     worsening: 'a razão de citopatológicos diminuiu; menos Papanicolaus não quer dizer menos cuidado com a transição para DNA-HPV.',
   },
@@ -244,6 +249,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     name: 'Mamografias de rastreamento (50–69 anos)',
     shortName: 'Mamografias',
     unit: 'ratio', valueLabel: 'Razão de mamografias (50–69 anos)', hasTreatmentQuality: false,
+    status: { goal: '100%', reached: '100% ou mais', measure: 'das mamografias esperadas' },
     improving: 'a razão de mamografias de rastreamento aumentou.',
     worsening: 'a razão de mamografias de rastreamento diminuiu.',
   },
@@ -376,17 +382,52 @@ export function trendPeriodText(period: Period): string {
 
 
 export type MapMode = "trend" | "status";
-export type StatusClass = "reached" | "near" | "far";
-export const STATUS_STATES: (StatusClass | "insufficient")[] = ["reached", "near", "far", "insufficient"];
-export const STATUS_COLORS = { reached: "var(--status-reached)", near: "var(--status-near)", far: "var(--status-far)", insufficient: TREND_COLORS.insufficient };
+/** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (spec, section 9). */
+export type StatusClass = "below_25" | "from_25_to_50" | "from_50_to_reference" | "reached";
+export type StatusState = StatusClass | "insufficient";
+/** Legend order. */
+export const STATUS_STATES: StatusState[] = ["below_25", "from_25_to_50", "from_50_to_reference", "reached", "insufficient"];
+export const STATUS_COLORS: Record<StatusState, string> = {
+  below_25: "var(--status-below-25)",
+  from_25_to_50: "var(--status-from-25-to-50)",
+  from_50_to_reference: "var(--status-from-50-to-reference)",
+  reached: "var(--status-reached)",
+  insufficient: TREND_COLORS.insufficient,
+};
 /** The swatch of a Situação legend entry, as `trendSwatch` does for the Tendência. */
-export function statusSwatch(state: keyof typeof STATUS_COLORS): string {
+export function statusSwatch(state: StatusState): string {
   return state === "insufficient" ? INSUFFICIENT_CSS : STATUS_COLORS[state];
 }
 
-export const STATUS_LABELS = { reached: "Alcançou", near: "Perto", far: "Longe", insufficient: "Dado insuficiente" };
-export const STATUS_LEGEND = "A cor mostra a distância até a referência. Não é um ranking entre municípios.";
-
-export function statusText(entry: Pick<MunicipalityIndicator, 'status'> | undefined, layer: Pick<IndicatorLayer, "has_status">): string {
-  return layer.has_status ? STATUS_LABELS[entry?.status ?? "insufficient"] : "Não se aplica";
+/** The same class names in the map, the List, the legend and the panel. */
+export function statusLabels(indicator: string): Record<StatusState, string> {
+  return {
+    below_25: "Menos de 25%",
+    from_25_to_50: "25% a 50%",
+    from_50_to_reference: "50% até a meta",
+    reached: INDICATORS[indicator]?.status?.reached ?? "Atingiu a meta",
+    insufficient: "Dado insuficiente",
+  };
 }
+
+/** One line per legend entry of the Situação, on the scale of the indicator. */
+export function statusDescriptions(indicator: string): Record<StatusState, string> {
+  const { goal, measure } = INDICATORS[indicator]?.status ?? { goal: "100%", measure: "da Referência" };
+  return {
+    below_25: `menos de 25% ${measure}.`,
+    from_25_to_50: `de 25% a menos de 50% ${measure}.`,
+    from_50_to_reference: `de 50% a menos de ${goal} ${measure}.`,
+    reached: `${goal}${indicator === "within_60_days" ? "" : " ou mais"} ${measure}.`,
+    insufficient: "poucos casos no município e na sua região para calcular a Situação.",
+  };
+}
+
+export const STATUS_LEGEND = "A cor mostra a porcentagem alcançada. Não é um ranking entre municípios.";
+
+export function statusText(indicator: string, entry: Pick<MunicipalityIndicator, 'status'> | undefined, layer: Pick<IndicatorLayer, "has_status">): string {
+  return layer.has_status ? statusLabels(indicator)[entry?.status ?? "insufficient"] : "Não se aplica";
+}
+
+/** Smoking has no percentage to complete: its Situação has only these two classes (spec, section 9). */
+export type SmokingStatus = "reached" | "above_reference";
+export const SMOKING_STATUS_LABELS: Record<SmokingStatus, string> = { reached: "Atingiu a meta", above_reference: "Acima da meta" };

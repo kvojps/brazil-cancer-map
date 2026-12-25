@@ -8,7 +8,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -132,7 +132,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -149,7 +149,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -273,7 +273,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -428,7 +428,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -552,7 +552,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -569,7 +569,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -693,7 +693,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -710,7 +710,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,
@@ -834,7 +834,7 @@
       "municipalities": {
         "110020": {
           "origin": "municipality",
-          "status": "far",
+          "status": "from_25_to_50",
           "status_note": null,
           "trend": "stable",
           "value": 40.0,

@@ -20,7 +20,7 @@ Sustenta o recorte de quimio e radio no valor, na Situação e na Tendência do 
 - **A cirurgia não caiu no SUS.** No TabNet do SIH, as AIH do subgrupo 0416 vão de 177.007 (2023) a 195.928 (2024) e 214.349 (2025), sem degrau em abril de 2024. No Painel, 581 dos 909 estabelecimentos que operavam passam a zero ou quase zero cirurgias e concentram 95% da perda, mantendo quimio e radio.
 - **Trocar o denominador para os casos tratados não corrige a quebra de 2018:** inverte o sinal dela, porque as cirurgias novas entram quase todas no prazo.
 - **Custo aceito:** saem a cirurgia como primeiro tratamento (13,7% dos tratados em 2017, 29,8% em 2023) e os casos sem tratamento registrado. Os municípios com 20 casos ou mais por ano caem de 2.073 para 1.225.
-- **Faixa A/B/C e Situação quase não mudam com a queda de 2024.** Só 4 das 162 células UF × tipo mudam de faixa na janela 2020–2024, todas na borda (≤ 0,6 p.p.). A classe de Situação fica em "longe" em quase todos os municípios em qualquer opção; o número exibido muda.
+- **Faixa A/B/C e Situação quase não mudam com a queda de 2024.** Só 4 das 162 células UF × tipo mudam de faixa na janela 2020–2024, todas na borda (≤ 0,6 p.p.). Na classificação de três faixas usada até dezembro de 2026, a Situação ficava na mais baixa em quase todos os municípios em qualquer opção; o número exibido muda.
 
 **Alternativas medidas antes da decisão** ("60 dias × Todos", sem cascata, 5.571 municípios):
 

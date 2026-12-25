@@ -61,7 +61,7 @@ test('a region whose adjustment cannot be computed has no data to share', () => 
 });
 
 test('a Situação without Tendência is regional data all the same', () => {
-  const status = { trend: null, status: 'far' };
+  const status = { trend: null, status: 'below_25' };
   const { territories, layer } = row(['A', 'immediate_region', status], ['A', 'immediate_region', status]);
   assert.deepEqual(boundariesAt(territories.boundaries(layer)), [0, 2]);
 });

@@ -84,8 +84,11 @@ const trendFill = (): ExpressionSpecification => [
 
 const statusFill = (): ExpressionSpecification => [
   "match", ["coalesce", ["feature-state", "status"], "insufficient"],
-  "reached", themeColor(STATUS_COLORS.reached), "near", themeColor(STATUS_COLORS.near),
-  "far", themeColor(STATUS_COLORS.far), themeColor(STATUS_COLORS.insufficient),
+  "below_25", themeColor(STATUS_COLORS.below_25),
+  "from_25_to_50", themeColor(STATUS_COLORS.from_25_to_50),
+  "from_50_to_reference", themeColor(STATUS_COLORS.from_50_to_reference),
+  "reached", themeColor(STATUS_COLORS.reached),
+  themeColor(STATUS_COLORS.insufficient),
 ];
 
 /** Run `handler` whenever the theme in force changes: by the URL or by the system preference. */
@@ -322,7 +325,7 @@ function tooltip(
     ["span", `Tendência${layer.period.trend.length ? ` ${trendPeriodText(layer.period)}` : ''}: ${trendText(layer.indicator, entry)}`],
   ];
   if (mode === "status") {
-    lines.push(["strong", `Situação em ${layer.period.latest}: ${statusText(entry, layer)}`]);
+    lines.push(["strong", `Situação em ${layer.period.latest}: ${statusText(layer.indicator, entry, layer)}`]);
     if (layer.reference) lines.push(["span", `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} — ${layer.reference.label}`]);
   }
   if (entry?.status_note) lines.push(["em", entry.status_note]);

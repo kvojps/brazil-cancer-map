@@ -80,7 +80,10 @@ faz nada:
 
 O [Contrato de dados](spec.md#15-contrato-de-dados) é a fronteira entre
 pipeline e site. O Astro usa os JSON commitados para exibir valores, classes
-de Tendência, Situação, origem na cascata e faixas A/B/C já calculados.
+de Tendência e Situação, origem na cascata e faixas A/B/C já calculados.
+A Situação é classificada num só módulo,
+[`status.py`](../pipeline/steps/compute/status.py), usado por todas as
+`source`s ([ADR 11](adr/0011-four-fixed-status-classes.md)).
 O [guia de desenvolvimento](development.md) mostra como rodar o site com
 esses arquivos.
 

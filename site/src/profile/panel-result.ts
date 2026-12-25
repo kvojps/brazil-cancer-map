@@ -1,7 +1,7 @@
 import {
   CANCER_TYPES, formatIndicatorValue, formatPercent, hatchCss, INDICATORS, INSUFFICIENT_CSS, isHatched, NO_STATUS_NOTE, originText, QUALITY_WARNING,
-  STATUS_LABELS, statusSwatch, TREND_LABELS, trendPeriodText, trendState, trendSwatch,
-  type MapMode, type MunicipalityIndicator, type MunicipalityListing, type Period, type StatusClass,
+  SMOKING_STATUS_LABELS, statusLabels, statusSwatch, TREND_LABELS, trendPeriodText, trendState, trendSwatch,
+  type MapMode, type MunicipalityIndicator, type MunicipalityListing, type Period,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
 import { HPV_INSUFFICIENT, INSUFFICIENT_CASES, MORTALITY_INSUFFICIENT, SCREENING_INSUFFICIENT } from '../content/indicator-notes.ts';
@@ -78,7 +78,7 @@ export function showsBandC(indicator: string, entry: MunicipalityIndicator | und
 export function classOf(indicator: string, entry: MunicipalityIndicator, mode: MapMode): { label: string; swatch: string } {
   if (mode === 'trend' && !entry.trend && entry.adjustment_note) return { label: ADJUSTMENT_LABEL, swatch: NO_CLASS_SWATCH };
   const shown = mode === 'status'
-    ? { label: STATUS_LABELS[entry.status ?? 'insufficient'], swatch: statusSwatch(entry.status ?? 'insufficient') }
+    ? { label: statusLabels(indicator)[entry.status ?? 'insufficient'], swatch: statusSwatch(entry.status ?? 'insufficient') }
     : { label: TREND_LABELS[trendState(entry)], swatch: trendSwatch(trendState(entry)) };
   return showsBandC(indicator, entry, mode) ? { ...shown, swatch: hatchCss(shown.swatch) } : shown;
 }
@@ -153,8 +153,9 @@ function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {
   const trend = data.trend?.trend_class ?? 'insufficient';
   return [{
     label: 'Fumantes na capital',
-    text: `${formatPercent(data.value)} · ${status ? STATUS_LABELS[data.status] : TREND_LABELS[trend]}`,
-    swatch: status ? statusSwatch(data.status satisfies StatusClass) : trendSwatch(trend),
+    text: `${formatPercent(data.value)} · ${status ? SMOKING_STATUS_LABELS[data.status] : TREND_LABELS[trend]}`,
+    // Above the goal is none of the percentage classes, so it takes none of their colors.
+    swatch: !status ? trendSwatch(trend) : data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH,
     current: false,
   }];
 }
