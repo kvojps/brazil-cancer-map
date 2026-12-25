@@ -20,6 +20,35 @@ export interface CameraRenderer {
   clearMunicipality(): void;
 }
 
+/** How the map was last left at a canvas size, and whether its selection was under an overlay then. */
+export interface SettledView { center: [number, number]; zoom: number; covered: boolean }
+
+/**
+ * The settled views of the current selection, by canvas size. Rotating a phone and back returns to the view that was
+ * there, instead of adding up the pans each layout needs or revealing a selection the visitor had moved under the controls.
+ */
+export interface ViewMemory {
+  /** Remember a view; `restart` forgets the other sizes, as after a move of the visitor. */
+  settle(code: string | undefined, size: string, view: SettledView, options?: { restart?: boolean }): void;
+  /** The view this selection was left in at this size, unless another selection came since. */
+  at(code: string, size: string): SettledView | undefined;
+  forget(): void;
+}
+
+export function createViewMemory(): ViewMemory {
+  let selection: string | undefined;
+  const views = new Map<string, SettledView>();
+  return {
+    settle(code, size, view, { restart = false } = {}) {
+      if (restart || code !== selection) views.clear();
+      selection = code;
+      views.set(size, view);
+    },
+    at: (code, size) => code === selection ? views.get(size) : undefined,
+    forget: () => views.clear(),
+  };
+}
+
 /** Where the municipal summary sits: in the page flow, or in a sheet at the bottom that is open or collapsed. */
 export type SheetState = 'none' | 'open' | 'collapsed';
 

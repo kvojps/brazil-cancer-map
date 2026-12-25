@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createMapCamera } from '../../src/map/camera.ts';
+import { createMapCamera, createViewMemory } from '../../src/map/camera.ts';
 
 /** A renderer that records what the camera asked of it; `visible` stands for a map that takes up space. */
 function fakeRenderer({ visible = true } = {}) {
@@ -351,4 +351,28 @@ test('choosing the municipality already selected on the map keeps the camera for
   camera.summaryReloading();
   camera.summaryRendered();
   assert.deepEqual(renderer.calls.at(-1), ['focus', '261160', FRAME], 'the search frames the same municipality again');
+});
+
+test('a selection comes back to the view it had at each canvas size', () => {
+  const memory = createViewMemory();
+  const portrait = { center: [-49.6, -15.3], zoom: 7, covered: true };
+  const landscape = { center: [-49, -15], zoom: 7, covered: false };
+  memory.settle('520540', '390x700', portrait);
+  memory.settle('520540', '700x390', landscape);
+  assert.deepEqual(memory.at('520540', '390x700'), portrait);
+  assert.deepEqual(memory.at('520540', '700x390'), landscape);
+  assert.equal(memory.at('520540', '320x568'), undefined, 'a size not seen yet');
+  assert.equal(memory.at('210140', '390x700'), undefined, 'the view of another selection');
+});
+
+test('another selection, a move of the visitor or the logo forgets the other sizes', () => {
+  const view = { center: [0, 0], zoom: 5, covered: false };
+  const memory = createViewMemory();
+  memory.settle('520540', 'a', view);
+  memory.settle('520540', 'b', view, { restart: true });
+  assert.equal(memory.at('520540', 'a'), undefined);
+  memory.settle('210140', 'c', view);
+  assert.equal(memory.at('520540', 'b'), undefined);
+  memory.forget();
+  assert.equal(memory.at('210140', 'c'), undefined);
 });

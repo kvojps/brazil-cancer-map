@@ -36,18 +36,11 @@ import {
 } from "./indicator-layer";
 import { phraseText, present } from "./presentation";
 import { framingPaddings, type Padding } from "./framing";
-import type { CameraRenderer } from "./camera";
+import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
 import { createTerritories, type MeshTopology, type Territories } from "./territories";
 
 const meshes = new WeakMap<MapLibreMap, GeoJSON.FeatureCollection>();
 const meshTerritories = new WeakMap<MapLibreMap, Territories>();
-/** How the map was last left at a canvas size, and whether its selection was under an overlay then. */
-interface SettledView { center: LngLat; zoom: number; covered: boolean }
-/**
- * The settled views of the current selection, by canvas size. Rotating a phone and back returns to the view that was
- * there, instead of adding up the pans each layout needs or revealing a selection the visitor had moved under the controls.
- */
-const settledViews = new WeakMap<MapLibreMap, { code: string | undefined; bySize: Map<string, SettledView> }>();
 const selectionPoints = new WeakMap<MapLibreMap, { code: string; point: LngLat }>();
 
 const NO_TERRITORY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -513,7 +506,6 @@ function frameCountry(map: MapLibreMap, overlays: MapOverlays): void {
 
 /** Restart deliberate exploration on either layout, independently of selection clearing. */
 function resetCountry(map: MapLibreMap, overlays: MapOverlays): void {
-  settledViews.delete(map);
   map.resize();
   if (isPhone()) frameCountry(map, overlays);
   else map.fitBounds(BRAZIL_BOUNDS, { padding: 16, duration: 0 });
@@ -542,31 +534,29 @@ function selectionPoint(map: MapLibreMap, code: string, bounds: LngLatBounds): L
 
 const canvasSize = (map: MapLibreMap) => `${map.getContainer().clientWidth}x${map.getContainer().clientHeight}`;
 
-/** Remember the view at this size; `restart` forgets the other sizes, as after a move of the visitor. */
-function settleView(map: MapLibreMap, code: string | undefined, overlays: MapOverlays, restart: boolean): void {
-  let settled = settledViews.get(map);
-  if (!settled || restart || settled.code !== code) settledViews.set(map, settled = { code, bySize: new Map() });
+/** Remember the view at the size of the canvas now. */
+function settleView(map: MapLibreMap, memory: ViewMemory, code: string | undefined, overlays: MapOverlays, restart: boolean): void {
   const bounds = code ? municipalityBounds(map, code) : undefined;
   let covered = false;
   if (code && bounds && !bounds.isEmpty()) {
     const { projected, covered: isCovered } = overlaidPoint(map, selectionPoint(map, code, bounds), overlays);
     covered = isCovered(projected.x, projected.y);
   }
-  settled.bySize.set(canvasSize(map), { center: map.getCenter(), zoom: map.getZoom(), covered });
+  memory.settle(code, canvasSize(map), { center: map.getCenter().toArray(), zoom: map.getZoom(), covered }, { restart });
 }
 
 /** Frame a municipality on arrival; canvas exploration only reveals the selected point if covered. */
-function focusMunicipality(map: MapLibreMap, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false): void {
+function focusMunicipality(map: MapLibreMap, memory: ViewMemory, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false): void {
   const bounds = municipalityBounds(map, code);
   map.resize();
   if (!bounds.isEmpty() && map.getContainer().clientWidth) {
     if (preserveCamera) {
-      const settled = settledViews.get(map);
-      const view = settled?.code === code && !revealOutside ? settled.bySize.get(canvasSize(map)) : undefined;
-      if (view && (view.zoom !== map.getZoom() || map.getCenter().distanceTo(view.center) > 0)) map.jumpTo({ center: view.center, zoom: view.zoom });
+      const view = revealOutside ? undefined : memory.at(code, canvasSize(map));
+      const { lng, lat } = map.getCenter();
+      if (view && (view.zoom !== map.getZoom() || view.center[0] !== lng || view.center[1] !== lat)) map.jumpTo({ center: view.center, zoom: view.zoom });
       if (!view?.covered) revealSelection(map, selectionPoint(map, code, bounds), overlays, revealOutside);
     } else fitClearOfOverlays(map, bounds, overlays);
-    settleView(map, code, overlays, !preserveCamera);
+    settleView(map, memory, code, overlays, !preserveCamera);
   }
   highlightMunicipality(map, code);
 }
@@ -584,17 +574,21 @@ function clearMunicipality(map: MapLibreMap): void {
 /** The camera's view of a mounted map: overlays are measured and the clicked point remembered here. */
 export function createCameraRenderer(map: MapLibreMap, overlays: MapOverlays): CameraRenderer {
   let selected: string | undefined;
+  const memory = createViewMemory();
   // Only what the visitor does to the map carries an original event: drags, wheel, keys and the zoom buttons.
   map.on('moveend', event => {
-    if ((event as { originalEvent?: Event }).originalEvent) settleView(map, selected, overlays, true);
+    if ((event as { originalEvent?: Event }).originalEvent) settleView(map, memory, selected, overlays, true);
   });
   return {
     isVisible: () => map.getContainer().clientWidth > 0,
     frameCountry: () => frameCountry(map, overlays),
-    resetCountry: () => resetCountry(map, overlays),
+    resetCountry: () => {
+      memory.forget();
+      resetCountry(map, overlays);
+    },
     focusMunicipality: (code, { preserveCamera, revealOutside }) => {
       selected = code;
-      focusMunicipality(map, code, overlays, preserveCamera, revealOutside);
+      focusMunicipality(map, memory, code, overlays, preserveCamera, revealOutside);
     },
     highlightMunicipality: code => {
       selected = code;
