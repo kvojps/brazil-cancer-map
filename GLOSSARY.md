@@ -26,6 +26,8 @@
 
 **Região imediata**: O grupo de municípios vizinhos definido pelo IBGE cujo dado substitui o de um município com poucos casos, tanto no Mapa inicial quanto no Meu município. Para o cidadão, aparece como "toda a região de X". _Evitar_: "agregado" em texto para o público.
 
+**Território**: No Mapa inicial, os municípios que mostram o dado da mesma Região imediata, desenhados como uma só área, sem divisa entre eles. Muda conforme o indicador e o Tipo de câncer, e vale na Situação e na Tendência. O município com dado próprio ou Dado insuficiente não entra no Território, mesmo dentro da região, e a seleção continua sendo de um só município. _Evitar_: como sinônimo de Região imediata, que é o grupo inteiro definido pelo IBGE.
+
 **Dado insuficiente**: O estado de um indicador quando nem o município nem a sua Região imediata têm casos suficientes para calcular a Situação e a Tendência. Não é uma classe de Tendência, e a Ação continua aparecendo.
 
 **Fonte**: O provedor oficial de onde vem um dado (por exemplo SISCAN ou IBGE), aquele que o site identifica e que deve ser citado junto com o Observatório. Uma Fonte pode alimentar mais de um Indicador. _Evitar_: "fonte" para a unidade de processamento do pipeline, que é a `source`, sempre escrita como código.
