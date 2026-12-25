@@ -1,8 +1,10 @@
 ---
+import ResultSummary from './ResultSummary.astro';
 import SeriesChart from './SeriesChart.astro';
-import { TREATMENT_SCOPE, INSUFFICIENT_CASES } from '../content/indicator-notes';
+import { TREATMENT_SCOPE } from '../content/indicator-notes';
 import type { TreatmentProfile } from '../profile/profile';
-import { CANCER_TYPES, formatPercent, marginText, NO_STATUS_NOTE, QUALITY_WARNING, qualityText, statusText, TREND_LABELS, valuePeriodText } from '../map/indicator-layer';
+import { CANCER_TYPES, formatPercent, marginText, NO_STATUS_NOTE, QUALITY_WARNING, qualityText, statusLabels, TREND_LABELS, valuePeriodText } from '../map/indicator-layer';
+import { referenceText } from '../map/presentation';
 import { treatmentAction as action } from '../content/actions';
 interface Props { treatment: TreatmentProfile; code: string; cancerType: string; regionName: string; updatedAt: string }
 const { treatment, code, cancerType, regionName, updatedAt } = Astro.props;
@@ -21,19 +23,16 @@ const insufficient = entry.origin === 'insufficient';
   <h3>Casos tratados com quimioterapia ou radioterapia: % que começou em até 60 dias</h3>
   <p><strong>Período dos dados: {period.first_year}–{period.last_year}. Último ano consolidado: {period.latest}.</strong></p>
   {entry.quality_band === 'C' && <p class:list={['warning', { 'in-result': !insufficient }]}><strong>{QUALITY_WARNING}</strong></p>}
-  <p class="in-result">{entry.origin === 'immediate_region' ? `Seu município e vizinhos (região de ${regionName})` : entry.origin === 'municipality' ? 'Dados do seu município' : 'Dado insuficiente'}</p>
+  {insufficient && <p class="in-result">Dado insuficiente</p>}
+  <ResultSummary indicator="within_60_days" data={treatment} entry={entry} regionName={regionName} />
   {insufficient ? <div>
-    <p class="in-result">{INSUFFICIENT_CASES}</p>
     <p>Tendência no seu estado: <strong>{treatment.uf_trend ? TREND_LABELS[treatment.uf_trend] : 'Dado insuficiente'}</strong> ({period.trend.join('–')}).</p>
   </div> : <>
-    <p class="card-figure in-result"><span class="card-value">{formatPercent(entry.value)}</span> em {valuePeriod}</p>
     {margin && <p class="in-result">{margin}</p>}
-    {entry.origin === 'immediate_region' && <p>Há poucos casos no município; usamos os dados da Região imediata para mostrar uma direção mais confiável.</p>}
     {treatment.has_status && <>
-      <h4>Situação em {valuePeriod}: {statusText('within_60_days', entry, treatment)}</h4>
+      <h4>Situação em {valuePeriod}: {statusLabels('within_60_days')[entry.status ?? 'insufficient']}</h4>
       {entry.value !== null && <meter min="0" max={treatment.reference!.value} value={entry.value} aria-label="Percentual em até 60 dias" />}
-      {entry.status_note && <p>{entry.status_note}</p>}
-      <p>Referência: {formatPercent(treatment.reference!.value)} — {treatment.reference!.label}.</p>
+      <p>Referência: {referenceText('within_60_days', treatment.reference!)} — {treatment.reference!.label}.</p>
     </>}
     <h4>Tendência {period.trend.join('–')}: {TREND_LABELS[trend]}</h4>
     {trend === 'stable' && <p>Quase não mudou, menos de 1% por ano em relação ao próprio valor.</p>}

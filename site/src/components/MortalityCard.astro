@@ -1,8 +1,9 @@
 ---
+import ResultSummary from './ResultSummary.astro';
 import SeriesChart from './SeriesChart.astro';
-import { C55_NOTE, MORTALITY_INSUFFICIENT } from '../content/indicator-notes';
+import { C55_NOTE } from '../content/indicator-notes';
 import type { MortalityProfile } from '../profile/profile';
-import { formatIndicatorValue, originText, TREND_LABELS } from '../map/indicator-layer';
+import { formatIndicatorValue, TREND_LABELS } from '../map/indicator-layer';
 interface Props { data?: MortalityProfile; code: string; regionName: string; cancerType: string; updatedAt?: string }
 const { data, code, regionName, cancerType, updatedAt } = Astro.props;
 const entry = data?.municipalities[code];
@@ -17,10 +18,9 @@ const insufficient = entry?.origin === 'insufficient' && !entry.adjustment_note;
   <h3>Tendência da mortalidade padronizada por idade</h3>
   {data && entry ? <>
     <p><strong>Período dos dados: {data.period.first_year}–{data.period.last_year}. Tendência: {data.period.trend.join('–')}.</strong></p>
-    <p class="in-result">{originText(entry, regionName)}</p>
-    {entry.origin === 'immediate_region' && <p>Há poucos óbitos no município; usamos os dados do seu município e vizinhos.</p>}
+    <ResultSummary indicator="mortality" data={data} entry={entry} regionName={regionName} />
     {entry.adjustment_note && <p><strong>Ajuste não calculável:</strong> faltam registros de colo e corpo do útero para estimar a proporção estadual e nacional em pelo menos um ano e faixa etária. Os anos afetados ficam sem taxa na tabela. {entry.trend === null && 'A Tendência não foi calculada porque há anos com ajuste não calculável na janela ou faltam dados para o modelo.'}</p>}
-    {insufficient ? <p class="in-result">{MORTALITY_INSUFFICIENT}</p> : <>
+    {!insufficient && <>
       <h4>Tendência {data.period.trend.join('–')}: {entry.trend ? TREND_LABELS[entry.trend] : entry.adjustment_note ? 'Ajuste não calculável' : TREND_LABELS.insufficient}</h4>
       {entry.trend === 'improving' && <p>A taxa de mortalidade padronizada por idade diminuiu.</p>}
       {entry.trend === 'worsening' && <p>A taxa de mortalidade padronizada por idade aumentou.</p>}

@@ -48,7 +48,7 @@ test('search, direct links and table work when WebGL fails', async () => {
     await page.locator('[data-view="lista"]').click();
     await page.locator('.indicator-table select').selectOption('PE');
     assert.match(await page.locator('.table-count').textContent(), /185 municípios/);
-    assert.match(await page.locator('.indicator-table tbody').textContent(), /Seu município e vizinhos/);
+    assert.match(await page.locator('.indicator-table tbody').textContent(), /Este dado é de toda a região de/);
     await page.locator('#map-reading').selectOption('status');
     await waitForData(page);
     assert.equal(await page.locator('.table-mode').textContent(), 'Como está hoje');

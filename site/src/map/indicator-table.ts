@@ -1,22 +1,18 @@
 import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
-import { classOf, readingMode, showsBandC } from "../profile/panel-result.ts";
+import { figureText, phraseText, present, readingMode, referenceText, showsBandC } from "./presentation.ts";
 import {
   CANCER_TYPES,
   INDICATORS,
   INSUFFICIENT_CSS,
-  statusText,
   noStatusNote,
   QUALITY_WARNING,
   immediateRegionName,
-  originText,
   qualityPeriodText,
   qualityText,
   ufQuality,
-  trendText,
   formatPercent,
-  formatIndicatorValue,
   measuredCasesText,
   trendPeriodText,
   valuePeriodText,
@@ -28,14 +24,14 @@ import {
 
 /** The class a row shows closed: which column holds the map's reading, its swatch and its band C mark. */
 export function listReading(
-  layer: Pick<IndicatorLayer, "indicator" | "has_status">,
+  layer: Pick<IndicatorLayer, "indicator" | "has_status" | "period" | "reference">,
   entry: MunicipalityIndicator | undefined,
   mode: MapMode,
 ): { column: "trend" | "status"; swatch: string; bandC: boolean } {
   const reading = readingMode(layer.indicator, mode, layer);
   return {
     column: reading,
-    swatch: entry ? classOf(layer.indicator, entry, reading).swatch : INSUFFICIENT_CSS,
+    swatch: present(layer.indicator, layer, entry, undefined, mode).readings[0]!.swatch ?? INSUFFICIENT_CSS,
     bandC: showsBandC(layer.indicator, entry, reading),
   };
 }
@@ -48,7 +44,7 @@ export function listLede(
   const valuePeriod = valuePeriodText(layer.period);
   const reading = readingMode(layer.indicator, mode, layer);
   if (reading === "trend" && layer.period.trend.length) return `Tendência de ${trendPeriodText(layer.period)} · valor de ${valuePeriod}`;
-  if (reading === "status" && layer.reference) return `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} · valor de ${valuePeriod}`;
+  if (reading === "status" && layer.reference) return `Referência: ${referenceText(layer.indicator, layer.reference)} · valor de ${valuePeriod}`;
   return `Valor de ${valuePeriod}`;
 }
 
@@ -127,6 +123,8 @@ export function mountIndicatorTable(
       ...shown.map((m) => {
         const entry = layer.municipalities[m.code];
         const rowClass = listReading(layer, entry, currentMode);
+        const shown = present(layer.indicator, layer, entry, immediateRegionName(m, listing), currentMode);
+        const classText = (mode: MapMode) => shown.readings.find((reading) => reading.mode === mode)?.label ?? "Não se aplica";
         const note = [entry?.status_note, entry?.adjustment_note].filter(Boolean).join(" ");
         const row = document.createElement("tr");
         row.setAttribute("role", "row");
@@ -157,13 +155,14 @@ export function mountIndicatorTable(
         link.textContent = m.name;
         addCell("name", link);
         addCell("uf", ...labelled("uf", m.uf));
-        const trend = addCell("trend", ...labelled("trend", entry?.adjustment_note && !entry.trend ? "Ajuste não calculável" : trendText(layer.indicator, entry)));
-        const status = addCell("status", ...labelled("status", statusText(layer.indicator, entry, layer)));
+        const trend = addCell("trend", ...labelled("trend", classText("trend")));
+        const status = addCell("status", ...labelled("status", classText("status")));
         (rowClass.column === "trend" ? trend : status)!.toggleAttribute("data-reading", true);
         addCell("note", ...labelled("note", note || "—"))!.toggleAttribute("data-empty", !note);
-        addCell("value", ...valueContent(formatIndicatorValue(layer.indicator, entry?.value ?? null)));
+        addCell("value", ...valueContent(entry ? figureText(layer.indicator, entry, layer.reference) : "—"));
+        addCell("phrase", ...labelled("phrase", shown.phrase ? phraseText(shown.phrase) : "—"))!.toggleAttribute("data-empty", !shown.phrase);
         addCell("missing", ...labelled("missing", formatPercent(entry?.without_treatment_info ?? null)));
-        addCell("origin", ...labelled("origin", originText(entry, immediateRegionName(m, listing))));
+        addCell("origin", ...labelled("origin", [shown.adjustment, shown.origin].filter(Boolean).join(" ")));
         addCell("quality", ...labelled("quality", qualityText(ufQuality(layer, m.code))));
         addCell("more", rowToggle(m.name, open.has(m.code)));
         return row;
@@ -202,7 +201,7 @@ export function mountIndicatorTable(
     const trendPeriod = trendPeriodText(layer.period);
     root.querySelector('.trend-period')!.textContent = trendPeriod ? `Período da Tendência: ${trendPeriod}.` : '';
     root.querySelector('.reference-note')!.textContent = layer.has_status && layer.reference
-      ? `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} — ${layer.reference.label}. ` : '';
+      ? `Referência: ${referenceText(layer.indicator, layer.reference)} — ${layer.reference.label}. ` : '';
     root.querySelector('.table-mode')!.textContent = mode === 'trend' ? 'Tendência' : 'Como está hoje';
     const presentation = INDICATORS[layer.indicator]!;
     root.querySelector('.indicator-name')!.textContent = presentation.name;
@@ -240,7 +239,7 @@ function classContent(reading: ReturnType<typeof listReading>, text: string): (N
 
 /** The number apart from its unit, as in "78,32 por 100 mil": on a narrow row the unit goes under it, leaving room for the name. */
 function valueContent(value: string): (Node | string)[] {
-  const space = value.indexOf(" ");
+  const space = value.indexOf(" por ");
   if (space < 0) return [value];
   const unit = document.createElement("span");
   unit.className = "value-unit";

@@ -5,6 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { municipalityPath } from '../../src/profile/profile.ts';
 
 const listing = JSON.parse(readFileSync(new URL('../../public/dados/municipalities.json', import.meta.url)));
+/** What a person reads: the text without the markup. */
+const readable = html => html.replace(/<[^>]+>/g, '');
 const page = (m) => readFileSync(new URL(`../../dist${municipalityPath(m)}index.html`, import.meta.url), 'utf8');
 before(() => execFileSync('npm', ['run', 'build'], { cwd: new URL('../..', import.meta.url), stdio: 'pipe', maxBuffer: 10 * 1024 * 1024 }));
 
@@ -17,8 +19,7 @@ test('mammography is rendered from the published profile with its ratio, referen
   const mammography = profile.indicators.mammography.all;
   const entry = mammography.municipalities[municipality.code];
   const html = page(municipality).split('aria-label="Mamografias de rastreamento — 50–69 anos"')[1].split('</article>')[0];
-  const value = entry.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  assert.ok(html.includes(`Razão ${value}`));
+  assert.ok(readable(html).includes(`Das mamografias esperadas, quantas foram feitas?Foram feitas ${Math.round(entry.value * 100)}% das mamografias esperadas.`));
   assert.match(html, /Referência: razão 1 — meta/);
   assert.match(html, /<meter[^>]+max="1"/);
   assert.match(html, /A orientação atual do SUS abrange 50 a 74 anos/);
@@ -65,6 +66,17 @@ function card(municipality, cancerType) {
 }
 const percent = (value) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
+test('the static page has the Situação and the Tendência together, with the HPV explaining its short series', () => {
+  const html = page(listing.municipalities.find(m => m.code === '261160'));
+  const treatment = readable(card(listing.municipalities.find(m => m.code === '261160'), 'all'));
+  assert.match(treatment, /Situação em 2022–2024: 25% a 50%/);
+  assert.match(treatment, /Tendência 2015–2024: /);
+  const hpv = readable(html.split('aria-label="Cobertura da vacina HPV — 9–14 anos"')[1].split('</article>')[0]);
+  assert.match(hpv, /Quantas crianças e adolescentes tomaram a vacina contra o HPV\?\d+(,\d)?% das crianças e adolescentes de 9 a 14 anos receberam a vacina\. A meta é 90%\./);
+  assert.match(hpv, /Situação em \d{4}: /);
+  assert.match(hpv, /Tendência: série curta, ainda sem direção/);
+});
+
 test('where to treat shows published facilities and explains regulated access without JavaScript', () => {
   const municipality = listing.municipalities.find(m => m.code === '261160');
   const profile = JSON.parse(readFileSync(new URL('../../public/dados/profiles/PE.json', import.meta.url)));
@@ -87,10 +99,12 @@ test('where to treat shows published facilities and explains regulated access wi
 test('regional cards show the region name and the exported regional values', () => {
   const { entry, municipality } = example('immediate_region');
   const html = card(municipality, 'all');
-  assert.ok(html.includes(`Seu município e vizinhos (região de ${listing.immediate_regions[municipality.immediate_region]})`));
-  assert.ok(html.includes(percent(entry.value)));
+  const text = readable(html);
+  const notice = `Poucos casos no seu município. Este dado é de toda a região de ${listing.immediate_regions[municipality.immediate_region]}.`;
+  const phrase = `${Math.round(entry.value)}% dos casos começaram o tratamento em até 60 dias. A lei garante esse prazo a todos.`;
+  assert.ok(text.includes(notice));
+  assert.ok(text.indexOf(notice) < text.indexOf(phrase), 'the origin comes before the number');
   assert.ok(html.includes(percent(entry.without_treatment_info)));
-  assert.match(html, /Há poucos casos no município/);
 });
 
 test('treatment cards show the three years of the value and its margin, prostate included', () => {
@@ -100,7 +114,9 @@ test('treatment cards show the three years of the value and its margin, prostate
     const { value_years: years } = manifest.indicators.within_60_days[cancerType];
     assert.equal(years[1] - years[0], 2);
     const period = years.join('–');
-    assert.match(html, new RegExp(`${percent(entry.value)}</span> em ${period}`));
+    assert.match(readable(html), new RegExp(`${Math.round(entry.value)}% dos casos começaram o tratamento em até 60 dias\\.`));
+    assert.equal(html.includes('A lei garante esse prazo a todos.'), cancerType === 'all', 'prostate is not compared to the law');
+    assert.ok(html.includes(`Casos tratados com quimioterapia ou radioterapia em ${period}.`));
     assert.ok(html.includes(`Sem informação de tratamento em ${period}: ${percent(entry.without_treatment_info)}`));
     assert.ok(html.includes(`O valor provável está entre ${percent(entry.ci_low)} e ${percent(entry.ci_high)}.`));
     assert.match(html, /A margem considera só a variação do acaso, não os problemas de registro\./);
@@ -158,8 +174,7 @@ test('published cytopathology covers the mesh in both cancer selections and rend
   const data = profile.indicators.cytopathology.all;
   const entry = data.municipalities[municipality.code];
   const html = page(municipality).split('aria-label="Citopatológicos — 25–64 anos"')[1].split('</article>')[0];
-  const value = entry.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  assert.ok(html.includes(`Razão ${value}`));
+  assert.ok(readable(html).includes(`Dos exames de colo do útero esperados, quantos foram feitos?Foram feitos ${Math.round(entry.value * 100)}% dos exames esperados.`));
   assert.match(html, /Referência: razão 1 — meta/);
   assert.match(html, /um terço das mulheres de 25–64 anos/);
   assert.match(html, /<meter[^>]+max="1"/);

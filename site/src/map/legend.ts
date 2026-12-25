@@ -1,5 +1,6 @@
+import { referenceText } from './presentation';
 import {
-  INDICATORS, formatIndicatorValue, measuredCasesText, statusDescriptions, statusLabels, trendDescriptions,
+  INDICATORS, measuredCasesText, statusDescriptions, statusLabels, trendDescriptions,
   trendPeriodText, valuePeriodText, type IndicatorLayer, type MapMode, type StatusState, type TrendState,
 } from './indicator-layer';
 
@@ -13,9 +14,12 @@ function legendTitle(layer: IndicatorLayer, mode: MapMode): string {
   return mode === 'trend' ? `Tendência ${trendPeriodText(layer.period)}`.trim() : `Situação em ${valuePeriodText(layer.period)}`;
 }
 
-/** The always-visible summary of the full legend: period, classes and the reading of the color. */
+/** The always-visible summary of the full legend: the question the color answers, period, classes and the reading of the color. */
 export function updateLegendCorner(corner: HTMLElement, layer: IndicatorLayer, mode: MapMode): void {
   for (const list of corner.querySelectorAll<HTMLElement>('[data-corner-mode]')) list.hidden = list.dataset.cornerMode !== mode;
+  const question = corner.querySelector<HTMLElement>('.legend-corner-question')!;
+  question.textContent = mode === 'status' ? INDICATORS[layer.indicator]!.question ?? '' : '';
+  question.hidden = !question.textContent;
   corner.querySelector('.legend-corner-title')!.textContent = legendTitle(layer, mode);
   corner.querySelector('.legend-corner-caveat')!.textContent = CORNER_CAVEAT[mode];
   const labels = statusLabels(layer.indicator);
@@ -32,7 +36,7 @@ export function updateLegend(root: HTMLElement, layer: IndicatorLayer, mode: Map
   root.querySelector('.status-legend h2')!.textContent = legendTitle(layer, 'status');
   const reference = layer.reference;
   root.querySelector('.legend-reference')!.textContent = reference
-    ? `Referência: ${formatIndicatorValue(layer.indicator, reference.value)} — ${reference.label}.` : '';
+    ? `Referência: ${referenceText(layer.indicator, reference)} — ${reference.label}.` : '';
   const measured = measuredCasesText(layer.period);
   for (const element of root.querySelectorAll('.legend-measured-cases')) element.textContent = measured ? `${measured}.` : '';
   const descriptions = trendDescriptions(INDICATORS[layer.indicator]!);

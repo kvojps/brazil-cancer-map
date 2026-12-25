@@ -24,7 +24,7 @@
 
 **Situação**: O valor do indicador no período consolidado mais recente, em quatro classes fixas: menos de 25%, de 25% a 50%, de 50% até a Referência e atingiu a Referência. No tabagismo, em que menos é melhor, são só duas: atingiu a meta ou acima da meta. O período é o último ano, exceto no até 60 dias, que soma os três últimos. É a cor do modo "como está hoje" do Mapa inicial e aparece no cartão. A mortalidade não tem Situação, só Tendência. Nunca depende do valor de outros municípios. _Evitar_: "perto" e "longe".
 
-**Região imediata**: O grupo de municípios vizinhos definido pelo IBGE cujo dado substitui o de um município com poucos casos, tanto no Mapa inicial quanto no Meu município. Para o cidadão, aparece como "seu município e vizinhos". _Evitar_: "agregado" em texto para o público.
+**Região imediata**: O grupo de municípios vizinhos definido pelo IBGE cujo dado substitui o de um município com poucos casos, tanto no Mapa inicial quanto no Meu município. Para o cidadão, aparece como "toda a região de X". _Evitar_: "agregado" em texto para o público.
 
 **Dado insuficiente**: O estado de um indicador quando nem o município nem a sua Região imediata têm casos suficientes para calcular a Situação e a Tendência. Não é uma classe de Tendência, e a Ação continua aparecendo.
 

@@ -1,0 +1,15 @@
+---
+import type { MunicipalityIndicator } from '../map/indicator-layer';
+import { present, type IndicatorData } from '../map/presentation';
+import { INSUFFICIENT } from '../content/indicator-notes';
+/** How a card opens: the same phrase, origin and period as the panel, which says them in its own block when it is there. */
+interface Props { indicator: string; data: IndicatorData; entry: MunicipalityIndicator; regionName: string }
+const { indicator, data, entry, regionName } = Astro.props;
+const shown = present(indicator, data, entry, regionName, 'status');
+---
+{shown.regional && <p class="in-result result-notice">{shown.origin}</p>}
+{shown.question && <p class="in-result result-question">{shown.question}</p>}
+{shown.phrase && <p class="card-figure in-result">{shown.phrase.before}<span class="card-value">{shown.phrase.figure}</span>{shown.phrase.after}</p>}
+{!shown.regional && shown.origin && <p class="in-result">{shown.origin}{!shown.phrase && INSUFFICIENT[indicator]!.reassurance && ` ${INSUFFICIENT[indicator]!.reassurance}`}</p>}
+{shown.phrase && <p class="in-result">{shown.basis}</p>}
+{entry.status_note && <p class="in-result">{entry.status_note}</p>}

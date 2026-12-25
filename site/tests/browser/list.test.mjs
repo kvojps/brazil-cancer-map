@@ -56,7 +56,7 @@ test('narrow: a closed row has name, class with swatch, Faixa C and value, and t
     await control.click();
     assert.equal(await control.getAttribute('aria-expanded'), 'true');
     const opened = await row(page, 'Balsas').innerText();
-    for (const expected of [/UF: MA/, /Tendência: /, /Sem informação de tratamento: /, /Origem do dado: /, /Qualidade do registro na UF: Faixa C/]) {
+    for (const expected of [/UF: MA/, /O que o número diz: 47% dos casos começaram o tratamento em até 60 dias\./, /Tendência: /, /Sem informação de tratamento: /, /Origem do dado: /, /Qualidade do registro na UF: Faixa C/]) {
       assert.match(opened, expected);
     }
     await control.click();
@@ -148,7 +148,7 @@ test('wide at 1280 px with the panel open: no column is cut, the last ones in th
     const widths = await page.locator('.indicator-table thead th').evaluateAll(cells => cells
       .filter(cell => cell.getBoundingClientRect().width > 0)
       .map(cell => [cell.dataset.column, cell.getBoundingClientRect().width]));
-    assert.deepEqual(widths.map(([column]) => column), ['name', 'uf', 'trend', 'status', 'note', 'value', 'missing', 'origin', 'quality']);
+    assert.deepEqual(widths.map(([column]) => column), ['name', 'uf', 'trend', 'status', 'note', 'value', 'phrase', 'missing', 'origin', 'quality']);
     for (const [column, width] of widths) assert.ok(width >= 40, `${column}: ${width}`);
     const scroller = page.locator('.indicator-table .scroll');
     await scroller.evaluate(element => { element.scrollLeft = element.scrollWidth; });
@@ -204,7 +204,7 @@ for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {
       assert.equal(await headers.filter({ hasText: 'Tendência' }).getAttribute('aria-colindex'), '3');
       const cells = row(page, 'Balsas').locator('th, td');
       assert.deepEqual(await cells.evaluateAll(all => all.map(cell => [cell.dataset.column, cell.getAttribute('aria-colindex')])), [
-        ['name', '1'], ['uf', '2'], ['trend', '3'], ['status', '4'], ['note', '5'], ['value', '6'], ['missing', '7'], ['origin', '8'], ['quality', '9'], ['more', '10'],
+        ['name', '1'], ['uf', '2'], ['trend', '3'], ['status', '4'], ['note', '5'], ['value', '6'], ['phrase', '7'], ['missing', '8'], ['origin', '9'], ['quality', '10'], ['more', '11'],
       ]);
       assert.equal(await row(page, 'Balsas').locator('th').getAttribute('role'), 'rowheader');
       assert.equal(await page.locator('#list-heading').evaluate(element => element.getBoundingClientRect().height <= 1), true, 'the titles are for screen readers only');

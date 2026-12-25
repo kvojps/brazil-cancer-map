@@ -1,8 +1,10 @@
 ---
+import ResultSummary from './ResultSummary.astro';
 import SeriesChart from './SeriesChart.astro';
-import { HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, HPV_INSUFFICIENT } from '../content/indicator-notes';
+import { HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR } from '../content/indicator-notes';
 import type { HpvProfile } from '../profile/profile';
-import { formatPercent, originText, statusText } from '../map/indicator-layer';
+import { formatPercent, statusLabels } from '../map/indicator-layer';
+import { figureText } from '../map/presentation';
 import { hpvAction as action } from '../content/actions';
 interface Props { data?: HpvProfile; code: string; regionName: string; cancerType: string; updatedAt?: string }
 const { data, code, regionName, cancerType, updatedAt } = Astro.props;
@@ -13,6 +15,7 @@ const first = data?.period.first_year ?? 2020;
 const last = data?.period.last_year ?? first;
 const pointX = (year: number) => 42 + 500 * (year - first) / Math.max(1, last - first);
 const pointY = (value: number) => 160 - 130 * value / maximum;
+const label = ({ status }: Pick<NonNullable<typeof entry>, 'status'>) => statusLabels('hpv')[status ?? 'insufficient'];
 const sexes: ('F' | 'M')[] = ['F', 'M'];
 const chartId = `hpv-series-${cancerType}`;
 ---
@@ -20,14 +23,11 @@ const chartId = `hpv-series-${cancerType}`;
   <h3>Cobertura da vacina HPV — meninas e meninos de 9–14 anos</h3>
   {data && entry ? <>
     <p><strong>Período dos dados: {data.period.first_year}–{data.period.last_year}. Último ano consolidado: {data.period.latest}.</strong></p>
-    <p class="in-result">{originText(entry, regionName)}</p>
+    <ResultSummary indicator="hpv" data={data} entry={entry} regionName={regionName} />
     {entry.denominator_note && <p>{entry.denominator_note}</p>}
-    {entry.origin === 'immediate_region' && !entry.denominator_note && <p>Há menos de 20 pessoas de 9–14 anos no denominador do município; usamos os dados do seu município e vizinhos.</p>}
-    {entry.origin === 'insufficient' ? <p class="in-result">{HPV_INSUFFICIENT}</p> : <>
-      <p class="card-figure in-result"><span class="card-value">{formatPercent(entry.value)}</span> em {data.period.latest}</p>
-      <h4>Situação em {data.period.latest}: {statusText('hpv', entry, data)}</h4>
+    {entry.origin !== 'insufficient' && <>
+      <h4>Situação em {data.period.latest}: {label(entry)}</h4>
       {entry.value !== null && <meter min="0" max="100" value={entry.value} aria-label="Cobertura HPV em relação à meta de 90%" />}
-      {entry.status_note && <p>{entry.status_note}</p>}
       <p>Referência: 90% — meta para 2030, para o total e para cada sexo (Plano de Dant). A meta da OMS é para meninas.</p>
     </>}
   </> : <p>Os dados de cobertura HPV ainda não estão disponíveis nesta ficha.</p>}
@@ -59,7 +59,7 @@ const chartId = `hpv-series-${cancerType}`;
       <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
     </SeriesChart>
     <details><summary>Ver detalhes por sexo e série em tabela</summary>
-      <p>Situação em {data.period.latest}: meninas {formatPercent(entry.by_sex.F.value)} ({statusText('hpv', entry.by_sex.F, data)}); meninos {formatPercent(entry.by_sex.M.value)} ({statusText('hpv', entry.by_sex.M, data)}). Referência para cada sexo: 90% — meta para 2030.</p>
+      <p>Situação em {data.period.latest}: meninas {figureText('hpv', entry.by_sex.F, data.reference)} ({label(entry.by_sex.F)}); meninos {figureText('hpv', entry.by_sex.M, data.reference)} ({label(entry.by_sex.M)}). Referência para cada sexo: 90% — meta para 2030.</p>
       {sexes.map(sex => entry.by_sex[sex].status_note && <p>{sex === 'F' ? 'Meninas' : 'Meninos'}: {entry.by_sex[sex].status_note}</p>)}
       <table><caption>Cobertura HPV com ao menos uma dose</caption>
         <thead><tr><th scope="col">Ano</th><th scope="col">Total</th><th scope="col">Meninas</th><th scope="col">Meninos</th></tr></thead>

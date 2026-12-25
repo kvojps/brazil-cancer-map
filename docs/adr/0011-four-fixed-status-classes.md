@@ -42,6 +42,6 @@ Municípios por classe nos dados publicados com a mudança, sobre os 5.571:
 
 - Um link antigo sem modo mantém município, indicador e tipo, mas passa a abrir em “Como está hoje”.
 - Uma classe ainda pode dominar o mapa, porque a maioria dos municípios tem valores parecidos.
-- Um valor pode aparecer arredondado para o corte e ficar na classe de baixo: 24,96% é exibido como 25,0% e classificado em "menos de 25%".
+- Um valor pode arredondar para o corte e ficar na classe de baixo: 24,96% é "menos de 25%". A frase segue a classe e diz "quase 25%".
 - Os identificadores de `status` mudam no Contrato de dados, então pipeline, JSON e site mudam juntos. Quem usa uma Versão de dados anterior encontra os identificadores antigos.
 - A checagem de tons cobre as quatro cores e também o amarelo contra o âmbar de "piorando", que aparecem em modos diferentes do mesmo mapa.

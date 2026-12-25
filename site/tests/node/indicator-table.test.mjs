@@ -74,7 +74,7 @@ test('the line above the list has the period of the Tendência and the year of t
 });
 
 test('in Como está hoje the line has the Referência and the year of the value', () => {
-  assert.equal(listLede(layer('within_60_days'), 'status'), 'Referência: 100,0% · valor de 2024');
+  assert.equal(listLede(layer('within_60_days'), 'status'), 'Referência: 100% · valor de 2024');
 });
 
 test('prostate has neither Situação nor Referência, so the line stays on the Tendência', () => {
@@ -83,12 +83,12 @@ test('prostate has neither Situação nor Referência, so the line stays on the 
 
 test('HPV never mentions a Tendência, and a line with only the year still reads as a sentence', () => {
   const hpv = layer('hpv', { period: { ...PERIOD, trend: [] } });
-  assert.equal(listLede(hpv, 'trend'), 'Referência: 100,0% · valor de 2024');
+  assert.equal(listLede(hpv, 'trend'), 'Referência: 100% · valor de 2024');
   assert.equal(listLede({ ...hpv, reference: null }, 'status'), 'Valor de 2024');
 });
 
 test('a value that pools several years names all of them, and the Tendência keeps its own period', () => {
   const pooled = layer('within_60_days', { period: { ...PERIOD, value_years: [2022, 2024] } });
   assert.equal(listLede(pooled, 'trend'), 'Tendência de 2015–2024 · valor de 2022–2024');
-  assert.equal(listLede(pooled, 'status'), 'Referência: 100,0% · valor de 2022–2024');
+  assert.equal(listLede(pooled, 'status'), 'Referência: 100% · valor de 2022–2024');
 });

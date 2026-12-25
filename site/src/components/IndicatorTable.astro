@@ -42,6 +42,7 @@
           <th scope="col" role="columnheader" data-column="status">Situação</th>
           <th scope="col" role="columnheader" data-column="note">Nota do valor</th>
           <th scope="col" role="columnheader" data-column="value" class="value-heading">Em até 60 dias</th>
+          <th scope="col" role="columnheader" data-column="phrase">O que o número diz</th>
           <th scope="col" role="columnheader" data-column="missing">Sem informação de tratamento</th>
           <th scope="col" role="columnheader" data-column="origin">Origem do dado</th>
           <th scope="col" role="columnheader" data-column="quality">Qualidade do registro na UF</th>
@@ -115,7 +116,7 @@
      outside Astro's scoped styles. */
   table {
     width: 100%;
-    min-width: 54rem;
+    min-width: 68rem;
     border-collapse: separate;
     border-spacing: 0;
   }
@@ -151,6 +152,7 @@
   tbody :global(td[data-column="value"]) { font-weight: 600; }
   tbody :global(td[data-column="trend"]), tbody :global(td[data-column="status"]) { min-width: 9.5rem; }
   tbody :global(td[data-column="origin"]), tbody :global(td[data-column="quality"]) { min-width: 11rem; }
+  tbody :global(td[data-column="phrase"]) { min-width: 14rem; }
   table :global([data-column="more"]) { display: none; }
   tbody :global(.cell-label) { display: none; }
   tbody :global(.row-swatch) {

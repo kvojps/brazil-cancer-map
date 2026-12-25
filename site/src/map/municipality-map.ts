@@ -17,29 +17,23 @@ import { feature } from "topojson-client";
 import {
   CANCER_TYPES,
   STATUS_COLORS,
-  statusText,
   type MapMode,
   HATCH,
   INDICATORS,
   INSUFFICIENT_DOTS,
   TREND_COLORS,
-  trendText,
   QUALITY_WARNING,
   formatPercent,
-  formatIndicatorValue,
   immediateRegionName,
   isHatched,
-  originText,
   qualityPeriodText,
   qualityText,
-  measuredCasesText,
-  trendPeriodText,
-  valuePeriodText,
   trendState,
   ufQuality,
   type IndicatorLayer,
   type MunicipalityListing,
 } from "./indicator-layer";
+import { phraseText, present } from "./presentation";
 import { framingPaddings, type Padding } from "./framing";
 import type { CameraRenderer } from "./camera";
 import { createTerritories, type MeshTopology, type Territories } from "./territories";
@@ -332,24 +326,19 @@ function tooltip(
   const lines: [string, string][] = [
     ["strong", place ? `${place.name} (${place.uf})` : code],
     ["span", `${indicator} · ${CANCER_TYPES[layer.cancer_type] ?? layer.cancer_type}`],
-    ["span", `Tendência${layer.period.trend.length ? ` ${trendPeriodText(layer.period)}` : ''}: ${trendText(layer.indicator, entry)}`],
   ];
-  if (mode === "status") {
-    lines.push(["strong", `Situação em ${valuePeriodText(layer.period)}: ${statusText(layer.indicator, entry, layer)}`]);
-    if (layer.reference) lines.push(["span", `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} — ${layer.reference.label}`]);
-  }
+  const shown = present(layer.indicator, layer, entry, immediateRegionName(place, listing), mode);
+  if (shown.regional) lines.push(["span", shown.origin!]);
+  if (shown.phrase) lines.push(["strong", phraseText(shown.phrase)]);
   if (entry?.status_note) lines.push(["em", entry.status_note]);
-  const measuredCases = measuredCasesText(layer.period);
-  if (measuredCases) lines.push(["span", measuredCases]);
-  if (entry?.value != null) {
-    lines.push([
-      "span",
-      `Em ${valuePeriodText(layer.period)}: ${formatIndicatorValue(layer.indicator, entry.value)} — ${INDICATORS[layer.indicator]!.valueLabel}`,
-    ]);
+  for (const { name, label } of shown.readings) lines.push(["span", `${name}: ${label}`]);
+  if (shown.adjustment) lines.push(["span", shown.adjustment]);
+  if (!shown.regional && shown.origin) lines.push(["span", shown.origin]);
+  if (shown.phrase) {
+    lines.push(["span", shown.basis]);
     if (INDICATORS[layer.indicator]!.hasTreatmentQuality) lines.push(['span',
-      `${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados sem informação de tratamento, no mesmo período`]);
+      `${formatPercent(entry!.without_treatment_info)} de todos os casos diagnosticados sem informação de tratamento, no mesmo período`]);
   }
-  lines.push(["span", originText(entry, immediateRegionName(place, listing))]);
   const qualityPeriod = qualityPeriodText(layer.period);
   const quality = ufQuality(layer, code);
   if (qualityPeriod && quality?.band) {

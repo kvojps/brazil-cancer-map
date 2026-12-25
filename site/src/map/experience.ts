@@ -137,7 +137,8 @@ if (container && status) {
       const show = (shown: IndicatorLayer | undefined, state: MapState) => {
         current = state;
         syncControls(state);
-        document.querySelector('#map-indicator-heading')!.textContent = INDICATORS[state.indicator]!.name;
+        const { name, question } = INDICATORS[state.indicator]!;
+        document.querySelector('#map-indicator-heading')!.textContent = state.mode === 'status' && question ? question : name;
         mapLayer = shown;
         mapState = state;
         showOnMap(shown, state.mode);

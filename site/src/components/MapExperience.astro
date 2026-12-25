@@ -6,7 +6,7 @@ import MapLegend from './MapLegend.astro';
 import MunicipalityMap from './MunicipalityMap.astro';
 import MunicipalityShare from './MunicipalityShare.astro';
 import manifest from '../../public/dados/manifest.json';
-import { CANCER_TYPES } from '../map/indicator-layer';
+import { CANCER_TYPES, INDICATORS } from '../map/indicator-layer';
 interface Props { selected?: boolean; heading?: string }
 const { selected = false, heading = 'Meu município' } = Astro.props;
 const indicator = 'within_60_days';
@@ -19,7 +19,7 @@ const period = manifest.indicators[indicator].all;
     <div class="map-with-legend">
       <header class="map-heading">
         <span class="eyebrow">Panorama territorial · Brasil</span>
-        <h2 id="map-indicator-heading">Tratamento em até 60 dias</h2>
+        <h2 id="map-indicator-heading">{INDICATORS[indicator]!.question}</h2>
       </header>
       <div data-map-view><MunicipalityMap /><MapLegend indicator={indicator} period={period} /></div>
       <IndicatorTable />
@@ -118,6 +118,8 @@ const period = manifest.indicators[indicator].all;
     .panel-bar h2 { padding-block: .25rem; }
     .panel-bar .panel-share { grid-column: 1 / -1; }
     .panel-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: max(8px, .5rem); margin-block: 4px max(8px, .5rem); }
+    /* Narrower text buttons, so the three fit one row and the summary leaves that height to the map. */
+    .panel-actions :global(:is(.panel-legend, .municipality-share button)) { padding-inline: .25rem; }
     .panel-actions:not(:has(> :not([hidden]))) { display: none; }
     .panel-navigation, .panel-navigation:hover:not(:disabled) { color: var(--surface); background: var(--text); }
     .panel-legend, .panel-legend:hover:not(:disabled) { color: var(--link); background: transparent; }
@@ -138,6 +140,9 @@ const period = manifest.indicators[indicator].all;
     #municipality-preview[data-enhanced]:not([data-collapsed]) .panel-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; flex: 0 1 auto; max-height: max(48px, 50%); min-height: 0; overflow: auto; overscroll-behavior: contain; position: sticky; top: 0; z-index: 2; }
 
     #municipality-preview[data-enhanced][data-collapsed] [data-preview-content] { display: none; }
+    /* The summary holds question, phrase, both readings, period and origin: the space around them goes to the map. */
+    #municipality-preview[data-enhanced][data-collapsed] .panel-bar { padding-bottom: 0; }
+    #municipality-preview[data-enhanced][data-collapsed] .panel-actions { margin-bottom: 0; }
   }
   @media (max-width: 767px) and (min-width: 300px) and (min-height: 520px), (max-width: 767px) and (scripting: enabled) {
     @scope (:global(:root)) {

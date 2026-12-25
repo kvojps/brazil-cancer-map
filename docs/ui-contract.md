@@ -94,7 +94,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 - Filtros mostra o recorte vigente e abre uma folha não modal de até 50% da
   altura, com `popover="manual"`, seletores nativos de 44 px e atualização
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
-  período, classes e Faixa C, e o ⓘ abre a explicação completa. Mapa/Lista
+  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
@@ -118,8 +118,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 - O mapa tem 653 px de altura a 1280 × 800 e 753 px a 1440 × 900, com ou
   sem JavaScript. Selecionar um município reduz apenas a largura do mapa.
 - Legenda no canto inferior esquerdo, com período, classes, acesso à
-  explicação completa e, sem seleção, a frase correspondente a Tendência
-  ou Situação. A ressalva de 18 rem fica sob os filtros sem redimensionar
+  explicação completa e, sem seleção, a pergunta do Indicador em “Como está
+  hoje” e a frase correspondente a Tendência ou Situação. A ressalva de 18 rem fica sob os filtros sem redimensionar
   o mapa e entra no fluxo da Lista. O enquadramento reserva legenda e
   ressalva com a menor perda de zoom. A legenda usa ajuda de 24 px no
   desktop e 44 px no celular.
@@ -138,11 +138,14 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   têm pelo menos 44 × 44 px e 8 px de separação. Nomes longos e o valor
   selecionado do controle nativo quebram linha. No desktop, o nome fica
   fixo no topo da coluna.
-- Legenda acompanha o resultado. O resumo destaca o valor em 32 px, o que
-  mede, a classe com cor e textura, o ano ou os anos do valor e o período da
-  Tendência ou a Referência. Na leitura regional, “seu município e vizinhos”
-  e o nome da região acompanham o resultado. O tratamento inclui a margem do
-  valor, a % sem informação e o aviso da Faixa C. Dado insuficiente
+- Legenda acompanha o resultado. O bloco segue esta ordem: aviso regional,
+  quando houver, pergunta, frase com o número em 32 px, Situação e Tendência com cor
+  e textura (a leitura do mapa primeiro), margem, origem e período do valor,
+  % sem informação e aviso da Faixa C. A origem própria acompanha o período.
+  A regional só aparece no aviso. Os [textos e o arredondamento](spec.md#9-referência-e-situação)
+  são os mesmos no tooltip, na Lista, no resumo, no painel e na página sem JavaScript.
+  No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
+  cabem em uma linha a 390 px, e o que não couber na altura rola dentro dele. Dado insuficiente
   substitui o valor por texto e pontos. Nesse caso, a Faixa C passa para o
   Eixo aberto, junto da Tendência da UF e da Ação. Mortalidade traz taxa e
   Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
@@ -184,9 +187,9 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 
 - Substitui o mapa na mesma área, com ordem por UF e nome. A própria
   largura da Lista define a apresentação. Abaixo de 640 px, cada linha
-  exibe nome, classe com cor e textura, Faixa C quando aplicável e valor
-  em 20 px. O nome seleciona o município. O ⌄ expande UF, outra leitura,
-  nota do valor, origem, % sem informação e qualidade do registro.
+  exibe nome, classe com cor e textura, Faixa C quando aplicável e o número
+  da frase em 20 px. O nome seleciona o município. O ⌄ expande UF, outra leitura,
+  nota do valor, frase, origem, % sem informação e qualidade do registro.
 - Na forma larga, a tabela tem filetes, cabeçalho e coluna do município
   fixos, e valores tabulares alinhados à direita. As duas formas mantêm
   semântica de tabela, rótulos em texto, `aria-colindex` e

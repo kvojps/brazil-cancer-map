@@ -6,6 +6,11 @@ const base = process.env.SITE_URL ?? 'http://127.0.0.1:4321';
 const trendLabels = { improving: 'Melhorando', worsening: 'Piorando', stable: 'Estável', no_clear_direction: 'Sem direção clara' };
 const statusLabels = { below_25: 'Menos de 25%', from_25_to_50: '25% a 50%', from_50_to_reference: '50% até a meta' };
 const reachedLabels = { within_60_days: '100% no prazo', mammography: '100% ou mais', cytopathology: '100% ou mais', hpv: 'Atingiu a meta (90%)' };
+const PHRASES = {
+  within_60_days: /\d% dos casos começaram o tratamento em até 60 dias\./, mammography: /Foram feitas .*% das mamografias esperadas\./,
+  cytopathology: /Foram feitos .*% dos exames esperados\./, hpv: /% das crianças e adolescentes de 9 a 14 anos receberam a vacina\. A meta é 90%\./,
+  mortality: /Taxa de mortalidade padronizada por idade: [\d,]+ por 100 mil\./,
+};
 let browser;
 before(async () => { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/snap/bin/chromium', args: ['--no-sandbox'] }); });
 after(async () => { await browser?.close(); });
@@ -36,7 +41,8 @@ for (const colorScheme of ['light', 'dark']) {
                 : (mode === 'status' ? { ...statusLabels, reached: reachedLabels[indicator] }[entry.status] : trendLabels[entry.trend]) ?? 'Dado insuficiente';
               assert.ok((await row.locator('[data-reading]').textContent()).includes(expected));
               const origin = await row.locator('[data-column="origin"]').textContent();
-              assert.match(origin, entry.adjustment_note ? /Ajuste não calculável/ : entry.origin === 'municipality' ? /próprio município/ : entry.origin === 'immediate_region' ? /município e vizinhos/ : /Poucos casos/);
+              assert.match(origin, entry.adjustment_note ? /Ajuste não calculável/ : entry.origin === 'municipality' ? /próprio município/ : entry.origin === 'immediate_region' ? /Este dado é de toda a região de/ : /Poucos casos/);
+              if (entry.value !== null) assert.match(await row.locator('[data-column="phrase"]').textContent(), PHRASES[indicator]);
               assert.equal(await page.locator('.value-period').textContent(), layer.period.value_years?.join('–') ?? String(layer.period.latest));
               if (indicator === 'mortality') assert.match(await page.locator('.status-note').textContent(), /sem Situação/);
               if (indicator === 'hpv') assert.equal(await row.locator('[data-reading]').getAttribute('data-column'), 'status');

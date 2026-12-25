@@ -1,0 +1,148 @@
+import {
+  formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusSwatch, TREND_LABELS,
+  trendPeriodText, trendState, trendSwatch, valueBasisText,
+  type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
+} from './indicator-layer.ts';
+import { INSUFFICIENT } from '../content/indicator-notes.ts';
+
+/** What a layer and a profile both say about an indicator, apart from its municipalities. */
+export interface IndicatorData {
+  period: Period;
+  has_status: boolean;
+  reference: { value: number; label: string } | null;
+}
+
+/** The sentence of a municipality, with its figure apart so it can stand out. */
+export interface Phrase { before: string; figure: string; after: string }
+
+/** One of the two readings of a result: its name, its class and the color and texture of the map. */
+export interface Reading { mode: MapMode; name: string; label: string; swatch: string | null }
+
+/** What the tooltip, the List, the summary, the panel and the static page all say about a municipality. */
+export interface Presentation {
+  /** What the phrase answers; null where there is no Situação to ask about. */
+  question: string | null;
+  /** Null without a number. */
+  phrase: Phrase | null;
+  /** The Situação and the Tendência, where they exist, the reading of the map first. */
+  readings: Reading[];
+  /** Whose data it is, or why there is none; null when only the adjustment explains the lack. */
+  origin: string | null;
+  /** Whether the data is of the whole region, which has to be said before the number. */
+  regional: boolean;
+  /** The C55 adjustment that cannot be calculated, when it is the case. */
+  adjustment: string | null;
+  /** The period of the number and the cases it is measured on. */
+  basis: string;
+}
+
+const TREATMENT = 'within_60_days';
+export const ADJUSTMENT_LABEL = 'Ajuste não calculável';
+const ADJUSTMENT_TEXT = `${ADJUSTMENT_LABEL}: faltam registros para estimar a redistribuição do C55.`;
+/** Neither a class nor Dado insuficiente, whose dots mean something else (spec, section 11.1). */
+export const NO_CLASS_SWATCH = 'var(--soft)';
+
+/** The reading a result is shown in: HPV has only Situação, whatever the map's mode, and mortality only Tendência. */
+export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): MapMode {
+  if (indicator === 'hpv') return 'status';
+  return mode === 'status' && data.has_status ? 'status' : 'trend';
+}
+
+/** Whether a result carries the band C of the map, which only the treatment indicator has (spec, section 11.1). */
+export function showsBandC(indicator: string, entry: MunicipalityIndicator | undefined, mode: MapMode): boolean {
+  return indicator === TREATMENT && isHatched(entry, mode);
+}
+
+/** The value on the scale of the classes: a ratio of exams reads as the percentage of the expected ones. */
+function percentOf(indicator: string, value: number): number {
+  // Multiplying by 100 leaves binary noise, as in 28.499999999999996, that would round the wrong way.
+  return INDICATORS[indicator]?.unit === 'ratio' ? Number((value * 100).toFixed(6)) : value;
+}
+
+const whole = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0, useGrouping: false });
+
+/** Where each published class ends. The class comes from the unrounded value, so a figure that gets here was rounded up. */
+function classEnd(indicator: string, status: StatusClass | null, reference: { value: number } | null): number {
+  if (status === 'below_25') return 25;
+  if (status === 'from_25_to_50') return 50;
+  return status === 'from_50_to_reference' && reference ? percentOf(indicator, reference.value) : Infinity;
+}
+
+function figure(indicator: string, entry: Pick<MunicipalityIndicator, 'value' | 'status'>, reference: { value: number } | null): { qualifier: string; number: string } {
+  if (entry.value === null || INDICATORS[indicator]!.unit === 'rate') return { qualifier: '', number: formatIndicatorValue(indicator, entry.value) };
+  const value = percentOf(indicator, entry.value);
+  const end = classEnd(indicator, entry.status, reference);
+  if (Math.round(value) >= end) {
+    // With one decimal it may still read as the cut, and the published value may already have been rounded to it.
+    return Math.round(Number((value * 10).toFixed(6))) / 10 < end ? { qualifier: '', number: formatPercent(value) } : { qualifier: 'quase ', number: `${whole.format(end)}%` };
+  }
+  if (value > 0 && Math.round(value) === 0) return { qualifier: 'menos de ', number: '1%' };
+  return { qualifier: '', number: `${whole.format(value)}%` };
+}
+
+/**
+ * The number of a municipality as the public reads it: whole, with one decimal only when rounding would read as
+ * another class, and "quase" the cut when even that would. The published class decides; nothing is classified here.
+ */
+export function figureText(indicator: string, entry: Pick<MunicipalityIndicator, 'value' | 'status'>, reference: { value: number } | null): string {
+  const { qualifier, number } = figure(indicator, entry, reference);
+  return qualifier + number;
+}
+
+/** The Referência on the scale of the phrase: 100% of the expected exams, not a ratio of 1. */
+export function referenceText(indicator: string, reference: { value: number }): string {
+  return `${whole.format(percentOf(indicator, reference.value))}%`;
+}
+
+export function phraseText({ before, figure, after }: Phrase): string {
+  return before + figure + after;
+}
+
+function phraseOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator): Phrase {
+  const { before, after, goal = '' } = INDICATORS[indicator]!.phrase;
+  const { qualifier, number } = figure(indicator, entry, data.reference);
+  const lead = before + qualifier;
+  return {
+    before: lead && lead[0]!.toUpperCase() + lead.slice(1),
+    figure: number,
+    after: after + (data.has_status ? goal : ''),
+  };
+}
+
+function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, mode: MapMode): Reading {
+  const name = mode === 'status' ? 'Situação' : `Tendência ${trendPeriodText(data.period)}`.trim();
+  if (mode === 'trend' && indicator === 'hpv') return { mode, name, label: 'Série curta, ainda sem direção', swatch: null };
+  if (mode === 'trend' && entry?.adjustment_note && !entry.trend) return { mode, name, label: ADJUSTMENT_LABEL, swatch: NO_CLASS_SWATCH };
+  const status = entry?.status ?? 'insufficient';
+  const trend = trendState(entry);
+  const { label, swatch } = mode === 'status'
+    ? { label: statusLabels(indicator)[status], swatch: statusSwatch(status) }
+    : { label: TREND_LABELS[trend], swatch: trendSwatch(trend) };
+  return { mode, name, label, swatch: showsBandC(indicator, entry, mode) ? hatchCss(swatch) : swatch };
+}
+
+function originOf(indicator: string, entry: MunicipalityIndicator | undefined, region: string | undefined): string | null {
+  if (entry?.origin === 'municipality') return 'Dado do próprio município.';
+  if (entry?.origin === 'immediate_region') {
+    return `${INDICATORS[indicator]!.regionReason} Este dado é de toda a ${region ? `região de ${region}` : 'sua região'}.`;
+  }
+  return entry?.adjustment_note ? null : INSUFFICIENT[indicator]!.reason;
+}
+
+/**
+ * The one presentation of a published result. `region` is the name of the immediate region, and `mode` the reading
+ * of the map, which only decides which of the two classes comes first.
+ */
+export function present(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, region: string | undefined, mode: MapMode): Presentation {
+  const first = readingMode(indicator, mode, data);
+  const modes: MapMode[] = !data.has_status ? ['trend'] : first === 'status' ? ['status', 'trend'] : ['trend', 'status'];
+  return {
+    question: INDICATORS[indicator]!.question ?? null,
+    phrase: entry && entry.value !== null ? phraseOf(indicator, data, entry) : null,
+    readings: modes.map(reading => readingOf(indicator, data, entry, reading)),
+    origin: originOf(indicator, entry, region),
+    regional: entry?.origin === 'immediate_region',
+    adjustment: entry?.adjustment_note ? ADJUSTMENT_TEXT : null,
+    basis: valueBasisText(data.period),
+  };
+}

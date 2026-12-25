@@ -1,4 +1,5 @@
 import { hatchCss } from '../map/indicator-layer';
+import { phraseText } from '../map/presentation';
 import type { AxisResultLine, PanelResult } from './panel-result';
 
 function element(tag: string, className: string, text?: string): HTMLElement {
@@ -19,34 +20,43 @@ function swatch(background: string): HTMLElement {
 export function renderResult(block: HTMLElement, result: PanelResult): void {
   block.dataset.kind = result.kind;
   const children: HTMLElement[] = [];
-  if (result.kind === 'value') {
-    const figure = element('p', 'result-figure');
-    figure.append(element('span', 'result-value', result.value!), element('span', 'result-measure', result.measure!));
-    const reading = element('p', 'result-class');
-    reading.append(swatch(result.swatch), element('strong', '', result.classLabel));
-    if (result.classContext) reading.append(element('span', 'result-context', result.classContext));
-    children.push(figure, reading);
-    if (result.explanation) children.push(element('p', 'result-note', result.explanation));
-  } else {
-    const headline = element('p', 'result-headline');
-    headline.append(swatch(result.swatch), document.createTextNode(result.classLabel));
-    children.push(headline);
-    if (result.measure) children.push(element('p', 'result-measure', result.measure));
-    if (result.explanation) children.push(element('p', 'result-note', result.explanation));
+  const note = (text: string | null, className = 'result-note') => { if (text) children.push(element('p', className, text)); };
+  note(result.notice, 'result-notice');
+  note(result.question, 'result-question');
+  if (result.phrase) {
+    const phrase = element('p', 'result-phrase');
+    phrase.append(result.phrase.before, element('span', 'result-value', result.phrase.figure), result.phrase.after);
+    children.push(phrase);
   }
-  if (result.margin) children.push(element('p', 'result-note result-margin', result.margin));
-  if (result.withoutInformation) children.push(element('p', 'result-note', `${result.withoutInformation}. Falta de registro não significa falta de tratamento.`));
-  if (result.period) children.push(element('p', 'result-note', result.period));
-  if (result.origin) children.push(element('p', 'result-note', result.origin));
+  if (result.headline) {
+    const headline = element('p', 'result-headline');
+    headline.append(swatch(result.headline.swatch), result.headline.label);
+    children.push(headline);
+  }
+  note(result.note);
+  if (result.readings.length) {
+    const readings = element('div', 'result-readings');
+    for (const { mode, name, label, swatch: color } of result.readings) {
+      const reading = element('p', 'result-class');
+      reading.dataset.reading = mode;
+      reading.append(element('span', 'result-context', `${name}: `));
+      const shown = element('span', 'result-label');
+      if (color) shown.append(swatch(color));
+      shown.append(element('strong', '', label));
+      reading.append(shown);
+      readings.append(reading);
+    }
+    children.push(readings);
+  }
+  note(result.explanation);
+  note(result.margin, 'result-note result-margin');
+  note([result.basis, result.withoutInformation].filter(Boolean).join(' '));
   if (result.warning) {
     const warning = element('p', 'result-warning');
     warning.append(swatch(hatchCss('transparent')), element('span', '', result.warning));
     children.push(warning);
   }
-  if (result.caveat) {
-    children.push(element('p', 'result-caveat result-caveat-short', result.caveat.short));
-    children.push(element('p', 'result-caveat result-caveat-full', result.caveat.full));
-  }
+  note(result.caveat, 'result-caveat');
   block.replaceChildren(...children);
 }
 
@@ -67,8 +77,9 @@ export function renderAxisResults(axis: HTMLDetailsElement, lines: AxisResultLin
 
 /** What a screen reader hears when the result arrives. */
 export function resultAnnouncement(name: string, result: PanelResult): string {
-  const parts = result.kind === 'value'
-    ? [`${result.value} ${result.measure}`, result.classLabel, result.classContext, result.explanation, result.origin, result.warning]
-    : [result.classLabel, result.explanation];
-  return `${name}: ${parts.filter(Boolean).join('. ')}`;
+  const parts = [
+    result.notice, result.phrase && phraseText(result.phrase), result.headline?.label, result.note,
+    ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, result.phrase && result.basis, result.warning,
+  ];
+  return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;
 }
