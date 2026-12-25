@@ -1,10 +1,10 @@
 {
   "release": "data-2026-12-25",
   "published": false,
-  "generator": "685001a96515a4ab63da6db3f0e0992ad1089dd1",
+  "generator": "e8005ef605b457176b44a7eebd446d875fd22f0e",
   "previous_release": "data-2026-11-06",
   "assets": 27,
-  "asset_bytes": 202754590,
+  "asset_bytes": 202754277,
   "archive_members": {
     "state-cnes.tar.gz": [
       "cnes",
@@ -170,7 +170,7 @@
       "vigitel/computed.json"
     ]
   },
-  "pipeline_version": "0.1.0+685001a",
+  "pipeline_version": "0.1.0+e8005ef",
   "recomputed_vs_site": {
     "files": 48,
     "different": 0
