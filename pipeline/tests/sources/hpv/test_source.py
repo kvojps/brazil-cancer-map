@@ -276,7 +276,7 @@ def test_new_municipality_uses_region_without_inventing_census_population(tmp_pa
     entry = json.loads((site / 'map/hpv/all.json').read_text())['municipalities']['510183']
     assert entry['origin'] == 'immediate_region'
     assert entry['value'] == 100 * 2 / 132
-    assert 'Censo 2022' in entry['denominator_note']
+    assert entry['denominator_note'] == 'Município criado após o Censo 2022; usamos a população de toda a região.'
 
 
 def test_cohort_leaves_the_age_range_and_current_year_does_not_set_status(tmp_path):
