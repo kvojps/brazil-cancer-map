@@ -18,7 +18,7 @@ from scipy import stats
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
 from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 from pipeline.territory import CAPITALS
-from pipeline.steps.compute.status import classify_status
+from pipeline.steps.compute.status import classify_lower_is_better
 from pipeline.steps.compute.trend import weighted_prevalence_trend
 
 CITY_UFS = 'SE PA MG RR MS MT PR SC CE GO PB AP AL AM RN TO RS RO PE AC RJ BA MA SP PI ES DF'.split()
@@ -124,7 +124,7 @@ class VigitelSource:
                 [p['value'] for p in series], [p['standard_error'] for p in series])
             result[uf] = {'capital_name': CAPITALS[uf], 'series': series,
                 'value': latest['value'], 'ci_low': latest['ci_low'], 'ci_high': latest['ci_high'],
-                'status': classify_status(latest['value'], reference=5.9, lower_is_better=True),
+                'status': classify_lower_is_better(latest['value'], reference=5.9),
                 'trend': asdict(trend) if trend else None,
                 'reference': {'value': 5.9, 'label': 'meta do Brasil para 2030'},
                 'period': {'first_year': series[0]['year'], 'last_year': latest['year'], 'latest': latest['year']},

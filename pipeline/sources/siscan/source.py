@@ -43,7 +43,7 @@ def screening_result(series: Series, provisional: set[int]) -> dict[str, Any]:
     value = numerator / denominator if denominator else None
     return {
         'value': value, 'trend': trend.trend_class.value if trend else None,
-        'status': classify_status(value, reference=1), 'status_note': status_note(value, maximum=ABOVE_EXPECTED),
+        'status': classify_status(value, reference=1, whole=1), 'status_note': status_note(value, maximum=ABOVE_EXPECTED),
         'quality_band': None, 'without_treatment_info': None,
     }
 
