@@ -3,7 +3,7 @@
  * those that use the data of the same immediate region. Everything derives from
  * the published mesh and the origins of the layer, without WebGL.
  */
-import { merge, mesh } from "topojson-client";
+import { feature, merge } from "topojson-client";
 import type { GeometryCollection, MultiPolygon, Polygon, Topology } from "topojson-specification";
 import type { MunicipalityIndicator } from "./indicator-layer.ts";
 
@@ -43,14 +43,20 @@ export function createTerritories(topology: MeshTopology): Territories {
     return shares ? regions.get(code) : undefined;
   };
 
+  // The municipalities on each side of every arc of the mesh; the coastline has a single one.
+  const sides = topology.arcs.map((): string[] => []);
+  for (const { arcs, properties } of shapes) {
+    for (const arc of (arcs as unknown[]).flat(2) as number[]) sides[arc < 0 ? ~arc : arc]!.push(properties!.CD_MUN);
+  }
+
   return {
     boundaries(layer) {
-      const shared = new Map(shapes.map(shape => [shape as unknown, sharedRegion(shape.properties!.CD_MUN, layer)]));
-      // An arc of a single municipality, the coastline, arrives with the same shape on both sides.
-      return mesh(topology, municipalities, (a, b) => {
-        const region = shared.get(a);
-        return a === b || region === undefined || region !== shared.get(b);
+      const kept = sides.flatMap(([a, b], arc) => {
+        const region = a !== undefined && b !== undefined ? sharedRegion(a, layer) : undefined;
+        return region !== undefined && region === sharedRegion(b!, layer) ? [] : [[arc]];
       });
+      // One line per arc: joining them into long lines, as topojson's `mesh` does, holds the page for much longer.
+      return feature(topology, { type: "MultiLineString", arcs: kept }).geometry as GeoJSON.MultiLineString;
     },
     territoryOf(code, layer) {
       const region = sharedRegion(code, layer);

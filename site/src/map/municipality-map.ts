@@ -168,7 +168,7 @@ export async function mountMunicipalityMap(
       promoteId: "CD_MUN",
       tolerance: 0.1,
     });
-    map.addSource(BORDER_SOURCE, { type: "geojson", data: territories.boundaries(undefined) });
+    map.addSource(BORDER_SOURCE, { type: "geojson", data: NO_TERRITORY });
     map.addSource(HOVER_SOURCE, { type: "geojson", data: NO_TERRITORY });
     map.addLayer({
       id: FILL_LAYER,
@@ -227,6 +227,7 @@ export function mountIndicatorPaint(
   addInsufficientDots(map);
   addQualityHatch(map);
 
+  let drawn = false;
   let current: IndicatorLayer | undefined;
   let currentMode: MapMode = "trend";
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
@@ -282,7 +283,8 @@ export function mountIndicatorPaint(
   return (layer, mode = "trend") => {
     clearHover();
     // The origins, and so the territories, are the same in both modes of a layer.
-    if (layer !== current) boundarySource.setData(territories.boundaries(layer));
+    if (!drawn || layer !== current) boundarySource.setData(territories.boundaries(layer));
+    drawn = true;
     currentMode = mode;
     current = layer;
     paintFill();
