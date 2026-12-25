@@ -68,8 +68,8 @@ daltonismo. O contraste reduzido de algumas classes no tema claro
 depende de legenda, texto, Lista e pontos para manter a distinção.
 
 A hachura da faixa C junta uma linha escura e uma clara, lado a lado, porque
-nenhuma cor única se destaca do roxo escuro e do amarelo sem esconder a
-classe. O desenho é o mesmo no mapa, na legenda, na Lista e no painel. A
+uma cor só não se destaca bem ao mesmo tempo do roxo escuro e dos tons
+claros. O desenho é o mesmo no mapa, na legenda, na Lista e no painel. A
 linha escura fica a pelo menos 8 de todas as classes da Situação e da
 Tendência, nos dois temas e com simulação de daltonismo. Como essa distância
 exagera a diferença entre tons muito escuros, a linha que mais se destaca
