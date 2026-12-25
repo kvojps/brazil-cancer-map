@@ -56,7 +56,7 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Dado insuficiente, com pontos `#8a9099` | `#f3f2ec` | `#1e242b` |
 | Hachura da faixa C: linha escura e linha clara | `rgba(0,0,0,.6)` e `rgba(255,255,255,.4)` | iguais |
 | Fundo do mapa | `#f6f7f9` | `#12171d` |
-| Contorno dos municípios | `#fff` | `#12171d` |
+| Divisas dos municípios e territórios | `#fff` | `#12171d` |
 | Situação: Menos de 25% | `#f7de72` | `#ecd660` |
 | Situação: 25% a 50% | `#e09bb5` | `#e09bb5` |
 | Situação: 50% até a meta | `#1f6fb5` | `#3f86d6` |
@@ -163,6 +163,11 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   Toque no mapa conserva o foco da exploração e retira o tooltip. Mouse
   restaura o hover, inclusive em dispositivos híbridos. A seleção ganha
   contorno externo na cor da superfície.
+- **Territórios:** municípios com o dado da mesma Região imediata aparecem
+  sem divisa entre si, sem falhas no preenchimento nem na hachura. As
+  demais divisas permanecem, conforme a [spec](spec.md#111-mapa-inicial).
+  O mouse contorna o território inteiro, ou só o município com dado
+  próprio ou Dado insuficiente. A seleção contorna só o município.
 - “Compartilhar” é secundário e fica junto de “Ver detalhes” no resumo,
   abaixo do nome nos detalhes móveis e junto ao nome no desktop.
   Compartilhamento e cópia seguem a [spec](spec.md#112-meu-município-consulta-integrada).

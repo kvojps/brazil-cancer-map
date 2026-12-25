@@ -7,13 +7,13 @@ import {
   setWorkerUrl,
   type ExpressionSpecification,
   type FilterSpecification,
+  type GeoJSONSource,
   type LngLatBoundsLike,
   type LngLat,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { feature } from "topojson-client";
-import type { Topology, GeometryCollection } from "topojson-specification";
 import {
   CANCER_TYPES,
   STATUS_COLORS,
@@ -42,26 +42,21 @@ import {
 } from "./indicator-layer";
 import { framingPaddings, type Padding } from "./framing";
 import type { CameraRenderer } from "./camera";
-
-/** Properties each municipality carries in the TopoJSON exported by the pipeline. */
-export interface MunicipalityProperties {
-  /** 6-digit IBGE code, the id used by `feature-state`. */
-  CD_MUN: string;
-  /** Immediate region code. */
-  CD_RGI: string;
-}
-
-type MeshTopology = Topology<{
-  municipalities: GeometryCollection<MunicipalityProperties>;
-}>;
+import { createTerritories, type MeshTopology, type Territories } from "./territories";
 
 const meshes = new WeakMap<MapLibreMap, GeoJSON.FeatureCollection>();
+const meshTerritories = new WeakMap<MapLibreMap, Territories>();
 const selectionPoints = new WeakMap<MapLibreMap, { code: string; point: LngLat }>();
+
+const NO_TERRITORY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export const SOURCE_ID = "municipalities";
 const FILL_LAYER = "municipality-fill";
 const DOTS_LAYER = "municipality-insufficient";
 const BORDER_LAYER = "municipality-border";
+const BORDER_SOURCE = "municipality-borders";
+const HOVER_LAYER = "municipality-hover";
+const HOVER_SOURCE = "hovered-territory";
 const DOTS_IMAGE = "insufficient-dots";
 const HATCH_LAYER = "municipality-quality-c";
 const HATCH_IMAGE = "quality-c-hatch";
@@ -163,12 +158,19 @@ export async function mountMunicipalityMap(
     ]);
 
     const mesh = feature(topology, topology.objects.municipalities);
+    const territories = createTerritories(topology);
     meshes.set(map, mesh);
+    meshTerritories.set(map, territories);
+    // MapLibre simplifies each polygon on its own, which opens gaps between neighbours, visible wherever no
+    // boundary is drawn on top. A tenth of a pixel closes them and still paints fast; the default is 0.375.
     map.addSource(SOURCE_ID, {
       type: "geojson",
       data: mesh,
       promoteId: "CD_MUN",
+      tolerance: 0.1,
     });
+    map.addSource(BORDER_SOURCE, { type: "geojson", data: NO_TERRITORY });
+    map.addSource(HOVER_SOURCE, { type: "geojson", data: NO_TERRITORY });
     map.addLayer({
       id: FILL_LAYER,
       type: "fill",
@@ -178,21 +180,18 @@ export async function mountMunicipalityMap(
     map.addLayer({
       id: BORDER_LAYER,
       type: "line",
-      source: SOURCE_ID,
+      source: BORDER_SOURCE,
       paint: {
         "line-color": themeColor("var(--mesh-border)"),
-        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.2, 8, 1],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.3, 8, 1.2],
       },
     });
 
     map.addLayer({
-      id: "municipality-hover",
+      id: HOVER_LAYER,
       type: "line",
-      source: SOURCE_ID,
-      paint: {
-        "line-color": themeColor("var(--selection)"),
-        "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 2, 0],
-      },
+      source: HOVER_SOURCE,
+      paint: { "line-color": themeColor("var(--selection)"), "line-width": 2 },
     });
 
     // An outer border in the color of the surface keeps the outline apart from any fill and from what floats over it.
@@ -204,7 +203,7 @@ export async function mountMunicipalityMap(
       map.setPaintProperty('background', 'background-color', themeColor('var(--mesh)'));
       map.setPaintProperty(BORDER_LAYER, 'line-color', themeColor('var(--mesh-border)'));
       map.setPaintProperty(SELECTED_CASING_LAYER, 'line-color', themeColor('var(--surface)'));
-      for (const layer of ['municipality-hover', SELECTED_LAYER]) {
+      for (const layer of [HOVER_LAYER, SELECTED_LAYER]) {
         map.setPaintProperty(layer, 'line-color', themeColor('var(--selection)'));
       }
     };
@@ -219,8 +218,8 @@ export async function mountMunicipalityMap(
 /**
  * Prepare the Tendência paint and the tooltip, and return how to show a layer:
  * each call repaints every municipality through `feature-state` and moves the
- * dots and the hatching to the layer's municipalities, so switching the cancer
- * type never rebuilds the map.
+ * dots, the hatching and the boundaries to the layer's municipalities, so
+ * switching the cancer type never rebuilds the map.
  */
 export function mountIndicatorPaint(
   map: MapLibreMap,
@@ -234,10 +233,13 @@ export function mountIndicatorPaint(
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
   const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "20rem", className: 'municipality-tooltip' });
   let mouseHover = false;
-  let hovered: string | number | undefined;
+  const territories = meshTerritories.get(map)!;
+  const boundarySource = map.getSource<GeoJSONSource>(BORDER_SOURCE)!;
+  const hoverSource = map.getSource<GeoJSONSource>(HOVER_SOURCE)!;
+  let hovered: string | undefined;
   const clearHover = () => {
     popup.remove();
-    if (hovered !== undefined) map.setFeatureState({ source: SOURCE_ID, id: hovered }, { hover: false });
+    if (hovered !== undefined) hoverSource.setData(NO_TERRITORY);
     hovered = undefined;
   };
   // Pointer events precede compatibility mouse events, including those generated by touch.
@@ -255,19 +257,29 @@ export function mountIndicatorPaint(
   });
   map.on("mousemove", FILL_LAYER, (event) => {
     if (!mouseHover) return;
-    const code = event.features?.[0]?.id;
-    if (code === undefined || !current) return;
+    const id = event.features?.[0]?.id;
+    if (id === undefined || !current) return;
+    const code = String(id);
     if (hovered !== code) {
-      clearHover();
       hovered = code;
-      map.setFeatureState({ source: SOURCE_ID, id: code }, { hover: true });
+      hoverSource.setData(territories.territoryOf(code, current));
     }
     popup
       .setLngLat(event.lngLat)
-      .setDOMContent(tooltip(current, String(code), places, listing, currentMode))
+      .setDOMContent(tooltip(current, code, places, listing, currentMode))
       .addTo(map);
   });
   map.on("mouseleave", FILL_LAYER, clearHover);
+
+  // The layer whose boundaries are on the map; null before the first drawing.
+  let drawn: IndicatorLayer | undefined | null = null;
+  // Changing the mode clears the layer and shows the same one again, with the same origins and territories.
+  // Drawing in the next frame, by what is shown then, spares two redraws and a flash of every boundary.
+  const drawBoundaries = () => {
+    if (drawn === current) return;
+    drawn = current;
+    boundarySource.setData(territories.boundaries(current));
+  };
 
   // Without a layer the mesh stays neutral: no tone may suggest a class.
   const paintFill = () => map.setPaintProperty(FILL_LAYER, "fill-color",
@@ -279,6 +291,8 @@ export function mountIndicatorPaint(
   });
 
   return (layer, mode) => {
+    clearHover();
+    requestAnimationFrame(drawBoundaries);
     currentMode = mode;
     current = layer;
     paintFill();
@@ -297,7 +311,6 @@ export function mountIndicatorPaint(
     }
     map.setFilter(DOTS_LAYER, codeFilter(insufficient));
     map.setFilter(HATCH_LAYER, codeFilter(hatched));
-    popup.remove();
   };
 }
 
@@ -431,7 +444,8 @@ function addQualityHatch(map: MapLibreMap): void {
       type: "fill",
       source: SOURCE_ID,
       filter: codeFilter([]),
-      paint: { "fill-pattern": HATCH_IMAGE },
+      // Antialiasing outlines each polygon with the translucent pattern again, a seam between joined municipalities.
+      paint: { "fill-pattern": HATCH_IMAGE, "fill-antialias": false },
     },
     BORDER_LAYER,
   );
