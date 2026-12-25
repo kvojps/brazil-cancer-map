@@ -156,7 +156,7 @@ for (const [name, path, shared] of [
 
 test('boundaries follow the origins of the cancer type and stay the same in both modes', async () => {
   // One color for every class and texture, so that only the boundaries can change a capture.
-  const fills = [...Object.values(TREND_COLORS), ...Object.values(STATUS_COLORS), INSUFFICIENT_DOTS.color, HATCH.color];
+  const fills = [...Object.values(TREND_COLORS), ...Object.values(STATUS_COLORS), INSUFFICIENT_DOTS.color, ...HATCH.lines.map(({ color }) => color)];
   const page = await openMap('/', { ...Object.fromEntries(fills.map(value => [value.slice(4, -1), '#ffffff'])), '--mesh-border': '#ff00ff' });
   try {
     const all = await settledMagenta(page, ({ pixels }) => pixels > 1000, 'the boundaries are drawn');
