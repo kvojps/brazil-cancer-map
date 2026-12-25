@@ -78,12 +78,14 @@ export function valuePeriodText(period: Pick<Period, "latest" | "value_years">):
   return period.value_years ? period.value_years.join("–") : String(period.latest);
 }
 
-/** The margin of a value that has one, with what it leaves out. */
+/** The margin of a value that has one. */
 export function marginText(entry: Pick<MunicipalityIndicator, "ci_low" | "ci_high">): string | null {
   if (entry.ci_low == null || entry.ci_high == null) return null;
-  return `O valor provável está entre ${formatPercent(entry.ci_low)} e ${formatPercent(entry.ci_high)}. ` +
-    "A margem considera só a variação do acaso, não os problemas de registro.";
+  return `O valor provável está entre ${formatPercent(entry.ci_low)} e ${formatPercent(entry.ci_high)}.`;
 }
+
+/** What the margin leaves out; the phone summary has no room for it, so it waits for the details. */
+export const MARGIN_SCOPE = "A margem considera só a variação do acaso, não os problemas de registro.";
 
 /**
  * Which cases the Tendência and the value speak about, for the

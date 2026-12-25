@@ -147,7 +147,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   Eixo aberto, junto da Tendência da UF e da Ação. Mortalidade traz taxa e
   Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
   tem Situação e explica a série curta. A ressalva integral da próstata
-  aparece no resumo e nos detalhes.
+  aparece no resumo e nos detalhes. O que a margem deixa de fora aparece só
+  nos detalhes, para o resumo não cobrir mais mapa no celular.
 - Um Eixo aberto por vez, com Acesso ao tratamento primeiro e resultados
   nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
   que traz ali também o período somado do valor.

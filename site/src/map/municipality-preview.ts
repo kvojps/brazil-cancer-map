@@ -1,4 +1,4 @@
-import { CANCER_TYPES, INDICATORS, formatIndicatorValue, formatPercent, originText, statusText, trendText, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
+import { CANCER_TYPES, INDICATORS, formatIndicatorValue, formatPercent, originText, statusText, trendText, trendDescriptions, marginText, MARGIN_SCOPE, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
 import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction } from '../content/actions.ts';
 import { TREATMENT_SCOPE, INSUFFICIENT_CASES, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';
 import { municipalityPath, type UfProfile } from '../profile/profile.ts';
@@ -27,7 +27,7 @@ export function renderMunicipalityPreview(place: Place, region: string, layer: I
       if (entry.adjustment_note) lines.push(p('Ajuste não calculável: faltam registros para estimar a redistribuição do C55. Os anos afetados ficam sem taxa; isso não significa automaticamente dado insuficiente.'));
       lines.push(p(`${presentation.valueLabel} em ${valuePeriodText(period)}: ${formatIndicatorValue(indicator, entry.value)}`));
       const margin = marginText(entry);
-      if (margin) lines.push(p(margin));
+      if (margin) lines.push(p(`${margin} ${MARGIN_SCOPE}`));
       if (layer.has_status && !mortality) {
         lines.push(p(`Situação: ${statusText(indicator, entry, layer)}`));
         if (layer.reference) lines.push(p(`Referência: ${formatIndicatorValue(indicator, layer.reference.value)} — ${layer.reference.label}.`));

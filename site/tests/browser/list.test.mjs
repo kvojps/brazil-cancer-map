@@ -45,7 +45,7 @@ test('narrow: a closed row has name, class with swatch, Faixa C and value, and t
     assert.equal(await isNarrow(page), true);
     assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'status', 'value', 'more']);
     const reading = row(page, 'Balsas').locator('[data-reading]');
-    assert.match(await reading.innerText(), /50% até a meta\s+Faixa C/);
+    assert.match(await reading.innerText(), /25% a 50%\s+Faixa C/);
     const swatch = await reading.locator('.row-swatch').evaluate(element => getComputedStyle(element).backgroundImage);
     assert.match(swatch, /repeating-linear-gradient/, 'the texture of the map');
     assert.equal(await row(page, 'Balsas').locator('[data-column="value"]').evaluate(element => getComputedStyle(element).fontSize), '20px');

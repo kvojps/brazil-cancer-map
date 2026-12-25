@@ -48,11 +48,12 @@ for (const colorScheme of ['light', 'dark']) {
       assert.match(collapsed, /25% a 50%/);
       assert.match(collapsed, /Referência 100,0%/);
       assert.match(collapsed, /24,4% de todos os casos sem informação de tratamento, 2022–2024/);
-      assert.match(collapsed, /O valor provável está entre 39,5% e 55,3%\. A margem considera só a variação do acaso, não os problemas de registro\./);
+      assert.match(collapsed, /O valor provável está entre 39,5% e 55,3%\./);
       assert.ok(collapsed.includes(`Faixa C. ${WARNING}`));
       assert.equal(await page.locator('.result-value').evaluate(element => getComputedStyle(element).fontSize), '32px');
       await toggle(page).click();
       assert.equal(await blockText(page), collapsed);
+      assert.equal(await page.getByText('A margem considera só a variação do acaso, não os problemas de registro.').filter({ visible: true }).count(), 1, 'the details say what the margin leaves out');
       assert.equal(await page.locator('[data-in-result] .card-figure').first().isVisible(), false, 'the number appears once');
     } finally { await page.close(); }
   });
