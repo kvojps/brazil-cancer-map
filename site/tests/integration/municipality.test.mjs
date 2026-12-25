@@ -93,13 +93,27 @@ test('regional cards show the region name and the exported regional values', () 
   assert.match(html, /Há poucos casos no município/);
 });
 
+test('treatment cards show the three years of the value and its margin, prostate included', () => {
+  for (const cancerType of ['all', 'prostate']) {
+    const { entry, municipality } = example('municipality', cancerType);
+    const html = card(municipality, cancerType);
+    const { value_years: years } = manifest.indicators.within_60_days[cancerType];
+    assert.equal(years[1] - years[0], 2);
+    const period = years.join('–');
+    assert.match(html, new RegExp(`${percent(entry.value)}</span> em ${period}`));
+    assert.ok(html.includes(`Sem informação de tratamento em ${period}: ${percent(entry.without_treatment_info)}`));
+    assert.ok(html.includes(`O valor provável está entre ${percent(entry.ci_low)} e ${percent(entry.ci_high)}.`));
+    assert.match(html, /A margem considera só a variação do acaso, não os problemas de registro\./);
+  }
+});
+
 test('insufficient cards retain the action and show state trend only as context', () => {
   const { municipality } = example('insufficient');
   const html = card(municipality, 'all');
   assert.match(html, /Poucos casos aqui para dizer a direção/);
   assert.match(html, /Tendência no seu estado/);
   assert.match(html, /Conheça seus direitos/);
-  assert.doesNotMatch(html, /<meter|<svg|Ver a série em tabela/);
+  assert.doesNotMatch(html, /<meter|<svg|Ver a série em tabela|valor provável/);
 });
 
 test('quality C warns before the result and prostate has no status bar', () => {

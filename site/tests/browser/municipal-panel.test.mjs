@@ -43,11 +43,12 @@ for (const colorScheme of ['light', 'dark']) {
     const page = await openPanel(BALSAS, PHONE, { colorScheme });
     try {
       const collapsed = await blockText(page);
-      assert.match(collapsed, /69,1%/);
-      assert.match(collapsed, /dos casos com quimio ou radio, em até 60 dias · 2024/);
+      assert.match(collapsed, /47,3%/);
+      assert.match(collapsed, /dos casos com quimio ou radio, em até 60 dias · 2022–2024/);
       assert.match(collapsed, /Sem direção clara/);
       assert.match(collapsed, /Tendência 2015–2024/);
-      assert.match(collapsed, /31,8% de todos os casos sem informação de tratamento, 2024/);
+      assert.match(collapsed, /24,4% de todos os casos sem informação de tratamento, 2022–2024/);
+      assert.match(collapsed, /O valor provável está entre 39,5% e 55,3%\. A margem considera só a variação do acaso, não os problemas de registro\./);
       assert.ok(collapsed.includes(`Faixa C. ${WARNING}`));
       assert.equal(await page.locator('.result-value').evaluate(element => getComputedStyle(element).fontSize), '32px');
       await toggle(page).click();
@@ -322,7 +323,7 @@ test('selecting keeps the bars still, speaks only to screen readers and takes fo
     assert.equal(await search.locator('#preview-heading').evaluate(element => element === document.activeElement), true);
     const status = await box(search, '#search-status');
     assert.ok(status.width <= 1 && status.height <= 1, 'status is for screen readers only');
-    assert.match(await search.locator('#search-status').textContent(), /Balsas \(MA\): 69,1%.*Sem direção clara.*Faixa C/);
+    assert.match(await search.locator('#search-status').textContent(), /Balsas \(MA\): 47,3%.*2022–2024.*Sem direção clara.*Faixa C/);
     await search.keyboard.press('Tab');
     assert.equal(await search.getByRole('button', { name: 'Compartilhar', exact: true }).evaluate(element => element === document.activeElement), true);
     await search.keyboard.press('Tab');

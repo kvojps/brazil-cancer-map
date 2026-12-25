@@ -11,6 +11,7 @@ import {
   measuredCasesText,
   trendDescriptions,
   trendPeriodText,
+  valuePeriodText,
   qualityPeriodText,
   trendSwatch,
   type Period,
@@ -47,7 +48,7 @@ const qualityPeriod = qualityPeriodText(period);
     </ul>
   </div>
   <div class="status-legend" hidden>
-    <h2>Situação em {period.latest}</h2>
+    <h2>Situação em {valuePeriodText(period)}</h2>
     <p>{STATUS_LEGEND}</p>
     <p class="legend-reference">Referência: 100% — o que a lei garante.</p>
     <p class="legend-measured-cases">{measuredCases && `${measuredCases}.`}</p>

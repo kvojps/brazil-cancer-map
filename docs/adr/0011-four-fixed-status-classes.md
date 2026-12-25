@@ -28,7 +28,7 @@ Municípios por classe nos dados publicados com a mudança, sobre os 5.571:
 
 | Indicador | Menos de 25% | 25% a 50% | 50% até a meta | Atingiu a meta | Dado insuficiente |
 |---|---:|---:|---:|---:|---:|
-| 60 dias × Todos (2024) | 553 | 3.481 | 1.464 | 0 | 73 |
+| 60 dias × Todos (2022–2024, [ADR 3](0003-within-60-days-on-chemo-and-radio-cases.md)) | 444 | 4.110 | 944 | 0 | 73 |
 | Mamografia (2025) | 3.575 | 1.600 | 362 | 29 | 5 |
 | Citopatológico (2025) | 1.320 | 2.327 | 1.815 | 109 | 0 |
 | HPV, total (2025) | 0 | 49 | 3.114 | 2.408 | 0 |

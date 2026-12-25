@@ -129,16 +129,18 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   selecionado do controle nativo quebram linha. No desktop, o nome fica
   fixo no topo da coluna.
 - Legenda acompanha o resultado. O resumo destaca o valor em 32 px, o que
-  mede, a classe com cor e textura, o ano e o período da Tendência ou a
-  Referência. Na leitura regional, “seu município e vizinhos” e o nome da
-  região acompanham o resultado. O tratamento inclui a % sem informação e
-  o aviso da Faixa C. Dado insuficiente substitui o valor por texto e pontos.
-  Nesse caso, a Faixa C passa para o Eixo aberto, junto da Tendência da UF
-  e da Ação. Mortalidade traz taxa e Tendência. C55 não calculável tem
-  apresentação própria, sem pontos. HPV tem Situação e explica a série curta.
-  A ressalva integral da próstata aparece no resumo e nos detalhes.
+  mede, a classe com cor e textura, o ano ou os anos do valor e o período da
+  Tendência ou a Referência. Na leitura regional, “seu município e vizinhos”
+  e o nome da região acompanham o resultado. O tratamento inclui a margem do
+  valor, a % sem informação e o aviso da Faixa C. Dado insuficiente
+  substitui o valor por texto e pontos. Nesse caso, a Faixa C passa para o
+  Eixo aberto, junto da Tendência da UF e da Ação. Mortalidade traz taxa e
+  Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
+  tem Situação e explica a série curta. A ressalva integral da próstata
+  aparece no resumo e nos detalhes.
 - Um Eixo aberto por vez, com Acesso ao tratamento primeiro e resultados
-  nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias.
+  nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
+  que traz ali também o período somado do valor.
   No Eixo aberto, a ordem é título, período, Situação e Referência,
   Tendência, % sem informação, Ação, série, fonte e método, conforme o
   Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.

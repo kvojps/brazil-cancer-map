@@ -19,6 +19,7 @@ import {
   formatIndicatorValue,
   measuredCasesText,
   trendPeriodText,
+  valuePeriodText,
   type IndicatorLayer,
   type MapMode,
   type MunicipalityIndicator,
@@ -39,16 +40,16 @@ export function listReading(
   };
 }
 
-/** The line kept in view above the rows: the period of the Tendência, or the Referência, and the year of the value. */
+/** The line kept in view above the rows: the period of the Tendência, or the Referência, and the period of the value. */
 export function listLede(
   layer: Pick<IndicatorLayer, "indicator" | "has_status" | "period" | "reference">,
   mode: MapMode,
 ): string {
-  const latest = layer.period.latest;
+  const valuePeriod = valuePeriodText(layer.period);
   const reading = readingMode(layer.indicator, mode, layer);
-  if (reading === "trend" && layer.period.trend.length) return `Tendência de ${trendPeriodText(layer.period)} · valor de ${latest}`;
-  if (reading === "status" && layer.reference) return `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} · valor de ${latest}`;
-  return `Valor de ${latest}`;
+  if (reading === "trend" && layer.period.trend.length) return `Tendência de ${trendPeriodText(layer.period)} · valor de ${valuePeriod}`;
+  if (reading === "status" && layer.reference) return `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} · valor de ${valuePeriod}`;
+  return `Valor de ${valuePeriod}`;
 }
 
 const TREATMENT_COLUMNS = new Set(["missing", "quality"]);
@@ -208,9 +209,9 @@ export function mountIndicatorTable(
     for (const header of headers) header.hidden = !presentation.hasTreatmentQuality && TREATMENT_COLUMNS.has(header.dataset.column!);
     for (const [i, header] of headers.filter((th) => !th.hidden).entries()) header.setAttribute('aria-colindex', String(i + 1));
     root.querySelector('.value-heading')!.textContent = presentation.valueLabel;
-    root.querySelector('.treatment-note')!.textContent = presentation.hasTreatmentQuality ? 'A % sem informação de tratamento é sobre todos os casos diagnosticados.' : '';
+    root.querySelector('.treatment-note')!.textContent = presentation.hasTreatmentQuality ? 'A % sem informação de tratamento é sobre todos os casos diagnosticados no mesmo período.' : '';
     root.querySelector(".cancer-type")!.textContent = CANCER_TYPES[layer.cancer_type] ?? layer.cancer_type;
-    root.querySelector(".latest-year")!.textContent = String(layer.period.latest);
+    root.querySelector(".value-period")!.textContent = valuePeriodText(layer.period);
     const measuredCases = measuredCasesText(layer.period);
     root.querySelector(".measured-cases")!.textContent = measuredCases ? ` (${measuredCases})` : "";
     const qualityPeriod = qualityPeriodText(layer.period);

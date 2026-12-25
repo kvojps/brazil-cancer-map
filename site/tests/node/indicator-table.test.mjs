@@ -86,3 +86,9 @@ test('HPV never mentions a Tendência, and a line with only the year still reads
   assert.equal(listLede(hpv, 'trend'), 'Referência: 100,0% · valor de 2024');
   assert.equal(listLede({ ...hpv, reference: null }, 'status'), 'Valor de 2024');
 });
+
+test('a value that pools several years names all of them, and the Tendência keeps its own period', () => {
+  const pooled = layer('within_60_days', { period: { ...PERIOD, value_years: [2022, 2024] } });
+  assert.equal(listLede(pooled, 'trend'), 'Tendência de 2015–2024 · valor de 2022–2024');
+  assert.equal(listLede(pooled, 'status'), 'Referência: 100,0% · valor de 2022–2024');
+});

@@ -29,9 +29,12 @@ export interface MunicipalityIndicator {
   trend: TrendClass | null;
   status: StatusClass | null;
   status_note: string | null;
-  /** % treated within 60 days in the latest consolidated year; the region's when `origin` is "immediate_region". */
+  /** The indicator over the period of `valuePeriodText`; the region's when `origin` is "immediate_region". */
   value: number | null;
-  /** % without treatment information in the same year. */
+  /** Limits of the 95% interval of `value`; only the 60 dias has them. */
+  ci_low?: number | null;
+  ci_high?: number | null;
+  /** % without treatment information in the same period. */
   without_treatment_info: number | null;
   /** The band of the municipality's UF; null only for a UF without cases. */
   quality_band: QualityBand | null;
@@ -47,8 +50,10 @@ export interface Period {
   first_year: number;
   last_year: number;
   provisional: number[];
-  /** Latest consolidated year: the year of `value`. */
+  /** Latest consolidated year: the year of `value`, unless `value_years` says it pools several. */
   latest: number;
+  /** First and last year pooled in `value`: `[first, last]`; absent when it is of `latest` alone. */
+  value_years?: number[];
   /** First and last year of the Tendência: `[first, last]`. */
   trend: number[];
   /** Which cases the Tendência is measured on, e.g. "chemo_radio"; absent means all of them. */
@@ -68,16 +73,29 @@ function casesText(cases: string): string {
   return MEASURED_CASES_TEXT[cases] ?? cases;
 }
 
+/** The year of the value, or the first and last of the years it pools. */
+export function valuePeriodText(period: Pick<Period, "latest" | "value_years">): string {
+  return period.value_years ? period.value_years.join("–") : String(period.latest);
+}
+
+/** The margin of a value that has one, with what it leaves out. */
+export function marginText(entry: Pick<MunicipalityIndicator, "ci_low" | "ci_high">): string | null {
+  if (entry.ci_low == null || entry.ci_high == null) return null;
+  return `O valor provável está entre ${formatPercent(entry.ci_low)} e ${formatPercent(entry.ci_high)}. ` +
+    "A margem considera só a variação do acaso, não os problemas de registro.";
+}
+
 /**
- * Which cases the Tendência and the value of the latest year speak about, for the
+ * Which cases the Tendência and the value speak about, for the
  * legend, the tooltip and the table; null when both are over all the cases.
  */
 export function measuredCasesText(period: Period): string | null {
   const { trend_cases: trend, value_cases: value } = period;
-  if (trend && trend === value) return `Tendência e valor do último ano medidos nos ${casesText(trend)}`;
+  const valueText = period.value_years ? `valor (soma de ${valuePeriodText(period)})` : "valor do último ano";
+  if (trend && trend === value) return `Tendência e ${valueText} medidos nos ${casesText(trend)}`;
   const parts = [
     trend && `Tendência medida nos ${casesText(trend)}`,
-    value && `valor do último ano medido nos ${casesText(value)}`,
+    value && `${valueText} medido nos ${casesText(value)}`,
   ].filter(Boolean);
   if (!parts.length) return null;
   const text = parts.join("; ");

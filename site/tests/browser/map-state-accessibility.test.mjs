@@ -37,7 +37,7 @@ for (const colorScheme of ['light', 'dark']) {
               assert.ok((await row.locator('[data-reading]').textContent()).includes(expected));
               const origin = await row.locator('[data-column="origin"]').textContent();
               assert.match(origin, entry.adjustment_note ? /Ajuste não calculável/ : entry.origin === 'municipality' ? /próprio município/ : entry.origin === 'immediate_region' ? /município e vizinhos/ : /Poucos casos/);
-              assert.equal(await page.locator('.latest-year').textContent(), String(layer.period.latest));
+              assert.equal(await page.locator('.value-period').textContent(), layer.period.value_years?.join('–') ?? String(layer.period.latest));
               if (indicator === 'mortality') assert.match(await page.locator('.status-note').textContent(), /sem Situação/);
               if (indicator === 'hpv') assert.equal(await row.locator('[data-reading]').getAttribute('data-column'), 'status');
               if (entry.status_note) assert.ok((await row.textContent()).includes(entry.status_note));

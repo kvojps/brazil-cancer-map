@@ -1,4 +1,4 @@
-import { CANCER_TYPES, INDICATORS, formatIndicatorValue, formatPercent, originText, statusText, trendText, trendDescriptions, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
+import { CANCER_TYPES, INDICATORS, formatIndicatorValue, formatPercent, originText, statusText, trendText, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
 import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction } from '../content/actions.ts';
 import { TREATMENT_SCOPE, INSUFFICIENT_CASES, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';
 import { municipalityPath, type UfProfile } from '../profile/profile.ts';
@@ -25,7 +25,9 @@ export function renderMunicipalityPreview(place: Place, region: string, layer: I
     if (entry.origin === 'insufficient' && !entry.adjustment_note) lines.push(p(hpv ? 'A população de 9–14 anos é insuficiente aqui e na região para calcular o indicador.' : INSUFFICIENT_CASES));
     else {
       if (entry.adjustment_note) lines.push(p('Ajuste não calculável: faltam registros para estimar a redistribuição do C55. Os anos afetados ficam sem taxa; isso não significa automaticamente dado insuficiente.'));
-      lines.push(p(`${presentation.valueLabel} em ${period.latest}: ${formatIndicatorValue(indicator, entry.value)}`));
+      lines.push(p(`${presentation.valueLabel} em ${valuePeriodText(period)}: ${formatIndicatorValue(indicator, entry.value)}`));
+      const margin = marginText(entry);
+      if (margin) lines.push(p(margin));
       if (layer.has_status && !mortality) {
         lines.push(p(`Situação: ${statusText(indicator, entry, layer)}`));
         if (layer.reference) lines.push(p(`Referência: ${formatIndicatorValue(indicator, layer.reference.value)} — ${layer.reference.label}.`));
@@ -37,7 +39,7 @@ export function renderMunicipalityPreview(place: Place, region: string, layer: I
       if (entry.trend) lines.push(p(trendDescriptions(presentation)[entry.trend]));
     }
     if (treatment) {
-      lines.push(p(`Sem informação de tratamento em ${period.latest}: ${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados. Falta de registro não significa falta de tratamento.`));
+      lines.push(p(`Sem informação de tratamento em ${valuePeriodText(period)}: ${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados. Falta de registro não significa falta de tratamento.`));
       lines.push(p(`Qualidade do registro no estado: ${qualityText(ufQuality(layer, place.code))}, período ${period.quality_years?.join('–') ?? 'não disponível'}.`));
       if (!layer.has_status) lines.push(p(NO_STATUS_NOTE));
     }

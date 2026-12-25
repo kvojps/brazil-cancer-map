@@ -1,6 +1,6 @@
 import {
   INDICATORS, formatIndicatorValue, measuredCasesText, statusDescriptions, statusLabels, trendDescriptions,
-  trendPeriodText, type IndicatorLayer, type MapMode, type StatusState, type TrendState,
+  trendPeriodText, valuePeriodText, type IndicatorLayer, type MapMode, type StatusState, type TrendState,
 } from './indicator-layer';
 
 /** How the corner summary reads the color in each reading of the map. */
@@ -10,7 +10,7 @@ export const CORNER_CAVEAT: Record<MapMode, string> = {
 };
 
 function legendTitle(layer: IndicatorLayer, mode: MapMode): string {
-  return mode === 'trend' ? `Tendência ${trendPeriodText(layer.period)}`.trim() : `Situação em ${layer.period.latest}`;
+  return mode === 'trend' ? `Tendência ${trendPeriodText(layer.period)}`.trim() : `Situação em ${valuePeriodText(layer.period)}`;
 }
 
 /** The always-visible summary of the full legend: period, classes and the reading of the color. */

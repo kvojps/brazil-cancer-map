@@ -11,6 +11,14 @@ test('preview identifies regional results, distinct periods, quality and action'
  assert.doesNotMatch(html, /<svg|Onde se tratar/);
 });
 
+test('the treatment value and the missing information carry the years they pool and the margin', () => {
+ const pooled = { period: { ...layer.period, value_years: [2022, 2024] }, municipalities: { '261160': { ...entry, ci_low: 70.4, ci_high: 73.5 } } };
+ for (const html of [render(pooled), render({ ...pooled, cancer_type: 'prostate', has_status: false, reference: null })]) {
+  for (const text of ['Em até 60 dias em 2022–2024: 72,0%', 'Sem informação de tratamento em 2022–2024: 40,0%', 'O valor provável está entre 70,4% e 73,5%. A margem considera só a variação do acaso, não os problemas de registro.']) assert.ok(html.includes(text), text);
+ }
+ assert.doesNotMatch(render({ indicator: 'mammography' }), /valor provável/);
+});
+
 test('mortality adjustment is distinct from insufficient data and never has status or reference', () => {
  const html = render({ indicator: 'mortality', cancer_type: 'cervix', has_status: false, reference: null, municipalities: { '261160': { ...entry, origin: 'insufficient', trend: null, adjustment_note: 'not_calculable', value: null } } });
  assert.match(html, /Ajuste não calculável/);

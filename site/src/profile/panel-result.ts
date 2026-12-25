@@ -1,6 +1,6 @@
 import {
-  CANCER_TYPES, formatIndicatorValue, formatPercent, hatchCss, INDICATORS, INSUFFICIENT_CSS, isHatched, NO_STATUS_NOTE, originText, QUALITY_WARNING,
-  SMOKING_STATUS_LABELS, statusLabels, statusSwatch, TREND_LABELS, trendPeriodText, trendState, trendSwatch,
+  CANCER_TYPES, formatIndicatorValue, formatPercent, hatchCss, INDICATORS, INSUFFICIENT_CSS, isHatched, marginText, NO_STATUS_NOTE, originText, QUALITY_WARNING,
+  SMOKING_STATUS_LABELS, statusLabels, statusSwatch, TREND_LABELS, trendPeriodText, trendState, trendSwatch, valuePeriodText,
   type MapMode, type MunicipalityIndicator, type MunicipalityListing, type Period,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
@@ -20,6 +20,8 @@ export interface PanelResult {
   classLabel: string;
   classContext: string | null;
   swatch: string;
+  /** How far chance could move the value, when it has a margin. */
+  margin: string | null;
   withoutInformation: string | null;
   origin: string | null;
   warning: string | null;
@@ -95,7 +97,7 @@ function indicatorData(profile: UfProfile, indicator: string, cancerType: string
 
 const unavailable = (explanation: string | null): PanelResult => ({
   kind: 'unavailable', period: null, explanation, value: null, measure: null, classLabel: UNAVAILABLE_LABEL, classContext: null,
-  swatch: NO_CLASS_SWATCH, withoutInformation: null, origin: null, warning: null, caveat: null,
+  swatch: NO_CLASS_SWATCH, margin: null, withoutInformation: null, origin: null, warning: null, caveat: null,
 });
 
 export function panelResult(place: Place, profile: UfProfile, state: MapState, region: string | undefined): PanelResult {
@@ -109,7 +111,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
   if (missing) return {
     kind: missing.kind, period: `Período dos dados: ${data.period.first_year}–${data.period.last_year}. Último ano consolidado: ${data.period.latest}.`, classLabel: missing.label, swatch: missing.swatch, caveat,
     explanation: missing.kind === 'adjustment' ? `${originText(entry, region)}.` : INSUFFICIENT_TEXT[indicator]!,
-    value: null, measure: INDICATORS[indicator]!.name, classContext: null, withoutInformation: null, origin: null, warning: null,
+    value: null, measure: INDICATORS[indicator]!.name, classContext: null, margin: null, withoutInformation: null, origin: null, warning: null,
   };
   const mode = readingMode(indicator, state.mode, data);
   const { label, swatch } = classOf(indicator, entry, mode);
@@ -119,13 +121,14 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     period: null,
     explanation: entry.adjustment_note ? `${originText(entry, region)}.` : null,
     value: formatIndicatorValue(indicator, entry.value),
-    measure: `${MEASURES[indicator]} · ${period.latest}`,
+    measure: `${MEASURES[indicator]} · ${valuePeriodText(period)}`,
     classLabel: label,
     classContext: mode === 'status'
       ? reference && `Referência ${formatIndicatorValue(indicator, reference.value)}`
       : period.trend.length ? `Tendência ${trendPeriodText(period)}` : null,
     swatch,
-    withoutInformation: treatment ? `${formatPercent(entry.without_treatment_info)} de todos os casos sem informação de tratamento, ${period.latest}` : null,
+    margin: marginText(entry),
+    withoutInformation: treatment ? `${formatPercent(entry.without_treatment_info)} de todos os casos sem informação de tratamento, ${valuePeriodText(period)}` : null,
     // originText speaks of the adjustment first, which the explanation above already says.
     origin: entry.origin === 'immediate_region' ? originText({ ...entry, adjustment_note: null }, region) : null,
     warning: treatment && entry.quality_band === 'C' ? `Faixa C. ${QUALITY_WARNING}` : null,
@@ -143,7 +146,9 @@ function indicatorLine(place: Place, profile: UfProfile, state: MapState, indica
   const missing = withoutNumber(entry);
   if (missing) return [{ ...line, text: missing.label, swatch: missing.swatch }];
   const { label, swatch } = classOf(indicator, entry, readingMode(indicator, state.mode, data));
-  return [{ ...line, text: `${formatIndicatorValue(indicator, entry.value)} · ${label}`, swatch }];
+  // One year is the rule; a value that pools several says so wherever it appears.
+  const pooled = data.period.value_years ? ` em ${valuePeriodText(data.period)}` : '';
+  return [{ ...line, text: `${formatIndicatorValue(indicator, entry.value)}${pooled} · ${label}`, swatch }];
 }
 
 function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {

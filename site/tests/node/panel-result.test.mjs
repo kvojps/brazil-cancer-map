@@ -6,20 +6,22 @@ const PERIOD = { first_year: 2014, last_year: 2025, provisional: [2025], latest:
 const treatment = (entries, overrides = {}) => ({
   period: PERIOD, source: {}, has_status: true, reference: { value: 100, label: 'o que a lei garante' }, municipalities: entries, series: {}, ...overrides,
 });
-const balsas = { origin: 'municipality', value: 69.1, trend: 'no_clear_direction', status: 'from_50_to_reference', status_note: null, without_treatment_info: 31.8, quality_band: 'C', series_id: null };
+const balsas = { origin: 'municipality', value: 69.1, ci_low: 61, ci_high: 76.2, trend: 'no_clear_direction', status: 'from_50_to_reference', status_note: null, without_treatment_info: 31.8, quality_band: 'C', series_id: null };
+const POOLED = { ...PERIOD, value_years: [2022, 2024] };
 const place = { code: '210140', name: 'Balsas', uf: 'MA', immediate_region: '1' };
 const profile = indicators => ({ uf: 'MA', indicators });
 const TREND = { indicator: 'within_60_days', cancerType: 'all', mode: 'trend' };
 const WARNING = 'Muitos casos estão sem informação de tratamento; o resultado pode não representar toda a situação.';
 
 test('a band C municipality shows number, class, period, missing information and the warning', () => {
-  const result = panelResult(place, profile({ within_60_days: { all: treatment({ '210140': balsas }) } }), TREND, 'Balsas');
+  const result = panelResult(place, profile({ within_60_days: { all: treatment({ '210140': balsas }, { period: POOLED }) } }), TREND, 'Balsas');
   assert.equal(result.kind, 'value');
   assert.equal(result.value, '69,1%');
-  assert.equal(result.measure, 'dos casos com quimio ou radio, em até 60 dias · 2024');
+  assert.equal(result.measure, 'dos casos com quimio ou radio, em até 60 dias · 2022–2024');
   assert.equal(result.classLabel, 'Sem direção clara');
   assert.equal(result.classContext, 'Tendência 2015–2024');
-  assert.equal(result.withoutInformation, '31,8% de todos os casos sem informação de tratamento, 2024');
+  assert.equal(result.withoutInformation, '31,8% de todos os casos sem informação de tratamento, 2022–2024');
+  assert.equal(result.margin, 'O valor provável está entre 61,0% e 76,2%. A margem considera só a variação do acaso, não os problemas de registro.');
   assert.equal(result.origin, null, 'own data needs no origin line');
   assert.equal(result.warning, `Faixa C. ${WARNING}`);
   assert.match(result.swatch, /repeating-linear-gradient.*var\(--trend-no-clear-direction\)/, 'the hatching of the map over the class color');
@@ -35,12 +37,13 @@ test('a regional result names its origin, and the reading of Situação shows th
 });
 
 test('Dado insuficiente takes the place of the number, and the band C warning leaves the block', () => {
-  const araioses = { ...balsas, origin: 'insufficient', value: null, trend: null, status: null, without_treatment_info: null };
+  const araioses = { ...balsas, origin: 'insufficient', value: null, ci_low: null, ci_high: null, trend: null, status: null, without_treatment_info: null };
   const result = panelResult(place, profile({ within_60_days: { all: treatment({ '210140': araioses }) } }), TREND, 'Tutóia - Araioses');
   assert.equal(result.kind, 'insufficient');
   assert.equal(result.classLabel, 'Dado insuficiente');
   assert.equal(result.explanation, 'Poucos casos aqui para dizer a direção. Isso é comum em municípios pequenos e não é um problema do seu município.');
   assert.equal(result.value, null);
+  assert.equal(result.margin, null);
   assert.equal(result.withoutInformation, null);
   assert.equal(result.warning, null);
   assert.match(result.swatch, /radial-gradient/, 'the dots of the map, never the hatching');
@@ -57,19 +60,25 @@ test('each indicator explains Dado insuficiente in its own words', () => {
 
 test('prostate keeps its caveat in a short form and in full, with no comparison to the law', () => {
   const entry = { ...balsas, quality_band: 'B' };
-  const result = panelResult(place, profile({ within_60_days: { prostate: treatment({ '210140': entry }, { has_status: false, reference: null }) } }), { ...TREND, cancerType: 'prostate' }, undefined);
+  const result = panelResult(place, profile({ within_60_days: { prostate: treatment({ '210140': entry }, { has_status: false, reference: null, period: POOLED }) } }), { ...TREND, cancerType: 'prostate' }, undefined);
+  assert.equal(result.value, '69,1%');
+  assert.match(result.measure, /2022–2024$/);
+  assert.match(result.margin, /^O valor provável está entre 61,0% e 76,2%\./);
+  assert.equal(result.classContext, 'Tendência 2015–2024', 'no Situação');
   assert.equal(result.caveat.short, 'Sem comparação com o prazo da lei: vigilância ativa pode ser a conduta correta.');
   assert.match(result.caveat.full, /^Na próstata, acompanhar o câncer antes de tratar \(vigilância ativa\)/);
   assert.equal(result.warning, null);
 });
 
 test('other indicators name what they measure, and only the 60 dias has the band and the missing information', () => {
-  const entry = { ...balsas, value: .21611, status: 'below_25' };
+  const { ci_low, ci_high, ...withoutMargin } = balsas;
+  const entry = { ...withoutMargin, value: .21611, status: 'below_25' };
   const mammography = panelResult(place, profile({ mammography: { all: treatment({ '210140': entry }, { period: { ...PERIOD, latest: 2025, trend: [2016, 2025] }, reference: { value: 1, label: 'meta' } }) } }), { indicator: 'mammography', cancerType: 'all', mode: 'status' }, undefined);
   assert.equal(mammography.value, '0,22');
   assert.equal(mammography.measure, 'razão de mamografias, meta 1 · 2025');
   assert.equal(mammography.classContext, 'Referência 1,00');
   assert.equal(mammography.withoutInformation, null);
+  assert.equal(mammography.margin, null);
   assert.equal(mammography.warning, null);
   assert.doesNotMatch(mammography.swatch, /repeating-linear-gradient/);
   const mortality = panelResult(place, profile({ mortality: { all: treatment({ '210140': { ...entry, value: 78.324, trend: 'worsening', status: null } }, { has_status: false, reference: null }) } }), { indicator: 'mortality', cancerType: 'all', mode: 'trend' }, undefined);
@@ -136,7 +145,7 @@ test('a value without a class in the reading shown keeps the value and says the 
 
 test('closed Eixos carry their results: the applicable indicators, in the reading of the map', () => {
   const lines = axisResults(place, profile({
-    within_60_days: { all: treatment({ '210140': balsas }) },
+    within_60_days: { all: treatment({ '210140': balsas }, { period: POOLED }) },
     mammography: { all: treatment({ '210140': { ...balsas, value: .21611, quality_band: null } }) },
     cytopathology: { all: treatment({ '210140': { ...balsas, value: .37262, quality_band: null, trend: 'stable' } }) },
     hpv: { all: treatment({ '210140': { ...balsas, value: 71.2, trend: null, status: 'from_50_to_reference', quality_band: null } }) },
@@ -144,7 +153,7 @@ test('closed Eixos carry their results: the applicable indicators, in the readin
     smoking: { all: { value: 9.14, status: 'above_reference', trend: { trend_class: 'improving' }, capital_name: 'São Luís' } },
     estimated_cases: { all: { state_cases: 9630 } },
   }), TREND);
-  assert.deepEqual(lines.acesso.map(line => [line.label, line.text, line.current]), [['Até 60 dias', '69,1% · Sem direção clara', true]]);
+  assert.deepEqual(lines.acesso.map(line => [line.label, line.text, line.current]), [['Até 60 dias', '69,1% em 2022–2024 · Sem direção clara', true]]);
   assert.match(lines.acesso[0].swatch, /repeating-linear-gradient/, 'the band C texture only on the 60 dias');
   assert.deepEqual(lines.deteccao.map(line => [line.label, line.text]), [['Mamografias', '0,22 · Sem direção clara'], ['Citopatológicos', '0,37 · Estável']]);
   assert.doesNotMatch(lines.deteccao[0].swatch, /repeating-linear-gradient/);

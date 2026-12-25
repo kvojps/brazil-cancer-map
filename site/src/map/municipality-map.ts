@@ -34,6 +34,7 @@ import {
   qualityText,
   measuredCasesText,
   trendPeriodText,
+  valuePeriodText,
   trendState,
   ufQuality,
   type IndicatorLayer,
@@ -321,7 +322,7 @@ function tooltip(
     ["span", `Tendência${layer.period.trend.length ? ` ${trendPeriodText(layer.period)}` : ''}: ${trendText(layer.indicator, entry)}`],
   ];
   if (mode === "status") {
-    lines.push(["strong", `Situação em ${layer.period.latest}: ${statusText(layer.indicator, entry, layer)}`]);
+    lines.push(["strong", `Situação em ${valuePeriodText(layer.period)}: ${statusText(layer.indicator, entry, layer)}`]);
     if (layer.reference) lines.push(["span", `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} — ${layer.reference.label}`]);
   }
   if (entry?.status_note) lines.push(["em", entry.status_note]);
@@ -330,10 +331,10 @@ function tooltip(
   if (entry?.value != null) {
     lines.push([
       "span",
-      `Em ${layer.period.latest}: ${formatIndicatorValue(layer.indicator, entry.value)} — ${INDICATORS[layer.indicator]!.valueLabel}`,
+      `Em ${valuePeriodText(layer.period)}: ${formatIndicatorValue(layer.indicator, entry.value)} — ${INDICATORS[layer.indicator]!.valueLabel}`,
     ]);
     if (INDICATORS[layer.indicator]!.hasTreatmentQuality) lines.push(['span',
-      `${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados sem informação de tratamento`]);
+      `${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados sem informação de tratamento, no mesmo período`]);
   }
   lines.push(["span", originText(entry, immediateRegionName(place, listing))]);
   const qualityPeriod = qualityPeriodText(layer.period);

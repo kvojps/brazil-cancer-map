@@ -106,9 +106,9 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/`, dicionário e nota técnica em `Doc/` e em <http://tabnet.datasus.gov.br/cgi/painel_onco/doc/painel_oncologia.pdf>, e TabNet em <http://tabnet.datasus.gov.br/cgi/dhdat.exe?PAINEL_ONCO/PAINEL_ONCOLOGIABR.def>.
 - **Volumes:** 0,20 GB, de 6,9 a 24,0 MB por arquivo. A atualização é a carga inteira.
 - **Validações, que bloqueiam:**
-  - por UF e ano, contra as duas tabelas do TabNet: contagem de casos e % em até 60 dias; na de todos os casos, também a % sem informação;
+  - por UF e ano, inclusive os três somados no valor, contra as duas tabelas do TabNet: contagem de casos e % em até 60 dias; na de todos os casos, também a % sem informação;
   - camadas cobrem os municípios da malha;
-  - porcentagens entre 0 e 100;
+  - porcentagens entre 0 e 100, e o valor dentro da sua margem;
   - toda UF com faixa de qualidade.
 - **Limiares operacionais:** 1% de diferença nos casos e 0,5 p.p. nas porcentagens por UF, porque o TabNet e o FTP se atualizam em dias diferentes.
 - **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`data/painel-series-breaks.md`](data/painel-series-breaks.md#resultado-depois-das-decisões).
