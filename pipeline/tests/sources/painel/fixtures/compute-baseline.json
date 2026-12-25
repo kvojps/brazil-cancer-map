@@ -14,7 +14,9 @@
           "value": 40.0,
           "without_treatment_info": 10.0,
           "quality_band": "A",
-          "series_id": "municipality:110020"
+          "series_id": "municipality:110020",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "series": {
@@ -121,6 +123,10 @@
         "quality_years": [
           2020,
           2024
+        ],
+        "value_years": [
+          2022,
+          2024
         ]
       },
       "quality": {
@@ -137,7 +143,9 @@
           "trend": "stable",
           "value": 40.0,
           "without_treatment_info": 10.0,
-          "quality_band": "A"
+          "quality_band": "A",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "reference": {
@@ -155,7 +163,9 @@
           "value": 40.0,
           "without_treatment_info": 10.0,
           "quality_band": "A",
-          "series_id": "municipality:110020"
+          "series_id": "municipality:110020",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "series": {
@@ -262,6 +272,10 @@
         "quality_years": [
           2020,
           2024
+        ],
+        "value_years": [
+          2022,
+          2024
         ]
       },
       "quality": {
@@ -278,7 +292,9 @@
           "trend": "stable",
           "value": 40.0,
           "without_treatment_info": 10.0,
-          "quality_band": "A"
+          "quality_band": "A",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "reference": {
@@ -296,7 +312,9 @@
           "value": 40.0,
           "without_treatment_info": 10.0,
           "quality_band": "A",
-          "series_id": "municipality:110020"
+          "series_id": "municipality:110020",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "series": {
@@ -403,6 +421,10 @@
         "quality_years": [
           2020,
           2024
+        ],
+        "value_years": [
+          2022,
+          2024
         ]
       },
       "quality": {
@@ -419,7 +441,9 @@
           "trend": "stable",
           "value": 40.0,
           "without_treatment_info": 10.0,
-          "quality_band": "A"
+          "quality_band": "A",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "reference": null
@@ -434,7 +458,9 @@
           "value": 40.0,
           "without_treatment_info": 10.0,
           "quality_band": "A",
-          "series_id": "municipality:110020"
+          "series_id": "municipality:110020",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "series": {
@@ -541,6 +567,10 @@
         "quality_years": [
           2020,
           2024
+        ],
+        "value_years": [
+          2022,
+          2024
         ]
       },
       "quality": {
@@ -557,7 +587,9 @@
           "trend": "stable",
           "value": 40.0,
           "without_treatment_info": 10.0,
-          "quality_band": "A"
+          "quality_band": "A",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "reference": {
@@ -575,7 +607,9 @@
           "value": 40.0,
           "without_treatment_info": 10.0,
           "quality_band": "A",
-          "series_id": "municipality:110020"
+          "series_id": "municipality:110020",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "series": {
@@ -682,6 +716,10 @@
         "quality_years": [
           2020,
           2024
+        ],
+        "value_years": [
+          2022,
+          2024
         ]
       },
       "quality": {
@@ -698,7 +736,9 @@
           "trend": "stable",
           "value": 40.0,
           "without_treatment_info": 10.0,
-          "quality_band": "A"
+          "quality_band": "A",
+          "ci_low": 34.6,
+          "ci_high": 45.6
         }
       },
       "reference": {
@@ -716,7 +756,9 @@
           "value": 40.0,
           "without_treatment_info": 10.0,
           "quality_band": "A",
-          "series_id": "municipality:110020"
+          "series_id": "municipality:110020",
+          "ci_low": 37.5,
+          "ci_high": 42.5
         }
       },
       "series": {
@@ -823,6 +865,10 @@
         "quality_years": [
           2020,
           2024
+        ],
+        "value_years": [
+          2022,
+          2024
         ]
       },
       "quality": {
@@ -839,7 +885,9 @@
           "trend": "stable",
           "value": 40.0,
           "without_treatment_info": 10.0,
-          "quality_band": "A"
+          "quality_band": "A",
+          "ci_low": 37.5,
+          "ci_high": 42.5
         }
       },
       "reference": {

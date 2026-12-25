@@ -43,6 +43,13 @@ class PainelValidationError(Exception):
     pass
 
 
+def _within_margin(value: float | None, low: float | None, high: float | None) -> bool:
+    """A value sits inside its margin, within 0–100%; without a value there is no margin either."""
+    if value is None or low is None or high is None:
+        return value is low is high is None
+    return 0 <= low <= value <= high <= 100
+
+
 def check(
     rows: Sequence[CleanRow], layers: Mapping[str, Any],
     tables: Mapping[tuple[str, int], Mapping[str, UfShare]], expected: KeysView[str],
@@ -86,6 +93,13 @@ def check(
         )
         if implausible:
             problems.append(f"layer '{cancer_type}' has shares outside 0–100%: {implausible[:10]}")
+        inconsistent = sorted(
+            code
+            for code, entry in layer["municipalities"].items()
+            if not _within_margin(entry["value"], entry["ci_low"], entry["ci_high"])
+        )
+        if inconsistent:
+            problems.append(f"layer '{cancer_type}' has values outside their margin: {inconsistent[:10]}")
         unbanded = sorted(uf for uf, quality in layer["quality"].items() if quality["band"] is None)
         if unbanded:
             problems.append(f"layer '{cancer_type}' has UFs without a quality band: {', '.join(unbanded)}")

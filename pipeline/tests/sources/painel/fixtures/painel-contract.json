@@ -26,6 +26,10 @@
           "quality_years": [
             2020,
             2024
+          ],
+          "value_years": [
+            2022,
+            2024
           ]
         },
         "breast": {
@@ -44,6 +48,10 @@
           "value_cases": "chemo_radio",
           "quality_years": [
             2020,
+            2024
+          ],
+          "value_years": [
+            2022,
             2024
           ]
         },
@@ -64,6 +72,10 @@
           "quality_years": [
             2020,
             2024
+          ],
+          "value_years": [
+            2022,
+            2024
           ]
         },
         "prostate": {
@@ -82,6 +94,10 @@
           "value_cases": "chemo_radio",
           "quality_years": [
             2020,
+            2024
+          ],
+          "value_years": [
+            2022,
             2024
           ]
         },
@@ -102,6 +118,10 @@
           "quality_years": [
             2020,
             2024
+          ],
+          "value_years": [
+            2022,
+            2024
           ]
         },
         "lung": {
@@ -120,6 +140,10 @@
           "value_cases": "chemo_radio",
           "quality_years": [
             2020,
+            2024
+          ],
+          "value_years": [
+            2022,
             2024
           ]
         }
@@ -158,13 +182,17 @@
             "quality_years": [
               2020,
               2024
+            ],
+            "value_years": [
+              2022,
+              2024
             ]
           },
           "source": {
             "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
             "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
             "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
           },
           "has_status": true,
           "reference": {
@@ -185,7 +213,9 @@
               "value": 40.0,
               "without_treatment_info": 10.0,
               "quality_band": "A",
-              "series_id": "municipality:110020"
+              "series_id": "municipality:110020",
+              "ci_low": 37.5,
+              "ci_high": 42.5
             }
           },
           "series": {
@@ -289,13 +319,17 @@
             "quality_years": [
               2020,
               2024
+            ],
+            "value_years": [
+              2022,
+              2024
             ]
           },
           "source": {
             "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
             "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
             "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
           },
           "has_status": true,
           "reference": {
@@ -316,7 +350,9 @@
               "value": 40.0,
               "without_treatment_info": 10.0,
               "quality_band": "A",
-              "series_id": "municipality:110020"
+              "series_id": "municipality:110020",
+              "ci_low": 34.6,
+              "ci_high": 45.6
             }
           },
           "series": {
@@ -420,13 +456,17 @@
             "quality_years": [
               2020,
               2024
+            ],
+            "value_years": [
+              2022,
+              2024
             ]
           },
           "source": {
             "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
             "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
             "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
           },
           "has_status": true,
           "reference": {
@@ -447,7 +487,9 @@
               "value": 40.0,
               "without_treatment_info": 10.0,
               "quality_band": "A",
-              "series_id": "municipality:110020"
+              "series_id": "municipality:110020",
+              "ci_low": 34.6,
+              "ci_high": 45.6
             }
           },
           "series": {
@@ -551,13 +593,17 @@
             "quality_years": [
               2020,
               2024
+            ],
+            "value_years": [
+              2022,
+              2024
             ]
           },
           "source": {
             "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
             "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
             "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
           },
           "has_status": false,
           "reference": null,
@@ -575,7 +621,9 @@
               "value": 40.0,
               "without_treatment_info": 10.0,
               "quality_band": "A",
-              "series_id": "municipality:110020"
+              "series_id": "municipality:110020",
+              "ci_low": 34.6,
+              "ci_high": 45.6
             }
           },
           "series": {
@@ -679,13 +727,17 @@
             "quality_years": [
               2020,
               2024
+            ],
+            "value_years": [
+              2022,
+              2024
             ]
           },
           "source": {
             "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
             "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
             "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
           },
           "has_status": true,
           "reference": {
@@ -706,7 +758,9 @@
               "value": 40.0,
               "without_treatment_info": 10.0,
               "quality_band": "A",
-              "series_id": "municipality:110020"
+              "series_id": "municipality:110020",
+              "ci_low": 34.6,
+              "ci_high": 45.6
             }
           },
           "series": {
@@ -810,13 +864,17 @@
             "quality_years": [
               2020,
               2024
+            ],
+            "value_years": [
+              2022,
+              2024
             ]
           },
           "source": {
             "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
             "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
             "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+            "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
           },
           "has_status": true,
           "reference": {
@@ -837,7 +895,9 @@
               "value": 40.0,
               "without_treatment_info": 10.0,
               "quality_band": "A",
-              "series_id": "municipality:110020"
+              "series_id": "municipality:110020",
+              "ci_low": 34.6,
+              "ci_high": 45.6
             }
           },
           "series": {
@@ -934,7 +994,7 @@
       "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
       "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
       "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
     },
     "period": {
       "first_year": 2014,
@@ -953,6 +1013,10 @@
       "quality_years": [
         2020,
         2024
+      ],
+      "value_years": [
+        2022,
+        2024
       ]
     },
     "quality": {
@@ -969,7 +1033,9 @@
         "trend": "stable",
         "value": 40.0,
         "without_treatment_info": 10.0,
-        "quality_band": "A"
+        "quality_band": "A",
+        "ci_low": 34.6,
+        "ci_high": 45.6
       }
     },
     "reference": {
@@ -985,7 +1051,7 @@
       "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
       "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
       "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
     },
     "period": {
       "first_year": 2014,
@@ -1003,6 +1069,10 @@
       "value_cases": "chemo_radio",
       "quality_years": [
         2020,
+        2024
+      ],
+      "value_years": [
+        2022,
         2024
       ]
     },
@@ -1020,7 +1090,9 @@
         "trend": "stable",
         "value": 40.0,
         "without_treatment_info": 10.0,
-        "quality_band": "A"
+        "quality_band": "A",
+        "ci_low": 34.6,
+        "ci_high": 45.6
       }
     },
     "reference": {
@@ -1036,7 +1108,7 @@
       "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
       "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
       "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
     },
     "period": {
       "first_year": 2014,
@@ -1054,6 +1126,10 @@
       "value_cases": "chemo_radio",
       "quality_years": [
         2020,
+        2024
+      ],
+      "value_years": [
+        2022,
         2024
       ]
     },
@@ -1071,7 +1147,9 @@
         "trend": "stable",
         "value": 40.0,
         "without_treatment_info": 10.0,
-        "quality_band": "A"
+        "quality_band": "A",
+        "ci_low": 34.6,
+        "ci_high": 45.6
       }
     },
     "reference": null
@@ -1084,7 +1162,7 @@
       "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
       "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
       "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
     },
     "period": {
       "first_year": 2014,
@@ -1103,6 +1181,10 @@
       "quality_years": [
         2020,
         2024
+      ],
+      "value_years": [
+        2022,
+        2024
       ]
     },
     "quality": {
@@ -1119,7 +1201,9 @@
         "trend": "stable",
         "value": 40.0,
         "without_treatment_info": 10.0,
-        "quality_band": "A"
+        "quality_band": "A",
+        "ci_low": 34.6,
+        "ci_high": 45.6
       }
     },
     "reference": {
@@ -1135,7 +1219,7 @@
       "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
       "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
       "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
     },
     "period": {
       "first_year": 2014,
@@ -1154,6 +1238,10 @@
       "quality_years": [
         2020,
         2024
+      ],
+      "value_years": [
+        2022,
+        2024
       ]
     },
     "quality": {
@@ -1170,7 +1258,9 @@
         "trend": "stable",
         "value": 40.0,
         "without_treatment_info": 10.0,
-        "quality_band": "A"
+        "quality_band": "A",
+        "ci_low": 34.6,
+        "ci_high": 45.6
       }
     },
     "reference": {
@@ -1186,7 +1276,7 @@
       "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
       "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
       "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
-      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; % sem informação de 2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
+      "period": "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; margem do valor: intervalo de 95% de Wilson; % sem informação de 2022–2024 sobre todos os casos diagnosticados; faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
     },
     "period": {
       "first_year": 2014,
@@ -1205,6 +1295,10 @@
       "quality_years": [
         2020,
         2024
+      ],
+      "value_years": [
+        2022,
+        2024
       ]
     },
     "quality": {
@@ -1221,7 +1315,9 @@
         "trend": "stable",
         "value": 40.0,
         "without_treatment_info": 10.0,
-        "quality_band": "A"
+        "quality_band": "A",
+        "ci_low": 37.5,
+        "ci_high": 42.5
       }
     },
     "reference": {
