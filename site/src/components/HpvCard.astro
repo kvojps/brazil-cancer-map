@@ -4,7 +4,7 @@ import SeriesChart from './SeriesChart.astro';
 import { HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR } from '../content/indicator-notes';
 import type { HpvProfile } from '../profile/profile';
 import { formatPercent, statusLabels } from '../map/indicator-layer';
-import { figureText } from '../map/presentation';
+import { figureText, present, readingIn } from '../map/presentation';
 import { hpvAction as action } from '../content/actions';
 interface Props { data?: HpvProfile; code: string; regionName: string; cancerType: string; updatedAt?: string }
 const { data, code, regionName, cancerType, updatedAt } = Astro.props;
@@ -15,18 +15,20 @@ const first = data?.period.first_year ?? 2020;
 const last = data?.period.last_year ?? first;
 const pointX = (year: number) => 42 + 500 * (year - first) / Math.max(1, last - first);
 const pointY = (value: number) => 160 - 130 * value / maximum;
-const label = ({ status }: Pick<NonNullable<typeof entry>, 'status'>) => statusLabels('hpv')[status ?? 'insufficient'];
+const shown = data && entry && present('hpv', data, entry, regionName, 'status');
+const status = shown && readingIn(shown, 'status');
+const sexLabel = ({ status }: Pick<NonNullable<typeof entry>, 'status'>) => statusLabels('hpv')[status ?? 'insufficient'];
 const sexes: ('F' | 'M')[] = ['F', 'M'];
 const chartId = `hpv-series-${cancerType}`;
 ---
 <article class="treatment-card" data-indicator="hpv" aria-label="Cobertura da vacina HPV — 9–14 anos">
   <h3>Cobertura da vacina HPV — meninas e meninos de 9–14 anos</h3>
-  {data && entry ? <>
+  {data && entry && shown ? <>
     <p><strong>Período dos dados: {data.period.first_year}–{data.period.last_year}. Último ano consolidado: {data.period.latest}.</strong></p>
-    <ResultSummary indicator="hpv" data={data} entry={entry} regionName={regionName} />
+    <ResultSummary shown={shown} note={entry.status_note} />
     {entry.denominator_note && <p>{entry.denominator_note}</p>}
     {entry.origin !== 'insufficient' && <>
-      <h4>Situação em {data.period.latest}: {label(entry)}</h4>
+      {status && <h4>{status.name} em {data.period.latest}: {status.label}</h4>}
       {entry.value !== null && <meter min="0" max="100" value={entry.value} aria-label="Cobertura HPV em relação à meta de 90%" />}
       <p>Referência: 90% — meta para 2030, para o total e para cada sexo (Plano de Dant). A meta da OMS é para meninas.</p>
     </>}
@@ -59,7 +61,7 @@ const chartId = `hpv-series-${cancerType}`;
       <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
     </SeriesChart>
     <details><summary>Ver detalhes por sexo e série em tabela</summary>
-      <p>Situação em {data.period.latest}: meninas {figureText('hpv', entry.by_sex.F, data.reference)} ({label(entry.by_sex.F)}); meninos {figureText('hpv', entry.by_sex.M, data.reference)} ({label(entry.by_sex.M)}). Referência para cada sexo: 90% — meta para 2030.</p>
+      <p>Situação em {data.period.latest}: meninas {figureText('hpv', entry.by_sex.F, data.reference)} ({sexLabel(entry.by_sex.F)}); meninos {figureText('hpv', entry.by_sex.M, data.reference)} ({sexLabel(entry.by_sex.M)}). Referência para cada sexo: 90% — meta para 2030.</p>
       {sexes.map(sex => entry.by_sex[sex].status_note && <p>{sex === 'F' ? 'Meninas' : 'Meninos'}: {entry.by_sex[sex].status_note}</p>)}
       <table><caption>Cobertura HPV com ao menos uma dose</caption>
         <thead><tr><th scope="col">Ano</th><th scope="col">Total</th><th scope="col">Meninas</th><th scope="col">Meninos</th></tr></thead>

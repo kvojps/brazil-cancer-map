@@ -65,6 +65,41 @@ test('narrow: a closed row has name, class with swatch, Faixa C and value, and t
   } finally { await page.close(); }
 });
 
+test('regional data says so before the value, in short on a closed narrow row and in full elsewhere', async () => {
+  const notice = 'Poucos casos no seu município. Este dado é de toda a região de São Luís.';
+  const narrow = await open(PHONE);
+  try {
+    assert.deepEqual(await visibleCells(narrow, 'Alcântara'), ['name', 'status', 'origin', 'value', 'more']);
+    const origin = row(narrow, 'Alcântara').locator('[data-column="origin"]');
+    const top = locator => locator.evaluate(element => element.getBoundingClientRect().top);
+    const beforeTheClass = async () => assert.ok(await top(origin) < await top(row(narrow, 'Alcântara').locator('[data-reading]')));
+    assert.equal(await origin.innerText(), 'Dado da região');
+    await beforeTheClass();
+    await toggle(narrow, 'Alcântara').click();
+    assert.equal(await origin.innerText(), `Origem do dado: ${notice}`);
+    await beforeTheClass();
+  } finally { await narrow.close(); }
+  const wide = await open(DESKTOP);
+  try {
+    const origin = row(wide, 'Alcântara').locator('[data-column="origin"]');
+    assert.equal(await origin.innerText(), notice);
+    assert.ok((await origin.boundingBox()).x < (await row(wide, 'Alcântara').locator('[data-column="value"]').boundingBox()).x);
+  } finally { await wide.close(); }
+});
+
+test('Como está hoje asks its question in view above the rows, and Tendência has none', async () => {
+  for (const viewport of [PHONE, DESKTOP]) {
+    const page = await open(viewport);
+    try {
+      const question = page.locator('.list-question');
+      assert.equal(await question.innerText(), 'Dos casos tratados, quantos começaram em até 60 dias?');
+      assert.ok((await question.boundingBox()).y < (await box(page, '.indicator-table .scroll')).top);
+      await page.locator('#map-reading').evaluate(element => { element.value = 'trend'; element.dispatchEvent(new Event('change', { bubbles: true })); });
+      await question.waitFor({ state: 'hidden' });
+    } finally { await page.close(); }
+  }
+});
+
 test('narrow: labels are real text, and a row stays open when the reading changes', async () => {
   const page = await open(PHONE);
   try {
@@ -148,7 +183,7 @@ test('wide at 1280 px with the panel open: no column is cut, the last ones in th
     const widths = await page.locator('.indicator-table thead th').evaluateAll(cells => cells
       .filter(cell => cell.getBoundingClientRect().width > 0)
       .map(cell => [cell.dataset.column, cell.getBoundingClientRect().width]));
-    assert.deepEqual(widths.map(([column]) => column), ['name', 'uf', 'trend', 'status', 'note', 'value', 'phrase', 'missing', 'origin', 'quality']);
+    assert.deepEqual(widths.map(([column]) => column), ['name', 'uf', 'trend', 'status', 'origin', 'value', 'note', 'phrase', 'missing', 'quality']);
     for (const [column, width] of widths) assert.ok(width >= 40, `${column}: ${width}`);
     const scroller = page.locator('.indicator-table .scroll');
     await scroller.evaluate(element => { element.scrollLeft = element.scrollWidth; });
@@ -204,7 +239,7 @@ for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {
       assert.equal(await headers.filter({ hasText: 'Tendência' }).getAttribute('aria-colindex'), '3');
       const cells = row(page, 'Balsas').locator('th, td');
       assert.deepEqual(await cells.evaluateAll(all => all.map(cell => [cell.dataset.column, cell.getAttribute('aria-colindex')])), [
-        ['name', '1'], ['uf', '2'], ['trend', '3'], ['status', '4'], ['note', '5'], ['value', '6'], ['phrase', '7'], ['missing', '8'], ['origin', '9'], ['quality', '10'], ['more', '11'],
+        ['name', '1'], ['uf', '2'], ['trend', '3'], ['status', '4'], ['origin', '5'], ['value', '6'], ['note', '7'], ['phrase', '8'], ['missing', '9'], ['quality', '10'], ['more', '11'],
       ]);
       assert.equal(await row(page, 'Balsas').locator('th').getAttribute('role'), 'rowheader');
       assert.equal(await page.locator('#list-heading').evaluate(element => element.getBoundingClientRect().height <= 1), true, 'the titles are for screen readers only');

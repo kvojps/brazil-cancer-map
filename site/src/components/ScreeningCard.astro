@@ -3,7 +3,8 @@ import ResultSummary from './ResultSummary.astro';
 import SeriesChart from './SeriesChart.astro';
 import { MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE } from '../content/indicator-notes';
 import type { ScreeningProfile } from '../profile/profile';
-import { formatIndicatorValue, statusLabels, TREND_LABELS } from '../map/indicator-layer';
+import { formatIndicatorValue, TREND_LABELS } from '../map/indicator-layer';
+import { present, readingIn } from '../map/presentation';
 import { mammographyAction, cervicalScreeningAction } from '../content/actions';
 interface Props { data?: ScreeningProfile; code: string; regionName: string; cancerType: string; updatedAt?: string; indicator: 'mammography' | 'cytopathology' }
 const { data, code, regionName, cancerType, updatedAt, indicator } = Astro.props;
@@ -19,20 +20,23 @@ const chartTitle = `${indicator}-series-${cancerType}`;
 const maximum = Math.max(1, ...series.map(point => point.value ?? 0));
 const pointX = (year: number) => 42 + 500 * (year - 2016) / 9;
 const pointY = (value: number) => 160 - 130 * value / maximum;
+const shown = data && entry && present(indicator, data, entry, regionName, 'status');
+const status = shown && readingIn(shown, 'status');
+const trend = shown && readingIn(shown, 'trend');
 const insufficient = entry?.origin === 'insufficient';
 ---
 <article class="treatment-card" data-indicator={indicator} aria-label={cervical ? 'Citopatológicos — 25–64 anos' : 'Mamografias de rastreamento — 50–69 anos'}>
   <h3>{title}</h3>
-  {data && entry ? <>
+  {data && entry && shown ? <>
     <p><strong>Período dos dados: {data.period.first_year}–{data.period.last_year}. Último ano consolidado: {data.period.latest}.</strong></p>
-    <ResultSummary indicator={indicator} data={data} entry={entry} regionName={regionName} />
+    <ResultSummary shown={shown} note={entry.status_note} />
     {insufficient ? <>
       <p>Tendência no seu estado: <strong>{TREND_LABELS[data.uf_trend ?? 'insufficient']}</strong> ({data.period.trend.join('–')}).</p>
     </> : <>
-      <h4>Situação em {data.period.latest}: {statusLabels(indicator)[entry.status ?? 'insufficient']}</h4>
+      {status && <h4>{status.name} em {data.period.latest}: {status.label}</h4>}
       {entry.value !== null && <meter min="0" max="1" value={entry.value} aria-label={`Razão de ${chartLabel} em relação à meta 1`} />}
       <p>Referência: razão 1 — meta. Comparamos o número anual de exames com {cervical ? 'um terço das mulheres de 25–64 anos' : 'a metade das mulheres de 50–69 anos'}. Razão 1 equivale a 100% {cervical ? 'dos exames esperados' : 'das mamografias esperadas'}.</p>
-      <h4>Tendência {data.period.trend.join('–')}: {TREND_LABELS[entry.trend ?? 'insufficient']}</h4>
+      {trend && <h4>{trend.name}: {trend.label}</h4>}
       {entry.trend === 'stable' && <p>Quase não mudou, menos de 1% por ano em relação ao próprio valor.</p>}
       {entry.trend === 'no_clear_direction' && <p>Pode ter subido ou caído; os dados não bastam para dizer.</p>}
       {entry.trend === 'improving' && <p>A razão de {chartLabel} aumentou.</p>}

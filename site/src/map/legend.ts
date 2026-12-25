@@ -1,4 +1,4 @@
-import { referenceText } from './presentation';
+import { mapQuestion, referenceText } from './presentation';
 import {
   INDICATORS, measuredCasesText, statusDescriptions, statusLabels, trendDescriptions,
   trendPeriodText, valuePeriodText, type IndicatorLayer, type MapMode, type StatusState, type TrendState,
@@ -18,7 +18,7 @@ function legendTitle(layer: IndicatorLayer, mode: MapMode): string {
 export function updateLegendCorner(corner: HTMLElement, layer: IndicatorLayer, mode: MapMode): void {
   for (const list of corner.querySelectorAll<HTMLElement>('[data-corner-mode]')) list.hidden = list.dataset.cornerMode !== mode;
   const question = corner.querySelector<HTMLElement>('.legend-corner-question')!;
-  question.textContent = mode === 'status' ? INDICATORS[layer.indicator]!.question ?? '' : '';
+  question.textContent = mapQuestion(layer.indicator, mode);
   question.hidden = !question.textContent;
   corner.querySelector('.legend-corner-title')!.textContent = legendTitle(layer, mode);
   corner.querySelector('.legend-corner-caveat')!.textContent = CORNER_CAVEAT[mode];

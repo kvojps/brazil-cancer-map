@@ -43,7 +43,7 @@ test('Dado insuficiente takes the place of the number, and the band C warning le
   const result = panelResult(place, profile({ within_60_days: { all: treatment({ '210140': araioses }) } }), TREND, 'Tutóia - Araioses');
   assert.equal(result.kind, 'insufficient');
   assert.equal(result.headline.label, 'Dado insuficiente');
-  assert.equal(result.explanation, 'Poucos casos aqui para dizer a direção. Isso é comum em municípios pequenos e não é um problema do seu município.');
+  assert.equal(result.explanation, 'Poucos casos aqui para mostrar um resultado confiável. Isso é comum em municípios pequenos e não é um problema do seu município.');
   assert.equal(result.phrase, null);
   assert.equal(result.margin, null);
   assert.equal(result.withoutInformation, null);
@@ -108,7 +108,7 @@ test('a mortality adjustment that cannot be calculated keeps its number and orig
   assert.match(result.explanation, /faltam registros para estimar a redistribuição do C55/);
   assert.doesNotMatch(result.readings[0].swatch, /radial-gradient/, 'the dots are only for Dado insuficiente');
   const line = axisResults(place, cervixMortality(ADJUSTMENT), CERVIX).panorama[0];
-  assert.equal(line.text, '6,04 por 100 mil · Ajuste não calculável');
+  assert.equal(line.text, 'Dado da região: 6,04 por 100 mil · Ajuste não calculável');
   assert.doesNotMatch(line.swatch, /radial-gradient/);
 });
 
@@ -200,4 +200,13 @@ test('a value above what is possible keeps its number and the published note', (
   const result = panelResult(place, profile({ hpv: { all: treatment({ '210140': { ...balsas, value: 142.3, trend: null, status: 'reached', status_note: note, quality_band: null } }, { period: { ...PERIOD, trend: [] }, reference: { value: 90, label: 'meta' } }) } }), { indicator: 'hpv', cancerType: 'all', mode: 'status' }, undefined);
   assert.equal(result.phrase.figure, '142%');
   assert.equal(result.note, note);
+});
+
+test('a closed Eixo title says when the value is of the region, before the value', () => {
+  const lines = axisResults(place, profile({
+    within_60_days: { all: treatment({ '210140': { ...balsas, origin: 'immediate_region' } }, { period: POOLED }) },
+    mammography: { all: treatment({ '210140': { ...balsas, value: .21611, quality_band: null } }) },
+  }), TREND);
+  assert.equal(lines.acesso[0].text, 'Dado da região: 69% em 2022–2024 · Sem direção clara');
+  assert.equal(lines.deteccao[0].text, '22% · Sem direção clara');
 });

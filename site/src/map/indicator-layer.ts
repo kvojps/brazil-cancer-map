@@ -4,6 +4,8 @@
  * looks values up and formats them, it never computes a statistic.
  */
 
+import { SHORT_SERIES } from '../content/indicator-notes.ts';
+
 export type TrendClass = "improving" | "worsening" | "stable" | "no_clear_direction";
 
 /** What the map shows for a municipality: a Tendência class, or not enough data. */
@@ -247,8 +249,10 @@ export interface IndicatorText {
   phrase: { before: string; after: string; goal?: string };
   /** Why a municipality shows the data of its region. */
   regionReason: string;
-  /** The Situação: its goal, the name of the class that reaches it and what the percentages count. */
-  status?: { goal: string; reached: string; measure: string };
+  /** The Situação: its goal, the name and the range of the class that reaches it, and what the percentages count. */
+  status?: { goal: string; reached: string; reachedRange: string; measure: string };
+  /** What takes the place of the Tendência in an indicator that never has one. */
+  withoutTrend?: string;
   /** What "melhorando" and "piorando" mean for this indicator. */
   improving: string;
   worsening: string;
@@ -267,7 +271,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     question: "Dos casos tratados, quantos começaram em até 60 dias?",
     phrase: { before: "", after: " dos casos começaram o tratamento em até 60 dias.", goal: " A lei garante esse prazo a todos." },
     regionReason: "Poucos casos no seu município.",
-    status: { goal: '100%', reached: '100% no prazo', measure: 'dos casos tratados com quimioterapia ou radioterapia começaram em até 60 dias' },
+    status: { goal: '100%', reached: '100% no prazo', reachedRange: '100%', measure: 'dos casos tratados com quimioterapia ou radioterapia começaram em até 60 dias' },
     improving: "mais casos passaram a começar o tratamento em até 60 dias.",
     worsening: "menos casos passaram a começar o tratamento em até 60 dias.",
   },
@@ -280,7 +284,8 @@ export const INDICATORS: Record<string, IndicatorText> = {
     phrase: { before: "", after: " das crianças e adolescentes de 9 a 14 anos receberam a vacina.", goal: " A meta é 90%." },
     // Also true of a municipality created after the Censo, which has no population of its own in it.
     regionReason: "O Censo 2022 não tem população suficiente de 9 a 14 anos no seu município.",
-    status: { goal: '90%', reached: 'Atingiu a meta (90%)', measure: 'de cobertura da vacina' },
+    status: { goal: '90%', reached: 'Atingiu a meta (90%)', reachedRange: '90% ou mais', measure: 'de cobertura da vacina' },
+    withoutTrend: SHORT_SERIES,
     improving: '', worsening: '',
   },
   cytopathology: {
@@ -291,7 +296,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     question: "Dos exames de colo do útero esperados, quantos foram feitos?",
     phrase: { before: "Foram feitos ", after: " dos exames esperados." },
     regionReason: "Poucos exames no seu município.",
-    status: { goal: '100%', reached: '100% ou mais', measure: 'dos exames esperados' },
+    status: { goal: '100%', reached: '100% ou mais', reachedRange: '100% ou mais', measure: 'dos exames esperados' },
     improving: 'a razão de citopatológicos aumentou; a transição para DNA-HPV exige cautela na leitura.',
     worsening: 'a razão de citopatológicos diminuiu; menos Papanicolaus não quer dizer menos cuidado com a transição para DNA-HPV.',
   },
@@ -304,7 +309,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     question: "Das mamografias esperadas, quantas foram feitas?",
     phrase: { before: "Foram feitas ", after: " das mamografias esperadas." },
     regionReason: "Poucos exames no seu município.",
-    status: { goal: '100%', reached: '100% ou mais', measure: 'das mamografias esperadas' },
+    status: { goal: '100%', reached: '100% ou mais', reachedRange: '100% ou mais', measure: 'das mamografias esperadas' },
     improving: 'a razão de mamografias de rastreamento aumentou.',
     worsening: 'a razão de mamografias de rastreamento diminuiu.',
   },
@@ -452,12 +457,12 @@ export function statusLabels(indicator: string): Record<StatusState, string> {
 
 /** One line per legend entry of the Situação, on the scale of the indicator. */
 export function statusDescriptions(indicator: string): Record<StatusState, string> {
-  const { goal, measure } = INDICATORS[indicator]?.status ?? { goal: "100%", measure: "da Referência" };
+  const { goal, reachedRange, measure } = INDICATORS[indicator]?.status ?? { goal: "100%", reachedRange: "100% ou mais", measure: "da Referência" };
   return {
     below_25: `menos de 25% ${measure}.`,
     from_25_to_50: `de 25% a menos de 50% ${measure}.`,
     from_50_to_reference: `de 50% a menos de ${goal} ${measure}.`,
-    reached: `${goal}${indicator === "within_60_days" ? "" : " ou mais"} ${measure}.`,
+    reached: `${reachedRange} ${measure}.`,
     insufficient: "poucos casos no município e na sua região para calcular a Situação.",
   };
 }

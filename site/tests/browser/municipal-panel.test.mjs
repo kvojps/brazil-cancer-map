@@ -92,7 +92,7 @@ test('Araioses: Dado insuficiente takes the place of the number, and the warning
   try {
     const text = await blockText(page);
     assert.match(text, /Dado insuficiente/);
-    assert.match(text, /Poucos casos aqui para dizer a direção/);
+    assert.match(text, /Poucos casos aqui para mostrar um resultado confiável/);
     assert.equal(await page.locator('.result-value').count(), 0);
     assert.ok(!text.includes(WARNING));
     assert.match(await page.locator('.result-swatch').first().evaluate(element => element.style.background), /radial-gradient/);

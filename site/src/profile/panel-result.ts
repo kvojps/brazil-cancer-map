@@ -4,8 +4,7 @@ import {
   type MunicipalityIndicator, type MunicipalityListing,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
-import { ADJUSTMENT_LABEL, figureText, NO_CLASS_SWATCH, present, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
-import { INSUFFICIENT } from '../content/indicator-notes.ts';
+import { ADJUSTMENT_LABEL, figureText, NO_CLASS_SWATCH, present, REGIONAL_MARK, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
 import type { UfProfile } from './profile.ts';
 
 type Place = MunicipalityListing['municipalities'][number];
@@ -77,7 +76,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
   const missing = withoutNumber(entry);
   if (missing) return {
     ...EMPTY, kind: missing.kind, question: shown.question ?? INDICATORS[indicator]!.name, headline: { label: missing.label, swatch: missing.swatch }, caveat,
-    explanation: missing.kind === 'adjustment' ? shown.adjustment : sentences(shown.origin, INSUFFICIENT[indicator]!.reassurance),
+    explanation: missing.kind === 'adjustment' ? shown.adjustment : sentences(shown.origin, shown.reassurance),
     basis: `Período dos dados: ${data.period.first_year}–${data.period.last_year}. Último ano consolidado: ${data.period.latest}.`,
   };
   return {
@@ -106,10 +105,11 @@ function indicatorLine(place: Place, profile: UfProfile, state: MapState, indica
   if (!data || !entry) return [{ ...line, text: UNAVAILABLE_LABEL, swatch: NO_CLASS_SWATCH }];
   const missing = withoutNumber(entry);
   if (missing) return [{ ...line, text: missing.label, swatch: missing.swatch }];
-  const [{ label, swatch }] = present(indicator, data, entry, undefined, state.mode).readings as [Reading];
+  const { regional, readings } = present(indicator, data, entry, undefined, state.mode);
+  const [{ label, swatch }] = readings as [Reading];
   // One year is the rule; a value that pools several says so wherever it appears.
   const pooled = data.period.value_years ? ` em ${valuePeriodText(data.period)}` : '';
-  return [{ ...line, text: `${figureText(indicator, entry, data.reference)}${pooled} · ${label}`, swatch }];
+  return [{ ...line, text: `${regional ? `${REGIONAL_MARK}: ` : ''}${figureText(indicator, entry, data.reference)}${pooled} · ${label}`, swatch }];
 }
 
 function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { figureText, phraseText, present } from '../../src/map/presentation.ts';
+import { figureText, mapQuestion, phraseText, present } from '../../src/map/presentation.ts';
 
 const PERIOD = { first_year: 2014, last_year: 2025, provisional: [2025], latest: 2024, trend: [2015, 2024] };
 const POOLED = { ...PERIOD, value_years: [2022, 2024], value_cases: 'chemo_radio', trend_cases: 'chemo_radio' };
@@ -105,6 +105,21 @@ test('prostate is not measured against the law, and mortality keeps its rate', (
 test('without a number there is no phrase, and the origin says why', () => {
   const shown = present('within_60_days', data('within_60_days'), entry(null, null, { origin: 'insufficient', trend: null }), 'Ceres', 'status');
   assert.equal(shown.phrase, null);
-  assert.equal(shown.origin, 'Poucos casos aqui para dizer a direção.');
+  assert.equal(shown.origin, 'Poucos casos aqui para mostrar um resultado confiável.');
+  assert.equal(shown.reassurance, 'Isso é comum em municípios pequenos e não é um problema do seu município.');
   assert.deepEqual(shown.readings.map(({ label }) => label), ['Dado insuficiente', 'Dado insuficiente']);
+});
+
+test('only a lack of data is reassured, never a result or an adjustment', () => {
+  const reassurance = (indicator, overrides) => present(indicator, data(indicator), entry(null, null, { origin: 'insufficient', trend: null, ...overrides }), 'Ceres', 'status').reassurance;
+  assert.equal(reassurance('mammography'), 'Isso é comum em municípios pequenos.');
+  assert.equal(reassurance('hpv'), null);
+  assert.equal(reassurance('mortality', { adjustment_note: 'not_calculable' }), null);
+  assert.equal(present('within_60_days', data('within_60_days'), entry(37, 'from_25_to_50'), 'Ceres', 'status').reassurance, null);
+});
+
+test('the map asks its question only in Como está hoje, and only where there is a Situação', () => {
+  assert.equal(mapQuestion('within_60_days', 'status'), 'Dos casos tratados, quantos começaram em até 60 dias?');
+  assert.equal(mapQuestion('within_60_days', 'trend'), null);
+  assert.equal(mapQuestion('mortality', 'trend'), null);
 });

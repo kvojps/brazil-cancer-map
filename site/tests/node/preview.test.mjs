@@ -28,7 +28,7 @@ test('mortality adjustment is distinct from insufficient data and never has stat
 });
 test('HPV uses situation only and loads denominator notes from the selected UF', () => {
  const html = render({ indicator: 'hpv', cancer_type: 'cervix' }, { indicators: { hpv: { cervix: { municipalities: { '261160': { denominator_note: 'Denominador regional publicado' } } } } } });
- for (const text of ['Situação:', 'série curta, ainda sem direção', 'dose única', 'Censo 2022', 'Denominador regional publicado']) assert.ok(html.includes(text), text);
+ for (const text of ['Situação:', 'Tendência: Série curta, ainda sem direção.', 'dose única', 'Censo 2022', 'Denominador regional publicado']) assert.ok(html.includes(text), text);
  assert.doesNotMatch(html, /Melhorando|Muitos casos estão sem informação|Qualidade do registro/);
 });
 test('prostate and insufficient data keep their caveats and action without a situation', () => {

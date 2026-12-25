@@ -7,6 +7,8 @@ import type { MunicipalityReading } from '../profile/panel-reading';
 import { mountIndicatorTable, type ListContext } from "../map/indicator-table";
 import { updateLegend, updateLegendCorner } from '../map/legend';
 import { createMapCamera } from './camera';
+import { mapQuestion } from './presentation';
+import { SHORT_SERIES } from '../content/indicator-notes';
 import {
   CANCER_TYPES,
   INDICATORS,
@@ -57,7 +59,7 @@ function layerOf(state: MapState): Promise<IndicatorLayer | undefined> {
 function showNotes(layer: IndicatorLayer): void {
   const caveat = document.querySelector<HTMLElement>('#indicator-caveat');
   if (caveat) {
-    caveat.textContent = !layer.has_status ? noStatusNote(layer) : layer.indicator === 'hpv' ? 'Série curta, ainda sem direção: o HPV tem apenas Situação.' : '';
+    caveat.textContent = !layer.has_status ? noStatusNote(layer) : layer.indicator === 'hpv' ? `${SHORT_SERIES}: o HPV tem apenas Situação.` : '';
     caveat.hidden = !caveat.textContent;
     // With a municipality selected, the panel carries this caveat in full.
     caveat.toggleAttribute('data-in-panel', layer.indicator === 'within_60_days' && !layer.has_status);
@@ -137,8 +139,7 @@ if (container && status) {
       const show = (shown: IndicatorLayer | undefined, state: MapState) => {
         current = state;
         syncControls(state);
-        const { name, question } = INDICATORS[state.indicator]!;
-        document.querySelector('#map-indicator-heading')!.textContent = state.mode === 'status' && question ? question : name;
+        document.querySelector('#map-indicator-heading')!.textContent = mapQuestion(state.indicator, state.mode) ?? INDICATORS[state.indicator]!.name;
         mapLayer = shown;
         mapState = state;
         showOnMap(shown, state.mode);

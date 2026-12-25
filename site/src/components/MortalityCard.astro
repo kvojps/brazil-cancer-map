@@ -4,6 +4,7 @@ import SeriesChart from './SeriesChart.astro';
 import { C55_NOTE } from '../content/indicator-notes';
 import type { MortalityProfile } from '../profile/profile';
 import { formatIndicatorValue, TREND_LABELS } from '../map/indicator-layer';
+import { ADJUSTMENT_LABEL, present, readingIn } from '../map/presentation';
 interface Props { data?: MortalityProfile; code: string; regionName: string; cancerType: string; updatedAt?: string }
 const { data, code, regionName, cancerType, updatedAt } = Astro.props;
 const entry = data?.municipalities[code];
@@ -12,22 +13,24 @@ const maximum = Math.max(1, ...series.map(point => point.value ?? 0));
 const pointX = (year: number) => 42 + 500 * (year - 2014) / 10;
 const pointY = (value: number) => 160 - 130 * value / maximum;
 const titleId = `mortality-series-${cancerType}`;
+const shown = data && entry && present('mortality', data, entry, regionName, 'trend');
+const trend = shown && readingIn(shown, 'trend');
 const insufficient = entry?.origin === 'insufficient' && !entry.adjustment_note;
 ---
 <article class="treatment-card" data-indicator="mortality" aria-label="Tendência da mortalidade">
   <h3>Tendência da mortalidade padronizada por idade</h3>
-  {data && entry ? <>
+  {data && entry && shown ? <>
     <p><strong>Período dos dados: {data.period.first_year}–{data.period.last_year}. Tendência: {data.period.trend.join('–')}.</strong></p>
-    <ResultSummary indicator="mortality" data={data} entry={entry} regionName={regionName} />
-    {entry.adjustment_note && <p><strong>Ajuste não calculável:</strong> faltam registros de colo e corpo do útero para estimar a proporção estadual e nacional em pelo menos um ano e faixa etária. Os anos afetados ficam sem taxa na tabela. {entry.trend === null && 'A Tendência não foi calculada porque há anos com ajuste não calculável na janela ou faltam dados para o modelo.'}</p>}
+    <ResultSummary shown={shown} note={entry.status_note} />
+    {entry.adjustment_note && <p><strong>{ADJUSTMENT_LABEL}:</strong> faltam registros de colo e corpo do útero para estimar a proporção estadual e nacional em pelo menos um ano e faixa etária. Os anos afetados ficam sem taxa na tabela. {entry.trend === null && 'A Tendência não foi calculada porque há anos com ajuste não calculável na janela ou faltam dados para o modelo.'}</p>}
     {!insufficient && <>
-      <h4>Tendência {data.period.trend.join('–')}: {entry.trend ? TREND_LABELS[entry.trend] : entry.adjustment_note ? 'Ajuste não calculável' : TREND_LABELS.insufficient}</h4>
+      {trend && <h4>{trend.name}: {trend.label}</h4>}
       {entry.trend === 'improving' && <p>A taxa de mortalidade padronizada por idade diminuiu.</p>}
       {entry.trend === 'worsening' && <p>A taxa de mortalidade padronizada por idade aumentou.</p>}
       {entry.trend === 'stable' && <p>Quase não mudou, menos de 1% por ano em relação ao próprio valor.</p>}
       {entry.trend === 'no_clear_direction' && <p>Pode ter subido ou caído; os dados não bastam para dizer.</p>}
     </>}
-    <p>Tendência do Brasil, apenas como contexto: <strong>{data.national_trend ? TREND_LABELS[data.national_trend] : data.national_adjustment_note ? 'Ajuste não calculável' : TREND_LABELS.insufficient}</strong> ({data.period.trend.join('–')}).</p>
+    <p>Tendência do Brasil, apenas como contexto: <strong>{data.national_trend ? TREND_LABELS[data.national_trend] : data.national_adjustment_note ? ADJUSTMENT_LABEL : TREND_LABELS.insufficient}</strong> ({data.period.trend.join('–')}).</p>
   </> : <p>Os dados de mortalidade ainda não estão disponíveis nesta ficha.</p>}
   {cancerType === 'breast' && <p>Meta nacional: redução de 10% (−10%) da mortalidade prematura por câncer de mama (30–69 anos) até 2030. A série exibida abrange todas as idades; a meta é apenas contexto.</p>}
   {cancerType === 'cervix' && <>
@@ -57,7 +60,7 @@ const insufficient = entry?.origin === 'insufficient' && !entry.adjustment_note;
       <details><summary>Ver a série em tabela</summary><table>
         <caption>Taxa de mortalidade padronizada por idade</caption>
         <thead><tr><th scope="col">Ano</th><th scope="col">Taxa por 100 mil</th></tr></thead>
-        <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{point.value === null && cancerType === 'cervix' ? 'Ajuste não calculável' : formatIndicatorValue('mortality', point.value)}</td></tr>)}</tbody>
+        <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{point.value === null && cancerType === 'cervix' ? ADJUSTMENT_LABEL : formatIndicatorValue('mortality', point.value)}</td></tr>)}</tbody>
       </table></details>
     </>}
     {data.period.provisional.length > 0 && <p>Anos provisórios por uso da população do ano anterior: {data.period.provisional.join(', ')}. Não entram na Tendência.</p>}

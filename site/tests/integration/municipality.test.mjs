@@ -49,10 +49,10 @@ test('every municipality has a static page with four axes and the treatment acti
   assert.match(html, /2025.*provisório/s);
 });
 
-function example(origin, cancerType = 'all', band) {
+function example(origin, cancerType = 'all', band, indicator = 'within_60_days') {
   for (const file of readdirSync(new URL('../../public/dados/profiles/', import.meta.url))) {
     const profile = JSON.parse(readFileSync(new URL(`../../public/dados/profiles/${file}`, import.meta.url)));
-    const treatment = profile.indicators.within_60_days[cancerType];
+    const treatment = profile.indicators[indicator][cancerType];
     for (const [code, entry] of Object.entries(treatment.municipalities)) {
       if (entry.origin === origin && (!band || entry.quality_band === band)) {
         return { treatment, entry, municipality: listing.municipalities.find(m => m.code === code) };
@@ -74,7 +74,7 @@ test('the static page has the Situação and the Tendência together, with the H
   const hpv = readable(html.split('aria-label="Cobertura da vacina HPV — 9–14 anos"')[1].split('</article>')[0]);
   assert.match(hpv, /Quantas crianças e adolescentes tomaram a vacina contra o HPV\?\d+(,\d)?% das crianças e adolescentes de 9 a 14 anos receberam a vacina\. A meta é 90%\./);
   assert.match(hpv, /Situação em \d{4}: /);
-  assert.match(hpv, /Tendência: série curta, ainda sem direção/);
+  assert.match(hpv, /Tendência: Série curta, ainda sem direção/);
 });
 
 test('where to treat shows published facilities and explains regulated access without JavaScript', () => {
@@ -126,11 +126,19 @@ test('treatment cards show the three years of the value and its margin, prostate
 test('insufficient cards retain the action and show state trend only as context', () => {
   const { municipality } = example('insufficient');
   const html = card(municipality, 'all');
-  assert.match(html, /Poucos casos aqui para dizer a direção/);
+  assert.match(html, /Poucos casos aqui para mostrar um resultado confiável/);
   assert.match(html, /Tendência no seu estado/);
   assert.match(html, /Conheça seus direitos/);
   assert.doesNotMatch(html, /<meter|<svg|Ver a série em tabela|valor provável/);
 });
+
+for (const [indicator, cancerType] of [['within_60_days', 'all'], ['mammography', 'all'], ['mortality', 'all']]) {
+  test(`the static card without data names Dado insuficiente: ${indicator}`, () => {
+    const { municipality } = example('insufficient', cancerType, undefined, indicator);
+    const html = page(municipality).split(`data-indicator="${indicator}"`)[1].split('</article>')[0];
+    assert.match(readable(html), /Dado insuficientePoucos (casos|exames|óbitos) aqui/);
+  });
+}
 
 test('quality C warns before the result and prostate has no status bar', () => {
   const { municipality } = example('municipality', 'all', 'C');

@@ -154,7 +154,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   detalhes abertos, para o resumo não cobrir mais mapa.
 - Um Eixo aberto por vez, com Acesso ao tratamento primeiro e resultados
   nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
-  que traz ali também o período somado do valor.
+  que traz ali também o período somado do valor. Um valor regional começa
+  por “Dado da região:”.
   No Eixo aberto, a ordem é título, período, Situação e Referência,
   Tendência, % sem informação, Ação, série, fonte e método, conforme o
   Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
@@ -190,13 +191,16 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 - Substitui o mapa na mesma área, com ordem por UF e nome. A própria
   largura da Lista define a apresentação. Abaixo de 640 px, cada linha
   exibe nome, classe com cor e textura, Faixa C quando aplicável e o número
-  da frase em 20 px. O nome seleciona o município. O ⌄ expande UF, outra leitura,
-  nota do valor, frase, origem, % sem informação e qualidade do registro.
+  da frase em 20 px. Se o dado é regional, “Dado da região” vem entre o nome e
+  a classe. O nome seleciona o município. O ⌄ expande a origem por extenso, no
+  mesmo lugar, e UF, outra leitura, nota do valor, frase, % sem informação e
+  qualidade do registro. Nas duas formas, a origem vem antes do valor.
 - Na forma larga, a tabela tem filetes, cabeçalho e coluna do município
   fixos, e valores tabulares alinhados à direita. As duas formas mantêm
   semântica de tabela, rótulos em texto, `aria-colindex` e
   `aria-expanded` no controle da linha. “Dados em lista” e a legenda da
   tabela ficam disponíveis a leitores de tela.
+- Em “Como está hoje”, a pergunta do Indicador fica visível acima do período.
 - A barra mantém UF e contagem, com período da Tendência ou Referência e
   ano do valor à vista. “Como ler esta lista” reúne as notas e a Faixa C.
   No celular, a rolagem é interna e permite alcançar a última linha e
