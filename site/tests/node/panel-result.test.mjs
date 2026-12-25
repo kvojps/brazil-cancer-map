@@ -21,7 +21,7 @@ test('a band C municipality shows number, class, period, missing information and
   assert.equal(result.classLabel, 'Sem direção clara');
   assert.equal(result.classContext, 'Tendência 2015–2024');
   assert.equal(result.withoutInformation, '31,8% de todos os casos sem informação de tratamento, 2022–2024');
-  assert.equal(result.margin, 'O valor provável está entre 61,0% e 76,2%.');
+  assert.equal(result.margin, 'O valor provável está entre 61,0% e 76,2%. A margem considera só a variação do acaso, não os problemas de registro.');
   assert.equal(result.origin, null, 'own data needs no origin line');
   assert.equal(result.warning, `Faixa C. ${WARNING}`);
   assert.match(result.swatch, /repeating-linear-gradient.*var\(--trend-no-clear-direction\)/, 'the hatching of the map over the class color');

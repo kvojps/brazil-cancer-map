@@ -2,7 +2,7 @@
 import SeriesChart from './SeriesChart.astro';
 import { TREATMENT_SCOPE, INSUFFICIENT_CASES } from '../content/indicator-notes';
 import type { TreatmentProfile } from '../profile/profile';
-import { CANCER_TYPES, formatPercent, marginText, MARGIN_SCOPE, NO_STATUS_NOTE, QUALITY_WARNING, qualityText, statusText, TREND_LABELS, valuePeriodText } from '../map/indicator-layer';
+import { CANCER_TYPES, formatPercent, marginText, NO_STATUS_NOTE, QUALITY_WARNING, qualityText, statusText, TREND_LABELS, valuePeriodText } from '../map/indicator-layer';
 import { treatmentAction as action } from '../content/actions';
 interface Props { treatment: TreatmentProfile; code: string; cancerType: string; regionName: string; updatedAt: string }
 const { treatment, code, cancerType, regionName, updatedAt } = Astro.props;
@@ -27,10 +27,7 @@ const insufficient = entry.origin === 'insufficient';
     <p>Tendência no seu estado: <strong>{treatment.uf_trend ? TREND_LABELS[treatment.uf_trend] : 'Dado insuficiente'}</strong> ({period.trend.join('–')}).</p>
   </div> : <>
     <p class="card-figure in-result"><span class="card-value">{formatPercent(entry.value)}</span> em {valuePeriod}</p>
-    {margin && <>
-      <p class="in-result">{margin}</p>
-      <p>{MARGIN_SCOPE}</p>
-    </>}
+    {margin && <p class="in-result">{margin}</p>}
     {entry.origin === 'immediate_region' && <p>Há poucos casos no município; usamos os dados da Região imediata para mostrar uma direção mais confiável.</p>}
     {treatment.has_status && <>
       <h4>Situação em {valuePeriod}: {statusText('within_60_days', entry, treatment)}</h4>

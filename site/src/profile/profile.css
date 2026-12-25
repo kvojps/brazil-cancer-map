@@ -60,6 +60,8 @@
 .result-warning { display: flex; gap: .5rem; }
 .result-warning .result-swatch { margin-top: .125rem; }
 .result-caveat-short { display: none; }
+/* The collapsed sheet leaves this room to the map; opening the details shows it. */
+[data-collapsed] .result-margin { display: none; }
 
 /* Inside the panel the surface is continuous, with hairlines between the Eixos and no card inside a card. */
 #municipality-preview {
