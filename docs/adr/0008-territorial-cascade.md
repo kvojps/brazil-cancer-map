@@ -29,7 +29,7 @@ Os 73 municípios ficam em 16 Regiões imediatas do Norte e de partes do Nordest
 
 ## Consequências
 
-- O mapa mostra muitos municípios com a cor da região. O tooltip e o painel dizem isso em "Seu município e vizinhos", e "agregado" não aparece em texto para o público.
+- O mapa mostra muitos municípios com a cor da região. O tooltip e o painel dizem isso em "Este dado é de toda a região de X", e "agregado" não aparece em texto para o público.
 - A região soma todos os seus municípios, inclusive os que têm dado próprio, então o dado regional inclui os municípios grandes.
 - No Dado insuficiente, a camada não publica valor nem % sem informação, porque uma porcentagem de poucos casos revelaria a contagem bruta.
 - Um recorte de denominador muda a distribuição inteira, como mostra a tabela. Mudar o mínimo reclassifica o mapa.

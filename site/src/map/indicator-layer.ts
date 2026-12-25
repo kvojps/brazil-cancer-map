@@ -386,7 +386,7 @@ export function trendDescriptions(indicator: IndicatorText): Record<TrendState, 
 
 /**
  * A municipality below the minimum shows its immediate region, with the region's
- * color. The public reads the region as "seu município e vizinhos" (GLOSSARY.md).
+ * color. The public reads the region as "toda a região de X" (GLOSSARY.md).
  */
 export const REGION_NOTE =
   "Municípios com poucos casos mostram o dado do município somado ao dos vizinhos, com a mesma cor.";
