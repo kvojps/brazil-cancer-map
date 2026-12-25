@@ -19,15 +19,13 @@ def test_the_margin_matches_the_published_examples(count, total, low, high):
 
 
 def test_no_case_in_time_still_has_an_upper_limit():
-    low, high = wilson_interval(0, 20)
-    assert low == 0
-    assert high == pytest.approx(16.11, abs=0.005)  # Newcombe 1998, table I
+    # Newcombe 1998, table I.
+    assert wilson_interval(0, 20) == pytest.approx((0, 16.11), abs=0.005)
 
 
 def test_every_case_in_time_still_has_a_lower_limit():
-    low, high = wilson_interval(20, 20)
-    assert low == pytest.approx(83.89, abs=0.005)  # the mirror of 0 out of 20
-    assert high == 100
+    # The mirror of 0 out of 20.
+    assert wilson_interval(20, 20) == pytest.approx((83.89, 100), abs=0.005)
 
 
 def test_there_is_no_margin_without_cases():
