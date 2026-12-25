@@ -43,9 +43,9 @@ test('narrow: a closed row has name, class with swatch, Faixa C and value, and t
   const page = await open(PHONE);
   try {
     assert.equal(await isNarrow(page), true);
-    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'trend', 'value', 'more']);
+    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'status', 'value', 'more']);
     const reading = row(page, 'Balsas').locator('[data-reading]');
-    assert.match(await reading.innerText(), /Sem direção clara\s+Faixa C/);
+    assert.match(await reading.innerText(), /50% até a meta\s+Faixa C/);
     const swatch = await reading.locator('.row-swatch').evaluate(element => getComputedStyle(element).backgroundImage);
     assert.match(swatch, /repeating-linear-gradient/, 'the texture of the map');
     assert.equal(await row(page, 'Balsas').locator('[data-column="value"]').evaluate(element => getComputedStyle(element).fontSize), '20px');
@@ -56,12 +56,12 @@ test('narrow: a closed row has name, class with swatch, Faixa C and value, and t
     await control.click();
     assert.equal(await control.getAttribute('aria-expanded'), 'true');
     const opened = await row(page, 'Balsas').innerText();
-    for (const expected of [/UF: MA/, /Situação: /, /Sem informação de tratamento: /, /Origem do dado: /, /Qualidade do registro na UF: Faixa C/]) {
+    for (const expected of [/UF: MA/, /Tendência: /, /Sem informação de tratamento: /, /Origem do dado: /, /Qualidade do registro na UF: Faixa C/]) {
       assert.match(opened, expected);
     }
     await control.click();
     assert.equal(await control.getAttribute('aria-expanded'), 'false');
-    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'trend', 'value', 'more']);
+    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'status', 'value', 'more']);
   } finally { await page.close(); }
 });
 
@@ -179,15 +179,15 @@ test('phone: rows scroll internally while UF, controls and notice remain reachab
 test('the period stays in view and the long paragraph is in Como ler esta lista, with the warning of band C', async () => {
   const page = await open(PHONE);
   try {
-    assert.match(await page.locator('.table-lede').innerText(), /^Tendência de \d{4}–\d{4} · valor de 2022–2024$/);
+    assert.match(await page.locator('.table-lede').innerText(), /^Referência: .+ · valor de 2022–2024$/);
     const paragraph = page.locator('.table-description');
     assert.equal(await paragraph.isVisible(), false);
     assert.match(await paragraph.textContent(), /Na faixa C: Muitos casos estão sem informação de tratamento/);
     await page.getByText('Como ler esta lista').click();
     assert.equal(await paragraph.isVisible(), true);
-    await page.locator('#map-reading').evaluate(element => { element.value = 'status'; element.dispatchEvent(new Event('change', { bubbles: true })); });
-    await page.waitForFunction(() => /^Referência/.test(document.querySelector('.table-lede').textContent));
-    assert.match(await page.locator('.table-lede').innerText(), /^Referência: .+ · valor de 2022–2024$/);
+    await page.locator('#map-reading').evaluate(element => { element.value = 'trend'; element.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.waitForFunction(() => /^Tendência/.test(document.querySelector('.table-lede').textContent));
+    assert.match(await page.locator('.table-lede').innerText(), /^Tendência de \d{4}–\d{4} · valor de 2022–2024$/);
   } finally { await page.close(); }
 });
 

@@ -1,6 +1,8 @@
-# Situação em quatro classes fixas: 25%, 50% e a Referência
+# Situação em quatro classes fixas, e o mapa abre em “Como está hoje”
 
 Com três faixas presas à Referência (até 80%, de 80% a 100% e a partir dela), "Como está hoje" pintava quase tudo igual: no 60 dias × Todos, 99% dos municípios ficavam na mais baixa, e 10% e 75% recebiam a mesma cor. Decidimos em 25/12/2026 que a Situação tem **quatro classes fixas, em porcentagem**: menos de 25%, 25% a 50%, 50% até a meta e atingiu a meta. O tabagismo, em que menos é melhor, tem só duas: atingiu a meta ou acima da meta.
+
+Na mesma data, decidimos que o mapa **abre em “Como está hoje”**, e não mais em Tendência. No 60 dias × Todos, a Tendência deixa 67% dos municípios em “sem direção clara”, e a pessoa quer saber como está antes de saber se melhora ou piora. Com as quatro classes, a Situação passa a diferenciar os municípios.
 
 Regras vigentes: [spec, seções 9, 11.1 e 15](../spec.md#9-referência-e-situação). Tons: [contrato de interface](../ui-contract.md#fundamentos-visuais).
 
@@ -9,6 +11,8 @@ Regras vigentes: [spec, seções 9, 11.1 e 15](../spec.md#9-referência-e-situa�
 - O valor é comparado sem arredondar, e o limite inferior pertence à classe.
 - Os cortes ficam na escala do próprio indicador. No HPV, 25% e 50% são cobertura, e a última classe começa em 90%. Na mamografia e no citopatológico, são a porcentagem dos exames esperados (razão × 100).
 - A cor nunca depende dos outros municípios.
+- Todo recorte com Situação abre em “Como está hoje”. Mortalidade e próstata no 60 dias não têm Situação e abrem em Tendência.
+- O endereço omite o modo quando ele é o padrão do recorte. A Tendência usa `modo=tendencia` nos demais, e `modo=hoje` continua aceito.
 
 ## Alternativas consideradas
 
@@ -19,6 +23,7 @@ As opções foram comparadas no mapa real, num [protótipo descartável](https:/
 - **Passou da metade ou não:** descartada. Junta 10% e 45% na mesma cor.
 - **Terços:** descartada. "Um terço" é menos direto do que 25% e 50%.
 - **Um terceiro modo no mapa, ao lado de Situação e Tendência:** descartado. Acrescenta uma escolha sem resolver a leitura do modo atual.
+- **Continuar abrindo em Tendência:** descartada. Começa pela pergunta mais difícil e deixa a maioria dos municípios em “sem direção clara”. A Tendência continua a um clique, com as regras do [ADR 2](0002-trend-as-relative-annual-change.md).
 - **Quantis:** continuam fora, porque são ranking disfarçado.
 - **Verde numa classe intermediária:** descartado. Sugere "bom" abaixo da metade.
 
@@ -35,6 +40,7 @@ Municípios por classe nos dados publicados com a mudança, sobre os 5.571:
 
 ## Consequências
 
+- Um link antigo sem modo mantém município, indicador e tipo, mas passa a abrir em “Como está hoje”.
 - Uma classe ainda pode dominar o mapa, porque a maioria dos municípios tem valores parecidos.
 - Um valor pode aparecer arredondado para o corte e ficar na classe de baixo: 24,96% é exibido como 25,0% e classificado em "menos de 25%".
 - Os identificadores de `status` mudam no Contrato de dados, então pipeline, JSON e site mudam juntos. Quem usa uma Versão de dados anterior encontra os identificadores antigos.

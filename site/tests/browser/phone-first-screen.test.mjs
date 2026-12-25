@@ -72,7 +72,7 @@ test('header, filters, legend and Mapa/Lista float over the map, in their corner
     assert.equal(overlaps(legend, view), false);
     assert.ok(view.height >= 44);
     const text = await page.locator('.legend-corner').innerText();
-    for (const part of [/Tendência \d{4}–\d{4}/, /Melhorando/, /Piorando/, /Estável/, /Sem direção clara/, /Dado insuficiente/, /Faixa C/]) assert.match(text, part);
+    for (const part of [/Situação em \d{4}/, /Menos de 25%/, /25% a 50%/, /50% até a meta/, /100% no prazo/, /Dado insuficiente/, /Faixa C/]) assert.match(text, part);
     await page.locator('.legend-corner-more').click();
     assert.match(await page.locator('#legend-full').innerText(), /Origem e período dos dados/);
     await page.keyboard.press('Escape');
@@ -140,7 +140,7 @@ test('Filtros always names the current selection and its sheet changes the map l
   try {
     await filtersReady(page);
     const toggle = page.locator('.filters-toggle');
-    assert.match(await toggle.innerText(), /Filtros\s+Até 60 dias · Todos os cânceres · Tendência/);
+    assert.match(await toggle.innerText(), /Filtros\s+Até 60 dias · Todos os cânceres · Como está hoje/);
     const sheet = page.locator('#map-filters');
     assert.equal(await sheet.isVisible(), false);
     await toggle.click();
@@ -154,11 +154,11 @@ test('Filtros always names the current selection and its sheet changes the map l
     }
     await page.locator('#cancer-type').selectOption('breast');
     await page.waitForURL(/tipo=breast/);
-    assert.match(await toggle.innerText(), /Até 60 dias · Mama · Tendência/);
+    assert.match(await toggle.innerText(), /Até 60 dias · Mama · Como está hoje/);
     assert.equal(await sheet.isVisible(), true, 'stays open while the map changes');
-    await page.locator('#map-reading').selectOption('status');
-    await page.locator('.legend-corner [data-corner-mode="status"]').waitFor({ state: 'attached' });
-    assert.match(await toggle.innerText(), /Mama · Como está hoje/);
+    await page.locator('#map-reading').selectOption('trend');
+    await page.waitForURL(/modo=tendencia/);
+    assert.match(await toggle.innerText(), /Mama · Tendência/);
     // Not modal: nothing dims or takes the taps over the rest of the map.
     assert.equal(await sheet.evaluate(element => element.matches(':modal')), false);
     assert.equal(await page.evaluate(() => document.elementFromPoint(200, 300).closest('.map') !== null), true);
@@ -216,7 +216,7 @@ for (const colorScheme of ['light', 'dark']) {
   test(`without JavaScript the sheet opens with disabled selectors, a notice and the list by UF: ${colorScheme}`, async () => {
     const page = await open({ javaScriptEnabled: false, colorScheme, viewport: { width: 390, height: 664 } });
     try {
-      assert.match(await page.locator('.filters-toggle').innerText(), /Até 60 dias · Todos os cânceres · Tendência/);
+      assert.match(await page.locator('.filters-toggle').innerText(), /Até 60 dias · Todos os cânceres · Como está hoje/);
       assert.equal(await page.locator('.map-frame').getByRole('link', { name: 'Consulte os municípios por UF' }).isVisible(), true);
       assert.equal(await page.getByText('Carregando o mapa').isVisible(), false);
       await page.locator('.filters-toggle').click();

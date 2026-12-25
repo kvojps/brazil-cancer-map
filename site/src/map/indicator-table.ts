@@ -111,7 +111,7 @@ export function mountIndicatorTable(
   });
 
   let current: IndicatorLayer | undefined;
-  let currentMode: MapMode = "trend";
+  let currentMode: MapMode = "status";
   const render = () => {
     const layer = current;
     // Hidden rows still make document-wide style and history updates expensive on phones.

@@ -186,16 +186,39 @@ test('setting the map state adds an entry, and Back restores the combination bef
   assert.equal(history.length, 2);
   assert.equal(history.url, `${HOME}?visualizacao=lista&indicador=mortality&tipo=lung`);
   address.setMapState({ indicator: 'within_60_days', cancerType: 'lung', mode: 'status' });
-  assert.equal(history.url, `${HOME}?visualizacao=lista&tipo=lung&modo=hoje`);
+  assert.equal(history.url, `${HOME}?visualizacao=lista&tipo=lung`);
   history.back();
   assert.deepEqual(navigations.at(-1).mapState, { indicator: 'mortality', cancerType: 'lung', mode: 'trend' });
   history.back();
-  assert.deepEqual(navigations.at(-1).mapState, { indicator: 'within_60_days', cancerType: 'all', mode: 'trend' });
+  assert.deepEqual(navigations.at(-1).mapState, { indicator: 'within_60_days', cancerType: 'all', mode: 'status' });
+});
+
+test('Back and Forward restore the mode of each entry', () => {
+  const { history, address, navigations } = setup();
+  address.setMapState({ indicator: 'within_60_days', cancerType: 'all', mode: 'trend' });
+  assert.equal(history.url, `${HOME}?modo=tendencia`);
+  address.setMapState({ indicator: 'within_60_days', cancerType: 'all', mode: 'status' });
+  assert.equal(history.url, HOME);
+  history.back();
+  assert.equal(navigations.at(-1).mapState.mode, 'trend');
+  history.back();
+  assert.equal(navigations.at(-1).mapState.mode, 'status');
+  history.forward();
+  assert.equal(navigations.at(-1).mapState.mode, 'trend');
+});
+
+test('an old modo=hoje link and an unknown mode lose the parameter on load without an entry', () => {
+  for (const mode of ['hoje', 'unknown']) {
+    const { history, navigations } = setup(memoryHistory(`${HOME}municipio/261160-recife/?tipo=breast&modo=${mode}`));
+    assert.equal(history.length, 1);
+    assert.equal(history.url, `${HOME}municipio/261160-recife/?tipo=breast`);
+    assert.deepEqual(navigations[0].mapState, { indicator: 'within_60_days', cancerType: 'breast', mode: 'status' });
+  }
 });
 
 test('setting the map state already shown adds no entry', () => {
   const { history, address } = setup(memoryHistory(`${HOME}?tipo=breast`));
-  address.setMapState({ indicator: 'within_60_days', cancerType: 'breast', mode: 'trend' });
+  address.setMapState({ indicator: 'within_60_days', cancerType: 'breast', mode: 'status' });
   assert.equal(history.length, 1);
 });
 
@@ -210,7 +233,7 @@ test('reset adds an entry for the default home map, delivered as a reset, and Ba
   const reset = navigations.at(-1);
   assert.equal(reset.cause, 'reset');
   assert.equal(reset.view, 'map');
-  assert.deepEqual(reset.mapState, { indicator: 'within_60_days', cancerType: 'all', mode: 'trend' });
+  assert.deepEqual(reset.mapState, { indicator: 'within_60_days', cancerType: 'all', mode: 'status' });
   assert.deepEqual(reset.context, {});
   uf = '';
   history.back();

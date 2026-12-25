@@ -33,19 +33,24 @@ export function filterSummary({ indicator, cancerType, mode }: MapState): string
   return [INDICATORS[indicator]!.shortName, CANCER_TYPES[cancerType], mode === "trend" ? "Tendência" : "Como está hoje"].join(" · ");
 }
 
+const MODE_PARAMS: Record<MapMode, string> = { status: "hoje", trend: "tendencia" };
+const MODES_BY_PARAM = new Map(Object.entries(MODE_PARAMS).map(([mode, param]) => [param, mode]));
+
 export function readMapState(params: URLSearchParams, catalog: IndicatorCatalog = MAP_INDICATORS): MapState {
   return normalizeMapState({ indicator: params.get("indicador"), cancerType: params.get("tipo"),
-    mode: params.get("modo") === "hoje" ? "status" : params.get("modo") }, catalog);
+    mode: MODES_BY_PARAM.get(params.get("modo") ?? "") }, catalog);
 }
 
 /** The query parameters that carry the map state. */
 export const MAP_STATE_PARAMS = ["indicador", "tipo", "modo"] as const;
 
+/** Defaults are omitted; the default mode depends on the indicator and the cancer type. */
 export function writeMapState(state: MapState, params = new URLSearchParams()): URLSearchParams {
   const result = new URLSearchParams(params);
   for (const key of MAP_STATE_PARAMS) result.delete(key);
   if (state.indicator !== DEFAULT_INDICATOR) result.set("indicador", state.indicator);
   if (state.cancerType !== DEFAULT_CANCER_TYPE) result.set("tipo", state.cancerType);
-  if (state.mode !== "trend") result.set("modo", "hoje");
+  const { mode } = normalizeMapState(state);
+  if (mode !== normalizeMapState({ ...state, mode: null }).mode) result.set("modo", MODE_PARAMS[mode]);
   return result;
 }

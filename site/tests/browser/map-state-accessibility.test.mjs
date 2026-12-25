@@ -27,7 +27,7 @@ for (const colorScheme of ['light', 'dark']) {
           const modes = indicator === 'hpv' ? ['status'] : layer.has_status ? ['trend', 'status'] : ['trend'];
           for (const mode of modes) {
             await t.test(`${indicator}/${cancerType}/${mode}`, async () => {
-              await page.goto(`${base}/?indicador=${indicator}&tipo=${cancerType}&modo=${mode}&visualizacao=lista`);
+              await page.goto(`${base}/?indicador=${indicator}&tipo=${cancerType}&modo=${{ trend: "tendencia", status: "hoje" }[mode]}&visualizacao=lista`);
               await page.locator('.indicator-table tbody tr').first().waitFor({ state: 'attached' });
               await page.locator('.indicator-table select').selectOption('PE');
               const row = page.locator('tr[data-code="261160"]');
