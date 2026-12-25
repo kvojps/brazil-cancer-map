@@ -1,0 +1,60 @@
+---
+// PROTOTYPE, throwaway: palettes for "Distância da Referência". See src/prototype-distance/prototype.ts.
+import "../shared/theme.css";
+const dev = import.meta.env.DEV;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Protótipo: Distância da Referência</title>
+    <script is:inline>const t = new URLSearchParams(location.search).get('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;</script>
+  </head>
+  <body>
+    {dev ? <>
+      <div id="map"></div>
+      <section class="panel" aria-label="Protótipo">
+        <h1 id="question">Como está hoje</h1>
+        <label>Indicador
+          <select id="scene">
+            <option value="within_60_days/all">Até 60 dias · Todos (2022–2024)</option>
+            <option value="within_60_days/breast">Até 60 dias · Mama (2022–2024)</option>
+            <option value="within_60_days/cervix">Até 60 dias · Colo do útero (2022–2024)</option>
+            <option value="within_60_days/colorectal">Até 60 dias · Colorretal (2022–2024)</option>
+            <option value="within_60_days/lung">Até 60 dias · Pulmão (2022–2024)</option>
+            <option value="mammography/all">Mamografia</option>
+            <option value="cytopathology/all">Citopatológico</option>
+            <option value="hpv/all">Vacina HPV</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="united" checked /> Unir territórios com dado regional</label>
+        <ul id="legend"></ul>
+        <p id="reading">Passe o mouse no mapa para ler um município.</p>
+        <button id="theme" type="button">Trocar tema</button>
+      </section>
+      <nav class="switcher" aria-label="Paletas">
+        <button id="previous" type="button" aria-label="Paleta anterior">←</button>
+        <strong id="variant-name" aria-live="polite"></strong>
+        <button id="next" type="button" aria-label="Próxima paleta">→</button>
+      </nav>
+      <script>import "../prototype-distance/prototype";</script>
+    </> : <p>Protótipo disponível só em desenvolvimento.</p>}
+  </body>
+</html>
+<style is:global>
+  body { margin: 0; font-family: var(--font); color: var(--text); background: var(--page); }
+  #map { position: fixed !important; inset: 0 0 0 346px; }
+  .panel { position: fixed; top: 16px; left: 16px; width: 330px; box-sizing: border-box; padding: 16px; background: var(--surface); border-radius: 12px; box-shadow: var(--card-shadow); font-size: 14px; }
+  .panel h1 { font-size: 20px; margin: 0 0 12px; } .panel label { display: block; margin-bottom: 12px; }
+  .panel select { width: 100%; margin-top: 4px; min-height: 40px; }
+  #legend { list-style: none; margin: 0; padding: 0; } #legend li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  #legend i { width: 24px; height: 18px; flex: none; border: 1px solid var(--swatch-border); border-radius: 3px; }
+  #legend .dots { background: radial-gradient(circle, var(--insufficient-dots) 1px, transparent 1.5px) 0 0 / 6px 6px, var(--insufficient); }
+  #legend span { flex: 1; } #legend b { font-weight: 500; font-size: 12px; white-space: nowrap; }
+  #reading { min-height: 8em; } .panel button { min-height: 40px; }
+  .switcher { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: #ffe14d; color: #171717; box-shadow: 0 4px 16px #0006; }
+  .switcher button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: #171717; color: #fff; font-size: 18px; }
+  .municipality-tooltip { display: none !important; }
+  #reading > * { display: block; margin-bottom: 4px; } #reading strong { font-size: 16px; } #reading em { color: var(--muted); font-style: normal; }
+</style>
