@@ -27,7 +27,7 @@ const insufficient = entry.origin === 'insufficient';
     <p class="card-figure in-result"><span class="card-value">{formatPercent(entry.value)}</span> em {period.latest}</p>
     {entry.origin === 'immediate_region' && <p>Há poucos casos no município; usamos os dados da Região imediata para mostrar uma direção mais confiável.</p>}
     {treatment.has_status && <>
-      <h4>Situação em {period.latest}: {statusText(entry, treatment)}</h4>
+      <h4>Situação em {period.latest}: {statusText('within_60_days', entry, treatment)}</h4>
       {entry.value !== null && <meter min="0" max={treatment.reference!.value} value={entry.value} aria-label="Percentual em até 60 dias" />}
       {entry.status_note && <p>{entry.status_note}</p>}
       <p>Referência: {formatPercent(treatment.reference!.value)} — {treatment.reference!.label}.</p>

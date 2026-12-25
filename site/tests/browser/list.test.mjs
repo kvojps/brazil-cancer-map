@@ -327,7 +327,7 @@ test('HPV has no Tendência: its row reads as Situação, without inventing a tr
     await page.route('**/map/hpv/*.json', route => route.fulfill({ json: {
       ...source, indicator: 'hpv', period: { ...source.period, trend: [] }, quality: undefined, has_status: true,
       reference: { value: 90, label: 'meta' },
-      municipalities: { 210140: { origin: 'municipality', trend: null, status: 'near', value: 72.4, status_note: null, without_treatment_info: null, quality_band: null, series_id: null } },
+      municipalities: { 210140: { origin: 'municipality', trend: null, status: 'from_50_to_reference', value: 72.4, status_note: null, without_treatment_info: null, quality_band: null, series_id: null } },
     } }));
     await page.goto(`${base}/?visualizacao=lista&indicador=hpv&modo=hoje`);
     await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
@@ -335,7 +335,7 @@ test('HPV has no Tendência: its row reads as Situação, without inventing a tr
     assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'status', 'value', 'more']);
     await toggle(page, 'Balsas').click();
     const opened = await row(page, 'Balsas').innerText();
-    assert.match(opened, /Perto/);
+    assert.match(opened, /50% até a meta/);
     assert.match(opened, /Tendência: Série curta, ainda sem direção/);
     assert.doesNotMatch(await page.locator('.table-lede').innerText(), /Tendência/);
     assert.doesNotMatch(await page.locator('.table-description').textContent(), /Período da Tendência/, 'no empty sentence');

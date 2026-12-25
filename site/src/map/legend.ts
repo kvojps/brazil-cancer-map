@@ -1,12 +1,12 @@
 import {
-  INDICATORS, formatIndicatorValue, measuredCasesText, trendDescriptions,
-  trendPeriodText, type IndicatorLayer, type MapMode, type TrendState,
+  INDICATORS, formatIndicatorValue, measuredCasesText, statusDescriptions, statusLabels, trendDescriptions,
+  trendPeriodText, type IndicatorLayer, type MapMode, type StatusState, type TrendState,
 } from './indicator-layer';
 
 /** How the corner summary reads the color in each reading of the map. */
 export const CORNER_CAVEAT: Record<MapMode, string> = {
   trend: 'A cor mostra a mudança, não um ranking.',
-  status: 'A cor mostra a distância até a referência, não um ranking.',
+  status: 'A cor mostra a porcentagem alcançada, não um ranking.',
 };
 
 function legendTitle(layer: IndicatorLayer, mode: MapMode): string {
@@ -18,6 +18,8 @@ export function updateLegendCorner(corner: HTMLElement, layer: IndicatorLayer, m
   for (const list of corner.querySelectorAll<HTMLElement>('[data-corner-mode]')) list.hidden = list.dataset.cornerMode !== mode;
   corner.querySelector('.legend-corner-title')!.textContent = legendTitle(layer, mode);
   corner.querySelector('.legend-corner-caveat')!.textContent = CORNER_CAVEAT[mode];
+  const labels = statusLabels(layer.indicator);
+  for (const label of corner.querySelectorAll<HTMLElement>('[data-status-label]')) label.textContent = labels[label.dataset.statusLabel as StatusState];
   for (const item of corner.querySelectorAll<HTMLElement>('[data-corner-quality]')) item.hidden = !layer.period.quality_years;
 }
 
@@ -36,6 +38,12 @@ export function updateLegend(root: HTMLElement, layer: IndicatorLayer, mode: Map
   const descriptions = trendDescriptions(INDICATORS[layer.indicator]!);
   for (const element of root.querySelectorAll<HTMLElement>('[data-trend-description]')) {
     element.textContent = descriptions[element.dataset.trendDescription as TrendState];
+  }
+  const statuses = { labels: statusLabels(layer.indicator), descriptions: statusDescriptions(layer.indicator) };
+  for (const element of root.querySelectorAll<HTMLElement>('[data-status-description]')) {
+    const state = element.dataset.statusDescription as StatusState;
+    element.textContent = statuses.descriptions[state];
+    root.querySelector(`.help-trigger[popovertarget="status-legend-${state}"]`)!.textContent = statuses.labels[state];
   }
   const quality = root.querySelector<HTMLElement>('.quality');
   if (quality) quality.hidden = !layer.period.quality_years;

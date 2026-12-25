@@ -56,13 +56,22 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Hachura da faixa C | `rgba(31,41,51,.55)` | `rgba(230,237,243,.42)` |
 | Fundo do mapa | `#f6f7f9` | `#12171d` |
 | Contorno dos municípios | `#fff` | `#12171d` |
-| Situação: Alcançou | `#54278f` | `#b9a3f2` |
-| Situação: Perto | `#9e9ac8` | `#7a68b4` |
-| Situação: Longe | `#dadaeb` | `#3d3760` |
+| Situação: Menos de 25% | `#f7de72` | `#ecd660` |
+| Situação: 25% a 50% | `#e09bb5` | `#e09bb5` |
+| Situação: 50% até a meta | `#1f6fb5` | `#3f86d6` |
+| Situação: Atingiu a meta | `#2a0d4f` | `#e6d6ff` |
 
 A meta de distância entre tons é 8, com piso de 6 para pares que também se
-distinguem por textura. O contraste reduzido de algumas classes no tema claro
+distinguem por textura. Ela vale dentro de cada leitura e também entre o
+amarelo de “menos de 25%” e o âmbar de “piorando”, com simulação de
+daltonismo. O contraste reduzido de algumas classes no tema claro
 depende de legenda, texto, Lista e pontos para manter a distinção.
+
+As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
+painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
+mais” (exames) e “Atingiu a meta (90%)” (HPV). O tabagismo, fora do mapa,
+mostra “Atingiu a meta” ou “Acima da meta”; acima da meta não usa cor de
+classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 [Verificação de tons](../site/tests/README.md#tons-do-mapa).
 
 ## Primeira tela no celular

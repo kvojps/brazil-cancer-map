@@ -104,7 +104,19 @@ test('the corner legend follows the reading, and the caveat leaves when a munici
   try {
     await page.locator('#map-reading:enabled').selectOption('status');
     await page.locator('.legend-corner [data-corner-mode="status"]').waitFor();
-    assert.match(await page.locator('.legend-corner').innerText(), /Situação em \d{4}[\s\S]*Alcançou/);
+    for (const [indicator, reached, help] of [
+      ['within_60_days', '100% no prazo', /^menos de 25% dos casos tratados/],
+      ['mammography', '100% ou mais', /^menos de 25% das mamografias esperadas/],
+      ['hpv', 'Atingiu a meta (90%)', /^menos de 25% de cobertura/],
+    ]) {
+      await page.locator('#map-indicator:enabled').selectOption(indicator);
+      const classes = page.locator('.legend-corner [data-corner-mode="status"] [data-status-label]');
+      await classes.filter({ hasText: reached }).waitFor();
+      assert.deepEqual(await classes.allTextContents(), ['Menos de 25%', '25% a 50%', '50% até a meta', reached, 'Dado insuficiente']);
+      assert.match(await page.locator('.legend-corner').innerText(), /Situação em \d{4}/);
+      assert.equal(await page.locator('#legend-full [popovertarget="status-legend-reached"]').first().textContent(), reached);
+      assert.match(await page.locator('[data-status-description="below_25"]').textContent(), help);
+    }
     assert.doesNotMatch(await page.locator('.legend-corner').innerText(), /Melhorando/);
     await page.goto(`${base}${RECIFE}`);
     await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });

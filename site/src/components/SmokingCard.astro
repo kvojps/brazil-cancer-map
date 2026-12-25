@@ -1,11 +1,10 @@
 ---
 import SeriesChart from './SeriesChart.astro';
 import type { SmokingProfile } from '../profile/profile';
-import { formatPercent, TREND_LABELS } from '../map/indicator-layer';
+import { formatPercent, SMOKING_STATUS_LABELS, TREND_LABELS } from '../map/indicator-layer';
 import { smokingAction as action } from '../content/actions';
 interface Props { data?: SmokingProfile; cancerType: string }
 const { data, cancerType } = Astro.props;
-const status = { reached: 'Alcançou', near: 'Perto', far: 'Longe' };
 const series = data?.series ?? [];
 const first = data?.period.first_year ?? 2006;
 const last = data?.period.last_year ?? first;
@@ -20,9 +19,9 @@ const chartId = `smoking-series-${cancerType}`;
     <p><strong>Período dos dados: {first}–{last}. Último ano consolidado: {data.period.latest}.</strong></p>
     <p>Na capital do seu estado: {data.capital_name}. Este dado da capital não estima o percentual de fumantes do seu município.</p>
     <p class="card-figure"><span class="card-value">{formatPercent(data.value)}</span> em {data.period.latest}</p>
-    <h4>Situação em {data.period.latest}: {status[data.status]}</h4>
-    <p>{status[data.status]} em relação à meta. IC 95%: {formatPercent(data.ci_low)} a {formatPercent(data.ci_high)}.</p>
-    <meter min="0" max="100" low="5.9" high="7.4" optimum="0" value={data.value} aria-label="Percentual de fumantes em relação à meta de 5,9%; menor é melhor" />
+    <h4>Situação em {data.period.latest}: {SMOKING_STATUS_LABELS[data.status]}</h4>
+    <p>IC 95%: {formatPercent(data.ci_low)} a {formatPercent(data.ci_high)}.</p>
+    <meter min="0" max="100" low="5.9" optimum="0" value={data.value} aria-label="Percentual de fumantes em relação à meta de 5,9%; menor é melhor" />
     <p>Referência: 5,9% — meta do Brasil para 2030. Menor é melhor.</p>
     <h4>Tendência{data.trend && ` ${data.trend.first_year}–${data.trend.last_year}`}: {data.trend ? TREND_LABELS[data.trend.trend_class] : 'Dado insuficiente'}</h4>
     <p>Estável: quase não mudou, menos de 1% por ano em relação ao próprio valor. Sem direção clara: pode ter subido ou caído; os dados não bastam para dizer.</p>

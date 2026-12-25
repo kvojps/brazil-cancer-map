@@ -157,7 +157,7 @@ export function mountIndicatorTable(
         addCell("name", link);
         addCell("uf", ...labelled("uf", m.uf));
         const trend = addCell("trend", ...labelled("trend", entry?.adjustment_note && !entry.trend ? "Ajuste não calculável" : trendText(layer.indicator, entry)));
-        const status = addCell("status", ...labelled("status", statusText(entry, layer)));
+        const status = addCell("status", ...labelled("status", statusText(layer.indicator, entry, layer)));
         (rowClass.column === "trend" ? trend : status)!.toggleAttribute("data-reading", true);
         addCell("note", ...labelled("note", note || "—"))!.toggleAttribute("data-empty", !note);
         addCell("value", ...valueContent(formatIndicatorValue(layer.indicator, entry?.value ?? null)));

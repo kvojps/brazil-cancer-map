@@ -1,16 +1,16 @@
 ---
 import TrendLegend from './TrendLegend.astro';
 import {
-  HATCH_CSS, STATUS_LABELS, STATUS_STATES,
-  TREND_LABELS, TREND_STATES, qualityPeriodText, statusSwatch, trendPeriodText, trendSwatch, type Period,
+  HATCH_CSS, STATUS_STATES,
+  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendPeriodText, trendSwatch, type Period,
 } from '../map/indicator-layer';
 import { CORNER_CAVEAT } from '../map/legend';
 
 interface Props { indicator: string; period: Period }
 const { indicator, period } = Astro.props;
 const classes = {
-  trend: TREND_STATES.map(state => ({ label: TREND_LABELS[state], swatch: trendSwatch(state) })),
-  status: STATUS_STATES.map(state => ({ label: STATUS_LABELS[state], swatch: statusSwatch(state) })),
+  trend: TREND_STATES.map(state => ({ state, label: TREND_LABELS[state], swatch: trendSwatch(state) })),
+  status: STATUS_STATES.map(state => ({ state, label: statusLabels(indicator)[state], swatch: statusSwatch(state) })),
 };
 ---
 <!-- The map shows this summary and the full legend opens from ⓘ. -->
@@ -19,7 +19,7 @@ const classes = {
   <p class="legend-corner-caveat">{CORNER_CAVEAT.trend}</p>
   {Object.entries(classes).map(([mode, items]) => (
     <ul data-corner-mode={mode} hidden={mode !== 'trend'}>
-      {items.map(item => <li><span class="swatch" style={`background: ${item.swatch}`} aria-hidden="true" />{item.label}</li>)}
+      {items.map(item => <li><span class="swatch" style={`background: ${item.swatch}`} aria-hidden="true" /><span data-status-label={mode === 'status' ? item.state : undefined}>{item.label}</span></li>)}
       <li data-corner-quality hidden={!qualityPeriodText(period)}><span class="swatch" style={`background: ${HATCH_CSS}`} aria-hidden="true" />Faixa C</li>
     </ul>
   ))}
