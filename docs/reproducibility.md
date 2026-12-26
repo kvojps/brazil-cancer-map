@@ -18,12 +18,12 @@ flowchart TD
 
 ## Nível 1 — Restaurar os JSON
 
-Use um clone do repositório, GitHub CLI (`gh`), Python 3.14+ e `uv`. Na raiz, baixando a Release `data-2026-11-06` como exemplo:
+Use um clone do repositório, GitHub CLI (`gh`), Python 3.14+ e `uv`. Na raiz, baixando a Release `data-2026-12-25` como exemplo:
 
 ```bash
 uv sync --locked
 WORK=$(mktemp -d)
-gh release download data-2026-11-06 --repo kvojps/brazil-cancer-map --dir "$WORK/assets"
+gh release download data-2026-12-25 --repo kvojps/brazil-cancer-map --dir "$WORK/assets"
 uv run --locked python -m pipeline restore-release --assets "$WORK/assets" --output "$WORK/reference"
 ```
 
@@ -55,7 +55,7 @@ sys.exit(bool(differences))
 COMPARE
 ```
 
-A [prova com os assets públicos](data/traceable-version.md) conferiu os 48 arquivos de `data-2026-11-06` nos dois formatos e registra os checksums.
+A [prova da Versão de dados](data/traceable-version-2026-12-25.md) conferiu os 48 arquivos de `data-2026-12-25` nos dois formatos e registra os checksums. Para a versão anterior, veja a [prova de `data-2026-11-06`](data/traceable-version.md).
 
 ## Nível 2 — Recalcular com o estado
 
@@ -65,18 +65,19 @@ Consulte `pipeline_version` no `manifest.json` restaurado para localizar o commi
 |---|---|
 | `data-2026-11-05` | Permite restaurar os JSON. Foi gerada com `0.1.0+df740cd-dirty` e veio sem assets de estado. |
 | `data-2026-11-06` | Traz nove assets de estado e identifica `0.1.0+a98b5fd`. Para recalcular `mesh`, forneça a lista IBGE da época em `data/raw/mesh/ibge_municipalities.json`. Para `painel`, forneça as 26 páginas TabNet usadas na publicação em `data/raw/painel/tabnet/` (todos os casos e quimio e radio para cada um dos 13 anos). Os assets públicos não incluem esses insumos. O HPV exige todos os anos até o ano corrente nesse commit. O estado vai até 2026, portanto é insuficiente para esse cálculo a partir de 2027. |
+| `data-2026-12-25` | Traz nove assets de estado e identifica `0.1.0+e8005ef`. O estado inclui a lista do IBGE e as páginas TabNet, então as dez `source`s são recalculadas só com os assets. |
 
-Para uma Release com estado, use os pré-requisitos do nível 1, um clone separado e o commit gerador. O destino `data/clean` precisa estar ausente. O exemplo usa o commit gerador de `data-2026-11-06`. Para incluir `cnes`, use Node 24 e instale o mapshaper com `npm ci --prefix pipeline`. Reutilize `$WORK/assets` e `$WORK/reference` do nível 1 ou baixe os assets e restaure novamente a referência antes de prosseguir.
+Para uma Release com estado, use os pré-requisitos do nível 1, um clone separado e o commit gerador. O destino `data/clean` precisa estar ausente. O exemplo usa o commit gerador de `data-2026-12-25`. Para incluir `cnes`, use Node 24 e instale o mapshaper com `npm ci --prefix pipeline`. Reutilize `$WORK/assets` e `$WORK/reference` do nível 1 ou baixe os assets e restaure novamente a referência antes de prosseguir.
 
 ```bash
-git switch --detach a98b5fd8d4d43602d26ac020426928b7531b4952
+git switch --detach e8005ef605b457176b44a7eebd446d875fd22f0e
 uv sync --locked
 npm ci --prefix pipeline
 uv run --locked python -m pipeline restore-release --assets "$WORK/assets" --output site/public/dados
 uv run --locked python -m pipeline restore-state --assets "$WORK/assets" --output data/clean
 ```
 
-Com os insumos acima e ainda em 2026 no caso do HPV, o laço recalcula todas as `source`s. Para verificar um subconjunto, inclua somente as que você quer conferir e cujos insumos estão disponíveis. O INCA usa a referência versionada no código.
+O laço recalcula todas as `source`s. Para verificar um subconjunto, inclua somente as que você quer conferir. Em `data-2026-11-06`, use o commit gerador dela e forneça os insumos da tabela. O INCA usa a referência versionada no código.
 
 ```bash
 for source in mesh popsvs painel cnes siscan siscan_cytopathology sim hpv inca vigitel; do
@@ -86,7 +87,7 @@ for source in mesh popsvs painel cnes siscan siscan_cytopathology sim hpv inca v
 done
 ```
 
-Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prova da Versão de dados rastreável](data/traceable-version.md) registra a igualdade dos 48 arquivos após o recálculo de `data-2026-11-06` com os insumos externos fornecidos localmente. A falha temporal do HPV foi observada com [relógio simulado](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md).
+Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prova da Versão de dados](data/traceable-version-2026-12-25.md) registra a igualdade dos 48 arquivos após o recálculo de `data-2026-12-25` só com os assets. Em `data-2026-11-06`, a [igualdade](data/traceable-version.md) exigiu os insumos externos, e a falha temporal do HPV foi observada com [relógio simulado](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md).
 
 ### Recálculo com o código atual
 

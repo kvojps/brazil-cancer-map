@@ -1,12 +1,12 @@
-# Versão de dados em preparação: data-2026-12-25
+# Versão de dados rastreável: data-2026-12-25
 
-Sustenta a próxima Versão de dados, com as quatro classes da Situação e o até 60 dias somado em três anos ([#91](https://github.com/kvojps/brazil-cancer-map/issues/91)). A prova da versão anterior está em [`data-2026-11-06`](traceable-version.md).
+Sustenta a Versão de dados `data-2026-12-25`, com as quatro classes da Situação e o até 60 dias somado em três anos ([#91](https://github.com/kvojps/brazil-cancer-map/issues/91)). A prova da versão anterior está em [`data-2026-11-06`](traceable-version.md).
 
-**Situação:** preparada e conferida localmente em 25/12/2026. **Ainda não publicada**: a Release depende da autorização do mantenedor, e o nome da tag é uma proposta. Até lá, cite `data-2026-11-06`.
+**Data:** preparada e conferida em 25/12/2026. A [Release `data-2026-12-25`](https://github.com/kvojps/brazil-cancer-map/releases/tag/data-2026-12-25) foi publicada com autorização do mantenedor em 26/12/2026, às 02:12:32 UTC. Os 27 assets baixados do endereço público têm os mesmos checksums dos preparados.
 
 ## Resultado
 
-**Os assets preparados restauram e recalculam os JSON do site: 48 arquivos, zero diferenças.**
+**Os assets publicados restauram e recalculam os JSON do site: 48 arquivos, zero diferenças.**
 
 - **Assets:** 27 arquivos, 202.754.277 bytes: 18 tabelas CSV/Parquet e nove `state-*.tar.gz`, todos abaixo de 2 GiB. O manifesto registra `pipeline_version: 0.1.0+e8005ef`.
 - **Mesmos insumos da versão anterior:** o estado partiu dos assets públicos de `data-2026-11-06`, com os checksums conferidos, e das 26 páginas TabNet e da lista do IBGE usadas naquela publicação. Dos 106 arquivos, 87 têm o mesmo SHA-256 depois do recálculo, inclusive todos os extratos (casos, mamografias, citopatológicos, óbitos, população, HPV, Vigitel, estabelecimentos e malha). Os outros 19 são resultados de cálculo. Não houve download das Fontes.
@@ -37,6 +37,7 @@ Tendência, origem, faixa A/B/C, séries anuais, mortalidade, casos estimados e 
 
 ## Registros preservados
 
+- [`data-2026-12-25-sha256.txt`](data-2026-12-25-sha256.txt): checksums dos bytes baixados da Release.
 - [`data-2026-12-25-prepared-sha256.txt`](data-2026-12-25-prepared-sha256.txt): checksums dos 27 assets preparados.
 - [`data-2026-12-25-inputs-sha256.txt`](data-2026-12-25-inputs-sha256.txt): checksums dos 87 arquivos de estado iguais aos da versão anterior.
 - [`data-2026-12-25-verification.json`](data-2026-12-25-verification.json): membros dos arquivos de estado, arquivos recalculados e resultados.

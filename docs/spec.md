@@ -359,7 +359,7 @@ O Contrato de dados é a única fronteira entre `pipeline/` e `site/`. O Astro �
 - **Perfil** (`profiles/<UF>.json`). Série completa dos Indicadores e Tipos de câncer dos municípios da UF, carregada ao selecionar um município. No tabagismo, `status` é `reached` ou `above_reference`.
 - **Metadados e geografia**. `manifest.json` reúne versão do pipeline, extrações e períodos publicados. `municipalities.json` indexa os municípios e `municipalities.topojson` traz a malha.
 
-A Versão de dados é identificada por uma tag datada como `data-2026-11-06`. A Release leva o Contrato de dados completo em Parquet e CSV, com Fonte, período e condições de reutilização, e permite restaurar os JSON do site sem recalcular os Indicadores. Veja o [guia do pesquisador](reproducibility.md).
+A Versão de dados é identificada por uma tag datada como `data-2026-12-25`. A Release leva o Contrato de dados completo em Parquet e CSV, com Fonte, período e condições de reutilização, e permite restaurar os JSON do site sem recalcular os Indicadores. Veja o [guia do pesquisador](reproducibility.md).
 
 ## 16. Atualização e operação
 
@@ -367,7 +367,7 @@ O mantenedor executa a atualização localmente, sem agendamento de dados no Git
 
 `update` prepara Contrato de dados e estado em snapshot isolado, para revisão antes da Release. Indicadores e denominadores dependentes são aceitos em conjunto. Uma falha descarta a cópia do grupo, preserva sua última versão válida e a data exibida, registra o erro e retorna código 1. Os grupos independentes continuam. A incorporação dos JSON ao site exige commit e deploy. O [guia de atualização](data-update.md) descreve a revisão, a publicação e a incorporação. A [verificação conjunta da pipeline](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md) demonstra descarte e continuidade.
 
-A Release inclui os agregados e o estado para retomada, com menos de 2 GiB por asset. O HPV usa coortes oficiais agregadas. A auditoria opcional (`hpv-audit`), os extratos de pacientes e o acervo bruto ficam locais, fora do Git e das Releases. A [prova com os assets públicos](data/traceable-version.md) registra os limites de `data-2026-11-06` e a ausência de estado em `data-2026-11-05`. Os [pré-requisitos de recálculo](reproducibility.md#nível-2--recalcular-com-o-estado) dependem do commit gerador e dos insumos disponíveis.
+A Release inclui os agregados e o estado para retomada, com menos de 2 GiB por asset. O HPV usa coortes oficiais agregadas. A auditoria opcional (`hpv-audit`), os extratos de pacientes e o acervo bruto ficam locais, fora do Git e das Releases. A [prova de `data-2026-12-25`](data/traceable-version-2026-12-25.md) registra o recálculo só com os assets, e a [prova de `data-2026-11-06`](data/traceable-version.md), os limites dessa versão e a ausência de estado em `data-2026-11-05`. Os [pré-requisitos de recálculo](reproducibility.md#nível-2--recalcular-com-o-estado) dependem do commit gerador e dos insumos disponíveis.
 
 ## 17. Pendências
 
