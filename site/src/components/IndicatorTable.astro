@@ -14,15 +14,16 @@
     <p class="table-count" aria-live="polite">Carregando…</p>
   </div>
   <div class="list-notes">
+    <p class="list-question"></p>
     <p class="table-lede"></p>
     <details>
       <summary>Como ler esta lista</summary>
       <p class="table-description" id="table-description">
         <span class="indicator-name"></span>.
         Modo: <span class="table-mode"></span>. Tipo de câncer: <span class="cancer-type"></span>. Indicador em cada
-        município, Tendência quando disponível e valor do último ano consolidado (<span class="latest-year"></span>)<span
+        município, Tendência quando disponível e valor consolidado de <span class="value-period"></span><span
           class="measured-cases"
-        ></span>. <span class="treatment-note">A % sem informação de tratamento é sobre todos os casos diagnosticados.</span>
+        ></span>. <span class="treatment-note">A % sem informação de tratamento é sobre todos os casos diagnosticados no mesmo período.</span>
         {" "}<span class="quality-note"></span>
         {" "}<span class="status-note"></span>
         {" "}<span class="reference-note"></span>
@@ -40,10 +41,11 @@
           <th scope="col" role="columnheader" data-column="uf">UF</th>
           <th scope="col" role="columnheader" data-column="trend">Tendência</th>
           <th scope="col" role="columnheader" data-column="status">Situação</th>
-          <th scope="col" role="columnheader" data-column="note">Nota do valor</th>
-          <th scope="col" role="columnheader" data-column="value" class="value-heading">Em até 60 dias</th>
-          <th scope="col" role="columnheader" data-column="missing">Sem informação de tratamento</th>
           <th scope="col" role="columnheader" data-column="origin">Origem do dado</th>
+          <th scope="col" role="columnheader" data-column="value" class="value-heading">Em até 60 dias</th>
+          <th scope="col" role="columnheader" data-column="note">Nota do valor</th>
+          <th scope="col" role="columnheader" data-column="phrase">O que o número diz</th>
+          <th scope="col" role="columnheader" data-column="missing">Sem informação de tratamento</th>
           <th scope="col" role="columnheader" data-column="quality">Qualidade do registro na UF</th>
           <th scope="col" role="columnheader" data-column="more">Mais dados</th>
         </tr>
@@ -94,6 +96,8 @@
     color: var(--muted);
     border-bottom: 1px solid var(--border);
   }
+  .list-question { flex-basis: 100%; margin: .25rem 0 0; font-weight: 600; color: var(--text); }
+  .list-question[hidden] { display: none; }
   .table-lede { margin: 0; }
   details[open] { flex-basis: 100%; }
   summary {
@@ -115,7 +119,7 @@
      outside Astro's scoped styles. */
   table {
     width: 100%;
-    min-width: 54rem;
+    min-width: 68rem;
     border-collapse: separate;
     border-spacing: 0;
   }
@@ -148,11 +152,13 @@
     border-right: 1px solid var(--border);
   }
   table :global([data-column="value"]) { text-align: right; white-space: nowrap; }
+  thead th[data-column="value"] { min-width: 8rem; white-space: normal; }
   tbody :global(td[data-column="value"]) { font-weight: 600; }
   tbody :global(td[data-column="trend"]), tbody :global(td[data-column="status"]) { min-width: 9.5rem; }
   tbody :global(td[data-column="origin"]), tbody :global(td[data-column="quality"]) { min-width: 11rem; }
+  tbody :global(td[data-column="phrase"]) { min-width: 14rem; }
   table :global([data-column="more"]) { display: none; }
-  tbody :global(.cell-label) { display: none; }
+  tbody :global(.cell-label), tbody :global(.origin-mark) { display: none; }
   tbody :global(.row-swatch) {
     display: inline-block;
     width: .875rem;
@@ -186,9 +192,13 @@
     }
     tbody :global(th), tbody :global(td) { display: none; min-width: 0; padding: 0; overflow-wrap: anywhere; border: 0; }
     tbody :global(th) { position: static; display: block; grid-area: 1 / 1; font-size: var(--text-16); }
-    tbody :global(td[data-reading]) { display: block; grid-area: 2 / 1; font-size: var(--text-12); color: var(--muted); }
-    tbody :global(td[data-column="value"]) { display: block; grid-area: 1 / 2 / 3 / 3; font-size: var(--text-20); white-space: normal; }
-    tbody :global(td[data-column="more"]) { display: block; grid-area: 1 / 3 / 3 / 4; }
+    tbody :global(td[data-reading]) { display: block; grid-area: 3 / 1; font-size: var(--text-12); color: var(--muted); }
+    /* Whose data it is comes before the class and the number: in short when closed, in full when open. */
+    tbody :global(td[data-column="origin"]:has(.origin-mark)), tbody :global(tr[data-open] td[data-column="origin"]) { display: block; grid-area: 2 / 1; font-size: var(--text-12); color: var(--muted); }
+    tbody :global(tr:not([data-open]) .origin-mark) { display: inline; }
+    tbody :global(tr:not([data-open]) .origin-full) { display: none; }
+    tbody :global(td[data-column="value"]) { display: block; grid-area: 1 / 2 / 4 / 3; font-size: var(--text-20); white-space: normal; }
+    tbody :global(td[data-column="more"]) { display: block; grid-area: 1 / 3 / 4 / 4; }
     tbody :global([data-row-toggle]), tbody :global([data-row-toggle]:hover:not(:disabled)) {
       display: grid;
       place-items: center;
@@ -201,7 +211,7 @@
     }
     tbody :global([data-row-toggle]:hover:not(:disabled)) { background: var(--soft); }
     tbody :global(tr[data-open] [data-row-toggle] span) { transform: rotate(180deg); }
-    tbody :global(tr[data-open] td:not([data-reading], [data-column="value"], [data-column="more"], [data-empty])) {
+    tbody :global(tr[data-open] td:not([data-reading], [data-column="origin"], [data-column="value"], [data-column="more"], [data-empty])) {
       display: block;
       grid-column: 1 / -1;
       padding-block: .125rem;
@@ -215,6 +225,8 @@
   @container list (width >= 640px) {
     .list-bar { grid-area: 1 / 1; border-bottom: 1px solid var(--border); }
     .list-notes { grid-area: 1 / 2; justify-content: flex-end; }
+    .list-notes:has(.list-question:not([hidden])) { justify-content: flex-start; }
+    .list-question { flex-basis: auto; margin: 0 auto 0 0; }
     .scroll { overflow: auto; min-height: 16rem; max-height: calc(100dvh - var(--notice-height, 6rem) - 4rem); }
   }
   /* Keep rows and keyboard focus inside the dashboard, clear of the summary and view switcher. */

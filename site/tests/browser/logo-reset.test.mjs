@@ -57,7 +57,7 @@ for (const surface of ['search', 'filters', 'legend', 'menu']) {
       assert.equal(await page.locator('.site-header').getAttribute('data-search-open'), null);
       assert.equal(await page.locator('#cancer-type').inputValue(), 'all');
       assert.equal(await page.locator('#map-indicator').inputValue(), 'within_60_days');
-      assert.equal(await page.locator('#map-reading').inputValue(), 'trend');
+      assert.equal(await page.locator('#map-reading').inputValue(), 'status');
       await page.emulateMedia({ colorScheme: 'dark' });
       assert.equal(await page.locator('html').getAttribute('data-theme'), null, 'reset still follows the system');
     } finally { await page.close(); }
@@ -172,7 +172,7 @@ for (const cache of ['cold', 'warm']) {
           await page.waitForURL(base + '/');
           assert.equal(await page.locator('#municipality-preview').isVisible(), false, `${cache} attempt ${attempt + 1}`);
           assert.equal(await page.locator('[data-map-view]').isVisible(), true);
-          assert.equal(await page.locator('[data-filter-summary]').innerText(), 'Até 60 dias · Todos os cânceres · Tendência');
+          assert.equal(await page.locator('[data-filter-summary]').innerText(), 'Até 60 dias · Todos os cânceres · Como está hoje');
         } finally { if (!warmPage) await page.close(); }
       }
     } finally { await warmPage?.close(); }

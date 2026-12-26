@@ -4,6 +4,8 @@
  * looks values up and formats them, it never computes a statistic.
  */
 
+import { SHORT_SERIES } from '../content/indicator-notes.ts';
+
 export type TrendClass = "improving" | "worsening" | "stable" | "no_clear_direction";
 
 /** What the map shows for a municipality: a Tendência class, or not enough data. */
@@ -29,9 +31,12 @@ export interface MunicipalityIndicator {
   trend: TrendClass | null;
   status: StatusClass | null;
   status_note: string | null;
-  /** % treated within 60 days in the latest consolidated year; the region's when `origin` is "immediate_region". */
+  /** The indicator over the period of `valuePeriodText`; the region's when `origin` is "immediate_region". */
   value: number | null;
-  /** % without treatment information in the same year. */
+  /** Limits of the 95% interval of `value`; only the 60 dias has them. */
+  ci_low?: number | null;
+  ci_high?: number | null;
+  /** % without treatment information in the same period. */
   without_treatment_info: number | null;
   /** The band of the municipality's UF; null only for a UF without cases. */
   quality_band: QualityBand | null;
@@ -47,8 +52,10 @@ export interface Period {
   first_year: number;
   last_year: number;
   provisional: number[];
-  /** Latest consolidated year: the year of `value`. */
+  /** Latest consolidated year: the year of `value`, unless `value_years` says it pools several. */
   latest: number;
+  /** First and last year pooled in `value`: `[first, last]`; absent when it is of `latest` alone. */
+  value_years?: number[];
   /** First and last year of the Tendência: `[first, last]`. */
   trend: number[];
   /** Which cases the Tendência is measured on, e.g. "chemo_radio"; absent means all of them. */
@@ -68,16 +75,36 @@ function casesText(cases: string): string {
   return MEASURED_CASES_TEXT[cases] ?? cases;
 }
 
+/** The period of the value and, where it is not over all of them, its cases. */
+export function valueBasisText(period: Period): string {
+  if (!period.value_cases) return `Período: ${valuePeriodText(period)}.`;
+  const cases = casesText(period.value_cases);
+  return `${cases[0]!.toUpperCase()}${cases.slice(1)} em ${valuePeriodText(period)}.`;
+}
+
+/** The year of the value, or the first and last of the years it pools. */
+export function valuePeriodText(period: Pick<Period, "latest" | "value_years">): string {
+  return period.value_years ? period.value_years.join("–") : String(period.latest);
+}
+
+/** The margin of a value that has one, with what it leaves out. */
+export function marginText(entry: Pick<MunicipalityIndicator, "ci_low" | "ci_high">): string | null {
+  if (entry.ci_low == null || entry.ci_high == null) return null;
+  return `O valor provável está entre ${formatPercent(entry.ci_low)} e ${formatPercent(entry.ci_high)}. ` +
+    "A margem considera só a variação do acaso, não os problemas de registro.";
+}
+
 /**
- * Which cases the Tendência and the value of the latest year speak about, for the
+ * Which cases the Tendência and the value speak about, for the
  * legend, the tooltip and the table; null when both are over all the cases.
  */
 export function measuredCasesText(period: Period): string | null {
   const { trend_cases: trend, value_cases: value } = period;
-  if (trend && trend === value) return `Tendência e valor do último ano medidos nos ${casesText(trend)}`;
+  const valueText = period.value_years ? `valor (soma de ${valuePeriodText(period)})` : "valor do último ano";
+  if (trend && trend === value) return `Tendência e ${valueText} medidos nos ${casesText(trend)}`;
   const parts = [
     trend && `Tendência medida nos ${casesText(trend)}`,
-    value && `valor do último ano medido nos ${casesText(value)}`,
+    value && `${valueText} medido nos ${casesText(value)}`,
   ].filter(Boolean);
   if (!parts.length) return null;
   const text = parts.join("; ");
@@ -140,15 +167,26 @@ export const INSUFFICIENT_CSS =
 
 /**
  * Band C gets diagonal hatching on the treatment indicator only (spec, section
- * 11.1): lines that contrast with the theme, unlike the gray dots of "dado insuficiente",
- * drawn over the trend color so the class still shows.
+ * 11.1), drawn over the class color so the class still shows. Each stripe is a dark
+ * line beside a light one, the same in both themes: whatever the class, one of the
+ * two stands out. `tile` is the side of the square the map repeats, in px; the
+ * widths are measured across the lines.
  */
-export const HATCH = { color: "var(--quality-hatch)", spacing: 6, width: 1.5 };
+export const HATCH = {
+  tile: 8,
+  lines: [
+    { color: "var(--quality-hatch)", width: 1.25 },
+    { color: "var(--quality-hatch-edge)", width: 1 },
+  ],
+};
 
-/** The hatching as CSS, over a class color. */
+/** The hatching as CSS, over a class color, with the lines as far apart as on the map. */
 export function hatchCss(color: string): string {
-  return `repeating-linear-gradient(-45deg, ${HATCH.color} 0 ${HATCH.width}px, ` +
-    `transparent ${HATCH.width}px ${HATCH.spacing}px), ${color}`;
+  const [dark, light] = HATCH.lines;
+  const end = dark!.width + light!.width;
+  const period = (HATCH.tile / Math.SQRT2).toFixed(3);
+  return `repeating-linear-gradient(135deg, ${dark!.color} 0 ${dark!.width}px, ` +
+    `${light!.color} ${dark!.width}px ${end}px, transparent ${end}px ${period}px), ${color}`;
 }
 
 /** The hatched fill as CSS, for the legend swatch, over the most common class. */
@@ -197,7 +235,7 @@ export const TREND_LABELS: Record<TrendState, string> = {
 };
 
 export interface IndicatorText {
-  /** Available modes by cancer type; first is the indicator default. */
+  /** Available modes by cancer type; the first is the default: the Situação wherever there is one (ADR 11). */
   modes: Record<string, readonly MapMode[]>;
   name: string;
   /** The name where space is short, as in the filter summary on a phone. */
@@ -205,6 +243,16 @@ export interface IndicatorText {
   unit: 'percent' | 'ratio' | 'rate';
   valueLabel: string;
   hasTreatmentQuality: boolean;
+  /** What the map answers in "Como está hoje", as its title; mortality has no Situação to ask about. */
+  question?: string;
+  /** The phrase of a municipality around its figure; `goal` closes it where the Situação applies. */
+  phrase: { before: string; after: string; goal?: string };
+  /** Why a municipality shows the data of its region. */
+  regionReason: string;
+  /** The Situação: its goal, the name and the range of the class that reaches it, and what the percentages count. */
+  status?: { goal: string; reached: string; reachedRange: string; measure: string };
+  /** What takes the place of the Tendência in an indicator that never has one. */
+  withoutTrend?: string;
   /** What "melhorando" and "piorando" mean for this indicator. */
   improving: string;
   worsening: string;
@@ -213,13 +261,17 @@ export interface IndicatorText {
 export const INDICATORS: Record<string, IndicatorText> = {
   within_60_days: {
     modes: {
-      all: ["trend", "status"], breast: ["trend", "status"],
-      cervix: ["trend", "status"], prostate: ["trend"],
-      colorectal: ["trend", "status"], lung: ["trend", "status"],
+      all: ["status", "trend"], breast: ["status", "trend"],
+      cervix: ["status", "trend"], prostate: ["trend"],
+      colorectal: ["status", "trend"], lung: ["status", "trend"],
     },
     name: "Até 60 dias para começar o tratamento",
     shortName: 'Até 60 dias',
     unit: 'percent', valueLabel: 'Em até 60 dias', hasTreatmentQuality: true,
+    question: "Dos casos tratados, quantos começaram em até 60 dias?",
+    phrase: { before: "", after: " dos casos começaram o tratamento em até 60 dias.", goal: " A lei garante esse prazo a todos." },
+    regionReason: "Poucos casos no seu município.",
+    status: { goal: '100%', reached: '100% no prazo', reachedRange: '100%', measure: 'dos casos tratados com quimioterapia ou radioterapia começaram em até 60 dias' },
     improving: "mais casos passaram a começar o tratamento em até 60 dias.",
     worsening: "menos casos passaram a começar o tratamento em até 60 dias.",
   },
@@ -228,22 +280,36 @@ export const INDICATORS: Record<string, IndicatorText> = {
     name: 'Cobertura da vacina HPV (9–14 anos)',
     shortName: 'Vacina HPV',
     unit: 'percent', valueLabel: 'Cobertura HPV (9–14 anos)', hasTreatmentQuality: false,
+    question: "Quantas crianças e adolescentes tomaram a vacina contra o HPV?",
+    phrase: { before: "", after: " das crianças e adolescentes de 9 a 14 anos receberam a vacina.", goal: " A meta é 90%." },
+    // Also true of a municipality created after the Censo, which has no population of its own in it.
+    regionReason: "O Censo 2022 não tem população suficiente de 9 a 14 anos no seu município.",
+    status: { goal: '90%', reached: 'Atingiu a meta (90%)', reachedRange: '90% ou mais', measure: 'de cobertura da vacina' },
+    withoutTrend: SHORT_SERIES,
     improving: '', worsening: '',
   },
   cytopathology: {
-    modes: { all: ['trend', 'status'], cervix: ['trend', 'status'] },
+    modes: { all: ['status', 'trend'], cervix: ['status', 'trend'] },
     name: 'Citopatológicos (25–64 anos; série até 2025)',
     shortName: 'Citopatológicos',
-    unit: 'ratio', valueLabel: 'Razão de citopatológicos (25–64 anos)', hasTreatmentQuality: false,
+    unit: 'ratio', valueLabel: 'Exames feitos, dos esperados (25–64 anos)', hasTreatmentQuality: false,
+    question: "Dos exames de colo do útero esperados, quantos foram feitos?",
+    phrase: { before: "Foram feitos ", after: " dos exames esperados." },
+    regionReason: "Poucos exames no seu município.",
+    status: { goal: '100%', reached: '100% ou mais', reachedRange: '100% ou mais', measure: 'dos exames esperados' },
     improving: 'a razão de citopatológicos aumentou; a transição para DNA-HPV exige cautela na leitura.',
     worsening: 'a razão de citopatológicos diminuiu; menos Papanicolaus não quer dizer menos cuidado com a transição para DNA-HPV.',
   },
 
   mammography: {
-    modes: { all: ['trend', 'status'], breast: ['trend', 'status'] },
+    modes: { all: ['status', 'trend'], breast: ['status', 'trend'] },
     name: 'Mamografias de rastreamento (50–69 anos)',
     shortName: 'Mamografias',
-    unit: 'ratio', valueLabel: 'Razão de mamografias (50–69 anos)', hasTreatmentQuality: false,
+    unit: 'ratio', valueLabel: 'Mamografias feitas, das esperadas (50–69 anos)', hasTreatmentQuality: false,
+    question: "Das mamografias esperadas, quantas foram feitas?",
+    phrase: { before: "Foram feitas ", after: " das mamografias esperadas." },
+    regionReason: "Poucos exames no seu município.",
+    status: { goal: '100%', reached: '100% ou mais', reachedRange: '100% ou mais', measure: 'das mamografias esperadas' },
     improving: 'a razão de mamografias de rastreamento aumentou.',
     worsening: 'a razão de mamografias de rastreamento diminuiu.',
   },
@@ -252,6 +318,8 @@ export const INDICATORS: Record<string, IndicatorText> = {
     name: 'Tendência da mortalidade padronizada por idade',
     shortName: 'Mortalidade',
     unit: 'rate', valueLabel: 'Taxa por 100 mil', hasTreatmentQuality: false,
+    phrase: { before: "Taxa de mortalidade padronizada por idade: ", after: "." },
+    regionReason: "Poucos óbitos no seu município.",
     improving: 'a taxa de mortalidade padronizada por idade diminuiu.',
     worsening: 'a taxa de mortalidade padronizada por idade aumentou.',
   },
@@ -298,7 +366,7 @@ export const NO_STATUS_NOTE =
 
 export function noStatusNote(layer: Pick<IndicatorLayer, 'has_status'> & { indicator?: string }): string {
   if (layer.has_status) return '';
-  return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
+  return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação: “Como está hoje” não está disponível, para não comparar taxas entre municípios. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
 }
 
 /** The notes shown beside the cancer type selector for a layer. */
@@ -306,7 +374,7 @@ export function cancerTypeNotes(layer: Pick<IndicatorLayer, "cancer_type" | "has
   const notes: string[] = [];
   if (layer.cancer_type === ALL_CANCERS) notes.push(ALL_CANCERS_NOTE);
   if (!layer.has_status) notes.push(noStatusNote(layer));
-  if (layer.indicator === 'hpv') notes.push('O HPV abre em “como está hoje”: a série curta e a mudança para dose única em 2024 ainda não permitem calcular a Tendência.');
+  if (layer.indicator === 'hpv') notes.push('No HPV, a série curta e a mudança para dose única em 2024 ainda não permitem calcular a Tendência.');
   return notes;
 }
 
@@ -323,7 +391,7 @@ export function trendDescriptions(indicator: IndicatorText): Record<TrendState, 
 
 /**
  * A municipality below the minimum shows its immediate region, with the region's
- * color. The public reads the region as "seu município e vizinhos" (GLOSSARY.md).
+ * color. The public reads the region as "toda a região de X" (GLOSSARY.md).
  */
 export const REGION_NOTE =
   "Municípios com poucos casos mostram o dado do município somado ao dos vizinhos, com a mesma cor.";
@@ -334,19 +402,6 @@ export function immediateRegionName(
   listing: MunicipalityListing,
 ): string | undefined {
   return place && listing.immediate_regions[place.immediate_region];
-}
-
-/**
- * Where a municipality's data comes from, for the tooltip and the table. Without
- * a Tendência class it reads as "dado insuficiente", like its color.
- */
-export function originText(entry: MunicipalityIndicator | undefined, region: string | undefined): string {
-  if (entry?.adjustment_note) return "Ajuste não calculável: faltam registros para estimar a redistribuição do C55";
-  if (!entry || entry.origin === "insufficient") return "Poucos casos no município e na sua região para calcular o indicador";
-  if (entry?.origin === "immediate_region") {
-    return region ? `Seu município e vizinhos — região de ${region}` : "Seu município e vizinhos";
-  }
-  return "Dado do próprio município";
 }
 
 const percent = new Intl.NumberFormat("pt-BR", {
@@ -365,10 +420,6 @@ export function formatIndicatorValue(indicator: string, value: number | null): s
   return INDICATORS[indicator]?.unit === 'ratio' ? value === null ? '—' : ratio.format(value) : formatPercent(value);
 }
 
-export function trendText(indicator: string, entry: MunicipalityIndicator | undefined): string {
-  return indicator === 'hpv' ? 'Série curta, ainda sem direção' : TREND_LABELS[trendState(entry)];
-}
-
 export function trendPeriodText(period: Period): string {
   if (!period.trend.length) return '';
   return `${period.trend[0]}–${period.trend[1]}`;
@@ -376,17 +427,48 @@ export function trendPeriodText(period: Period): string {
 
 
 export type MapMode = "trend" | "status";
-export type StatusClass = "reached" | "near" | "far";
-export const STATUS_STATES: (StatusClass | "insufficient")[] = ["reached", "near", "far", "insufficient"];
-export const STATUS_COLORS = { reached: "var(--status-reached)", near: "var(--status-near)", far: "var(--status-far)", insufficient: TREND_COLORS.insufficient };
+/** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (spec, section 9). */
+export type StatusClass = "below_25" | "from_25_to_50" | "from_50_to_reference" | "reached";
+export type StatusState = StatusClass | "insufficient";
+/** Legend order. */
+export const STATUS_STATES: StatusState[] = ["below_25", "from_25_to_50", "from_50_to_reference", "reached", "insufficient"];
+export const STATUS_COLORS: Record<StatusState, string> = {
+  below_25: "var(--status-below-25)",
+  from_25_to_50: "var(--status-from-25-to-50)",
+  from_50_to_reference: "var(--status-from-50-to-reference)",
+  reached: "var(--status-reached)",
+  insufficient: TREND_COLORS.insufficient,
+};
 /** The swatch of a Situação legend entry, as `trendSwatch` does for the Tendência. */
-export function statusSwatch(state: keyof typeof STATUS_COLORS): string {
+export function statusSwatch(state: StatusState): string {
   return state === "insufficient" ? INSUFFICIENT_CSS : STATUS_COLORS[state];
 }
 
-export const STATUS_LABELS = { reached: "Alcançou", near: "Perto", far: "Longe", insufficient: "Dado insuficiente" };
-export const STATUS_LEGEND = "A cor mostra a distância até a referência. Não é um ranking entre municípios.";
-
-export function statusText(entry: Pick<MunicipalityIndicator, 'status'> | undefined, layer: Pick<IndicatorLayer, "has_status">): string {
-  return layer.has_status ? STATUS_LABELS[entry?.status ?? "insufficient"] : "Não se aplica";
+/** The same class names in the map, the List, the legend and the panel. */
+export function statusLabels(indicator: string): Record<StatusState, string> {
+  return {
+    below_25: "Menos de 25%",
+    from_25_to_50: "25% a 50%",
+    from_50_to_reference: "50% até a meta",
+    reached: INDICATORS[indicator]?.status?.reached ?? "Atingiu a meta",
+    insufficient: "Dado insuficiente",
+  };
 }
+
+/** One line per legend entry of the Situação, on the scale of the indicator. */
+export function statusDescriptions(indicator: string): Record<StatusState, string> {
+  const { goal, reachedRange, measure } = INDICATORS[indicator]?.status ?? { goal: "100%", reachedRange: "100% ou mais", measure: "da Referência" };
+  return {
+    below_25: `menos de 25% ${measure}.`,
+    from_25_to_50: `de 25% a menos de 50% ${measure}.`,
+    from_50_to_reference: `de 50% a menos de ${goal} ${measure}.`,
+    reached: `${reachedRange} ${measure}.`,
+    insufficient: "poucos casos no município e na sua região para calcular a Situação.",
+  };
+}
+
+export const STATUS_LEGEND = "A cor mostra a porcentagem alcançada. Não é um ranking entre municípios.";
+
+/** Smoking has no percentage to complete: its Situação has only these two classes (spec, section 9). */
+export type SmokingStatus = "reached" | "above_reference";
+export const SMOKING_STATUS_LABELS: Record<SmokingStatus, string> = { reached: "Atingiu a meta", above_reference: "Acima da meta" };

@@ -1,29 +1,35 @@
 import {
-  CANCER_TYPES, formatIndicatorValue, formatPercent, hatchCss, INDICATORS, INSUFFICIENT_CSS, isHatched, NO_STATUS_NOTE, originText, QUALITY_WARNING,
-  STATUS_LABELS, statusSwatch, TREND_LABELS, trendPeriodText, trendState, trendSwatch,
-  type MapMode, type MunicipalityIndicator, type MunicipalityListing, type Period, type StatusClass,
+  CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, marginText, NO_STATUS_NOTE, QUALITY_WARNING,
+  SMOKING_STATUS_LABELS, statusSwatch, TREND_LABELS, trendSwatch, valuePeriodText,
+  type MunicipalityIndicator, type MunicipalityListing,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
-import { HPV_INSUFFICIENT, INSUFFICIENT_CASES, MORTALITY_INSUFFICIENT, SCREENING_INSUFFICIENT } from '../content/indicator-notes.ts';
+import { ADJUSTMENT_LABEL, figureText, NO_CLASS_SWATCH, present, REGIONAL_MARK, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
 import type { UfProfile } from './profile.ts';
 
 type Place = MunicipalityListing['municipalities'][number];
 
-/** What the panel says first, the same with the sheet collapsed or open (decision 04 of the UI polish). */
+/** What the panel says first, the same with the sheet collapsed or open, but for the margin. */
 export interface PanelResult {
   kind: 'value' | 'insufficient' | 'adjustment' | 'unavailable';
-  period: string | null;
+  /** That the data is of the whole region, before anything else. */
+  notice: string | null;
+  question: string | null;
+  phrase: Phrase | null;
+  /** What takes the place of the number. */
+  headline: { label: string; swatch: string } | null;
+  readings: Reading[];
   /** Why there is no number, or what a C55 adjustment that cannot be calculated means for it. */
   explanation: string | null;
-  value: string | null;
-  measure: string | null;
-  classLabel: string;
-  classContext: string | null;
-  swatch: string;
+  /** The published note on a value above what is possible. */
+  note: string | null;
+  /** How far chance could move the value, when it has a margin. */
+  margin: string | null;
+  /** Whose data it is, unless the notice says it, the period and the cases. */
+  basis: string | null;
   withoutInformation: string | null;
-  origin: string | null;
   warning: string | null;
-  caveat: { short: string; full: string } | null;
+  caveat: string | null;
 }
 
 /** One line of a closed Eixo's title. Estimated cases have no class, so no swatch. */
@@ -34,54 +40,15 @@ export interface AxisResultLine {
   current: boolean;
 }
 
-interface IndicatorData {
-  period: Period;
-  has_status: boolean;
-  reference: { value: number; label: string } | null;
-  municipalities: Record<string, MunicipalityIndicator>;
-}
+interface IndicatorData extends SharedData { municipalities: Record<string, MunicipalityIndicator> }
 type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 
 const TREATMENT = 'within_60_days';
-const MEASURES: Record<string, string> = {
-  within_60_days: 'dos casos com quimio ou radio, em até 60 dias',
-  mammography: 'razão de mamografias, meta 1',
-  cytopathology: 'razão de citopatológicos, meta 1',
-  hpv: 'cobertura da vacina HPV',
-  mortality: 'mortes, padronizada por idade',
-};
-const INSUFFICIENT_TEXT: Record<string, string> = {
-  within_60_days: INSUFFICIENT_CASES,
-  mammography: SCREENING_INSUFFICIENT,
-  cytopathology: SCREENING_INSUFFICIENT,
-  hpv: HPV_INSUFFICIENT,
-  mortality: MORTALITY_INSUFFICIENT,
-};
-const SHORT_NO_STATUS_NOTE = 'Sem comparação com o prazo da lei: vigilância ativa pode ser a conduta correta.';
-const ADJUSTMENT_LABEL = 'Ajuste não calculável';
 const UNAVAILABLE_LABEL = 'Sem dado neste recorte';
-/** Neither a class nor Dado insuficiente, whose dots mean something else (spec, section 11.1). */
-const NO_CLASS_SWATCH = 'var(--soft)';
-
-/** The reading a result is shown in: HPV has only Situação, whatever the map's mode, and mortality only Tendência. */
-export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): MapMode {
-  if (indicator === 'hpv') return 'status';
-  return mode === 'status' && data.has_status ? 'status' : 'trend';
-}
-
-/** Whether a result carries the band C of the map, which only the treatment indicator has (spec, section 11.1). */
-export function showsBandC(indicator: string, entry: MunicipalityIndicator | undefined, mode: MapMode): boolean {
-  return indicator === TREATMENT && isHatched(entry, mode);
-}
-
-/** The class of a result with a number, in the colors and the band C texture of the map. */
-export function classOf(indicator: string, entry: MunicipalityIndicator, mode: MapMode): { label: string; swatch: string } {
-  if (mode === 'trend' && !entry.trend && entry.adjustment_note) return { label: ADJUSTMENT_LABEL, swatch: NO_CLASS_SWATCH };
-  const shown = mode === 'status'
-    ? { label: STATUS_LABELS[entry.status ?? 'insufficient'], swatch: statusSwatch(entry.status ?? 'insufficient') }
-    : { label: TREND_LABELS[trendState(entry)], swatch: trendSwatch(trendState(entry)) };
-  return showsBandC(indicator, entry, mode) ? { ...shown, swatch: hatchCss(shown.swatch) } : shown;
-}
+const EMPTY = {
+  notice: null, question: null, phrase: null, headline: null, readings: [], explanation: null, note: null,
+  margin: null, basis: null, withoutInformation: null, warning: null, caveat: null,
+} satisfies Omit<PanelResult, 'kind'>;
 
 /** A result that has no number to show, with what takes its place. */
 function withoutNumber(entry: MunicipalityIndicator): { kind: 'insufficient' | 'adjustment'; label: string; swatch: string } | null {
@@ -93,41 +60,37 @@ function indicatorData(profile: UfProfile, indicator: string, cancerType: string
   return (profile.indicators as unknown as Indicators)[indicator]?.[cancerType];
 }
 
-const unavailable = (explanation: string | null): PanelResult => ({
-  kind: 'unavailable', period: null, explanation, value: null, measure: null, classLabel: UNAVAILABLE_LABEL, classContext: null,
-  swatch: NO_CLASS_SWATCH, withoutInformation: null, origin: null, warning: null, caveat: null,
-});
+const sentences = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' ') || null;
 
 export function panelResult(place: Place, profile: UfProfile, state: MapState, region: string | undefined): PanelResult {
   const { indicator, cancerType } = state;
   const data = indicatorData(profile, indicator, cancerType);
   const entry = data?.municipalities[place.code];
-  if (!data || !entry) return unavailable(`${INDICATORS[indicator]!.name}: dados indisponíveis para ${CANCER_TYPES[cancerType]}. Os Eixos abaixo trazem o restante.`);
+  if (!data || !entry) return {
+    ...EMPTY, kind: 'unavailable', headline: { label: UNAVAILABLE_LABEL, swatch: NO_CLASS_SWATCH },
+    explanation: `${INDICATORS[indicator]!.name}: dados indisponíveis para ${CANCER_TYPES[cancerType]}. Os Eixos abaixo trazem o restante.`,
+  };
   const treatment = indicator === TREATMENT;
-  const caveat = treatment && !data.has_status ? { short: SHORT_NO_STATUS_NOTE, full: NO_STATUS_NOTE } : null;
+  const caveat = treatment && !data.has_status ? NO_STATUS_NOTE : null;
+  const shown = present(indicator, data, entry, region, state.mode);
   const missing = withoutNumber(entry);
   if (missing) return {
-    kind: missing.kind, period: `Período dos dados: ${data.period.first_year}–${data.period.last_year}. Último ano consolidado: ${data.period.latest}.`, classLabel: missing.label, swatch: missing.swatch, caveat,
-    explanation: missing.kind === 'adjustment' ? `${originText(entry, region)}.` : INSUFFICIENT_TEXT[indicator]!,
-    value: null, measure: INDICATORS[indicator]!.name, classContext: null, withoutInformation: null, origin: null, warning: null,
+    ...EMPTY, kind: missing.kind, question: shown.question ?? INDICATORS[indicator]!.name, headline: { label: missing.label, swatch: missing.swatch }, caveat,
+    explanation: missing.kind === 'adjustment' ? shown.adjustment : sentences(shown.origin, shown.reassurance),
+    basis: `Período dos dados: ${data.period.first_year}–${data.period.last_year}. Último ano consolidado: ${data.period.latest}.`,
   };
-  const mode = readingMode(indicator, state.mode, data);
-  const { label, swatch } = classOf(indicator, entry, mode);
-  const { period, reference } = data;
   return {
     kind: 'value',
-    period: null,
-    explanation: entry.adjustment_note ? `${originText(entry, region)}.` : null,
-    value: formatIndicatorValue(indicator, entry.value),
-    measure: `${MEASURES[indicator]} · ${period.latest}`,
-    classLabel: label,
-    classContext: mode === 'status'
-      ? reference && `Referência ${formatIndicatorValue(indicator, reference.value)}`
-      : period.trend.length ? `Tendência ${trendPeriodText(period)}` : null,
-    swatch,
-    withoutInformation: treatment ? `${formatPercent(entry.without_treatment_info)} de todos os casos sem informação de tratamento, ${period.latest}` : null,
-    // originText speaks of the adjustment first, which the explanation above already says.
-    origin: entry.origin === 'immediate_region' ? originText({ ...entry, adjustment_note: null }, region) : null,
+    notice: shown.regional ? shown.origin : null,
+    question: shown.question,
+    phrase: shown.phrase,
+    headline: null,
+    readings: shown.readings,
+    explanation: shown.adjustment,
+    note: entry.status_note,
+    margin: marginText(entry),
+    basis: sentences(shown.regional ? null : shown.origin, shown.basis),
+    withoutInformation: treatment ? `Nos mesmos anos, ${formatPercent(entry.without_treatment_info)} de todos os casos estão sem informação de tratamento, o que não significa falta de tratamento.` : null,
     warning: treatment && entry.quality_band === 'C' ? `Faixa C. ${QUALITY_WARNING}` : null,
     caveat,
   };
@@ -142,8 +105,11 @@ function indicatorLine(place: Place, profile: UfProfile, state: MapState, indica
   if (!data || !entry) return [{ ...line, text: UNAVAILABLE_LABEL, swatch: NO_CLASS_SWATCH }];
   const missing = withoutNumber(entry);
   if (missing) return [{ ...line, text: missing.label, swatch: missing.swatch }];
-  const { label, swatch } = classOf(indicator, entry, readingMode(indicator, state.mode, data));
-  return [{ ...line, text: `${formatIndicatorValue(indicator, entry.value)} · ${label}`, swatch }];
+  const { regional, readings } = present(indicator, data, entry, undefined, state.mode);
+  const [{ label, swatch }] = readings as [Reading];
+  // One year is the rule; a value that pools several says so wherever it appears.
+  const pooled = data.period.value_years ? ` em ${valuePeriodText(data.period)}` : '';
+  return [{ ...line, text: `${regional ? `${REGIONAL_MARK}: ` : ''}${figureText(indicator, entry, data.reference)}${pooled} · ${label}`, swatch }];
 }
 
 function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {
@@ -153,8 +119,9 @@ function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {
   const trend = data.trend?.trend_class ?? 'insufficient';
   return [{
     label: 'Fumantes na capital',
-    text: `${formatPercent(data.value)} · ${status ? STATUS_LABELS[data.status] : TREND_LABELS[trend]}`,
-    swatch: status ? statusSwatch(data.status satisfies StatusClass) : trendSwatch(trend),
+    text: `${formatPercent(data.value)} · ${status ? SMOKING_STATUS_LABELS[data.status] : TREND_LABELS[trend]}`,
+    // Above the goal is none of the percentage classes, so it takes none of their colors.
+    swatch: !status ? trendSwatch(trend) : data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH,
     current: false,
   }];
 }

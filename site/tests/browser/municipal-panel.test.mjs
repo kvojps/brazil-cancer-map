@@ -43,15 +43,19 @@ for (const colorScheme of ['light', 'dark']) {
     const page = await openPanel(BALSAS, PHONE, { colorScheme });
     try {
       const collapsed = await blockText(page);
-      assert.match(collapsed, /69,1%/);
-      assert.match(collapsed, /dos casos com quimio ou radio, em até 60 dias · 2024/);
-      assert.match(collapsed, /Sem direção clara/);
-      assert.match(collapsed, /Tendência 2015–2024/);
-      assert.match(collapsed, /31,8% de todos os casos sem informação de tratamento, 2024/);
+      assert.match(collapsed, /Dos casos tratados, quantos começaram em até 60 dias\?/);
+      assert.match(collapsed, /47% dos casos começaram o tratamento em até 60 dias\. A lei garante esse prazo a todos\./);
+      assert.match(collapsed, /Situação:\s+25% a 50%\s+Tendência 2015–2024:\s+\S/);
+      assert.match(collapsed, /Dado do próprio município\. Casos tratados com quimioterapia ou radioterapia em 2022–2024\./);
+      assert.match(collapsed, /Nos mesmos anos, 24,4% de todos os casos estão sem informação de tratamento/);
+      assert.doesNotMatch(collapsed, /valor provável/, 'the margin waits for the details and leaves the map its room');
       assert.ok(collapsed.includes(`Faixa C. ${WARNING}`));
       assert.equal(await page.locator('.result-value').evaluate(element => getComputedStyle(element).fontSize), '32px');
       await toggle(page).click();
-      assert.equal(await blockText(page), collapsed);
+      const margin = 'O valor provável está entre 39,5% e 55,3%. A margem considera só a variação do acaso, não os problemas de registro.';
+      const opened = (await blockText(page)).split('\n').filter(Boolean);
+      assert.deepEqual(opened.filter(line => line !== margin), collapsed.split('\n').filter(Boolean));
+      assert.equal(opened.filter(line => line === margin).length, 1, 'opening adds only the margin');
       assert.equal(await page.locator('[data-in-result] .card-figure').first().isVisible(), false, 'the number appears once');
     } finally { await page.close(); }
   });
@@ -61,7 +65,7 @@ test('Alcântara: the longest block keeps origin and warning at 320 × 568, with
   const page = await openPanel(ALCANTARA, { width: 320, height: 568 });
   try {
     const text = await blockText(page);
-    assert.match(text, /Seu município e vizinhos — região de São Luís/);
+    assert.match(text, /^Poucos casos no seu município\. Este dado é de toda a região de São Luís\./, 'the origin opens the panel');
     assert.ok(text.includes(WARNING));
     assert.equal(await page.locator('#municipality-preview').evaluate(element => getComputedStyle(element).position), 'fixed');
     assert.equal(await page.evaluate(() => scrollY), 0);
@@ -88,7 +92,7 @@ test('Araioses: Dado insuficiente takes the place of the number, and the warning
   try {
     const text = await blockText(page);
     assert.match(text, /Dado insuficiente/);
-    assert.match(text, /Poucos casos aqui para dizer a direção/);
+    assert.match(text, /Poucos casos aqui para mostrar um resultado confiável/);
     assert.equal(await page.locator('.result-value').count(), 0);
     assert.ok(!text.includes(WARNING));
     assert.match(await page.locator('.result-swatch').first().evaluate(element => element.style.background), /radial-gradient/);
@@ -130,7 +134,7 @@ test('a C55 adjustment keeps its number and origin in the block, without the dot
     const text = await blockText(page);
     assert.match(text, /11,42 por 100 mil/);
     assert.match(text, /Ajuste não calculável/);
-    assert.match(text, /Seu município e vizinhos/);
+    assert.match(text, /^Poucos óbitos no seu município\. Este dado é de toda a região de/);
     assert.doesNotMatch(text, /Dado insuficiente/);
     assert.doesNotMatch(await page.locator('.panel-result .result-swatch').first().evaluate(element => element.style.background), /radial-gradient/);
   } finally { await page.close(); }
@@ -249,8 +253,8 @@ test('closed Eixos carry their results, one opens at a time, and the Eixo of the
     const results = id => page.locator(`#${id} .axis-results`);
     assert.deepEqual(await opened(), ['acesso']);
     assert.equal(await results('acesso').isVisible(), false, 'open, the block and the card already say it');
-    assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*0,22 · Sem direção clara[\s\S]*Citopatológicos/);
-    assert.match(await results('prevencao').innerText(), /Vacina HPV[\s\S]*68,7% · Longe[\s\S]*Fumantes na capital/);
+    assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*22% · Menos de 25%[\s\S]*Citopatológicos/);
+    assert.match(await results('prevencao').innerText(), /Vacina HPV[\s\S]*69% · 50% até a meta[\s\S]*Fumantes na capital/);
     assert.match(await results('panorama').innerText(), /Mortalidade[\s\S]*por 100 mil · Piorando[\s\S]*Casos estimados na UF[\s\S]*9\.630 por ano/);
     assert.equal(await page.locator('#deteccao .result-swatch').first().evaluate(element => element.style.background.includes('repeating-linear-gradient')), false);
     await page.locator('#deteccao > summary').click();
@@ -283,7 +287,7 @@ test('every card follows the order of the decision: result, Action, series, then
     const card = selector => page.locator(selector).first().innerText();
     assertOrder(await card('[data-indicator="within_60_days"]'), [/Casos tratados com quimioterapia ou radioterapia: % que começou/, /Situação em/, /Referência/, /Tendência \d{4}/, /Sem informação de tratamento em/, /Conheça seus direitos/, /Série \d{4}/, /Ver a série em tabela/, /O que é este número/, /Como calculamos/], '60 dias');
     for (const indicator of ['mammography', 'cytopathology']) assertOrder(await card(`[data-indicator="${indicator}"]`), [/Situação em/, /Referência/, /Tendência \d{4}/, /Saiba mais/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], indicator);
-    assertOrder(await card('[data-indicator="hpv"]'), [/Cobertura da vacina HPV/, /Situação em/, /Referência/, /Tendência: série curta/, /Saiba mais/, /Série \d{4}/, /Como calculamos/], 'HPV');
+    assertOrder(await card('[data-indicator="hpv"]'), [/Cobertura da vacina HPV/, /Situação em/, /Referência/, /Tendência: Série curta/, /Saiba mais/, /Série \d{4}/, /Como calculamos/], 'HPV');
     assertOrder(await card('[data-indicator="mortality"]'), [/Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], 'mortality');
     assertOrder(await card('article[aria-label="Tabagismo na capital"]'), [/capital do seu estado/, /Situação em/, /Referência/, /Tendência/, /Saiba mais/, /Série \d{4}/, /O que é este número/, /Como calculamos/], 'smoking');
     assertOrder(await card('article[aria-label="Casos novos estimados"]'), [/Na sua UF/, /Explore as orientações/, /O que é este número/, /Como calculamos/], 'estimated cases');
@@ -322,7 +326,7 @@ test('selecting keeps the bars still, speaks only to screen readers and takes fo
     assert.equal(await search.locator('#preview-heading').evaluate(element => element === document.activeElement), true);
     const status = await box(search, '#search-status');
     assert.ok(status.width <= 1 && status.height <= 1, 'status is for screen readers only');
-    assert.match(await search.locator('#search-status').textContent(), /Balsas \(MA\): 69,1%.*Sem direção clara.*Faixa C/);
+    assert.match(await search.locator('#search-status').textContent(), /Balsas \(MA\): 47% dos casos.*25% a 50%.*2022–2024.*Faixa C/);
     await search.keyboard.press('Tab');
     assert.equal(await search.getByRole('button', { name: 'Compartilhar', exact: true }).evaluate(element => element === document.activeElement), true);
     await search.keyboard.press('Tab');
@@ -417,7 +421,8 @@ for (const colorScheme of ['light', 'dark']) {
         assert.equal(await page.locator('[data-toggle-profile]').isVisible(), false);
         assert.equal(await page.locator('[data-clear-profile]').isVisible(), false);
         assert.ok((await page.locator('#acesso [data-cancer-type="all"] .treatment-card').innerText()).includes(WARNING));
-        assert.match(await page.locator('#acesso [data-cancer-type="all"] .card-figure').innerText(), /58,6%/);
+        const card = await page.locator('#acesso [data-cancer-type="all"] .treatment-card').innerText();
+        assertOrder(card, [/Este dado é de toda a região de São Luís/, /Dos casos tratados, quantos/, /57% dos casos começaram/, /em 2022–2024/, /O valor provável está entre/, /Situação em/, /Tendência 2015–2024/], 'without JavaScript');
         assert.equal(await noHorizontalScroll(page), true);
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await page.waitForFunction(() => scrollY > 0);
@@ -446,7 +451,7 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const [path, expected] of [
-  [ALCANTARA, /Seu município e vizinhos — região de São Luís/],
+  [ALCANTARA, /Este dado é de toda a região de São Luís/],
   [BALSAS, /Faixa C/],
   [ARAIOSES, /Dado insuficiente/],
   [`${RECIFE}?tipo=prostate`, /vigilância ativa/],

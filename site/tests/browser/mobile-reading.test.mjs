@@ -50,7 +50,7 @@ test('a long summary scrolls inside the overlay while preserving the map', async
     assert.equal(await page.evaluate(() => scrollY), 0);
     await page.locator('[data-clear-profile]').scrollIntoViewIfNeeded();
     assert.ok(await page.locator('[data-clear-profile]').evaluate(node => { const r = node.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
-    assert.match(await page.locator('[data-profile-result]').innerText(), /vizinhos/);
+    assert.match(await page.locator('[data-profile-result]').innerText(), /Este dado é de toda a região de São Luís/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   } finally { await page.close(); }
 });

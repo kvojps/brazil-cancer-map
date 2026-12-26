@@ -8,7 +8,7 @@ const layer = (indicator, overrides = {}) => ({
   reference: { value: 100, label: 'o que a lei garante' }, municipalities: {}, ...overrides,
 });
 const entry = (overrides = {}) => ({
-  origin: 'municipality', value: 69.1, trend: 'improving', status: 'far', status_note: null,
+  origin: 'municipality', value: 69.1, trend: 'improving', status: 'from_50_to_reference', status_note: null,
   without_treatment_info: 31.8, quality_band: 'A', series_id: null, ...overrides,
 });
 const DOTS = /radial-gradient/;
@@ -22,7 +22,7 @@ test('the list shows the class of the map reading, in the color of the map', () 
   assert.equal(trend.bandC, false);
   const status = listReading(treatment, entry(), 'status');
   assert.equal(status.column, 'status');
-  assert.equal(status.swatch, 'var(--status-far)');
+  assert.equal(status.swatch, 'var(--status-from-50-to-reference)');
 });
 
 test('band C is marked and hatched on the treatment indicator only', () => {
@@ -50,9 +50,9 @@ test('a municipality missing from the layer reads as insufficient data', () => {
 });
 
 test('HPV reads only as Situação, whatever the mode', () => {
-  const reading = listReading(layer('hpv'), entry({ trend: null, status: 'near' }), 'trend');
+  const reading = listReading(layer('hpv'), entry({ trend: null, status: 'from_50_to_reference' }), 'trend');
   assert.equal(reading.column, 'status');
-  assert.equal(reading.swatch, 'var(--status-near)');
+  assert.equal(reading.swatch, 'var(--status-from-50-to-reference)');
 });
 
 test('without Situação, as in mortality and prostate, the reading stays on the Tendência', () => {
@@ -74,7 +74,7 @@ test('the line above the list has the period of the Tendência and the year of t
 });
 
 test('in Como está hoje the line has the Referência and the year of the value', () => {
-  assert.equal(listLede(layer('within_60_days'), 'status'), 'Referência: 100,0% · valor de 2024');
+  assert.equal(listLede(layer('within_60_days'), 'status'), 'Referência: 100% · valor de 2024');
 });
 
 test('prostate has neither Situação nor Referência, so the line stays on the Tendência', () => {
@@ -83,6 +83,12 @@ test('prostate has neither Situação nor Referência, so the line stays on the 
 
 test('HPV never mentions a Tendência, and a line with only the year still reads as a sentence', () => {
   const hpv = layer('hpv', { period: { ...PERIOD, trend: [] } });
-  assert.equal(listLede(hpv, 'trend'), 'Referência: 100,0% · valor de 2024');
+  assert.equal(listLede(hpv, 'trend'), 'Referência: 100% · valor de 2024');
   assert.equal(listLede({ ...hpv, reference: null }, 'status'), 'Valor de 2024');
+});
+
+test('a value that pools several years names all of them, and the Tendência keeps its own period', () => {
+  const pooled = layer('within_60_days', { period: { ...PERIOD, value_years: [2022, 2024] } });
+  assert.equal(listLede(pooled, 'trend'), 'Tendência de 2015–2024 · valor de 2022–2024');
+  assert.equal(listLede(pooled, 'status'), 'Referência: 100% · valor de 2022–2024');
 });

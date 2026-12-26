@@ -8,7 +8,8 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 ## Páginas e navegação
 
 - O Mapa inicial abre com o Brasil inteiro, até 60 dias × Todos os cânceres ×
-  Tendência, sem seleção ou painel vazio. A busca fica no cabeçalho de todas
+  “Como está hoje”, sem seleção ou painel vazio. No seletor Leitura e na
+  legenda sem JavaScript, “Como está hoje” também vem primeiro. A busca fica no cabeçalho de todas
   as páginas. A navegação principal reúne Mapa, Municípios por UF e Como
   calculamos. O índice fica em `/municipios/`.
 - A logo reinicia a exploração e conserva o tema explícito válido. O item
@@ -53,16 +54,34 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Estável | `#9aa0a9` | `#79818c` |
 | Sem direção clara | `#d9dde2` | `#38414b` |
 | Dado insuficiente, com pontos `#8a9099` | `#f3f2ec` | `#1e242b` |
-| Hachura da faixa C | `rgba(31,41,51,.55)` | `rgba(230,237,243,.42)` |
+| Hachura da faixa C: linha escura e linha clara | `rgba(0,0,0,.6)` e `rgba(255,255,255,.4)` | iguais |
 | Fundo do mapa | `#f6f7f9` | `#12171d` |
-| Contorno dos municípios | `#fff` | `#12171d` |
-| Situação: Alcançou | `#54278f` | `#b9a3f2` |
-| Situação: Perto | `#9e9ac8` | `#7a68b4` |
-| Situação: Longe | `#dadaeb` | `#3d3760` |
+| Divisas dos municípios e territórios | `#fff` | `#12171d` |
+| Situação: Menos de 25% | `#f7de72` | `#ecd660` |
+| Situação: 25% a 50% | `#e09bb5` | `#e09bb5` |
+| Situação: 50% até a meta | `#1f6fb5` | `#3f86d6` |
+| Situação: Atingiu a meta | `#2a0d4f` | `#e6d6ff` |
 
 A meta de distância entre tons é 8, com piso de 6 para pares que também se
-distinguem por textura. O contraste reduzido de algumas classes no tema claro
+distinguem por textura. Ela vale dentro de cada leitura e também entre o
+amarelo de “menos de 25%” e o âmbar de “piorando”, com simulação de
+daltonismo. O contraste reduzido de algumas classes no tema claro
 depende de legenda, texto, Lista e pontos para manter a distinção.
+
+A hachura da faixa C junta uma linha escura e uma clara, lado a lado, porque
+uma cor só não se destaca bem ao mesmo tempo do roxo escuro e dos tons
+claros. O desenho é o mesmo no mapa, na legenda, na Lista e no painel. A
+linha escura fica a pelo menos 8 de todas as classes da Situação e da
+Tendência, nos dois temas e com simulação de daltonismo. Como essa distância
+exagera a diferença entre tons muito escuros, a linha que mais se destaca
+também precisa de contraste de 2:1 com a classe. Dado insuficiente fica
+fora da regra: só tem pontos.
+
+As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
+painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
+mais” (exames) e “Atingiu a meta (90%)” (HPV). O tabagismo, fora do mapa,
+mostra “Atingiu a meta” ou “Acima da meta”; acima da meta não usa cor de
+classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 [Verificação de tons](../site/tests/README.md#tons-do-mapa).
 
 ## Primeira tela no celular
@@ -75,7 +94,7 @@ depende de legenda, texto, Lista e pontos para manter a distinção.
 - Filtros mostra o recorte vigente e abre uma folha não modal de até 50% da
   altura, com `popover="manual"`, seletores nativos de 44 px e atualização
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
-  período, classes e Faixa C, e o ⓘ abre a explicação completa. Mapa/Lista
+  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
@@ -99,8 +118,8 @@ depende de legenda, texto, Lista e pontos para manter a distinção.
 - O mapa tem 653 px de altura a 1280 × 800 e 753 px a 1440 × 900, com ou
   sem JavaScript. Selecionar um município reduz apenas a largura do mapa.
 - Legenda no canto inferior esquerdo, com período, classes, acesso à
-  explicação completa e, sem seleção, a frase correspondente a Tendência
-  ou Situação. A ressalva de 18 rem fica sob os filtros sem redimensionar
+  explicação completa e, sem seleção, a pergunta do Indicador em “Como está
+  hoje” e a frase correspondente a Tendência ou Situação. A ressalva de 18 rem fica sob os filtros sem redimensionar
   o mapa e entra no fluxo da Lista. O enquadramento reserva legenda e
   ressalva com a menor perda de zoom. A legenda usa ajuda de 24 px no
   desktop e 44 px no celular.
@@ -119,17 +138,24 @@ depende de legenda, texto, Lista e pontos para manter a distinção.
   têm pelo menos 44 × 44 px e 8 px de separação. Nomes longos e o valor
   selecionado do controle nativo quebram linha. No desktop, o nome fica
   fixo no topo da coluna.
-- Legenda acompanha o resultado. O resumo destaca o valor em 32 px, o que
-  mede, a classe com cor e textura, o ano e o período da Tendência ou a
-  Referência. Na leitura regional, “seu município e vizinhos” e o nome da
-  região acompanham o resultado. O tratamento inclui a % sem informação e
-  o aviso da Faixa C. Dado insuficiente substitui o valor por texto e pontos.
-  Nesse caso, a Faixa C passa para o Eixo aberto, junto da Tendência da UF
-  e da Ação. Mortalidade traz taxa e Tendência. C55 não calculável tem
-  apresentação própria, sem pontos. HPV tem Situação e explica a série curta.
-  A ressalva integral da próstata aparece no resumo e nos detalhes.
+- Legenda acompanha o resultado. O bloco segue esta ordem: aviso regional,
+  quando houver, pergunta, frase com o número em 32 px, Situação e Tendência com cor
+  e textura (a leitura do mapa primeiro), margem, origem e período do valor,
+  % sem informação e aviso da Faixa C. A origem própria acompanha o período.
+  A regional só aparece no aviso. Os [textos e o arredondamento](spec.md#9-referência-e-situação)
+  são os mesmos no tooltip, na Lista, no resumo, no painel e na página sem JavaScript.
+  No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
+  cabem em uma linha a 390 px, e o que não couber na altura rola dentro dele. Dado insuficiente
+  substitui o valor por texto e pontos. Nesse caso, a Faixa C passa para o
+  Eixo aberto, junto da Tendência da UF e da Ação. Mortalidade traz taxa e
+  Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
+  tem Situação e explica a série curta. A ressalva integral da próstata
+  aparece no resumo e nos detalhes. No celular, a margem aparece só com os
+  detalhes abertos, para o resumo não cobrir mais mapa.
 - Um Eixo aberto por vez, com Acesso ao tratamento primeiro e resultados
-  nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias.
+  nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
+  que traz ali também o período somado do valor. Um valor regional começa
+  por “Dado da região:”.
   No Eixo aberto, a ordem é título, período, Situação e Referência,
   Tendência, % sem informação, Ação, série, fonte e método, conforme o
   Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
@@ -141,6 +167,11 @@ depende de legenda, texto, Lista e pontos para manter a distinção.
   Toque no mapa conserva o foco da exploração e retira o tooltip. Mouse
   restaura o hover, inclusive em dispositivos híbridos. A seleção ganha
   contorno externo na cor da superfície.
+- **Territórios:** municípios com o dado da mesma Região imediata aparecem
+  sem divisa entre si, sem falhas no preenchimento nem na hachura. As
+  demais divisas permanecem, conforme a [spec](spec.md#111-mapa-inicial).
+  O mouse contorna o território inteiro, ou só o município com dado
+  próprio ou Dado insuficiente. A seleção contorna só o município.
 - “Compartilhar” é secundário e fica junto de “Ver detalhes” no resumo,
   abaixo do nome nos detalhes móveis e junto ao nome no desktop.
   Compartilhamento e cópia seguem a [spec](spec.md#112-meu-município-consulta-integrada).
@@ -152,19 +183,24 @@ depende de legenda, texto, Lista e pontos para manter a distinção.
   de Dado insuficiente ou “Sem dado neste recorte”. O foco, a câmera e o
   contexto de cada visualização seguem as regras da
   [spec](spec.md#111-mapa-inicial), inclusive em rotação, recarga e nova tentativa.
+  Girar o celular e voltar retoma o enquadramento anterior, mesmo que a pessoa
+  tenha deixado a seleção sob os controles.
 
 ## Lista
 
 - Substitui o mapa na mesma área, com ordem por UF e nome. A própria
   largura da Lista define a apresentação. Abaixo de 640 px, cada linha
-  exibe nome, classe com cor e textura, Faixa C quando aplicável e valor
-  em 20 px. O nome seleciona o município. O ⌄ expande UF, outra leitura,
-  nota do valor, origem, % sem informação e qualidade do registro.
+  exibe nome, classe com cor e textura, Faixa C quando aplicável e o número
+  da frase em 20 px. Se o dado é regional, “Dado da região” vem entre o nome e
+  a classe. O nome seleciona o município. O ⌄ expande a origem por extenso, no
+  mesmo lugar, e UF, outra leitura, nota do valor, frase, % sem informação e
+  qualidade do registro. Nas duas formas, a origem vem antes do valor.
 - Na forma larga, a tabela tem filetes, cabeçalho e coluna do município
   fixos, e valores tabulares alinhados à direita. As duas formas mantêm
   semântica de tabela, rótulos em texto, `aria-colindex` e
   `aria-expanded` no controle da linha. “Dados em lista” e a legenda da
   tabela ficam disponíveis a leitores de tela.
+- Em “Como está hoje”, a pergunta do Indicador fica visível acima do período.
 - A barra mantém UF e contagem, com período da Tendência ou Referência e
   ano do valor à vista. “Como ler esta lista” reúne as notas e a Faixa C.
   No celular, a rolagem é interna e permite alcançar a última linha e

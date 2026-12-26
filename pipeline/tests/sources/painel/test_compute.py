@@ -1,3 +1,5 @@
+import pytest
+
 from pipeline.sources.painel.models import CaseCounts
 from pipeline.sources.painel.compute import within_60_days_layer
 
@@ -31,31 +33,75 @@ def test_every_municipality_of_the_mesh_is_in_the_layer():
         "status": None,
         "status_note": None,
         "value": None,
+        "ci_low": None,
+        "ci_high": None,
         "without_treatment_info": None,
         # No case at all in Mato Grosso: no band to give.
         "quality_band": None,
     }
 
 
-def test_a_municipality_carries_its_class_and_latest_consolidated_shares():
+def test_a_municipality_carries_its_class_and_recent_consolidated_shares():
     counts = rising("261160")
-    # Provisional 2025–2026 would show a collapse; they must not be the latest value.
+    # Provisional 2025–2026 would show a collapse; they must not enter the value.
     counts[(2025, "261160")] = CaseCounts(cases=1000, within_60_days=100, without_treatment_info=800)
 
     layer = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional=PROVISIONAL)
 
-    # 2024 is the 11th year: 30% + 10 × 3 points = 60% of the chemo/radio cases;
-    # 100 of all the 1000 cases without information.
+    # 2022, 2023 and 2024 are at 54%, 57% and 60% of 500 chemo/radio cases each: 855 of 1500;
+    # 300 of all the 3000 cases without information.
     assert layer["municipalities"]["261160"] == {
         "origin": "municipality",
         "trend": "improving",
-        "status": "far",
+        "status": "from_50_to_reference",
         "status_note": None,
-        "value": 60.0,
+        "value": 57.0,
+        "ci_low": 54.5,
+        "ci_high": 59.5,
         "without_treatment_info": 10.0,
         # 10% without information in 2020–2024; the provisional 80% of 2025 stays out.
         "quality_band": "A",
     }
+
+
+def three_years(on_time, cases, without_info=(0, 0, 0)):
+    """Recife's 2022, 2023 and 2024, after steady years of 1000 cases, 500 of them chemo/radio and 450 on time."""
+    counts = {(year, "261160"): CaseCounts(1000, 900, 50, 500, 450) for year in YEARS}
+    for year, n, total, missing in zip((2022, 2023, 2024), on_time, cases, without_info, strict=True):
+        counts[(year, "261160")] = CaseCounts(
+            cases=2 * total, within_60_days=n, without_treatment_info=missing, chemo_radio=total, chemo_radio_within_60_days=n
+        )
+    return counts
+
+
+def test_the_value_pools_the_three_latest_consolidated_years_with_a_wilson_margin():
+    # 81 of 263 is a published example of the Wilson interval: 25.53% to 36.62% (Newcombe 1998, table I).
+    # The mean of the three yearly shares would be 29.2%, and 2024 alone 40%.
+    counts = three_years(on_time=(30, 11, 40), cases=(100, 63, 100), without_info=(10, 20, 30))
+
+    entry = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional=PROVISIONAL)["municipalities"]["261160"]
+
+    assert (entry["value"], entry["ci_low"], entry["ci_high"]) == (30.8, 25.5, 36.6)
+    assert entry["status"] == "from_25_to_50"
+    # 60 of the 526 cases diagnosed in the same three years.
+    assert entry["without_treatment_info"] == 11.4
+
+
+@pytest.mark.parametrize(("on_time", "expected"), [
+    # 0 of 20 is another example of the same table; 20 of 20 is its mirror.
+    ((0, 0, 0), (0.0, 0.0, 16.1)), ((7, 7, 6), (100.0, 83.9, 100.0)),
+])
+def test_the_margin_stays_within_the_possible_shares(on_time, expected):
+    counts = three_years(on_time=on_time, cases=(7, 7, 6))
+    entry = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional=PROVISIONAL)["municipalities"]["261160"]
+    assert (entry["value"], entry["ci_low"], entry["ci_high"]) == expected
+
+
+def test_with_fewer_consolidated_years_the_value_pools_the_ones_there_are():
+    counts = {(year, "261160"): CaseCounts(100, 50, 0, 50, 20 + year - 2023) for year in (2023, 2024, 2025)}
+    layer = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional={2025})
+    assert layer["period"]["value_years"] == [2023, 2024]
+    assert layer["municipalities"]["261160"]["value"] == 41.0
 
 
 def test_the_layer_states_its_period():
@@ -69,25 +115,29 @@ def test_the_layer_states_its_period():
         "trend": [2015, 2024],
         "trend_cases": "chemo_radio",
         "value_cases": "chemo_radio",
+        "value_years": [2022, 2024],
         "quality_years": [2020, 2024],
     }
 
 
-def test_shares_are_rounded_to_one_decimal_and_absent_without_cases_that_year():
-    # The window is 2023–2024; 40 chemo/radio cases in it reach the minimum of 20 a year.
+def test_shares_are_rounded_to_one_decimal_and_absent_without_cases_in_the_three_years():
+    # The window is 2021–2024; Recife's 80 chemo/radio cases, all of 2021, reach the minimum of 20 a year.
     counts = {
-        (2023, "261160"): CaseCounts(cases=3, within_60_days=1, without_treatment_info=2, chemo_radio=40),
-        (2025, "261160"): CaseCounts(cases=5, within_60_days=5, without_treatment_info=0),
-        (2024, "355030"): CaseCounts(
+        (year, "355030"): CaseCounts(
             cases=63, within_60_days=21, without_treatment_info=42, chemo_radio=42, chemo_radio_within_60_days=14
-        ),
+        )
+        for year in range(2021, 2025)
     }
+    counts[(2021, "261160")] = CaseCounts(cases=80, chemo_radio=80, chemo_radio_within_60_days=20)
+    counts[(2025, "261160")] = CaseCounts(cases=5, within_60_days=5, without_treatment_info=0)
 
     layer = within_60_days_layer(counts, immediate_region_of={"261160": "260001", "355030": "350001"}, provisional={2025})
 
     assert layer["municipalities"]["355030"]["value"] == 33.3
     assert layer["municipalities"]["355030"]["without_treatment_info"] == 66.7
-    assert layer["municipalities"]["261160"]["value"] is None
+    recife = layer["municipalities"]["261160"]
+    assert recife["origin"] == "municipality"
+    assert [recife[key] for key in ("value", "ci_low", "ci_high", "status", "without_treatment_info")] == [None] * 5
 
 
 def test_a_municipality_that_loses_only_surgeries_keeps_its_value():
@@ -109,9 +159,9 @@ def test_a_municipality_that_loses_only_surgeries_keeps_its_value():
     shown_before = within_60_days_layer(before, immediate_region_of=RECIFE, provisional=PROVISIONAL)
     shown_after = within_60_days_layer(after, immediate_region_of=RECIFE, provisional=PROVISIONAL)
 
-    assert shown_after["municipalities"]["261160"]["value"] == shown_before["municipalities"]["261160"]["value"] == 60.0
-    # The % without information stays over all the cases diagnosed: 100 of 700 now.
-    assert shown_after["municipalities"]["261160"]["without_treatment_info"] == 14.3
+    assert shown_after["municipalities"]["261160"]["value"] == shown_before["municipalities"]["261160"]["value"] == 57.0
+    # The % without information stays over all the cases diagnosed: 300 of 2700 now.
+    assert shown_after["municipalities"]["261160"]["without_treatment_info"] == 11.1
 
 
 def test_a_registry_step_outside_chemo_radio_cases_does_not_change_the_class():
@@ -134,11 +184,13 @@ def test_a_registry_step_outside_chemo_radio_cases_does_not_change_the_class():
     assert layer["municipalities"]["261160"] == {
         "origin": "municipality",
         "trend": "stable",
-        "status": "far",
+        "status": "from_25_to_50",
         "status_note": None,
-        # The value is over the 2024 chemo/radio cases: 158 of 400 on time.
-        "value": 39.5,
-        # The % without information stays over all the 2024 cases.
+        # The value is over the 2022–2024 chemo/radio cases: 478 of 1200 on time.
+        "value": 39.8,
+        "ci_low": 37.1,
+        "ci_high": 42.6,
+        # The % without information stays over all the cases of the same years.
         "without_treatment_info": 27.0,
         "quality_band": "B",
     }
@@ -167,14 +219,16 @@ def test_a_small_municipality_shows_its_immediate_region():
     layer = within_60_days_layer(counts, immediate_region_of=immediate_region_of, provisional=PROVISIONAL)
 
     assert layer["municipalities"]["261160"]["origin"] == "municipality"
-    # 2024: (300 + 4 + 4) of (500 + 8 + 8) chemo/radio cases on time;
-    # (100 + 2 + 2) of (1000 + 16 + 16) cases without information.
+    # 2022–2024: (855 + 12 + 12) of (1500 + 24 + 24) chemo/radio cases on time;
+    # (300 + 6 + 6) of (3000 + 48 + 48) cases without information.
     assert layer["municipalities"]["260005"] == {
         "origin": "immediate_region",
         "trend": "improving",
-        "status": "far",
+        "status": "from_50_to_reference",
         "status_note": None,
-        "value": 59.7,
+        "value": 56.8,
+        "ci_low": 54.3,
+        "ci_high": 59.2,
         "without_treatment_info": 10.1,
         "quality_band": "A",
     }
@@ -195,6 +249,8 @@ def test_a_municipality_without_enough_data_nor_region_exports_no_value():
         "status": None,
         "status_note": None,
         "value": None,
+        "ci_low": None,
+        "ci_high": None,
         "without_treatment_info": None,
         # The band is the UF's: it does not reveal the municipality's few cases.
         "quality_band": "A",
@@ -267,8 +323,8 @@ def test_status_uses_the_same_cascade_and_chemo_radio_value_as_the_trend():
     counts = rising('261160', start=0.8, step=0) | small('260005')
     layer = within_60_days_layer(counts, immediate_region_of={'261160': '260001', '260005': '260001', '510183': '510001'}, provisional=PROVISIONAL)
     assert layer['reference'] == {'value': 100, 'label': 'o que a lei garante'}
-    assert layer['municipalities']['261160']['status'] == 'near'
-    assert layer['municipalities']['260005']['status'] == 'far'
+    assert layer['municipalities']['261160']['status'] == 'from_50_to_reference'
+    assert layer['municipalities']['260005']['status'] == 'from_50_to_reference'
     assert layer['municipalities']['510183']['status'] is None
 
 
@@ -278,9 +334,13 @@ def test_prostate_has_no_status_or_reference():
     assert layer['municipalities']['261160']['status'] is None
 
 
-def test_status_does_not_promote_a_value_rounded_up_to_the_reference():
-    counts = rising('261160')
-    counts[(2024, '261160')] = CaseCounts(cases=10000, chemo_radio=10000, chemo_radio_within_60_days=9999)
-    layer = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional=PROVISIONAL)
-    assert layer['municipalities']['261160']['value'] == 100.0
-    assert layer['municipalities']['261160']['status'] == 'near'
+@pytest.mark.parametrize(('on_time', 'value', 'status'), [
+    (2499, 25.0, 'below_25'), (2500, 25.0, 'from_25_to_50'),
+    (4999, 50.0, 'from_25_to_50'), (5000, 50.0, 'from_50_to_reference'),
+    (9999, 100.0, 'from_50_to_reference'), (10000, 100.0, 'reached'),
+])
+def test_status_cuts_the_exact_share_and_not_the_published_rounding(on_time, value, status):
+    counts = rising('261160') | {(year, '261160'): CaseCounts() for year in (2022, 2023)}
+    counts[(2024, '261160')] = CaseCounts(cases=10000, chemo_radio=10000, chemo_radio_within_60_days=on_time)
+    entry = within_60_days_layer(counts, immediate_region_of=RECIFE, provisional=PROVISIONAL)['municipalities']['261160']
+    assert (entry['value'], entry['status']) == (value, status)

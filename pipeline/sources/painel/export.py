@@ -64,11 +64,13 @@ def _period_text(period: Mapping[str, Any]) -> str:
     first, last = period["first_year"], period["last_year"]
     provisional = ", ".join(str(y) for y in period["provisional"])
     trend_first, trend_last = period["trend"]
+    value_first, value_last = period["value_years"]
     quality_first, quality_last = period["quality_years"]
     return (
         f"Anos de diagnóstico {first}–{last} ({provisional} provisórios). "
-        f"Tendência {trend_first}–{trend_last} e valor de {period['latest']} medidos nos casos tratados "
+        f"Tendência {trend_first}–{trend_last} e valor de {value_first}–{value_last} medidos nos casos tratados "
         "com quimioterapia ou radioterapia; "
-        f"% sem informação de {period['latest']} sobre todos os casos diagnosticados; "
+        "margem do valor: intervalo de 95% de Wilson; "
+        f"% sem informação de {value_first}–{value_last} sobre todos os casos diagnosticados; "
         f"faixa de qualidade {quality_first}–{quality_last}, por UF, sobre todos os casos diagnosticados"
     )

@@ -2,7 +2,7 @@
 import ContextHelp from "./ContextHelp.astro";
 import {
   HATCH_CSS,
-  STATUS_STATES, STATUS_LABELS, STATUS_LEGEND, statusSwatch,
+  STATUS_STATES, STATUS_LEGEND, statusDescriptions, statusLabels, statusSwatch,
   INDICATORS,
   QUALITY_WARNING,
   REGION_NOTE,
@@ -11,6 +11,7 @@ import {
   measuredCasesText,
   trendDescriptions,
   trendPeriodText,
+  valuePeriodText,
   qualityPeriodText,
   trendSwatch,
   type Period,
@@ -28,8 +29,8 @@ const measuredCases = measuredCasesText(period);
 const qualityPeriod = qualityPeriodText(period);
 ---
 
-<section class="legend" aria-label="Legenda da Tendência">
-  <div class="trend-legend">
+<section class="legend" aria-label="Legenda da Situação">
+  <div class="trend-legend" hidden>
     <h2>Tendência {trendPeriodText(period)}</h2>
     <p>A cor mostra como o indicador mudou ao longo dos anos. Não é um ranking entre municípios.</p>
     <p class="legend-measured-cases">{measuredCases && `${measuredCases}.`}</p>
@@ -46,8 +47,8 @@ const qualityPeriod = qualityPeriodText(period);
       }
     </ul>
   </div>
-  <div class="status-legend" hidden>
-    <h2>Situação em {period.latest}</h2>
+  <div class="status-legend">
+    <h2>Situação em {valuePeriodText(period)}</h2>
     <p>{STATUS_LEGEND}</p>
     <p class="legend-reference">Referência: 100% — o que a lei garante.</p>
     <p class="legend-measured-cases">{measuredCases && `${measuredCases}.`}</p>
@@ -55,8 +56,8 @@ const qualityPeriod = qualityPeriodText(period);
       {STATUS_STATES.map(state => (
         <li>
           <span class="swatch" style={`background: ${statusSwatch(state)}`} aria-hidden="true" />
-          <ContextHelp id={`status-legend-${state}`} label={STATUS_LABELS[state]}>
-            {{ reached: "100% ou mais da referência.", near: "de 80% a menos de 100% da referência.", far: "menos de 80% da referência.", insufficient: "poucos casos no município e na sua região para calcular a Situação." }[state]}
+          <ContextHelp id={`status-legend-${state}`} label={statusLabels(indicator)[state]}>
+            <span data-status-description={state}>{statusDescriptions(indicator)[state]}</span>
           </ContextHelp>
         </li>
       ))}

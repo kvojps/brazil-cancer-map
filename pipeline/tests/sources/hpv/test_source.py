@@ -239,6 +239,32 @@ def test_above_100_is_kept_and_invalid_export_preserves_previous_files(tmp_path)
     assert (site / 'manifest.json').read_bytes() == previous
 
 
+@pytest.mark.parametrize(('girls', 'boys', 'expected'), [
+    (15, 30, ('from_25_to_50', 'from_25_to_50', 'from_50_to_reference')),
+    (14, 54, ('from_50_to_reference', 'below_25', 'reached')),
+])
+def test_total_and_each_sex_are_classified_by_their_own_coverage(tmp_path, girls, boys, expected):
+    # 60 girls and 60 boys: 15, 30 and 54 vaccinated are exactly 25%, 50% and the 90% reference.
+    source, site, clean = prepared_source(tmp_path)
+    vaccinated = {'Feminino': girls, 'Masculino': boys}
+    path = clean / 'official.json'
+    official = json.loads(path.read_text())
+    for row in official['records']:
+        if row['municipality'] == '110001':
+            row.update(vaccinated=vaccinated[row['sex']], coverage=vaccinated[row['sex']] / 60)
+    path.write_text(json.dumps(official))
+    reference_path = tmp_path / 'references.json'
+    reference = json.loads(reference_path.read_text())
+    shares = {'F': girls / 60, 'M': boys / 60, None: (girls + boys) / 120}
+    for observation in reference['observations']:
+        observation['value'] = 100 * shares[observation['sex']]
+    reference_path.write_text(json.dumps(reference))
+    source.compute()
+    source.export()
+    entry = json.loads((site / 'map/hpv/all.json').read_text())['municipalities']['110001']
+    assert (entry['status'], entry['by_sex']['F']['status'], entry['by_sex']['M']['status']) == expected
+
+
 def test_new_municipality_uses_region_without_inventing_census_population(tmp_path):
     source, site, _ = prepared_source(tmp_path)
     path = site / 'municipalities.json'
@@ -250,7 +276,7 @@ def test_new_municipality_uses_region_without_inventing_census_population(tmp_pa
     entry = json.loads((site / 'map/hpv/all.json').read_text())['municipalities']['510183']
     assert entry['origin'] == 'immediate_region'
     assert entry['value'] == 100 * 2 / 132
-    assert 'Censo 2022' in entry['denominator_note']
+    assert entry['denominator_note'] == 'Município criado após o Censo 2022; usamos a população de toda a região.'
 
 
 def test_cohort_leaves_the_age_range_and_current_year_does_not_set_status(tmp_path):

@@ -1,6 +1,6 @@
 # Tendência em variação percentual relativa, com faixa de ±1% em todos os indicadores
 
-O Mapa inicial é pintado pela Tendência, então a regra que classifica cada indicador define a primeira impressão do site. Os modelos diferem por indicador, e o coeficiente de um modelo logístico ou linear não está na mesma escala do de um quasi-Poisson. Decidimos em 02/11/2026 que toda Tendência é uma única **variação percentual anual, relativa ao próprio valor do indicador**, sobre os últimos até 10 anos consolidados, com IC 95%. "Estável" significa o IC inteiro dentro de ±1% ao ano, sem exceção por indicador.
+O Mapa inicial era pintado pela Tendência quando decidimos (desde o [ADR 11](0011-four-fixed-status-classes.md), abre em “Como está hoje”), então a regra que classifica cada indicador definia a primeira impressão do site. Os modelos diferem por indicador, e o coeficiente de um modelo logístico ou linear não está na mesma escala do de um quasi-Poisson. Decidimos em 02/11/2026 que toda Tendência é uma única **variação percentual anual, relativa ao próprio valor do indicador**, sobre os últimos até 10 anos consolidados, com IC 95%. "Estável" significa o IC inteiro dentro de ±1% ao ano, sem exceção por indicador.
 
 O corte é uma convenção do projeto, mais tolerante que a do NCI (±0,5%, que o próprio NCI chama de "um tanto arbitrária, mas consistente entre medidas"). A separação entre "estável" e "sem direção clara" impede que falta de dado vire falsa estabilidade.
 

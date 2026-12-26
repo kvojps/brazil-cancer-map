@@ -57,7 +57,7 @@ for (const path of PAGES) {
 test('the Mapa link returns from the directory to the theme, the filters and the selection', async () => {
   const page = await browser.newPage();
   try {
-    await page.goto(`${base}/municipio/261160-recife/?indicador=mammography&tipo=breast&modo=hoje&visualizacao=lista&theme=dark`);
+    await page.goto(`${base}/municipio/261160-recife/?indicador=mammography&tipo=breast&modo=tendencia&visualizacao=lista&theme=dark`);
     await page.locator('#municipality-search:enabled').waitFor();
     await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Municípios por UF', exact: true }).click();
     await page.waitForURL('**/municipios/**');
@@ -66,7 +66,7 @@ test('the Mapa link returns from the directory to the theme, the filters and the
     // The dashboard normalizes the selection to its path.
     await page.waitForURL('**/municipio/261160-recife/**');
     const url = new URL(page.url());
-    for (const [key, value] of Object.entries({ indicador: 'mammography', tipo: 'breast', modo: 'hoje', visualizacao: 'lista', theme: 'dark' })) assert.equal(url.searchParams.get(key), value, key);
+    for (const [key, value] of Object.entries({ indicador: 'mammography', tipo: 'breast', modo: 'tendencia', visualizacao: 'lista', theme: 'dark' })) assert.equal(url.searchParams.get(key), value, key);
   } finally { await page.close(); }
 });
 

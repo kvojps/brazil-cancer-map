@@ -12,9 +12,20 @@ const TARGET_DISTANCE = 8;
 const TEXTURED_FLOOR = 6;
 
 const TREND_TOKENS = ['--trend-improving', '--trend-worsening', '--trend-stable', '--trend-no-clear-direction', '--insufficient'];
-const STATUS_TOKENS = ['--status-reached', '--status-near', '--status-far', '--insufficient'];
+const STATUS_TOKENS = ['--status-below-25', '--status-from-25-to-50', '--status-from-50-to-reference', '--status-reached', '--insufficient'];
+/** The two readings share a page over time: "menos de 25%" must not read as "piorando" after a mode change. */
+const ACROSS_READINGS = ['--status-below-25', '--trend-worsening'];
 /** Insufficient data always carries its dots, so it may sit on the floor. */
 const TEXTURED_TOKEN = '--insufficient';
+/**
+ * The band C hatch crosses every class except insufficient data, which keeps only its dots.
+ * Its dark line keeps the target distance from the class under it. Because the distance
+ * overstates differences between very dark tones, the stronger of its two lines must also
+ * reach this contrast ratio.
+ */
+const HATCH_TOKEN = '--quality-hatch';
+const HATCH_EDGE_TOKEN = '--quality-hatch-edge';
+const HATCH_CONTRAST = 2;
 
 /** Machado, Oliveira and Fernandes (2009), severity 1, applied to linear RGB. */
 const VISION_MATRICES = {
@@ -51,6 +62,16 @@ export function toneDistance(first, second, vision) {
   };
   const [a, b] = [point(first), point(second)];
   return 100 * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+/** The opaque color seen where an `rgba()` line crosses a hex color. */
+function paintedOver(line, hex) {
+  const [red, green, blue, alpha] = line.match(/[\d.]+/g).map(Number);
+  const digits = hex.length === 4 ? [...hex.slice(1)].map(digit => digit + digit).join('') : hex.slice(1);
+  return '#' + [red, green, blue].map((channel, index) => {
+    const below = Number.parseInt(digits.slice(2 * index, 2 * index + 2), 16);
+    return Math.round(channel * alpha + below * (1 - alpha)).toString(16).padStart(2, '0');
+  }).join('');
 }
 
 /** WCAG contrast ratio. */
@@ -92,10 +113,32 @@ export function resolveToken(value, tokens) {
   return tokens[name];
 }
 
-/** Every pair of classes shown together that falls short of the decision. Empty when all pass. */
-export function checkMapTones(tokens) {
+/** The classes the band C hatch does not stand out from. */
+function checkHatch(tokens) {
   const failures = [];
-  for (const group of [TREND_TOKENS, STATUS_TOKENS]) {
+  for (const token of [...TREND_TOKENS, ...STATUS_TOKENS].filter(name => name !== TEXTURED_TOKEN)) {
+    const [dark, light] = [HATCH_TOKEN, HATCH_EDGE_TOKEN].map(line => paintedOver(tokens[line], tokens[token]));
+    for (const vision of [undefined, 'protanopia', 'deuteranopia']) {
+      const distance = toneDistance(dark, tokens[token], vision);
+      if (distance < TARGET_DISTANCE) {
+        failures.push(`${HATCH_TOKEN} over ${token} (${vision ?? 'normal vision'}): ${distance.toFixed(1)} < ${TARGET_DISTANCE}`);
+      }
+    }
+    const contrast = Math.max(contrastRatio(dark, tokens[token]), contrastRatio(light, tokens[token]));
+    if (contrast < HATCH_CONTRAST) {
+      failures.push(`${HATCH_TOKEN} over ${token} (contrast): ${contrast.toFixed(2)} < ${HATCH_CONTRAST}`);
+    }
+  }
+  return failures;
+}
+
+/**
+ * Every tone that falls short of the decision: classes shown together, the yellow against
+ * the amber, and the hatch over each class. Empty when all pass.
+ */
+export function checkMapTones(tokens) {
+  const failures = checkHatch(tokens);
+  for (const group of [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS]) {
     group.forEach((first, index) => {
       for (const second of group.slice(index + 1)) {
         const minimum = first === TEXTURED_TOKEN || second === TEXTURED_TOKEN ? TEXTURED_FLOOR : TARGET_DISTANCE;

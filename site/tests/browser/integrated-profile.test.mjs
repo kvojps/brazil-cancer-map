@@ -77,13 +77,13 @@ test('the consultation shows the latest filters while the indicator layer is pen
     await layerRequested.promise;
     await page.getByRole('button', { name: 'Compartilhar', exact: true }).click();
     assert.equal(await page.evaluate(() => window.sharedMunicipality),
-      base + '/municipio/261160-recife/?indicador=mammography&tipo=breast&modo=hoje');
+      base + '/municipio/261160-recife/?indicador=mammography&tipo=breast');
 
     profile.resolve();
     await ready(page);
     const result = page.locator('[data-profile-result]');
     assert.match(await result.textContent(), /mamografia/i);
-    assert.match(await result.locator('.result-context').textContent(), /^Referência/);
+    assert.match(await result.locator('.result-class').first().textContent(), /^Situação/);
     assert.equal(await page.locator('[data-panel-cancer-type]').inputValue(), 'breast');
     assert.equal(await page.locator('.indicator-table tbody tr').count(), 0);
     const resultBeforeLayer = await result.locator(':scope > :first-child').elementHandle();
@@ -145,7 +145,7 @@ test('changing filters keeps the failed consultation until its own retry', async
     await profileRetry.click();
     await ready(page);
     assert.match(await result.textContent(), /mamografia/i);
-    assert.match(await result.locator('.result-context').textContent(), /^Referência/);
+    assert.match(await result.locator('.result-class').first().textContent(), /^Situação/);
     assert.deepEqual(await page.evaluate(() => ({ url: location.href, length: history.length, state: history.state })), entry);
     assert.equal(profileAttempts, 2);
     assert.equal(documentRequests, 1);
@@ -235,7 +235,7 @@ for (const theme of ['light', 'dark']) {
     try {
       await page.goto(`${base}/?theme=${theme}`);
       await page.locator('#municipality-search:enabled').waitFor();
-      for (const [code, text] of [['120020', 'Dados do seu município'], ['120001', 'Seu município e vizinhos'], ['120034', 'Dado insuficiente'], ['210005', 'registro']]) {
+      for (const [code, text] of [['120020', 'Dado do próprio município'], ['120001', 'Este dado é de toda a região de'], ['120034', 'Dado insuficiente'], ['210005', 'registro']]) {
         await select(page, code);
         await page.locator(`.profile[data-code="${code}"]`).waitFor({ state: 'attached' });
         for (const width of [320, 768, 1280]) {

@@ -1,0 +1,14 @@
+---
+import type { Presentation } from '../map/presentation';
+import { TREND_LABELS } from '../map/indicator-layer';
+/** How a card opens: the same phrase, origin and period as the panel, which says them in its own block when it is there. */
+interface Props { shown: Presentation; note: string | null }
+const { shown, note } = Astro.props;
+---
+{shown.regional && <p class="in-result result-notice">{shown.origin}</p>}
+{shown.question && <p class="in-result result-question">{shown.question}</p>}
+{shown.phrase && <p class="card-figure in-result">{shown.phrase.before}<span class="card-value">{shown.phrase.figure}</span>{shown.phrase.after}</p>}
+{!shown.phrase && !shown.adjustment && <p class="in-result">{TREND_LABELS.insufficient}</p>}
+{!shown.regional && shown.origin && <p class="in-result">{[shown.origin, shown.reassurance].filter(Boolean).join(' ')}</p>}
+{shown.phrase && <p class="in-result">{shown.basis}</p>}
+{note && <p class="in-result">{note}</p>}

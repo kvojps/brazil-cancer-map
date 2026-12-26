@@ -33,10 +33,11 @@ def test_source_publishes_ratio_numerator_cascade_and_shared_profile_series(tmp_
     layer = json.loads((site / 'map/mammography/all.json').read_text())
     entries = layer['municipalities']
     assert entries['261160']['value'] == 0.8
-    assert entries['261160']['status'] == 'near'
+    assert entries['261160']['status'] == 'from_50_to_reference'
     assert entries['261160']['trend'] == 'stable'
     assert entries['260005']['origin'] == 'immediate_region'
     assert entries['260005']['value'] == 0.3
+    assert entries['260005']['status'] == 'from_25_to_50'
     assert entries['260010'] == entries['260005']
     assert entries['260020']['origin'] == 'insufficient'
     assert entries['260020']['value'] is None

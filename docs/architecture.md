@@ -80,7 +80,10 @@ faz nada:
 
 O [Contrato de dados](spec.md#15-contrato-de-dados) é a fronteira entre
 pipeline e site. O Astro usa os JSON commitados para exibir valores, classes
-de Tendência, Situação, origem na cascata e faixas A/B/C já calculados.
+de Tendência e Situação, origem na cascata e faixas A/B/C já calculados.
+A Situação é classificada num só módulo,
+[`status.py`](../pipeline/steps/compute/status.py), usado por todas as
+`source`s ([ADR 11](adr/0011-four-fixed-status-classes.md)).
 O [guia de desenvolvimento](development.md) mostra como rodar o site com
 esses arquivos.
 
@@ -99,22 +102,26 @@ Os caminhos abaixo são relativos à raiz do repositório.
 
 **Valor, Situação e Tendência** usam casos cujo primeiro tratamento foi
 quimioterapia, radioterapia ou ambos (`TRATAMENTO` 2, 3 ou 4). O valor é a
-proporção desses casos com tratamento em até 60 dias. A tabela do TabNet
-filtrada por modalidade confere a contagem e essa proporção.
+proporção desses casos com tratamento em até 60 dias, somando os três
+últimos anos consolidados (`value_years` no período). A margem (`ci_low` e
+`ci_high`) é o intervalo de 95% de Wilson sobre as somas, calculado em
+[`interval.py`](../pipeline/steps/compute/interval.py). A tabela do TabNet
+filtrada por modalidade confere a contagem e essa proporção ano a ano.
 
 **Percentual sem informação e faixa A/B/C** usam todos os casos
-diagnosticados. A faixa resume a qualidade do registro por UF e tipo nos
-últimos cinco anos consolidados. A tabela do TabNet de todos os casos
-confere a contagem, o percentual em até 60 dias nesse universo e o
-percentual sem informação. Veja os filtros, as tolerâncias e a evidência
-da [comparação com o TabNet](data-sources.md#painel), além da
-[decisão sobre os recortes](adr/0003-within-60-days-on-chemo-and-radio-cases.md).
+diagnosticados. O percentual usa os mesmos três anos do valor. A faixa
+resume a qualidade do registro por UF e tipo nos últimos cinco anos
+consolidados. A tabela do TabNet de todos os casos confere a contagem, o
+percentual em até 60 dias nesse universo e o percentual sem informação.
+Veja os filtros, as tolerâncias e a evidência da [comparação com o
+TabNet](data-sources.md#painel), além da [decisão sobre os
+recortes](adr/0003-within-60-days-on-chemo-and-radio-cases.md).
 
 Os três destinos em `site/public/dados/` podem ser conferidos no repositório.
 
 - [`map/within_60_days/all.json`](../site/public/dados/map/within_60_days/all.json)
   é a camada do mapa para Todos os cânceres. Em `municipalities`, cada código
-  aponta para o valor e as classes usados no mapa.
+  aponta para o valor, a margem e as classes usados no mapa.
 - [`profiles/PE.json`](../site/public/dados/profiles/PE.json)
   é o perfil de Pernambuco. Em `indicators.within_60_days.all` ficam os
   municípios e as séries usadas nas fichas, com a mesma origem do mapa.

@@ -100,6 +100,67 @@ As correções abaixo valem para o código e os insumos indicados. Para uma repr
 
 Reempacotar um estado antigo mantém os arquivos que ele já tem. Para malha e Painel, use as referências da extração original, pois as Fontes podem mudar. Para comparar mudanças no código com insumos congelados, consulte a [caracterização da pipeline](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-characterization.md) e a [verificação conjunta da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
 
+## Campos da Situação e do até 60 dias
+
+As Versões de dados posteriores a `data-2026-11-06` seguem o método de dezembro de 2026. Os campos ficam em `map/<indicador>/<tipo>.json`, em `municipalities.<código IBGE>`, e no bloco do município em `profiles/<UF>.json`. Nas tabelas CSV e Parquet, o registro do município inteiro está em `value`, com `path` igual a `["municipalities", "<código>"]` nas linhas do mapa.
+
+| Campo | Leitura |
+|---|---|
+| `status` | Classe da Situação: `below_25` (menos de 25%), `from_25_to_50` (25% a 50%), `from_50_to_reference` (50% até a meta) ou `reached` (atingiu a meta). O limite inferior pertence à classe, e o corte usa o valor antes do arredondamento. No tabagismo, só `reached` ou `above_reference`. Nulo sem Situação ou com Dado insuficiente. |
+| `period.value_years` | Primeiro e último ano somados em `value` e `without_treatment_info` no até 60 dias, hoje `[2022, 2024]`. Sem esse campo, o valor é de `period.latest`. |
+| `ci_low`, `ci_high` | Limites da margem do até 60 dias, em %: intervalo de 95% de Wilson sobre as somas. Considera só a variação do acaso, não os problemas de registro. Nulos com Dado insuficiente. No tabagismo, os mesmos nomes aparecem em cada ano da série, com o intervalo da pesquisa. |
+
+**Não compare diretamente com `data-2026-11-06` ou anterior.** Lá, o valor do até 60 dias é de um ano só (2024) e sem margem, e `status` usa `far`, `near` e `reached`. Uma diferença entre as versões nesses campos vem do método, não de mudança no cuidado. Para comparar anos, use a série anual do perfil, que não mudou de método.
+
+A série anual publica porcentagens, não contagens, e a média delas não reproduz o valor. Para refazer a soma e a margem, use `painel/cases.parquet`, do asset `state-painel.tar.gz`. O trecho abaixo confere todos os municípios e Tipos de câncer sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a do estado restaurado:
+
+```bash
+uv run --locked python - "$WORK/reference" data/clean <<'VALUE'
+import json
+import math
+import sys
+from pathlib import Path
+
+import duckdb
+
+contract, state = map(Path, sys.argv[1:])
+listing = json.loads((contract / "municipalities.json").read_text())["municipalities"]
+region = {m["code"]: m["immediate_region"] for m in listing}
+Z = 1.959963984540054
+checked = differences = 0
+for path in sorted((contract / "map/within_60_days").glob("*.json")):
+    layer = json.loads(path.read_text())
+    first, last = layer["period"]["value_years"]
+    own = {code: counts for code, *counts in duckdb.execute(
+        """SELECT municipality, sum(chemo_radio_within_60_days), sum(chemo_radio),
+                  sum(without_treatment_info), sum(cases)
+           FROM read_parquet(?) WHERE cancer_type = ? AND year BETWEEN ? AND ?
+           GROUP BY municipality""",
+        [str(state / "painel/cases.parquet"), path.stem, first, last]).fetchall()}
+    regional = {}
+    for code, counts in own.items():
+        if code in region:
+            total = regional.setdefault(region[code], [0, 0, 0, 0])
+            regional[region[code]] = [a + b for a, b in zip(total, counts)]
+    for code, m in layer["municipalities"].items():
+        if m["origin"] == "insufficient":
+            expected = [None] * 4
+        else:
+            within, treated, unknown, cases = (
+                own[code] if m["origin"] == "municipality" else regional[region[code]])
+            p, s = within / treated, Z * Z / treated
+            half = math.sqrt(s * (p * (1 - p) + s / 4))
+            expected = [100 * p, 100 * (p + s / 2 - half) / (1 + s),
+                        100 * (p + s / 2 + half) / (1 + s), 100 * unknown / cases]
+        published = [m[k] for k in ("value", "ci_low", "ci_high", "without_treatment_info")]
+        checked += 1
+        differences += any((a is None) != (b is None) or (a is not None and abs(a - b) > 0.0501)
+                           for a, b in zip(published, expected))
+print(f"{checked} leituras, {differences} diferenças")
+sys.exit(bool(differences))
+VALUE
+```
+
 ## Nível 3 — Refazer a partir das Fontes
 
 Em um clone separado, prepare Python 3.14+, `uv`, Node 24, espaço para os insumos e os pré-requisitos de [cada Fonte](data-sources.md). Instale Chromium (`uv run playwright install chromium` ou `CHROMIUM_PATH`) para baixar os agregados oficiais do HPV, obtenha o arquivo local do Vigitel com `./download-vigitel.sh` ou `VIGITEL_INPUT_PATH` e confira a edição transcrita do INCA.

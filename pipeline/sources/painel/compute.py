@@ -8,6 +8,7 @@ from typing import Any
 
 from pipeline.steps.compute.status import classify_status, status_note
 from pipeline.steps.compute.cascade import Origin, data_origins
+from pipeline.steps.compute.interval import wilson_interval
 from pipeline.steps.compute.trend import quasi_poisson_trend, trend_window
 
 from .models import (
@@ -28,12 +29,12 @@ def within_60_days_layer(
     provisional: set[int],
     cancer_type: str = "all",
 ) -> dict[str, Any]:
-    """The map layer of one cancer type: each municipality's trend and latest shares.
+    """The map layer of one cancer type: each municipality's trend and recent shares.
 
-    The trend and the value of the latest consolidated year are measured on the
-    chemo/radio cases only, a series the Painel's 2018 and 2024 breaks leave
-    untouched; the % without treatment information is over all the cases of that
-    year, as TabNet shows it (spec, sections 6.3, 7 and 9).
+    The trend and the value are measured on the chemo/radio cases only, a series
+    the Painel's 2018 and 2024 breaks leave untouched. The value pools the 3 latest
+    consolidated years and carries a 95% interval; the % without treatment
+    information is over all the cases of the same years (spec, sections 6.3, 7 and 9).
 
     A municipality below the minimum of chemo/radio cases shows its immediate
     region's trend and shares, or none at all (spec, section 8).
@@ -63,16 +64,17 @@ def within_60_days_layer(
     )
     consolidated = [year for year in years if year not in provisional]
     quality_window = (consolidated[-QUALITY_YEARS:][0], latest)
+    value_window = (consolidated[-VALUE_YEARS:][0], latest)
     quality = uf_quality(counts, {code[:2] for code in immediate_region_of}, quality_window)
     regional_shown: dict[str, dict[str, Any]] = {}
     layer = {}
     for code, origin in origins.items():
         if origin is Origin.MUNICIPALITY:
-            shown = _trend_and_shares(by_municipality[code], years, latest, provisional)
+            shown = _trend_and_shares(by_municipality[code], years, value_window, provisional)
         elif origin is Origin.IMMEDIATE_REGION:
             region = immediate_region_of[code]
             if region not in regional_shown:
-                regional_shown[region] = _trend_and_shares(by_immediate_region[region], years, latest, provisional)
+                regional_shown[region] = _trend_and_shares(by_immediate_region[region], years, value_window, provisional)
             shown = regional_shown[region]
         else:
             shown = NO_DATA
@@ -91,6 +93,7 @@ def within_60_days_layer(
         "trend": list(window),
         "trend_cases": MEASURED_CASES,
         "value_cases": MEASURED_CASES,
+        "value_years": list(value_window),
         "quality_years": list(quality_window),
     }
     return {
@@ -135,6 +138,7 @@ def within_60_days_profiles(
     """
     years = sorted({year for year, _ in counts})
     provisional = set(layer["period"]["provisional"])
+    value_window = tuple(layer["period"]["value_years"])
     by_municipality, by_region, by_uf = _group_series(counts, immediate_region_of)
     grouped = {
         **{f"municipality:{code}": series for code, series in by_municipality.items()},
@@ -163,9 +167,12 @@ def within_60_days_profiles(
     return {
         "municipalities": municipalities,
         "series": displayed,
-        "uf_trends": {uf: _trend_and_shares(series, years, layer["period"]["latest"], provisional)["trend"] for uf, series in by_uf.items()},
+        "uf_trends": {uf: _trend_and_shares(series, years, value_window, provisional)["trend"] for uf, series in by_uf.items()},
     }
 
+
+VALUE_YEARS = 3
+"""The value pools the last 3 consolidated years, steadier than any of them alone (spec, section 9)."""
 
 QUALITY_YEARS = 5
 """The quality band looks at the last 5 consolidated years (spec, section 6.3)."""
@@ -212,12 +219,17 @@ def uf_quality(
     }
 
 
-NO_DATA = {"status": None, "status_note": None, "trend": None, "value": None, "without_treatment_info": None}
+NO_DATA = {
+    "status": None, "status_note": None, "trend": None, "value": None, "ci_low": None, "ci_high": None,
+    "without_treatment_info": None,
+}
 """An insufficient municipality exports neither a class nor shares that would reveal its few cases."""
 
 
-def _trend_and_shares(series: Mapping[int, CaseCounts], years: Sequence[int], latest: int, provisional: set[int]) -> dict[str, Any]:
-    """The trend class and latest shares of a municipality's or a region's series."""
+def _trend_and_shares(
+    series: Mapping[int, CaseCounts], years: Sequence[int], value_window: tuple[int, int], provisional: set[int]
+) -> dict[str, Any]:
+    """The trend class of a municipality's or a region's series, and its shares pooled over the value's years."""
     trend = quasi_poisson_trend(
         years,
         [series[y].chemo_radio_within_60_days if y in series else 0 for y in years],
@@ -225,19 +237,23 @@ def _trend_and_shares(series: Mapping[int, CaseCounts], years: Sequence[int], la
         provisional=provisional,
         higher_is_better=True,
     )
-    last = series.get(latest, CaseCounts())
-    raw_value = 100 * last.chemo_radio_within_60_days / last.chemo_radio if last.chemo_radio else None
+    first, last = value_window
+    pooled = sum((entry for year, entry in series.items() if first <= year <= last), CaseCounts())
+    raw_value = 100 * pooled.chemo_radio_within_60_days / pooled.chemo_radio if pooled.chemo_radio else None
+    margin = wilson_interval(pooled.chemo_radio_within_60_days, pooled.chemo_radio)
     return {
         "status": classify_status(raw_value, reference=100),
         "status_note": status_note(raw_value, maximum=100),
         "trend": trend.trend_class.value if trend else None,
-        "value": _percent(last.chemo_radio_within_60_days, last.chemo_radio),
-        "without_treatment_info": _percent(last.without_treatment_info, last.cases),
+        "value": _percent(pooled.chemo_radio_within_60_days, pooled.chemo_radio),
+        "ci_low": round(margin[0], 1) if margin else None,
+        "ci_high": round(margin[1], 1) if margin else None,
+        "without_treatment_info": _percent(pooled.without_treatment_info, pooled.cases),
     }
 
 
 def _percent(count: int, cases: int) -> float | None:
-    """A count as a share of the year's cases, in percent with one decimal."""
+    """A count as a share of the cases, in percent with one decimal."""
     return round(100 * count / cases, 1) if cases else None
 
 DROP_SHARE = 0.75

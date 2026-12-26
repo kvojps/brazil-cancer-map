@@ -1,4 +1,4 @@
-import type { IndicatorLayer, MunicipalityIndicator, TrendClass, UfQuality } from '../map/indicator-layer';
+import type { IndicatorLayer, MunicipalityIndicator, SmokingStatus, TrendClass, UfQuality } from '../map/indicator-layer';
 
 export interface SeriesPoint {
   year: number;
@@ -75,7 +75,7 @@ export interface SmokingProfile {
   value: number;
   ci_low: number;
   ci_high: number;
-  status: 'reached' | 'near' | 'far';
+  status: SmokingStatus;
   trend: { trend_class: TrendClass; first_year: number; last_year: number } | null;
   period: { first_year: number; last_year: number; latest: number };
   series: { year: number; value: number; ci_low: number; ci_high: number }[];

@@ -99,7 +99,7 @@ def calculate(official_cohorts: dict[str, Any], census_rows: Sequence[CensusRow]
         result = {field: point[field] for field in ('value', 'status', 'status_note', 'by_sex')} if point else {
             **coverage_result(0, 0), 'by_sex': {sex: coverage_result(0, 0) for sex in ('F', 'M')}}
         entries[code] = {'origin': origin.value, **result, 'trend': None,
-                         'denominator_note': ('Município criado após o Censo 2022; usamos a população do seu município e vizinhos.' if code in absent else None),
+                         'denominator_note': ('Município criado após o Censo 2022; usamos a população de toda a região.' if code in absent else None),
                          'quality_band': None, 'without_treatment_info': None, 'series_id': key}
     period = {'first_year': 2020, 'last_year': max(years), 'latest': latest,
               'trend': [], 'provisional': provisional, 'single_dose_year': 2024,

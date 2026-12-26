@@ -4,63 +4,54 @@ import {
   MapLibreMap,
   NavigationControl,
   Popup,
+  setWorkerCount,
   setWorkerUrl,
   type ExpressionSpecification,
   type FilterSpecification,
+  type GeoJSONSource,
   type LngLatBoundsLike,
   type LngLat,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { feature } from "topojson-client";
-import type { Topology, GeometryCollection } from "topojson-specification";
 import {
   CANCER_TYPES,
   STATUS_COLORS,
-  statusText,
   type MapMode,
   HATCH,
   INDICATORS,
   INSUFFICIENT_DOTS,
   TREND_COLORS,
-  trendText,
   QUALITY_WARNING,
   formatPercent,
-  formatIndicatorValue,
   immediateRegionName,
   isHatched,
-  originText,
   qualityPeriodText,
   qualityText,
-  measuredCasesText,
-  trendPeriodText,
   trendState,
   ufQuality,
   type IndicatorLayer,
   type MunicipalityListing,
 } from "./indicator-layer";
+import { phraseText, present } from "./presentation";
 import { framingPaddings, type Padding } from "./framing";
-import type { CameraRenderer } from "./camera";
-
-/** Properties each municipality carries in the TopoJSON exported by the pipeline. */
-export interface MunicipalityProperties {
-  /** 6-digit IBGE code, the id used by `feature-state`. */
-  CD_MUN: string;
-  /** Immediate region code. */
-  CD_RGI: string;
-}
-
-type MeshTopology = Topology<{
-  municipalities: GeometryCollection<MunicipalityProperties>;
-}>;
+import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
+import { createTerritories, type MeshTopology, type Territories } from "./territories";
 
 const meshes = new WeakMap<MapLibreMap, GeoJSON.FeatureCollection>();
+const meshTerritories = new WeakMap<MapLibreMap, Territories>();
 const selectionPoints = new WeakMap<MapLibreMap, { code: string; point: LngLat }>();
+
+const NO_TERRITORY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export const SOURCE_ID = "municipalities";
 const FILL_LAYER = "municipality-fill";
 const DOTS_LAYER = "municipality-insufficient";
 const BORDER_LAYER = "municipality-border";
+const BORDER_SOURCE = "municipality-borders";
+const HOVER_LAYER = "municipality-hover";
+const HOVER_SOURCE = "hovered-territory";
 const DOTS_IMAGE = "insufficient-dots";
 const HATCH_LAYER = "municipality-quality-c";
 const HATCH_IMAGE = "quality-c-hatch";
@@ -89,8 +80,11 @@ const trendFill = (): ExpressionSpecification => [
 
 const statusFill = (): ExpressionSpecification => [
   "match", ["coalesce", ["feature-state", "status"], "insufficient"],
-  "reached", themeColor(STATUS_COLORS.reached), "near", themeColor(STATUS_COLORS.near),
-  "far", themeColor(STATUS_COLORS.far), themeColor(STATUS_COLORS.insufficient),
+  "below_25", themeColor(STATUS_COLORS.below_25),
+  "from_25_to_50", themeColor(STATUS_COLORS.from_25_to_50),
+  "from_50_to_reference", themeColor(STATUS_COLORS.from_50_to_reference),
+  "reached", themeColor(STATUS_COLORS.reached),
+  themeColor(STATUS_COLORS.insufficient),
 ];
 
 /** Run `handler` whenever the theme in force changes: by the URL or by the system preference. */
@@ -105,6 +99,8 @@ function onThemeChange(map: MapLibreMap, handler: () => void): void {
 // MapLibre looks for its worker next to its own module, which the bundler
 // does not emit; point it at the copy Vite publishes.
 setWorkerUrl(workerUrl);
+// Outside Safari MapLibre starts a single worker, where the municipalities would wait for the boundaries to be cut.
+setWorkerCount(2);
 
 const BRAZIL_BOUNDS: LngLatBoundsLike = [
   [-74.1, -33.8],
@@ -159,12 +155,19 @@ export async function mountMunicipalityMap(
     ]);
 
     const mesh = feature(topology, topology.objects.municipalities);
+    const territories = createTerritories(topology);
     meshes.set(map, mesh);
+    meshTerritories.set(map, territories);
+    // MapLibre simplifies each polygon on its own, which opens gaps between neighbours, visible wherever no
+    // boundary is drawn on top. This tolerance, in pixels, closes them and still paints fast; the default is 0.375.
     map.addSource(SOURCE_ID, {
       type: "geojson",
       data: mesh,
       promoteId: "CD_MUN",
+      tolerance: 0.15,
     });
+    map.addSource(BORDER_SOURCE, { type: "geojson", data: NO_TERRITORY });
+    map.addSource(HOVER_SOURCE, { type: "geojson", data: NO_TERRITORY });
     map.addLayer({
       id: FILL_LAYER,
       type: "fill",
@@ -174,21 +177,18 @@ export async function mountMunicipalityMap(
     map.addLayer({
       id: BORDER_LAYER,
       type: "line",
-      source: SOURCE_ID,
+      source: BORDER_SOURCE,
       paint: {
         "line-color": themeColor("var(--mesh-border)"),
-        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.2, 8, 1],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.3, 8, 1.2],
       },
     });
 
     map.addLayer({
-      id: "municipality-hover",
+      id: HOVER_LAYER,
       type: "line",
-      source: SOURCE_ID,
-      paint: {
-        "line-color": themeColor("var(--selection)"),
-        "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 2, 0],
-      },
+      source: HOVER_SOURCE,
+      paint: { "line-color": themeColor("var(--selection)"), "line-width": 2 },
     });
 
     // An outer border in the color of the surface keeps the outline apart from any fill and from what floats over it.
@@ -200,7 +200,7 @@ export async function mountMunicipalityMap(
       map.setPaintProperty('background', 'background-color', themeColor('var(--mesh)'));
       map.setPaintProperty(BORDER_LAYER, 'line-color', themeColor('var(--mesh-border)'));
       map.setPaintProperty(SELECTED_CASING_LAYER, 'line-color', themeColor('var(--surface)'));
-      for (const layer of ['municipality-hover', SELECTED_LAYER]) {
+      for (const layer of [HOVER_LAYER, SELECTED_LAYER]) {
         map.setPaintProperty(layer, 'line-color', themeColor('var(--selection)'));
       }
     };
@@ -215,25 +215,28 @@ export async function mountMunicipalityMap(
 /**
  * Prepare the Tendência paint and the tooltip, and return how to show a layer:
  * each call repaints every municipality through `feature-state` and moves the
- * dots and the hatching to the layer's municipalities, so switching the cancer
- * type never rebuilds the map.
+ * dots, the hatching and the boundaries to the layer's municipalities, so
+ * switching the cancer type never rebuilds the map.
  */
 export function mountIndicatorPaint(
   map: MapLibreMap,
   listing: MunicipalityListing,
-): (layer: IndicatorLayer | undefined, mode?: MapMode) => void {
+): (layer: IndicatorLayer | undefined, mode: MapMode) => void {
   addInsufficientDots(map);
   addQualityHatch(map);
 
   let current: IndicatorLayer | undefined;
-  let currentMode: MapMode = "trend";
+  let currentMode: MapMode = "status";
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
-  const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "20rem", className: 'municipality-tooltip' });
+  const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "26rem", className: 'municipality-tooltip' });
   let mouseHover = false;
-  let hovered: string | number | undefined;
+  const territories = meshTerritories.get(map)!;
+  const boundarySource = map.getSource<GeoJSONSource>(BORDER_SOURCE)!;
+  const hoverSource = map.getSource<GeoJSONSource>(HOVER_SOURCE)!;
+  let hovered: string | undefined;
   const clearHover = () => {
     popup.remove();
-    if (hovered !== undefined) map.setFeatureState({ source: SOURCE_ID, id: hovered }, { hover: false });
+    if (hovered !== undefined) hoverSource.setData(NO_TERRITORY);
     hovered = undefined;
   };
   // Pointer events precede compatibility mouse events, including those generated by touch.
@@ -251,19 +254,29 @@ export function mountIndicatorPaint(
   });
   map.on("mousemove", FILL_LAYER, (event) => {
     if (!mouseHover) return;
-    const code = event.features?.[0]?.id;
-    if (code === undefined || !current) return;
+    const id = event.features?.[0]?.id;
+    if (id === undefined || !current) return;
+    const code = String(id);
     if (hovered !== code) {
-      clearHover();
       hovered = code;
-      map.setFeatureState({ source: SOURCE_ID, id: code }, { hover: true });
+      hoverSource.setData(territories.territoryOf(code, current));
     }
     popup
       .setLngLat(event.lngLat)
-      .setDOMContent(tooltip(current, String(code), places, listing, currentMode))
+      .setDOMContent(tooltip(current, code, places, listing, currentMode))
       .addTo(map);
   });
   map.on("mouseleave", FILL_LAYER, clearHover);
+
+  // The layer whose boundaries are on the map; null before the first drawing.
+  let drawn: IndicatorLayer | undefined | null = null;
+  // Changing the mode clears the layer and shows the same one again, with the same origins and territories.
+  // Drawing in the next frame, by what is shown then, spares two redraws and a flash of every boundary.
+  const drawBoundaries = () => {
+    if (drawn === current) return;
+    drawn = current;
+    boundarySource.setData(territories.boundaries(current));
+  };
 
   // Without a layer the mesh stays neutral: no tone may suggest a class.
   const paintFill = () => map.setPaintProperty(FILL_LAYER, "fill-color",
@@ -274,7 +287,9 @@ export function mountIndicatorPaint(
     map.updateImage(HATCH_IMAGE, qualityHatchImage());
   });
 
-  return (layer, mode = "trend") => {
+  return (layer, mode) => {
+    clearHover();
+    requestAnimationFrame(drawBoundaries);
     currentMode = mode;
     current = layer;
     paintFill();
@@ -293,7 +308,6 @@ export function mountIndicatorPaint(
     }
     map.setFilter(DOTS_LAYER, codeFilter(insufficient));
     map.setFilter(HATCH_LAYER, codeFilter(hatched));
-    popup.remove();
   };
 }
 
@@ -315,24 +329,19 @@ function tooltip(
   const lines: [string, string][] = [
     ["strong", place ? `${place.name} (${place.uf})` : code],
     ["span", `${indicator} · ${CANCER_TYPES[layer.cancer_type] ?? layer.cancer_type}`],
-    ["span", `Tendência${layer.period.trend.length ? ` ${trendPeriodText(layer.period)}` : ''}: ${trendText(layer.indicator, entry)}`],
   ];
-  if (mode === "status") {
-    lines.push(["strong", `Situação em ${layer.period.latest}: ${statusText(entry, layer)}`]);
-    if (layer.reference) lines.push(["span", `Referência: ${formatIndicatorValue(layer.indicator, layer.reference.value)} — ${layer.reference.label}`]);
-  }
+  const shown = present(layer.indicator, layer, entry, immediateRegionName(place, listing), mode);
+  if (shown.regional) lines.push(["span", shown.origin!]);
+  if (shown.phrase) lines.push(["strong", phraseText(shown.phrase)]);
   if (entry?.status_note) lines.push(["em", entry.status_note]);
-  const measuredCases = measuredCasesText(layer.period);
-  if (measuredCases) lines.push(["span", measuredCases]);
-  if (entry?.value != null) {
-    lines.push([
-      "span",
-      `Em ${layer.period.latest}: ${formatIndicatorValue(layer.indicator, entry.value)} — ${INDICATORS[layer.indicator]!.valueLabel}`,
-    ]);
+  for (const { name, label } of shown.readings) lines.push(["span", `${name}: ${label}`]);
+  if (shown.adjustment) lines.push(["span", shown.adjustment]);
+  if (!shown.regional && shown.origin) lines.push(["span", shown.origin]);
+  if (shown.phrase) {
+    lines.push(["span", shown.basis]);
     if (INDICATORS[layer.indicator]!.hasTreatmentQuality) lines.push(['span',
-      `${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados sem informação de tratamento`]);
+      `${formatPercent(entry!.without_treatment_info)} de todos os casos diagnosticados sem informação de tratamento, no mesmo período`]);
   }
-  lines.push(["span", originText(entry, immediateRegionName(place, listing))]);
   const qualityPeriod = qualityPeriodText(layer.period);
   const quality = ufQuality(layer, code);
   if (qualityPeriod && quality?.band) {
@@ -389,22 +398,29 @@ function addInsufficientDots(map: MapLibreMap): void {
 
 /**
  * One tile of the band C hatching. It is transparent between the lines, so the
- * trend color shows through, and its three segments join across tiles into
+ * class color shows through, and its segments join across tiles into
  * continuous diagonals.
  */
 function qualityHatchImage(): ImageData {
-  const size = HATCH.spacing;
+  const size = HATCH.tile;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const context = canvas.getContext("2d")!;
-  context.strokeStyle = themeColor(HATCH.color);
-  context.lineWidth = HATCH.width;
-  context.beginPath();
-  for (const offset of [-size, 0, size]) {
-    context.moveTo(offset, size);
-    context.lineTo(offset + size, 0);
+  let start = 0;
+  for (const { color, width } of HATCH.lines) {
+    context.strokeStyle = themeColor(color);
+    context.lineWidth = width;
+    context.beginPath();
+    // Widths run across the lines; along the side of the tile the same distance is √2 longer.
+    const shift = (start + width / 2) * Math.SQRT2;
+    for (const offset of [-2 * size, -size, 0, size]) {
+      // One tile longer at both ends, so no line stops at the edge of the tile.
+      context.moveTo(offset + shift - size, 2 * size);
+      context.lineTo(offset + shift + 2 * size, -size);
+    }
+    context.stroke();
+    start += width;
   }
-  context.stroke();
   return context.getImageData(0, 0, size, size);
 }
 
@@ -420,7 +436,8 @@ function addQualityHatch(map: MapLibreMap): void {
       type: "fill",
       source: SOURCE_ID,
       filter: codeFilter([]),
-      paint: { "fill-pattern": HATCH_IMAGE },
+      // Antialiasing outlines each polygon with the translucent pattern again, a seam between joined municipalities.
+      paint: { "fill-pattern": HATCH_IMAGE, "fill-antialias": false },
     },
     BORDER_LAYER,
   );
@@ -450,8 +467,8 @@ function fitClearOfOverlays(map: MapLibreMap, bounds: LngLatBounds, overlays: Ma
   map.fitBounds(bounds, { padding, duration: 0 });
 }
 
-/** Reveal the selected point by the shortest pan out of the actual overlay rectangles. */
-function revealSelection(map: MapLibreMap, point: LngLat, overlays: MapOverlays, revealOutside: boolean): void {
+/** Where a point falls on the map, and what floats over the map now. */
+function overlaidPoint(map: MapLibreMap, point: LngLat, overlays: MapOverlays) {
   const mapBox = map.getContainer().getBoundingClientRect();
   const projected = map.project(point);
   const { legend, note, controls, floor } = overlayBoxes(overlays);
@@ -460,6 +477,12 @@ function revealSelection(map: MapLibreMap, point: LngLat, overlays: MapOverlays,
     && box.left < mapBox.right && box.right > mapBox.left && box.top < mapBox.bottom && box.bottom > mapBox.top);
   const covered = (x: number, y: number) => boxes.some(box => x >= box.left - mapBox.left && x <= box.right - mapBox.left
     && y >= box.top - mapBox.top && y <= box.bottom - mapBox.top);
+  return { mapBox, projected, boxes, covered };
+}
+
+/** Reveal the selected point by the shortest pan out of the actual overlay rectangles. */
+function revealSelection(map: MapLibreMap, point: LngLat, overlays: MapOverlays, revealOutside: boolean): void {
+  const { mapBox, projected, boxes, covered } = overlaidPoint(map, point, overlays);
   const outside = projected.x < 0 || projected.x >= mapBox.width || projected.y < 0 || projected.y >= mapBox.height;
   if (!covered(projected.x, projected.y) && (!outside || !revealOutside)) return;
   const xs = [1, mapBox.width - 1, projected.x, ...boxes.flatMap(box => [box.left - mapBox.left - 1, box.right - mapBox.left + 1])];
@@ -488,8 +511,7 @@ function resetCountry(map: MapLibreMap, overlays: MapOverlays): void {
   else map.fitBounds(BRAZIL_BOUNDS, { padding: 16, duration: 0 });
 }
 
-/** Frame a municipality on arrival; canvas exploration only reveals the selected point if covered. */
-function focusMunicipality(map: MapLibreMap, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false): void {
+function municipalityBounds(map: MapLibreMap, code: string): LngLatBounds {
   const bounds = new LngLatBounds();
   for (const item of meshes.get(map)?.features ?? []) {
     if (String(item.properties?.CD_MUN) !== code) continue;
@@ -501,12 +523,40 @@ function focusMunicipality(map: MapLibreMap, code: string, overlays: MapOverlays
     };
     if ('coordinates' in item.geometry) visit(item.geometry.coordinates);
   }
+  return bounds;
+}
+
+/** Where the selection was clicked, or the middle of a municipality selected elsewhere. */
+function selectionPoint(map: MapLibreMap, code: string, bounds: LngLatBounds): LngLat {
+  const clicked = selectionPoints.get(map);
+  return clicked?.code === code ? clicked.point : bounds.getCenter();
+}
+
+const canvasSize = (map: MapLibreMap) => `${map.getContainer().clientWidth}x${map.getContainer().clientHeight}`;
+
+/** Remember the view at the size of the canvas now. */
+function settleView(map: MapLibreMap, memory: ViewMemory, code: string | undefined, overlays: MapOverlays, restart: boolean): void {
+  const bounds = code ? municipalityBounds(map, code) : undefined;
+  let covered = false;
+  if (code && bounds && !bounds.isEmpty()) {
+    const { projected, covered: isCovered } = overlaidPoint(map, selectionPoint(map, code, bounds), overlays);
+    covered = isCovered(projected.x, projected.y);
+  }
+  memory.settle(code, canvasSize(map), { center: map.getCenter().toArray(), zoom: map.getZoom(), covered }, { restart });
+}
+
+/** Frame a municipality on arrival; canvas exploration only reveals the selected point if covered. */
+function focusMunicipality(map: MapLibreMap, memory: ViewMemory, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false): void {
+  const bounds = municipalityBounds(map, code);
   map.resize();
   if (!bounds.isEmpty() && map.getContainer().clientWidth) {
     if (preserveCamera) {
-      const selection = selectionPoints.get(map);
-      revealSelection(map, selection?.code === code ? selection.point : bounds.getCenter(), overlays, revealOutside);
+      const view = revealOutside ? undefined : memory.at(code, canvasSize(map));
+      const { lng, lat } = map.getCenter();
+      if (view && (view.zoom !== map.getZoom() || view.center[0] !== lng || view.center[1] !== lat)) map.jumpTo({ center: view.center, zoom: view.zoom });
+      if (!view?.covered) revealSelection(map, selectionPoint(map, code, bounds), overlays, revealOutside);
     } else fitClearOfOverlays(map, bounds, overlays);
+    settleView(map, memory, code, overlays, !preserveCamera);
   }
   highlightMunicipality(map, code);
 }
@@ -523,13 +573,31 @@ function clearMunicipality(map: MapLibreMap): void {
 
 /** The camera's view of a mounted map: overlays are measured and the clicked point remembered here. */
 export function createCameraRenderer(map: MapLibreMap, overlays: MapOverlays): CameraRenderer {
+  let selected: string | undefined;
+  const memory = createViewMemory();
+  // Only what the visitor does to the map carries an original event: drags, wheel, keys and the zoom buttons.
+  map.on('moveend', event => {
+    if ((event as { originalEvent?: Event }).originalEvent) settleView(map, memory, selected, overlays, true);
+  });
   return {
     isVisible: () => map.getContainer().clientWidth > 0,
     frameCountry: () => frameCountry(map, overlays),
-    resetCountry: () => resetCountry(map, overlays),
-    focusMunicipality: (code, { preserveCamera, revealOutside }) => focusMunicipality(map, code, overlays, preserveCamera, revealOutside),
-    highlightMunicipality: code => highlightMunicipality(map, code),
-    clearMunicipality: () => clearMunicipality(map),
+    resetCountry: () => {
+      memory.forget();
+      resetCountry(map, overlays);
+    },
+    focusMunicipality: (code, { preserveCamera, revealOutside }) => {
+      selected = code;
+      focusMunicipality(map, memory, code, overlays, preserveCamera, revealOutside);
+    },
+    highlightMunicipality: code => {
+      selected = code;
+      highlightMunicipality(map, code);
+    },
+    clearMunicipality: () => {
+      selected = undefined;
+      clearMunicipality(map);
+    },
   };
 }
 

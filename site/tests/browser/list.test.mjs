@@ -43,9 +43,9 @@ test('narrow: a closed row has name, class with swatch, Faixa C and value, and t
   const page = await open(PHONE);
   try {
     assert.equal(await isNarrow(page), true);
-    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'trend', 'value', 'more']);
+    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'status', 'value', 'more']);
     const reading = row(page, 'Balsas').locator('[data-reading]');
-    assert.match(await reading.innerText(), /Sem direção clara\s+Faixa C/);
+    assert.match(await reading.innerText(), /25% a 50%\s+Faixa C/);
     const swatch = await reading.locator('.row-swatch').evaluate(element => getComputedStyle(element).backgroundImage);
     assert.match(swatch, /repeating-linear-gradient/, 'the texture of the map');
     assert.equal(await row(page, 'Balsas').locator('[data-column="value"]').evaluate(element => getComputedStyle(element).fontSize), '20px');
@@ -56,13 +56,48 @@ test('narrow: a closed row has name, class with swatch, Faixa C and value, and t
     await control.click();
     assert.equal(await control.getAttribute('aria-expanded'), 'true');
     const opened = await row(page, 'Balsas').innerText();
-    for (const expected of [/UF: MA/, /Situação: /, /Sem informação de tratamento: /, /Origem do dado: /, /Qualidade do registro na UF: Faixa C/]) {
+    for (const expected of [/UF: MA/, /O que o número diz: 47% dos casos começaram o tratamento em até 60 dias\./, /Tendência: /, /Sem informação de tratamento: /, /Origem do dado: /, /Qualidade do registro na UF: Faixa C/]) {
       assert.match(opened, expected);
     }
     await control.click();
     assert.equal(await control.getAttribute('aria-expanded'), 'false');
-    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'trend', 'value', 'more']);
+    assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'status', 'value', 'more']);
   } finally { await page.close(); }
+});
+
+test('regional data says so before the value, in short on a closed narrow row and in full elsewhere', async () => {
+  const notice = 'Poucos casos no seu município. Este dado é de toda a região de São Luís.';
+  const narrow = await open(PHONE);
+  try {
+    assert.deepEqual(await visibleCells(narrow, 'Alcântara'), ['name', 'status', 'origin', 'value', 'more']);
+    const origin = row(narrow, 'Alcântara').locator('[data-column="origin"]');
+    const top = locator => locator.evaluate(element => element.getBoundingClientRect().top);
+    const beforeTheClass = async () => assert.ok(await top(origin) < await top(row(narrow, 'Alcântara').locator('[data-reading]')));
+    assert.equal(await origin.innerText(), 'Dado da região');
+    await beforeTheClass();
+    await toggle(narrow, 'Alcântara').click();
+    assert.equal(await origin.innerText(), `Origem do dado: ${notice}`);
+    await beforeTheClass();
+  } finally { await narrow.close(); }
+  const wide = await open(DESKTOP);
+  try {
+    const origin = row(wide, 'Alcântara').locator('[data-column="origin"]');
+    assert.equal(await origin.innerText(), notice);
+    assert.ok((await origin.boundingBox()).x < (await row(wide, 'Alcântara').locator('[data-column="value"]').boundingBox()).x);
+  } finally { await wide.close(); }
+});
+
+test('Como está hoje asks its question in view above the rows, and Tendência has none', async () => {
+  for (const viewport of [PHONE, DESKTOP]) {
+    const page = await open(viewport);
+    try {
+      const question = page.locator('.list-question');
+      assert.equal(await question.innerText(), 'Dos casos tratados, quantos começaram em até 60 dias?');
+      assert.ok((await question.boundingBox()).y < (await box(page, '.indicator-table .scroll')).top);
+      await page.locator('#map-reading').evaluate(element => { element.value = 'trend'; element.dispatchEvent(new Event('change', { bubbles: true })); });
+      await question.waitFor({ state: 'hidden' });
+    } finally { await page.close(); }
+  }
 });
 
 test('narrow: labels are real text, and a row stays open when the reading changes', async () => {
@@ -148,7 +183,7 @@ test('wide at 1280 px with the panel open: no column is cut, the last ones in th
     const widths = await page.locator('.indicator-table thead th').evaluateAll(cells => cells
       .filter(cell => cell.getBoundingClientRect().width > 0)
       .map(cell => [cell.dataset.column, cell.getBoundingClientRect().width]));
-    assert.deepEqual(widths.map(([column]) => column), ['name', 'uf', 'trend', 'status', 'note', 'value', 'missing', 'origin', 'quality']);
+    assert.deepEqual(widths.map(([column]) => column), ['name', 'uf', 'trend', 'status', 'origin', 'value', 'note', 'phrase', 'missing', 'quality']);
     for (const [column, width] of widths) assert.ok(width >= 40, `${column}: ${width}`);
     const scroller = page.locator('.indicator-table .scroll');
     await scroller.evaluate(element => { element.scrollLeft = element.scrollWidth; });
@@ -179,15 +214,15 @@ test('phone: rows scroll internally while UF, controls and notice remain reachab
 test('the period stays in view and the long paragraph is in Como ler esta lista, with the warning of band C', async () => {
   const page = await open(PHONE);
   try {
-    assert.match(await page.locator('.table-lede').innerText(), /^Tendência de \d{4}–\d{4} · valor de \d{4}$/);
+    assert.match(await page.locator('.table-lede').innerText(), /^Referência: .+ · valor de 2022–2024$/);
     const paragraph = page.locator('.table-description');
     assert.equal(await paragraph.isVisible(), false);
     assert.match(await paragraph.textContent(), /Na faixa C: Muitos casos estão sem informação de tratamento/);
     await page.getByText('Como ler esta lista').click();
     assert.equal(await paragraph.isVisible(), true);
-    await page.locator('#map-reading').evaluate(element => { element.value = 'status'; element.dispatchEvent(new Event('change', { bubbles: true })); });
-    await page.waitForFunction(() => /^Referência/.test(document.querySelector('.table-lede').textContent));
-    assert.match(await page.locator('.table-lede').innerText(), /^Referência: .+ · valor de \d{4}$/);
+    await page.locator('#map-reading').evaluate(element => { element.value = 'trend'; element.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.waitForFunction(() => /^Tendência/.test(document.querySelector('.table-lede').textContent));
+    assert.match(await page.locator('.table-lede').innerText(), /^Tendência de \d{4}–\d{4} · valor de 2022–2024$/);
   } finally { await page.close(); }
 });
 
@@ -204,7 +239,7 @@ for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {
       assert.equal(await headers.filter({ hasText: 'Tendência' }).getAttribute('aria-colindex'), '3');
       const cells = row(page, 'Balsas').locator('th, td');
       assert.deepEqual(await cells.evaluateAll(all => all.map(cell => [cell.dataset.column, cell.getAttribute('aria-colindex')])), [
-        ['name', '1'], ['uf', '2'], ['trend', '3'], ['status', '4'], ['note', '5'], ['value', '6'], ['missing', '7'], ['origin', '8'], ['quality', '9'], ['more', '10'],
+        ['name', '1'], ['uf', '2'], ['trend', '3'], ['status', '4'], ['origin', '5'], ['value', '6'], ['note', '7'], ['phrase', '8'], ['missing', '9'], ['quality', '10'], ['more', '11'],
       ]);
       assert.equal(await row(page, 'Balsas').locator('th').getAttribute('role'), 'rowheader');
       assert.equal(await page.locator('#list-heading').evaluate(element => element.getBoundingClientRect().height <= 1), true, 'the titles are for screen readers only');
@@ -327,7 +362,7 @@ test('HPV has no Tendência: its row reads as Situação, without inventing a tr
     await page.route('**/map/hpv/*.json', route => route.fulfill({ json: {
       ...source, indicator: 'hpv', period: { ...source.period, trend: [] }, quality: undefined, has_status: true,
       reference: { value: 90, label: 'meta' },
-      municipalities: { 210140: { origin: 'municipality', trend: null, status: 'near', value: 72.4, status_note: null, without_treatment_info: null, quality_band: null, series_id: null } },
+      municipalities: { 210140: { origin: 'municipality', trend: null, status: 'from_50_to_reference', value: 72.4, status_note: null, without_treatment_info: null, quality_band: null, series_id: null } },
     } }));
     await page.goto(`${base}/?visualizacao=lista&indicador=hpv&modo=hoje`);
     await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
@@ -335,7 +370,7 @@ test('HPV has no Tendência: its row reads as Situação, without inventing a tr
     assert.deepEqual(await visibleCells(page, 'Balsas'), ['name', 'status', 'value', 'more']);
     await toggle(page, 'Balsas').click();
     const opened = await row(page, 'Balsas').innerText();
-    assert.match(opened, /Perto/);
+    assert.match(opened, /50% até a meta/);
     assert.match(opened, /Tendência: Série curta, ainda sem direção/);
     assert.doesNotMatch(await page.locator('.table-lede').innerText(), /Tendência/);
     assert.doesNotMatch(await page.locator('.table-description').textContent(), /Período da Tendência/, 'no empty sentence');

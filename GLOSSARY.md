@@ -8,13 +8,13 @@
 
 **Tendência de mortalidade**: A variação da taxa de mortalidade ao longo do tempo. Só ela pinta o mapa; o painel do Meu município também mostra a taxa de mortalidade, sem contagem de óbitos e sem Situação.
 
-**Mapa inicial**: O panorama do Brasil por município, com a Tendência do indicador escolhido como leitura padrão e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios.
+**Mapa inicial**: O panorama do Brasil por município, com a Situação como leitura padrão, a Tendência como leitura alternativa e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios.
 
 **Meu município**: A consulta de um município no próprio Mapa inicial, reunindo os quatro Eixos e os indicadores disponíveis para o município ou, quando pertinente, para sua região, UF ou capital. É a visão local completa do cuidado com o câncer, para entender e agir.
 
 **Endereço**: O que a URL e a entrada de histórico guardam do Mapa inicial: o estado do mapa (indicador, Tipo de câncer e modo), o município do Meu município, a visualização (Mapa ou Lista), os detalhes abertos, a âncora do Eixo e o contexto de leitura. É o que faz o Voltar e um link compartilhado reabrirem a mesma leitura. _Evitar_: "rota" ou "estado da URL".
 
-**Tendência**: A direção recente de um indicador, em uma de quatro classes: melhorando, piorando, estável (sabemos que quase não mudou) ou sem direção clara (a mudança é incerta demais para dizer). Quando nem há casos suficientes para calcular, o indicador fica como dado insuficiente, que não é uma Tendência. Aparece em todo cartão e é a cor padrão do Mapa inicial. "Melhorando" depende do indicador: para a mortalidade, é cair; para a cobertura, é subir. É sempre medida como variação percentual anual, em relação ao próprio valor do indicador. _Evitar_: pontos percentuais para expressar a Tendência. _Evitar_: "estável" para uma série que só não mostrou mudança significativa.
+**Tendência**: A direção recente de um indicador, em uma de quatro classes: melhorando, piorando, estável (sabemos que quase não mudou) ou sem direção clara (a mudança é incerta demais para dizer). Quando nem há casos suficientes para calcular, o indicador fica como dado insuficiente, que não é uma Tendência. Aparece em todo cartão e é uma das duas leituras do Mapa inicial, a única quando não há Situação. "Melhorando" depende do indicador: para a mortalidade, é cair; para a cobertura, é subir. É sempre medida como variação percentual anual, em relação ao próprio valor do indicador. _Evitar_: pontos percentuais para expressar a Tendência. _Evitar_: "estável" para uma série que só não mostrou mudança significativa.
 
 **Ação**: Um próximo passo concreto de prevenção, cuidado ou acesso a direitos, associado a um indicador ou oferecido num eixo sem indicador pertinente ao tipo de câncer. É orientação geral, disponível mesmo quando o dado é insuficiente, e não uma conduta individual determinada pela situação do município.
 
@@ -22,9 +22,11 @@
 
 **Referência**: O valor com que a situação de um indicador é comparada. É a meta oficial (por exemplo, 100% dos casos tratados em até 60 dias); indicador sem meta compatível não tem Referência. Nunca é um ranking entre municípios.
 
-**Situação**: O valor do indicador no último ano consolidado, comparado à Referência. Aparece no cartão e no modo "como está hoje" do mapa. A mortalidade não tem Situação, só Tendência.
+**Situação**: O valor do indicador no período consolidado mais recente, em quatro classes fixas: menos de 25%, de 25% a 50%, de 50% até a Referência e atingiu a Referência. No tabagismo, em que menos é melhor, são só duas: atingiu a meta ou acima da meta. O período é o último ano, exceto no até 60 dias, que soma os três últimos. É a cor do modo "como está hoje" do Mapa inicial e aparece no cartão. A mortalidade não tem Situação, só Tendência. Nunca depende do valor de outros municípios. _Evitar_: "perto" e "longe".
 
-**Região imediata**: O grupo de municípios vizinhos definido pelo IBGE cujo dado substitui o de um município com poucos casos, tanto no Mapa inicial quanto no Meu município. Para o cidadão, aparece como "seu município e vizinhos". _Evitar_: "agregado" em texto para o público.
+**Região imediata**: O grupo de municípios vizinhos definido pelo IBGE cujo dado substitui o de um município com poucos casos, tanto no Mapa inicial quanto no Meu município. Para o cidadão, aparece como "toda a região de X". _Evitar_: "agregado" em texto para o público.
+
+**Território**: No Mapa inicial, os municípios que mostram o dado da mesma Região imediata, desenhados como uma só área, sem divisa entre eles. Muda conforme o indicador e o Tipo de câncer, e vale na Situação e na Tendência. O município com dado próprio ou Dado insuficiente não entra no Território, mesmo dentro da região, e a seleção continua sendo de um só município. _Evitar_: como sinônimo de Região imediata, que é o grupo inteiro definido pelo IBGE.
 
 **Dado insuficiente**: O estado de um indicador quando nem o município nem a sua Região imediata têm casos suficientes para calcular a Situação e a Tendência. Não é uma classe de Tendência, e a Ação continua aparecendo.
 

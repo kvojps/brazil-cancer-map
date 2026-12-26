@@ -106,9 +106,9 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/`, dicionário e nota técnica em `Doc/` e em <http://tabnet.datasus.gov.br/cgi/painel_onco/doc/painel_oncologia.pdf>, e TabNet em <http://tabnet.datasus.gov.br/cgi/dhdat.exe?PAINEL_ONCO/PAINEL_ONCOLOGIABR.def>.
 - **Volumes:** 0,20 GB, de 6,9 a 24,0 MB por arquivo. A atualização é a carga inteira.
 - **Validações, que bloqueiam:**
-  - por UF e ano, contra as duas tabelas do TabNet: contagem de casos e % em até 60 dias; na de todos os casos, também a % sem informação;
+  - por UF e ano, inclusive os três somados no valor, contra as duas tabelas do TabNet: contagem de casos e % em até 60 dias; na de todos os casos, também a % sem informação;
   - camadas cobrem os municípios da malha;
-  - porcentagens entre 0 e 100;
+  - porcentagens entre 0 e 100, e o valor dentro da sua margem;
   - toda UF com faixa de qualidade.
 - **Limiares operacionais:** 1% de diferença nos casos e 0,5 p.p. nas porcentagens por UF, porque o TabNet e o FTP se atualizam em dias diferentes.
 - **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`data/painel-series-breaks.md`](data/painel-series-breaks.md#resultado-depois-das-decisões).
@@ -170,7 +170,7 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
   |---|---|---|
   | Origem | 4.923 município, 643 região, 5 insuficientes | 5.417 município, 154 região |
   | Tendência | 938 melhorando, 535 piorando, 4.093 sem direção clara | 882 melhorando, 527 piorando, 4.162 sem direção clara |
-  | Situação | 29 alcançou, 75 perto, 5.462 longe | 109 alcançou, 250 perto, 5.212 longe |
+  | Situação (versão `0.1.0+ec33ed7`) | 3.575 menos de 25%, 1.600 em 25% a 50%, 362 em 50% até a meta, 29 em 100% ou mais | 1.320 menos de 25%, 2.327 em 25% a 50%, 1.815 em 50% até a meta, 109 em 100% ou mais |
   | Razão máxima | 1,54 | 4,16 |
 
   Os 5 insuficientes da mamografia são a Região imediata de Amparo/SP: cerca de 17 mil mulheres de 50–69 anos e poucas dezenas de exames por ano. A conferência de Recife/2025 no citopatológico, por consulta separada, deu 47.146 exames e 480.781 mulheres, ou seja, 47.146 ÷ (480.781 ÷ 3) = 0,29418.

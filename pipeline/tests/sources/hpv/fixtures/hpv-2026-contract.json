@@ -89,17 +89,17 @@
             "110001": {
               "origin": "municipality",
               "value": 0.8333333333333334,
-              "status": "far",
+              "status": "below_25",
               "status_note": null,
               "by_sex": {
                 "F": {
                   "value": 0.0,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 },
                 "M": {
                   "value": 1.6666666666666667,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 }
               },
@@ -112,17 +112,17 @@
             "110002": {
               "origin": "immediate_region",
               "value": 0.7575757575757576,
-              "status": "far",
+              "status": "below_25",
               "status_note": null,
               "by_sex": {
                 "F": {
                   "value": 0.0,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 },
                 "M": {
                   "value": 1.5151515151515151,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 }
               },
@@ -162,17 +162,17 @@
               {
                 "year": 2020,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -183,17 +183,17 @@
               {
                 "year": 2021,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -204,17 +204,17 @@
               {
                 "year": 2022,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -225,17 +225,17 @@
               {
                 "year": 2023,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -246,17 +246,17 @@
               {
                 "year": 2024,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -267,17 +267,17 @@
               {
                 "year": 2025,
                 "value": 0.7575757575757576,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -288,17 +288,17 @@
               {
                 "year": 2026,
                 "value": 0.0,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -311,17 +311,17 @@
               {
                 "year": 2020,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -332,17 +332,17 @@
               {
                 "year": 2021,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -353,17 +353,17 @@
               {
                 "year": 2022,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -374,17 +374,17 @@
               {
                 "year": 2023,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -395,17 +395,17 @@
               {
                 "year": 2024,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -416,17 +416,17 @@
               {
                 "year": 2025,
                 "value": 0.8333333333333334,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -437,17 +437,17 @@
               {
                 "year": 2026,
                 "value": 0.0,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -486,17 +486,17 @@
             "110001": {
               "origin": "municipality",
               "value": 0.8333333333333334,
-              "status": "far",
+              "status": "below_25",
               "status_note": null,
               "by_sex": {
                 "F": {
                   "value": 0.0,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 },
                 "M": {
                   "value": 1.6666666666666667,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 }
               },
@@ -509,17 +509,17 @@
             "110002": {
               "origin": "immediate_region",
               "value": 0.7575757575757576,
-              "status": "far",
+              "status": "below_25",
               "status_note": null,
               "by_sex": {
                 "F": {
                   "value": 0.0,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 },
                 "M": {
                   "value": 1.5151515151515151,
-                  "status": "far",
+                  "status": "below_25",
                   "status_note": null
                 }
               },
@@ -559,17 +559,17 @@
               {
                 "year": 2020,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -580,17 +580,17 @@
               {
                 "year": 2021,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -601,17 +601,17 @@
               {
                 "year": 2022,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -622,17 +622,17 @@
               {
                 "year": 2023,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -643,17 +643,17 @@
               {
                 "year": 2024,
                 "value": 1.5151515151515151,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -664,17 +664,17 @@
               {
                 "year": 2025,
                 "value": 0.7575757575757576,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.5151515151515151,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -685,17 +685,17 @@
               {
                 "year": 2026,
                 "value": 0.0,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -708,17 +708,17 @@
               {
                 "year": 2020,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -729,17 +729,17 @@
               {
                 "year": 2021,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -750,17 +750,17 @@
               {
                 "year": 2022,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -771,17 +771,17 @@
               {
                 "year": 2023,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -792,17 +792,17 @@
               {
                 "year": 2024,
                 "value": 1.6666666666666667,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -813,17 +813,17 @@
               {
                 "year": 2025,
                 "value": 0.8333333333333334,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 1.6666666666666667,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -834,17 +834,17 @@
               {
                 "year": 2026,
                 "value": 0.0,
-                "status": "far",
+                "status": "below_25",
                 "status_note": null,
                 "by_sex": {
                   "F": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   },
                   "M": {
                     "value": 0.0,
-                    "status": "far",
+                    "status": "below_25",
                     "status_note": null
                   }
                 },
@@ -888,17 +888,17 @@
       "110001": {
         "origin": "municipality",
         "value": 0.8333333333333334,
-        "status": "far",
+        "status": "below_25",
         "status_note": null,
         "by_sex": {
           "F": {
             "value": 0.0,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           },
           "M": {
             "value": 1.6666666666666667,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           }
         },
@@ -910,17 +910,17 @@
       "110002": {
         "origin": "immediate_region",
         "value": 0.7575757575757576,
-        "status": "far",
+        "status": "below_25",
         "status_note": null,
         "by_sex": {
           "F": {
             "value": 0.0,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           },
           "M": {
             "value": 1.5151515151515151,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           }
         },
@@ -983,17 +983,17 @@
       "110001": {
         "origin": "municipality",
         "value": 0.8333333333333334,
-        "status": "far",
+        "status": "below_25",
         "status_note": null,
         "by_sex": {
           "F": {
             "value": 0.0,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           },
           "M": {
             "value": 1.6666666666666667,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           }
         },
@@ -1005,17 +1005,17 @@
       "110002": {
         "origin": "immediate_region",
         "value": 0.7575757575757576,
-        "status": "far",
+        "status": "below_25",
         "status_note": null,
         "by_sex": {
           "F": {
             "value": 0.0,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           },
           "M": {
             "value": 1.5151515151515151,
-            "status": "far",
+            "status": "below_25",
             "status_note": null
           }
         },

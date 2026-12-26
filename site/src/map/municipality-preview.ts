@@ -1,6 +1,7 @@
-import { CANCER_TYPES, INDICATORS, formatIndicatorValue, formatPercent, originText, statusText, trendText, trendDescriptions, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
+import { CANCER_TYPES, INDICATORS, formatPercent, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
+import { phraseText, present, referenceText } from './presentation.ts';
 import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction } from '../content/actions.ts';
-import { TREATMENT_SCOPE, INSUFFICIENT_CASES, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';
+import { TREATMENT_SCOPE, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';
 import { municipalityPath, type UfProfile } from '../profile/profile.ts';
 
 type Place = MunicipalityListing['municipalities'][number];
@@ -10,34 +11,33 @@ const methodology: Record<string, string> = { within_60_days: '60-dias', mammogr
 
 /** Render published results only; the full series and other axes belong to the municipal page. */
 export function renderMunicipalityPreview(place: Place, region: string, layer: IndicatorLayer | undefined, mode: MapMode, details?: UfProfile, indicator = layer?.indicator ?? 'within_60_days', cancerType = layer?.cancer_type ?? 'all'): string {
-  const presentation = INDICATORS[indicator]!;
+  const indicatorTexts = INDICATORS[indicator]!;
   const treatment = indicator === 'within_60_days';
   const hpv = indicator === 'hpv';
   const mortality = indicator === 'mortality';
   const entry = layer?.municipalities[place.code];
-  const lines = [p(`${place.name} (${place.uf})`), `<h3>${escape(presentation.name)}</h3>`, p(`${CANCER_TYPES[cancerType]} · ${mode === 'trend' ? 'Tendência' : 'Como está hoje'}`)];
+  const lines = [p(`${place.name} (${place.uf})`), `<h3>${escape(indicatorTexts.name)}</h3>`, p(`${CANCER_TYPES[cancerType]} · ${mode === 'trend' ? 'Tendência' : 'Como está hoje'}`)];
   if (!layer || !entry) lines.push(p('Os dados desta seleção ainda não estão disponíveis. Você pode consultar os demais indicadores em Meu município.'));
   else {
     const { period } = layer;
     if (treatment && entry.quality_band === 'C') lines.push(`<p class="warning"><strong>${QUALITY_WARNING}</strong></p>`);
-    lines.push(p(originText(entry, region)), p(`Período dos dados: ${period.first_year}–${period.last_year}. Último ano consolidado: ${period.latest}.`));
-    if (entry.origin === 'immediate_region') lines.push(p('Há poucos casos ou pessoas no município; usamos os dados do seu município e vizinhos.'));
-    if (entry.origin === 'insufficient' && !entry.adjustment_note) lines.push(p(hpv ? 'A população de 9–14 anos é insuficiente aqui e na região para calcular o indicador.' : INSUFFICIENT_CASES));
-    else {
-      if (entry.adjustment_note) lines.push(p('Ajuste não calculável: faltam registros para estimar a redistribuição do C55. Os anos afetados ficam sem taxa; isso não significa automaticamente dado insuficiente.'));
-      lines.push(p(`${presentation.valueLabel} em ${period.latest}: ${formatIndicatorValue(indicator, entry.value)}`));
-      if (layer.has_status && !mortality) {
-        lines.push(p(`Situação: ${statusText(entry, layer)}`));
-        if (layer.reference) lines.push(p(`Referência: ${formatIndicatorValue(indicator, layer.reference.value)} — ${layer.reference.label}.`));
-      }
+    const shown = present(indicator, layer, entry, region, mode);
+    if (shown.origin) lines.push(p(shown.origin));
+    lines.push(p(`Período dos dados: ${period.first_year}–${period.last_year}. Último ano consolidado: ${period.latest}.`));
+    if (shown.adjustment) lines.push(p(`${shown.adjustment} Os anos afetados ficam sem taxa; isso não significa automaticamente dado insuficiente.`));
+    if (shown.reassurance) lines.push(p(shown.reassurance));
+    if (shown.phrase) {
+      if (shown.question) lines.push(p(shown.question));
+      lines.push(p(phraseText(shown.phrase)), p(shown.basis));
+      const margin = marginText(entry);
+      if (margin) lines.push(p(margin));
+      if (layer.has_status && layer.reference) lines.push(p(`Referência: ${referenceText(indicator, layer.reference)} — ${layer.reference.label}.`));
     }
     if (entry.status_note) lines.push(p(entry.status_note));
-    if (!hpv) {
-      lines.push(p(`Tendência (${period.trend.join('–')}): ${entry.adjustment_note && !entry.trend ? 'Ajuste não calculável' : trendText(indicator, entry)}`));
-      if (entry.trend) lines.push(p(trendDescriptions(presentation)[entry.trend]));
-    }
+    for (const reading of shown.readings) lines.push(p(`${reading.name}: ${reading.label}`));
+    if (entry.trend) lines.push(p(trendDescriptions(indicatorTexts)[entry.trend]));
     if (treatment) {
-      lines.push(p(`Sem informação de tratamento em ${period.latest}: ${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados. Falta de registro não significa falta de tratamento.`));
+      lines.push(p(`Sem informação de tratamento em ${valuePeriodText(period)}: ${formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados. Falta de registro não significa falta de tratamento.`));
       lines.push(p(`Qualidade do registro no estado: ${qualityText(ufQuality(layer, place.code))}, período ${period.quality_years?.join('–') ?? 'não disponível'}.`));
       if (!layer.has_status) lines.push(p(NO_STATUS_NOTE));
     }

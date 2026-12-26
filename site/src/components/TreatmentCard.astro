@@ -1,15 +1,21 @@
 ---
+import ResultSummary from './ResultSummary.astro';
 import SeriesChart from './SeriesChart.astro';
-import { TREATMENT_SCOPE, INSUFFICIENT_CASES } from '../content/indicator-notes';
+import { TREATMENT_SCOPE } from '../content/indicator-notes';
 import type { TreatmentProfile } from '../profile/profile';
-import { CANCER_TYPES, formatPercent, NO_STATUS_NOTE, QUALITY_WARNING, qualityText, statusText, TREND_LABELS } from '../map/indicator-layer';
+import { CANCER_TYPES, formatPercent, marginText, NO_STATUS_NOTE, QUALITY_WARNING, qualityText, TREND_LABELS, valuePeriodText } from '../map/indicator-layer';
+import { present, readingIn, referenceText } from '../map/presentation';
 import { treatmentAction as action } from '../content/actions';
 interface Props { treatment: TreatmentProfile; code: string; cancerType: string; regionName: string; updatedAt: string }
 const { treatment, code, cancerType, regionName, updatedAt } = Astro.props;
 const entry = treatment.municipalities[code]!;
 const series = entry.series_id ? treatment.series[entry.series_id]! : [];
 const { period } = treatment;
-const trend = entry.trend ?? 'insufficient';
+const valuePeriod = valuePeriodText(period);
+const margin = marginText(entry);
+const shown = present('within_60_days', treatment, entry, regionName, 'status');
+const status = readingIn(shown, 'status');
+const trend = readingIn(shown, 'trend')!;
 const pointX = (year: number) => Math.round((42 + 500 * (year - period.first_year) / Math.max(1, period.last_year - period.first_year)) * 10) / 10;
 const pointY = (value: number) => Math.round((160 - value * 1.3) * 10) / 10;
 const chartTitle = `series-${cancerType}`;
@@ -19,25 +25,22 @@ const insufficient = entry.origin === 'insufficient';
   <h3>Casos tratados com quimioterapia ou radioterapia: % que começou em até 60 dias</h3>
   <p><strong>Período dos dados: {period.first_year}–{period.last_year}. Último ano consolidado: {period.latest}.</strong></p>
   {entry.quality_band === 'C' && <p class:list={['warning', { 'in-result': !insufficient }]}><strong>{QUALITY_WARNING}</strong></p>}
-  <p class="in-result">{entry.origin === 'immediate_region' ? `Seu município e vizinhos (região de ${regionName})` : entry.origin === 'municipality' ? 'Dados do seu município' : 'Dado insuficiente'}</p>
+  <ResultSummary shown={shown} note={entry.status_note} />
   {insufficient ? <div>
-    <p class="in-result">{INSUFFICIENT_CASES}</p>
-    <p>Tendência no seu estado: <strong>{treatment.uf_trend ? TREND_LABELS[treatment.uf_trend] : 'Dado insuficiente'}</strong> ({period.trend.join('–')}).</p>
+    <p>Tendência no seu estado: <strong>{TREND_LABELS[treatment.uf_trend ?? 'insufficient']}</strong> ({period.trend.join('–')}).</p>
   </div> : <>
-    <p class="card-figure in-result"><span class="card-value">{formatPercent(entry.value)}</span> em {period.latest}</p>
-    {entry.origin === 'immediate_region' && <p>Há poucos casos no município; usamos os dados da Região imediata para mostrar uma direção mais confiável.</p>}
-    {treatment.has_status && <>
-      <h4>Situação em {period.latest}: {statusText(entry, treatment)}</h4>
+    {margin && <p class="in-result">{margin}</p>}
+    {status && <>
+      <h4>{status.name} em {valuePeriod}: {status.label}</h4>
       {entry.value !== null && <meter min="0" max={treatment.reference!.value} value={entry.value} aria-label="Percentual em até 60 dias" />}
-      {entry.status_note && <p>{entry.status_note}</p>}
-      <p>Referência: {formatPercent(treatment.reference!.value)} — {treatment.reference!.label}.</p>
+      <p>Referência: {referenceText('within_60_days', treatment.reference!)} — {treatment.reference!.label}.</p>
     </>}
-    <h4>Tendência {period.trend.join('–')}: {TREND_LABELS[trend]}</h4>
-    {trend === 'stable' && <p>Quase não mudou, menos de 1% por ano em relação ao próprio valor.</p>}
-    {trend === 'no_clear_direction' && <p>Pode ter subido ou caído; os dados não bastam para dizer.</p>}
-    {trend === 'improving' && <p>A proporção de casos tratados em até 60 dias aumentou.</p>}
-    {trend === 'worsening' && <p>A proporção de casos tratados em até 60 dias diminuiu.</p>}
-    <h4>Sem informação de tratamento em {period.latest}: {formatPercent(entry.without_treatment_info)}</h4>
+    <h4>{trend.name}: {trend.label}</h4>
+    {entry.trend === 'stable' && <p>Quase não mudou, menos de 1% por ano em relação ao próprio valor.</p>}
+    {entry.trend === 'no_clear_direction' && <p>Pode ter subido ou caído; os dados não bastam para dizer.</p>}
+    {entry.trend === 'improving' && <p>A proporção de casos tratados em até 60 dias aumentou.</p>}
+    {entry.trend === 'worsening' && <p>A proporção de casos tratados em até 60 dias diminuiu.</p>}
+    <h4>Sem informação de tratamento em {valuePeriod}: {formatPercent(entry.without_treatment_info)}</h4>
     <p>De todos os casos diagnosticados. Falta de registro não significa falta de tratamento.</p>
   </>}
   {cancerType === 'prostate' && <p class="in-result">{NO_STATUS_NOTE}</p>}

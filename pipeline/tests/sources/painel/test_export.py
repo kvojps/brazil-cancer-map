@@ -90,6 +90,34 @@ def test_a_chemo_radio_mismatch_with_tabnet_publishes_nothing(tmp_path):
     assert sorted(p.name for p in site.rglob("*")) == ["municipalities.json"]
 
 
+@pytest.mark.parametrize("year", [2022, 2023, 2024])
+@pytest.mark.parametrize("folder", ["", "chemo_radio"])
+def test_a_mismatch_in_any_year_of_the_value_publishes_nothing(tmp_path, year, folder):
+    source, site = build_source(tmp_path)
+    source.compute()
+    (tmp_path / "clean" / "tabnet" / folder / f"{year}.html").write_text(tabnet_page({"11 Rondônia": (300, 0, 600, 100)}))
+
+    with pytest.raises(PainelValidationError, match=f"{year}, UF 11"):
+        source.export()
+
+    assert sorted(p.name for p in site.rglob("*")) == ["municipalities.json"]
+
+
+@pytest.mark.parametrize(("field", "wrong"), [("ci_low", 41.0), ("ci_high", 39.0), ("ci_high", 100.1), ("ci_low", None)])
+def test_a_value_outside_its_margin_publishes_nothing(tmp_path, field, wrong):
+    source, site = build_source(tmp_path)
+    source.compute()
+    path = tmp_path / "clean" / "layers" / "all.json"
+    layer = json.loads(path.read_text())
+    layer["municipalities"]["110020"][field] = wrong
+    path.write_text(json.dumps(layer))
+
+    with pytest.raises(PainelValidationError, match="layer 'all' has values outside their margin"):
+        source.export()
+
+    assert sorted(p.name for p in site.rglob("*")) == ["municipalities.json"]
+
+
 def test_the_published_layer_says_the_trend_and_the_value_are_measured_on_chemo_radio_cases(tmp_path):
     source, site = build_source(tmp_path)
     source.compute()
@@ -101,8 +129,9 @@ def test_the_published_layer_says_the_trend_and_the_value_are_measured_on_chemo_
     assert layer["period"]["value_cases"] == "chemo_radio"
     assert layer["source"]["period"] == (
         "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). "
-        "Tendência 2015–2024 e valor de 2024 medidos nos casos tratados com quimioterapia ou radioterapia; "
-        "% sem informação de 2024 sobre todos os casos diagnosticados; "
+        "Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; "
+        "margem do valor: intervalo de 95% de Wilson; "
+        "% sem informação de 2022–2024 sobre todos os casos diagnosticados; "
         "faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
     )
     # 40% of the chemo/radio cases on time every year: the trend is fitted on them.
@@ -119,8 +148,10 @@ def test_a_valid_run_publishes_the_layer_and_the_manifest(tmp_path):
     assert layer["indicator"] == "within_60_days"
     assert layer["cancer_type"] == "all"
     assert layer["source"]["name"].startswith("Painel-Oncologia")
-    # 200 of the 500 chemo/radio cases of 2024 on time.
-    assert layer["municipalities"]["110020"]["value"] == 40.0
+    # 600 of the 1500 chemo/radio cases of 2022–2024 on time.
+    assert layer["period"]["value_years"] == [2022, 2024]
+    porto_velho = layer["municipalities"]["110020"]
+    assert (porto_velho["value"], porto_velho["ci_low"], porto_velho["ci_high"]) == (40.0, 37.5, 42.5)
     manifest = json.loads((site / "manifest.json").read_text())
     assert manifest["pipeline_version"]
     assert manifest["sources"]["painel"]["extracted_at"] == "2026-10-17"
@@ -198,7 +229,7 @@ def test_a_valid_run_publishes_a_layer_for_each_cancer_type(tmp_path):
         assert layer["quality"]["11"]["band"] == "A"
 
 
-def test_prostate_has_no_status(tmp_path):
+def test_prostate_has_value_and_margin_but_no_status(tmp_path):
     # Active surveillance is correct care in prostate cancer: no Situação against the 60 days.
     source, site = build_source(tmp_path)
     source.compute()
@@ -209,6 +240,10 @@ def test_prostate_has_no_status(tmp_path):
         return json.loads((site / "map" / "within_60_days" / f"{cancer_type}.json").read_text())["has_status"]
 
     assert not has_status("prostate")
+    prostate = json.loads((site / "map" / "within_60_days" / "prostate.json").read_text())
+    entry = prostate["municipalities"]["110020"]
+    assert (entry["status"], entry["value"], entry["ci_low"], entry["ci_high"]) == (None, 40.0, 37.5, 42.5)
+    assert prostate["period"]["value_years"] == [2022, 2024]
     assert all(has_status(t) for t in ("all", "breast", "cervix", "colorectal", "lung"))
 
 
@@ -222,7 +257,8 @@ def test_profiles_publish_complete_chemo_radio_series_and_uf_context(tmp_path):
     assert set(types) == set(CANCER_TYPES)
     treatment = types["all"]
     entry = treatment["municipalities"]["110020"]
-    assert entry["value"] == 40.0
+    assert (entry["value"], entry["ci_low"], entry["ci_high"]) == (40.0, 37.5, 42.5)
+    assert treatment["period"]["value_years"] == [2022, 2024]
     assert treatment["uf_trend"] == "stable"
     assert treatment["series"][entry["series_id"]] == [
         {"year": year, "value": 40.0, "without_treatment_info": 10.0, "provisional": year >= 2025}
@@ -252,6 +288,6 @@ def test_profiles_use_the_region_series_and_hide_insufficient_local_series(tmp_p
     small = treatment["municipalities"]["110002"]
     assert small["origin"] == "insufficient"
     assert small["series_id"] is None
-    assert small["value"] is None
+    assert small["value"] is small["ci_low"] is small["ci_high"] is small["without_treatment_info"] is None
     assert "110002" not in treatment["series"]
     assert treatment["uf_trend"] == "stable"
