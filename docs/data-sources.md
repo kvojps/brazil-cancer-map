@@ -183,10 +183,10 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 - **Insumos:** `DOBR2014.dbc` a `DOBR2025.dbc`, nacionais. Os preliminares (`SIM/PRELIM/DORES/`, hoje 2026) não entram.
 - **Pré-requisitos:** malha publicada e POPSVS limpo.
 - **Calendário:** ano X final em dezembro de X+1: 2022 em 21/12/2023, 2023 em 19/12/2024, 2024 em 23/12/2025, 2025 em 15/12/2026. Anos antigos são regravados às vezes, como os `DOBR` de 1996–2018 em 24/01/2025 e o `DOBR2023` em 21/01/2025. A janela está fixa no código, em `YEARS`.
-- **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/` e [Atlas On-line do INCA](https://mortalidade.inca.gov.br/MortalidadeWeb/).
+- **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/` e [Atlas On-line do INCA](https://www.inca.gov.br/dados/atlas.html), com [dados abertos](https://www.inca.gov.br/dados/portal/dataset/atlas-mortalidade).
 - **Volumes:** 1,52 GB em 2014–2025, ~130 MB por ano.
 - **Validações, que bloqueiam:**
-  - amostra de `pipeline/sources/sim/official-figures.json`: contagem exata e taxa com ±3% (relativo à taxa oficial);
+  - amostra de `pipeline/sources/sim/official-figures.json`: contagem exata e taxa com ±3% (relativo à taxa do Atlas: a publicada, para 2022; a calculada com os dados abertos dele, para 2025);
   - série ajustada do C55: conservação de C53+C54+C55, outros tipos sem mudança, séries completas e taxas ausentes sempre sinalizadas;
   - todos os tipos, todos os municípios da malha, taxas finitas entre 0 e 10.000.
 - **Limiares operacionais:** o teto de 10.000 é plausibilidade, e os ±3% acomodam o POPSVS revisto.
