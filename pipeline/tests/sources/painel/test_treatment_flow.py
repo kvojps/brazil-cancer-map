@@ -1,14 +1,20 @@
 """The published Fluxo de tratamento: counts in, contract documents out."""
 
 import json
+import re
+import shutil
+import socket
 
 import duckdb
 import pytest
 
+from pipeline.cli import main
+from pipeline.registry import create_sources
 from pipeline.sources.painel import PainelSource
 from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
 from pipeline.sources.painel.persistence import write_clean
 from pipeline.sources.painel.validation import PainelValidationError
+from pipeline.tests.helpers import documents
 from pipeline.tests.sources.painel.helpers import YEARS, tabnet_page
 
 VALUE_YEARS = (2022, 2023, 2024)
@@ -214,9 +220,60 @@ def test_an_origin_with_data_in_the_60_days_and_no_flow_publishes_nothing(tmp_pa
     blocked(tmp_path, "origins without a flow", damage=damage)
 
 
-def test_a_state_without_the_counts_by_destination_says_what_to_do(tmp_path):
-    source, clean, _ = build_source(tmp_path, FLOWS, {PORTO_VELHO: 100})
+@pytest.mark.parametrize("step", ["compute", "validate", "export"])
+def test_a_state_from_before_the_flow_says_what_to_do_and_publishes_nothing(tmp_path, capsys, step):
+    source, clean, site = build_source(tmp_path, FLOWS, {PORTO_VELHO: 100})
+    source.compute()
+    # The state of data-2026-12-25 and earlier: neither the counts nor the flows calculated from them.
     (clean / "treatment_flows.parquet").unlink()
+    for path in (clean / "layers").glob("*-treatment-flow.json"):
+        path.unlink()
 
-    with pytest.raises(FileNotFoundError, match="predates the treatment flow"):
-        source.compute()
+    assert main(["run", "--source", "painel", "--step", step], [source]) == 1
+
+    error = capsys.readouterr().err
+    assert "this state predates the treatment flow; run the clean step again" in error
+    assert [p.name for p in site.rglob("*")] == ["municipalities.json"]
+
+
+def test_the_release_state_recalculates_the_flow_elsewhere_and_only_it_carries_counts(tmp_path, monkeypatch):
+    original = tmp_path / "original"
+    original.mkdir()
+    source, clean, site = build_source(original, FLOWS, {PORTO_VELHO: 100})
+    for step in ("compute", "validate", "export"):
+        assert main(["run", "--source", "painel", "--step", step], [source]) == 0
+    expected = documents(site)
+    (original / "state").mkdir()
+    clean.rename(original / "state/painel")
+    assets = tmp_path / "assets"
+    assert main(["export-release", "--data-dir", str(site), "--state-dir", str(original / "state"),
+                 "--output", str(assets)], []) == 0
+    shutil.rmtree(original)
+
+    def deny_network(*args, **kwargs):
+        pytest.fail("the restored state must not access the network")
+    monkeypatch.setattr(socket.socket, "connect", deny_network)
+    restored, contract = tmp_path / "researcher/clean", tmp_path / "researcher/dados"
+    assert main(["restore-state", "--assets", str(assets), "--output", str(restored)], []) == 0
+    assert main(["restore-release", "--assets", str(assets), "--output", str(contract)], []) == 0
+    assert documents(contract) == expected
+    # Only what the state recalculates may bring the flows back.
+    shutil.rmtree(contract / "treatment_flow")
+    shutil.rmtree(restored / "painel/layers")
+    for step in ("compute", "validate", "export"):
+        assert main(["run", "--source", "painel", "--step", step], create_sources(restored, contract)) == 0
+    assert documents(contract) == expected
+
+    with duckdb.connect() as db:
+        counts = db.execute(
+            "SELECT year, cases FROM read_parquet(?) WHERE residence = ? AND destination = ? AND cancer_type = 'all'"
+            " AND year >= 2022 ORDER BY year",
+            [str(restored / "painel/treatment_flows.parquet"), PORTO_VELHO, VILHENA],
+        ).fetchall()
+        table = db.execute("SELECT path, value FROM read_parquet(?)", [str(assets / "treatment_flow.parquet")]).fetchall()
+    assert counts == [(2022, 3), (2023, 3), (2024, 3)]
+    # Vilhena received 9 residents: it is in the state, and nowhere in the open table as a destination.
+    assert not any(VILHENA in value for _, value in table)
+    numbers = {key for path, value in table if json.loads(path)[0] in ("municipalities", "immediate_regions")
+               for key in re.findall(r'"(\w+)": \d', value)}
+    assert numbers == {"percent", "less_than"}

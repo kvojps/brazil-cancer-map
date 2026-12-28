@@ -26,6 +26,7 @@ Instale Python 3.14+, `uv` e rode `uv sync --locked`. Use a árvore limpa (`git 
 
 - **HPV** exige Chromium para a coleta oficial (`uv run playwright install chromium` ou `CHROMIUM_PATH`). A consulta cobre de 2020 até o ano corrente.
 - **Vigitel** exige obter o arquivo com `./download-vigitel.sh` ou indicá-lo com `VIGITEL_INPUT_PATH`.
+- **Painel** exige um estado com `data/clean/painel/treatment_flows.parquet`. O de `data-2026-12-25` ou anterior não tem esse arquivo: inclua `painel` na atualização. Sem isso, o empacotador mantém o estado antigo, e a Release não permite recalcular o Fluxo de tratamento.
 - **INCA** usa a edição transcrita e versionada. Revise a referência e o pipeline para trocar de edição.
 - **`mesh` e `cnes`** usam mapshaper. Instale Node e rode `npm ci --prefix pipeline`.
 
