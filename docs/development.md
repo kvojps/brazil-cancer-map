@@ -56,26 +56,26 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 
 | Lugar | O que guarda |
 | --- | --- |
-| Raiz | O núcleo e o que mais de um módulo usa: entrada e CLI, protocolo `Source` com `STEPS`, registro de `source`s, caminhos e tabela territorial. |
-| `steps/` | O apoio compartilhado, agrupado pela etapa a que serve: `download`, `compute` (toda a estatística compartilhada) e `export`. |
+| Raiz | O núcleo e o que mais de um módulo usa: entrada e CLI, protocolo `Source` com `STEPS`, registro de `source`s e caminhos. |
+| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (escrita do Contrato de dados) e `territory` (tabela territorial). |
 | `sources/` | Uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. |
 | `operations/` | Os fluxos sobre várias `source`s: atualização, plano de atualização e Release. |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
 As dependências seguem uma direção só. `sources` importa do núcleo e de
-`steps`. `steps` importa só do núcleo. `operations` importa do núcleo e do
-registro. O CLI importa do núcleo, do registro e de `operations`. Nenhuma
-`source` importa outra. O teste de arquitetura falha quando uma `source`
-importa outra ou quando `steps/` importa `sources` ou `operations`.
+`shared`. `shared` importa só os caminhos da raiz e os próprios módulos.
+`operations` importa do núcleo e do registro. O CLI importa do núcleo, do
+registro e de `operations`. Nenhuma `source` importa outra. O teste de
+arquitetura falha quando uma `source` importa outra ou quando `shared/`
+importa qualquer outra parte do pacote.
 
 Uma `source` nova entra como pacote em `pipeline/sources/<nome>/` e no
 registro, como descrito em [Contribuir](#contribuir). Divida a `source` em
 módulos com os nomes das etapas (`download`, `compute`, `export`) só quando
 ela crescer. Se uma regra servir a mais de uma `source`, mova-a para
-`steps/<etapa>` ou, quando não for de uma etapa, para a raiz. Os testes
-dela ficam em `pipeline/tests/sources/<nome>/`.
+o módulo de `shared/` que trata do assunto. Os testes dela ficam em `pipeline/tests/sources/<nome>/`.
 
-Em `tests/`, os testes do núcleo ficam na raiz, e os de `steps`,
+Em `tests/`, os testes do núcleo ficam na raiz, e os de `shared`,
 `operations` e de cada `source` ficam na pasta correspondente. Nenhum teste
 importa de outro arquivo de teste: o que vários testes usam fica em um
 módulo `helpers.py`, na raiz de `tests/` quando serve a mais de uma parte
@@ -102,7 +102,7 @@ temporária: o `ruff check` falha quando ela deixa de ser necessária.
 
 Use `uv run pytest pipeline/tests/<caminho>` para testar uma parte do
 pipeline, por exemplo `pipeline/tests/sources/painel/` ou
-`pipeline/tests/steps/compute/test_trend.py`. O
+`pipeline/tests/shared/statistics/test_trend.py`. O
 [guia de testes do site](../site/tests/README.md) reúne os
 pré-requisitos de Chromium e os comandos para arquivos individuais, prévia
 estática e verificações automatizadas de acessibilidade.

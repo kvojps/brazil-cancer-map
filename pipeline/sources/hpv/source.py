@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
+from pipeline.shared.contract import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.download import HttpTransport, Transport, with_retries
 from pipeline.sources.hpv.compute import calculate
 from pipeline.sources.hpv.export import documents
 from pipeline.sources.hpv.historical_inputs import download_fixed_inputs
@@ -12,8 +14,6 @@ from pipeline.sources.hpv.models import SOURCE, HpvResult
 from pipeline.sources.hpv.persistence import read_census, read_official, read_result, write_result
 from pipeline.sources.hpv.vaccination_data import download_official_cohorts
 from pipeline.sources.hpv.validation import check
-from pipeline.steps.download import HttpTransport, Transport, with_retries
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 
 VALIDATION_PATH = Path(__file__).resolve().parent / "official-figures.json"
 

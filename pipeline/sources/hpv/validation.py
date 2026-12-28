@@ -4,8 +4,8 @@ from collections.abc import Iterable
 from dataclasses import asdict
 from typing import Any
 
+from pipeline.shared.statistics.status import classify_status
 from pipeline.sources.hpv.models import HpvResult
-from pipeline.steps.compute.status import classify_status
 
 
 def check(result: HpvResult, municipality_codes: Iterable[str], reference: dict[str, Any]) -> None:  # noqa: C901

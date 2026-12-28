@@ -11,7 +11,7 @@ import dbfread
 import duckdb
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR
-from pipeline.steps.download import fetch, list_ftp
+from pipeline.shared.download import fetch, list_ftp
 
 FTP_ROOT = "ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/"
 # Rounded 2022 state populations, in millions. Broad bounds span 2000–2025;

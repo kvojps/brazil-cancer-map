@@ -12,8 +12,8 @@ from pathlib import Path
 import duckdb
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR
+from pipeline.shared.download import HttpTransport, Transport, fetch, with_retries
 from pipeline.sources.hpv.historical_inputs import download_fixed_inputs
-from pipeline.steps.download import HttpTransport, Transport, fetch, with_retries
 
 EXTRACT_VERSION = 1
 

@@ -3,7 +3,7 @@
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from pipeline.steps.compute.cascade import Origin
+from pipeline.shared.statistics.cascade import Origin
 
 from .models import FlowKey
 

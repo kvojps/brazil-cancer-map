@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from pipeline.steps.compute.cascade import Origin, data_origins
-from pipeline.steps.compute.interval import wilson_interval
-from pipeline.steps.compute.status import classify_status, status_note
-from pipeline.steps.compute.trend import quasi_poisson_trend, trend_window
+from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.interval import wilson_interval
+from pipeline.shared.statistics.status import classify_status, status_note
+from pipeline.shared.statistics.trend import quasi_poisson_trend, trend_window
 
 from .models import (
     CANCER_TYPES,

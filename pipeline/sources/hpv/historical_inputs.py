@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 
 import duckdb
 
-from pipeline.steps.download import fetch, with_retries
+from pipeline.shared.download import fetch, with_retries
 
 CENSUS_URL = (
     "https://servicodados.ibge.gov.br/api/v3/agregados/9514/periodos/2022/variaveis/93"

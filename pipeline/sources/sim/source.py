@@ -14,11 +14,11 @@ import dbfread
 import duckdb
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
-from pipeline.steps.compute.cascade import Origin, data_origins
-from pipeline.steps.compute.population import Population
-from pipeline.steps.compute.trend import quasi_poisson_trend, trend_window
-from pipeline.steps.download import FtpTransport, Transport, fetch
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.contract import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.download import FtpTransport, Transport, fetch
+from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.population import Population
+from pipeline.shared.statistics.trend import quasi_poisson_trend, trend_window
 
 YEARS = tuple(range(2014, 2026))
 WEIGHTS = dict(

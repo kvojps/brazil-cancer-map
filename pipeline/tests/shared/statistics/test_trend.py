@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 
-from pipeline.steps.compute.trend import Trend, TrendClass, quasi_poisson_trend
+from pipeline.shared.statistics.trend import Trend, TrendClass, quasi_poisson_trend
 
 YEARS = list(range(2015, 2025))
 

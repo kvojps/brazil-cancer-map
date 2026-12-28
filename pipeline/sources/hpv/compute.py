@@ -4,9 +4,9 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
 
+from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.status import classify_status, status_note
 from pipeline.sources.hpv.models import CensusRow, HpvResult
-from pipeline.steps.compute.cascade import Origin, data_origins
-from pipeline.steps.compute.status import classify_status, status_note
 
 
 def calculate(  # noqa: C901

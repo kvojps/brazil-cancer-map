@@ -16,10 +16,10 @@ import duckdb
 from scipy import stats
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
-from pipeline.steps.compute.status import classify_lower_is_better
-from pipeline.steps.compute.trend import weighted_prevalence_trend
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
-from pipeline.territory import CAPITALS
+from pipeline.shared.contract import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.statistics.status import classify_lower_is_better
+from pipeline.shared.statistics.trend import weighted_prevalence_trend
+from pipeline.shared.territory import CAPITALS
 
 CITY_UFS = (
     "SE PA MG RR MS MT PR SC CE GO PB AP AL AM RN TO RS RO PE AC RJ BA MA SP PI ES DF".split()

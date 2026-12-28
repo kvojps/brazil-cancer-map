@@ -1,4 +1,4 @@
-from pipeline.steps.compute.cascade import Origin, data_origins
+from pipeline.shared.statistics.cascade import Origin, data_origins
 
 IMMEDIATE_REGION_OF = {
     "261160": "260001",

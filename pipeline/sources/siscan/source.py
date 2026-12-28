@@ -11,12 +11,12 @@ from typing import Any
 import duckdb
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
-from pipeline.steps.compute.cascade import Origin, data_origins
-from pipeline.steps.compute.population import Population
-from pipeline.steps.compute.status import classify_status, status_note
-from pipeline.steps.compute.trend import quasi_poisson_trend
-from pipeline.steps.download import FtpTransport, Transport, fetch, with_retries
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.contract import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.download import FtpTransport, Transport, fetch, with_retries
+from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.population import Population
+from pipeline.shared.statistics.status import classify_status, status_note
+from pipeline.shared.statistics.trend import quasi_poisson_trend
 
 YEARS = tuple(range(2016, 2026))
 """Fixed historical window: cytopathology must never acquire a new year."""

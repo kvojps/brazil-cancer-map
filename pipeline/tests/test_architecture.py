@@ -1,7 +1,7 @@
-"""Dependency rules between the parts of the pipeline package (spec #66).
+"""Dependency rules between the parts of the pipeline package (spec #112).
 
-No source imports another source, and nothing in ``steps/`` imports
-``sources`` or ``operations``.
+No source imports another source, and ``shared`` imports nothing of the
+package but ``pipeline.paths`` and its own modules.
 """
 
 import ast
@@ -10,6 +10,7 @@ from pathlib import Path
 from pipeline.paths import PIPELINE_DIR
 
 PACKAGE = "pipeline"
+SHARED = f"{PACKAGE}.shared"
 
 
 def _module_name(path: Path, root: Path) -> str:
@@ -49,6 +50,12 @@ def _is_under(module: str, package: str) -> bool:
     return module == package or module.startswith(package + ".")
 
 
+def _is_forbidden_to_shared(imported: str) -> bool:
+    return imported.startswith(f"{PACKAGE}.") and not (
+        _is_under(imported, f"{PACKAGE}.paths") or _is_under(imported, SHARED)
+    )
+
+
 def _checked_files(root: Path) -> list[Path]:
     """The package's own modules, without tests and Node tooling."""
     return [
@@ -68,10 +75,8 @@ def violations(root: Path) -> list[str]:
             other = _source_of(imported)
             if source is not None and other is not None and other != source:
                 broken.add(f"{module} imports source {other}")
-            if _is_under(module, f"{PACKAGE}.steps"):
-                for forbidden in ("sources", "operations"):
-                    if _is_under(imported, f"{PACKAGE}.{forbidden}"):
-                        broken.add(f"{module} imports {forbidden}")
+            if _is_under(module, SHARED) and _is_forbidden_to_shared(imported):
+                broken.add(f"{module} imports {imported.split('.')[1]}")
     return sorted(broken)
 
 
@@ -87,13 +92,14 @@ def test_pipeline_follows_the_dependency_rules() -> None:
     assert violations(PIPELINE_DIR) == []
 
 
-def test_the_dependency_rules_reach_every_shared_step() -> None:
+def test_the_dependency_rules_reach_every_shared_module() -> None:
     checked = {_module_name(path, PIPELINE_DIR) for path in _checked_files(PIPELINE_DIR)}
 
     assert {
-        f"{PACKAGE}.steps.download",
-        f"{PACKAGE}.steps.compute",
-        f"{PACKAGE}.steps.export",
+        f"{SHARED}.download",
+        f"{SHARED}.statistics",
+        f"{SHARED}.contract",
+        f"{SHARED}.territory",
     } <= checked
 
 
@@ -108,7 +114,7 @@ def test_a_source_importing_another_source_is_a_violation(tmp_path: Path) -> Non
                 "from pipeline.sources.a.model import A\nfrom . import model\n"
             ),
             "sources/a/model.py": (
-                "from pipeline.paths import X\nfrom pipeline.steps.compute import f\n"
+                "from pipeline.paths import X\nfrom pipeline.shared.statistics import f\n"
             ),
             "sources/b.py": "from pipeline.sources.a import A\n",
             "sources/c.py": "from pipeline.sources import b\n",
@@ -123,16 +129,37 @@ def test_a_source_importing_another_source_is_a_violation(tmp_path: Path) -> Non
     ]
 
 
-def test_steps_importing_sources_or_operations_is_a_violation(tmp_path: Path) -> None:
+def test_shared_importing_anything_but_paths_and_shared_is_a_violation(tmp_path: Path) -> None:
     root = _write(
         tmp_path,
         {
-            "steps/compute.py": "from pipeline.paths import X\nimport pipeline.operations.update\n",
-            "steps/export/__init__.py": "from pipeline.sources import SOURCES\n",
+            "shared/contract.py": "from pipeline.sources import SOURCES\n",
+            "shared/download.py": "from pipeline import cli\n",
+            "shared/statistics/__init__.py": "import pipeline.operations.update\n",
+            "shared/statistics/trend.py": "from ... import registry\n",
+            "shared/territory.py": "from pipeline.source import STEPS\n",
         },
     )
 
     assert violations(root) == [
-        "pipeline.steps.compute imports operations",
-        "pipeline.steps.export imports sources",
+        "pipeline.shared.contract imports sources",
+        "pipeline.shared.download imports cli",
+        "pipeline.shared.statistics imports operations",
+        "pipeline.shared.statistics.trend imports registry",
+        "pipeline.shared.territory imports source",
     ]
+
+
+def test_shared_may_import_paths_shared_and_libraries(tmp_path: Path) -> None:
+    root = _write(
+        tmp_path,
+        {
+            "shared/contract.py": (
+                "import json\nimport duckdb\nfrom pipeline import paths\n"
+                "from pipeline.paths import X\nfrom pipeline.shared.territory import CAPITALS\n"
+            ),
+            "shared/statistics/trend.py": "from ..download import fetch\nfrom . import status\n",
+        },
+    )
+
+    assert violations(root) == []

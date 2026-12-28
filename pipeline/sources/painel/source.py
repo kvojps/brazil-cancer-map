@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.contract import MANIFEST, publish_together, updated_manifest
 
 from .compute import calculate
 from .download import FILE_NAME, FIRST_YEAR, count_cases, download, parse_tabnet, read_dbc

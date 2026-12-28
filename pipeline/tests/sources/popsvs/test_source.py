@@ -168,8 +168,8 @@ def test_validation_checks_every_state_and_brazil_and_rejects_duplicates(tmp_pat
 
 
 def test_download_uses_incremental_cache(tmp_path, monkeypatch):
+    from pipeline.shared.download import RemoteInfo, fetch
     from pipeline.sources.popsvs import source as popsvs
-    from pipeline.steps.download import RemoteInfo, fetch
 
     class Transport:
         downloads = 0

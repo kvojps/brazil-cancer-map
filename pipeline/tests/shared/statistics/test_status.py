@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.steps.compute.status import classify_lower_is_better, classify_status, status_note
+from pipeline.shared.statistics.status import classify_lower_is_better, classify_status, status_note
 
 
 @pytest.mark.parametrize(

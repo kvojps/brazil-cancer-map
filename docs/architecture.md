@@ -14,14 +14,16 @@ passa o [registro de `source`s](../pipeline/registry.py) ao
 [CLI](../pipeline/cli.py), que executa as etapas do
 [protocolo `Source`](../pipeline/source.py).
 
-O apoio que várias `source`s usam fica em [`pipeline/steps/`](../pipeline/steps/),
-agrupado pela etapa a que serve: [`download`](../pipeline/steps/download.py)
-(transportes FTP e HTTP, cache incremental e novas tentativas),
-[`compute`](../pipeline/steps/compute/) (Tendência, Situação, cascata
-territorial e denominadores de população) e
-[`export`](../pipeline/steps/export.py) (escrita atômica, `manifest.json` e
-versão do pipeline). `steps/` não importa `sources` nem `operations`, e
-nenhuma `source` importa outra; o teste de arquitetura verifica as duas regras.
+O apoio que várias `source`s usam fica em [`pipeline/shared/`](../pipeline/shared/):
+[`download`](../pipeline/shared/download.py) (transportes FTP e HTTP, cache
+incremental e novas tentativas),
+[`statistics`](../pipeline/shared/statistics/) (Tendência, Situação, cascata
+territorial, intervalo e denominadores de população),
+[`contract`](../pipeline/shared/contract.py) (escrita atômica do Contrato de
+dados, `manifest.json` e versão do pipeline) e
+[`territory`](../pipeline/shared/territory.py) (tabela territorial). `shared/`
+importa só os caminhos da raiz e os próprios módulos, e nenhuma `source`
+importa outra; o teste de arquitetura verifica as duas regras.
 
 Cada `source` é um pacote em [`pipeline/sources/<nome>/`](../pipeline/sources/), com a
 classe em `source.py`, reexportada pelo pacote, e os arquivos de dados versionados
@@ -82,7 +84,7 @@ O [Contrato de dados](spec.md#15-contrato-de-dados) é a fronteira entre
 pipeline e site. O Astro usa os JSON commitados para exibir valores, classes
 de Tendência e Situação, origem na cascata e faixas A/B/C já calculados.
 A Situação é classificada num só módulo,
-[`status.py`](../pipeline/steps/compute/status.py), usado por todas as
+[`status.py`](../pipeline/shared/statistics/status.py), usado por todas as
 `source`s ([ADR 11](adr/0011-four-fixed-status-classes.md)).
 O [guia de desenvolvimento](development.md) mostra como rodar o site com
 esses arquivos.
@@ -105,7 +107,7 @@ quimioterapia, radioterapia ou ambos (`TRATAMENTO` 2, 3 ou 4). O valor é a
 proporção desses casos com tratamento em até 60 dias, somando os três
 últimos anos consolidados (`value_years` no período). A margem (`ci_low` e
 `ci_high`) é o intervalo de 95% de Wilson sobre as somas, calculado em
-[`interval.py`](../pipeline/steps/compute/interval.py). A tabela do TabNet
+[`interval.py`](../pipeline/shared/statistics/interval.py). A tabela do TabNet
 filtrada por modalidade confere a contagem e essa proporção ano a ano.
 
 **Percentual sem informação e faixa A/B/C** usam todos os casos

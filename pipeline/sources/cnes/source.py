@@ -17,8 +17,8 @@ import dbfread
 import duckdb
 
 from pipeline.paths import CLEAN_DIR, MAPSHAPER, RAW_DIR, SITE_DATA_DIR
-from pipeline.steps.download import fetch, list_ftp
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.contract import MANIFEST, publish_together, updated_manifest
+from pipeline.shared.download import fetch, list_ftp
 
 FTP_ROOT = "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/"
 SOURCE = {

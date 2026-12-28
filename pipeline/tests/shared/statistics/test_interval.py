@@ -2,7 +2,7 @@
 
 import pytest
 
-from pipeline.steps.compute.interval import wilson_interval
+from pipeline.shared.statistics.interval import wilson_interval
 
 
 @pytest.mark.parametrize(
