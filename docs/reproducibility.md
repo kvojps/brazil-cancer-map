@@ -96,7 +96,7 @@ As correções abaixo valem para o código e os insumos indicados. Para uma repr
 | `source` | Pré-requisitos para recalcular com o código atual |
 |---|---|
 | `mesh` | Estado preparado pelo `mesh.clean` corrigido, com `data/clean/mesh/ibge_municipalities.json`, atributos e TopoJSON. O recálculo dispensa rede e mapshaper. Para usar estado antigo com código atual, forneça a lista oficial daquela publicação no caminho limpo. [Prova com fixture](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/mesh-state-recalculation.md). |
-| `painel` | Estado preparado pelo `painel.clean` corrigido, com `data/clean/painel/tabnet/ANO.html` e `chemo_radio/ANO.html` por ano observado, `data/clean/painel/treatment_flows.parquet` e índice municipal correspondente. Um estado sem esse Parquet, de `data-2026-12-25` ou anterior, exige refazer o `clean` a partir dos DBC. O recálculo dispensa rede e DBC. Para usar estado antigo com código atual, forneça as páginas daquela publicação no caminho limpo. [Prova com fixture](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/painel-state-recalculation.md). |
+| `painel` | Estado preparado pelo `painel.clean` corrigido, com `data/clean/painel/tabnet/ANO.html` e `chemo_radio/ANO.html` por ano observado, `data/clean/painel/treatment_flows.parquet` e índice municipal correspondente. Um estado sem esse Parquet, de `data-2026-12-25` ou anterior, falha com `this state predates the treatment flow` e exige refazer o `clean` a partir dos DBC. O recálculo dispensa rede e DBC. Para usar estado antigo com código atual, forneça as páginas daquela publicação no caminho limpo. [Prova com fixture](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/painel-state-recalculation.md). |
 | `hpv` | Estado com `official.json` (série contínua em `years` e data `extracted_at` válida) e `census.parquet`, índice municipal e referências oficiais. O recálculo usa o período registrado na extração e dispensa rede e Chromium. [Prova com relógios simulados](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md). |
 
 Reempacotar um estado antigo mantém os arquivos que ele já tem. Para malha e Painel, use as referências da extração original, pois as Fontes podem mudar. Para comparar mudanças no código com insumos congelados, consulte a [caracterização da pipeline](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-characterization.md) e a [verificação conjunta da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
@@ -160,6 +160,66 @@ for path in sorted((contract / "map/within_60_days").glob("*.json")):
 print(f"{checked} leituras, {differences} diferenças")
 sys.exit(bool(differences))
 VALUE
+```
+
+## Fluxo de tratamento
+
+As Versões de dados posteriores a `data-2026-12-25` trazem os municípios onde os moradores começam o tratamento, em `treatment_flow.csv` e `treatment_flow.parquet`. São os mesmos casos do valor do até 60 dias. A coluna `file` separa os Tipos de câncer (`treatment_flow/<tipo>.json`), e a primeira linha traz Fonte, período e condições de reutilização.
+
+| `path` | `value` |
+|---|---|
+| `["municipalities", "<código>", "destinations"]` | Destinos do município com dado próprio, do maior para o menor: código em `municipality` e porcentagem inteira em `percent`. A linha com final `"origin"` traz `"municipality"`, e a com final `"others"`, os demais municípios. |
+| `["municipalities", "<código>"]` | Município sem dado próprio: `origin` é `"immediate_region"`, com o código da região em `immediate_region`, ou `"insufficient"`. |
+| `["immediate_regions", "<código>", "destinations"]` | Destinos da Região imediata. `on_national_map` indica os que entram no mapa do Brasil. A linha com final `"others"` traz os demais. |
+
+`others` é `{"percent": n}`, `{"less_than": n}` quando somam menos de 10 casos, ou nulo quando não há outros. Têm nome só os destinos com 10 casos ou mais.
+
+**O Contrato de dados e as tabelas trazem só porcentagens. O estado traz as contagens.** Em `state-painel.tar.gz`, `painel/treatment_flows.parquet` tem os casos por ano (`year`), residência (`residence`), município de tratamento (`destination`) e tipo (`cancer_type`), inclusive as contagens pequenas, que o site e as tabelas nunca mostram. Elas permitem o recálculo e são agregados de microdados que o DATASUS já publica. Ao divulgar análises feitas com o estado, cuide para não expor grupos pequenos.
+
+O trecho abaixo refaz as porcentagens a partir das contagens, sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a do estado restaurado:
+
+```bash
+uv run --locked python - "$WORK/reference" data/clean <<'FLOW'
+import json
+import sys
+from pathlib import Path
+
+import duckdb
+
+contract, state = map(Path, sys.argv[1:])
+listing = json.loads((contract / "municipalities.json").read_text())["municipalities"]
+region = {m["code"]: m["immediate_region"] for m in listing}
+checked = differences = 0
+for path in sorted((contract / "treatment_flow").glob("*.json")):
+    flow = json.loads(path.read_text())
+    first, last = flow["period"]["value_years"]
+    own, regional = {}, {}
+    for residence, destination, cases in duckdb.execute(
+            """SELECT residence, destination, sum(cases) FROM read_parquet(?)
+               WHERE cancer_type = ? AND year BETWEEN ? AND ? GROUP BY ALL""",
+            [str(state / "painel/treatment_flows.parquet"), path.stem, first, last]).fetchall():
+        if residence in region:
+            for group, origin in ((own, residence), (regional, region[residence])):
+                counts = group.setdefault(origin, {})
+                counts[destination] = counts.get(destination, 0) + cases
+    published = [(own[code], m) for code, m in flow["municipalities"].items() if "destinations" in m]
+    published += [(regional[code], r) for code, r in flow["immediate_regions"].items()]
+    for counts, entry in published:
+        total = sum(counts.values())
+        named = {d["municipality"]: d["percent"] for d in entry["destinations"]}
+        rest = sum(cases for code, cases in counts.items() if code not in named)
+        others = entry["others"] or {}
+        ok = named.keys() == {code for code, cases in counts.items() if cases >= 10}
+        ok = ok and all(abs(percent - 100 * counts[code] / total) <= 0.5 for code, percent in named.items())
+        if rest >= 10:
+            ok = ok and "percent" in others and abs(others["percent"] - 100 * rest / total) <= 0.5
+        else:
+            ok = ok and others == ({"less_than": 100 * rest // total + 1} if rest else {})
+        checked += 1
+        differences += not ok
+print(f"{checked} origens, {differences} diferenças")
+sys.exit(bool(differences))
+FLOW
 ```
 
 ## Nível 3 — Refazer a partir das Fontes

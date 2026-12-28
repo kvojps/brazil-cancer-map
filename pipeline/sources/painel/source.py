@@ -94,6 +94,8 @@ class PainelSource:
 
     def _check(self, rows: Sequence[CleanRow]) -> None:
         """The checks that block the publication."""
+        # First, because a state without these counts lacks the flows too, and only this read says why.
+        flow_counts = read_flows(self._clean_dir)
         tables = {}
         for table in TABNET_TABLES:
             for year in sorted({row.year for row in rows if row.cancer_type == TABNET_CANCER_TYPE}):
@@ -102,7 +104,7 @@ class PainelSource:
                     tables[(table.directory, year)] = parse_tabnet(page.read_text("latin-1"))
         check(
             rows, read_layers(self._clean_dir), tables, self._immediate_region_of(),
-            flows=read_treatment_flows(self._clean_dir), flow_counts=read_flows(self._clean_dir),
+            flows=read_treatment_flows(self._clean_dir), flow_counts=flow_counts,
         )
 
     def export(self) -> None:
