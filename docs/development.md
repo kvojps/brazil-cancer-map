@@ -96,6 +96,12 @@ Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
 - `compute` e `validate` têm só funções puras: recebem dados e devolvem o
   resultado ou levantam erro, sem ler nem gravar arquivos. Um relatório de
   validação é gravado pela classe, também quando a validação falha.
+- A estatística fica em `compute`, com duas exceções: a redistribuição do C55, no
+  `clean` de `sim` ([ADR 9](adr/0009-c55-redistribution-cervix-only.md)), e as somas
+  ponderadas e os desvios quadráticos das entrevistas de `vigitel`, feitos pelo DuckDB
+  em `read_sums`, no `state`. Levar essas somas para `compute` mudaria os últimos
+  dígitos dos resultados ou carregaria todas as entrevistas na memória. A prevalência,
+  o erro padrão e o intervalo continuam em `compute`.
 - Uma tabela que não cabe na memória passa entre as funções como iterador.
 - Os dados que passam entre etapas são `dataclass`, e as chaves compostas são
   `NamedTuple`. Isso inclui o registro da extração. Em uma `source`, só a edição

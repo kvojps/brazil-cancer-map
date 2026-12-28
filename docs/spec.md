@@ -351,7 +351,7 @@ A hospedagem usa Cloudflare Workers gratuito com assets estáticos em `workers.d
 
 Python e DuckDB, com pandas onde já usado. Cada `source` passa por `download` → `clean` → `compute` → `validate` → `export`. O dado bruto fica em `data/raw/`, fora do Git, com cache incremental e novas tentativas de FTP. SISCAN e a auditoria SI-PNI processam um arquivo por vez e apagam o bruto.
 
-`clean` padroniza os insumos em `data/clean/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. Lê DBC com `datasus_dbc` e `dbfread` e CSVs grandes com DuckDB. Aplica exclusões de CID e marcas de ano provisório. A estatística fica em `compute`, com a única exceção da [redistribuição de C55](#62-mortalidade) em `clean`. `export` produz o Contrato de dados após aprovação em `validate`.
+`clean` padroniza os insumos em `data/clean/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. Lê DBC com `datasus_dbc` e `dbfread` e CSVs grandes com DuckDB. Aplica exclusões de CID e marcas de ano provisório. A estatística fica em `compute`, com duas exceções: a [redistribuição de C55](#62-mortalidade), em `clean`, e as somas ponderadas e os desvios quadráticos das entrevistas do Vigitel, feitos pelo DuckDB ao ler o Parquet, para não carregar as entrevistas na memória nem mudar os últimos dígitos dos resultados. `export` produz o Contrato de dados após aprovação em `validate`.
 
 A validação confere cobertura e plausibilidade e usa referências oficiais quando disponíveis:
 

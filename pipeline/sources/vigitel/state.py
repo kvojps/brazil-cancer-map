@@ -57,6 +57,10 @@ def write_interviews(clean_dir: Path, interviews: Iterable[Interview]) -> None:
 def read_sums(clean_dir: Path) -> SurveySums:
     """Add the interviews up in DuckDB, by capital and year and by year alone.
 
+    The weighted sums and squared deviations are an explicit exception to the rule that
+    statistics live in `compute` (docs/development.md): adding up in Python would change the
+    last digits of the results, or load every interview into memory.
+
     The columns are cast because a file without interviews has no numbers to infer types from.
     """
     with duckdb.connect() as db:
