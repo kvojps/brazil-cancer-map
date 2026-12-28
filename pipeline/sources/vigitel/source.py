@@ -49,11 +49,9 @@ class VigitelSource:
         state.write_extract(self._clean_dir, self._input_path)
 
     def compute(self) -> None:
-        results = calculate(
-            state.read_capital_sums(self._clean_dir), state.read_extract(self._clean_dir)
-        )
-        national = national_prevalence(state.read_national_sums(self._clean_dir))
-        state.write_national(self._clean_dir, national)
+        sums = state.read_sums(self._clean_dir)
+        results = calculate(sums.capitals, state.read_extract(self._clean_dir))
+        state.write_national(self._clean_dir, national_prevalence(sums.national))
         state.write_results(self._clean_dir, results)
 
     def validate(self) -> None:

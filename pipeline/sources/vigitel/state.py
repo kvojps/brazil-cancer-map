@@ -22,6 +22,7 @@ from .models import (
     Interview,
     NationalSums,
     SeriesPoint,
+    SurveySums,
 )
 
 INTERVIEWS = "interviews.parquet"
@@ -52,30 +53,32 @@ def write_interviews(clean_dir: Path, interviews: Iterable[Interview]) -> None:
         reduced.unlink(missing_ok=True)
 
 
-def read_capital_sums(clean_dir: Path) -> list[CapitalSums]:
-    """The interviews added up by capital and year, in order of year."""
-    with duckdb.connect() as db:
-        rows = db.execute(
-            """WITH means AS (
-                SELECT year, city, sum(weight*smoker) AS s, sum(weight) AS w,
-                    sum(weight*smoker)/sum(weight) AS p
-                FROM read_parquet($path) GROUP BY ALL)
-            SELECT m.year, m.city, m.s, m.w, sum(pow(i.weight*(i.smoker-m.p),2)), count(*)
-            FROM means m JOIN read_parquet($path) i USING(year,city)
-            GROUP BY m.year,m.city,m.s,m.w,m.p ORDER BY m.year,m.city""",
-            {"path": str(clean_dir / INTERVIEWS)},
-        ).fetchall()
-    return [CapitalSums(*row) for row in rows]
+def read_sums(clean_dir: Path) -> SurveySums:
+    """Add the interviews up in DuckDB, by capital and year and by year alone.
 
-
-def read_national_sums(clean_dir: Path) -> list[NationalSums]:
-    """The interviews of all the capitals added up by year."""
+    The columns are cast because a file without interviews has no numbers to infer types from.
+    """
     with duckdb.connect() as db:
-        rows = db.execute(
-            "SELECT year, sum(weight*smoker), sum(weight) FROM read_parquet(?) GROUP BY year",
+        db.execute(
+            """CREATE TABLE interviews AS
+            SELECT year, city, smoker::DOUBLE AS smoker, weight::DOUBLE AS weight
+            FROM read_parquet(?)""",
             [str(clean_dir / INTERVIEWS)],
-        ).fetchall()
-    return [NationalSums(*row) for row in rows]
+        )
+        capitals = db.execute("""WITH means AS (
+            SELECT year, city, sum(weight*smoker) AS s, sum(weight*smoker)/sum(weight) AS p,
+                sum(weight) AS w
+            FROM interviews GROUP BY ALL)
+            SELECT m.year, m.city, m.s, m.w, sum(pow(i.weight*(i.smoker-m.p),2)), count(*)
+            FROM means m JOIN interviews i USING(year,city)
+            GROUP BY m.year,m.city,m.s,m.p,m.w ORDER BY m.year,m.city""").fetchall()
+        national = db.execute("""
+            SELECT year, sum(weight*smoker), sum(weight)
+            FROM interviews GROUP BY year""").fetchall()
+    return SurveySums(
+        capitals=[CapitalSums(*row) for row in capitals],
+        national=[NationalSums(*row) for row in national],
+    )
 
 
 def write_extract(clean_dir: Path, raw: Path) -> None:

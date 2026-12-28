@@ -55,6 +55,15 @@ class NationalSums:
     weight: float
 
 
+@dataclass(frozen=True, slots=True)
+class SurveySums:
+    """All that the estimates need from the interviews."""
+
+    capitals: list[CapitalSums]
+    """In order of year."""
+    national: list[NationalSums]
+
+
 class Extract(TypedDict):
     """The file that was read, published whole in the manifest and in each profile."""
 
@@ -114,5 +123,6 @@ class CapitalSmoking:
             "trend": asdict(self.trend) if self.trend else None,
             "reference": {"value": REFERENCE, "label": "meta do Brasil para 2030"},
             "period": asdict(self.period),
+            "source": self.extract["source"],
             **self.extract,
         }
