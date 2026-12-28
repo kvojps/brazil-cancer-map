@@ -366,6 +366,50 @@ test('the reading of the arrows has its own legend, belongs to the 60 dias and f
   } finally { await page.close(); }
 });
 
+test('the arrows keep their legend and their notice when the layer of the 60 dias fails', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    let failing = true;
+    await page.route('**/map/within_60_days/lung.json', route => failing ? route.fulfill({ status: 503, body: '' }) : route.continue());
+    await page.goto(`${base}/?tipo=lung&modo=fluxo`);
+    const retry = page.locator('#retry-data');
+    await retry.waitFor();
+    const corner = page.locator('.legend-corner');
+    const explained = async when => {
+      await corner.waitFor();
+      const text = await corner.innerText();
+      for (const part of ['Primeiro tratamento em 2022–2024', 'Começam em outra região', 'Começam na própria região']) assert.ok(text.includes(part), `${when}: ${part}`);
+      assert.doesNotMatch(text, /Faixa C|Dado insuficiente|Menos de 25%/, when);
+      assert.match(await page.locator('#indicator-caveat').textContent(), /só \d+ das 510 regiões/, when);
+      await page.locator('.legend-corner-more').click();
+      assert.equal(await page.locator('#legend-full .flow-legend').isVisible(), true, when);
+      for (const part of ['.status-legend', '.trend-legend', '.quality', '.legend-method']) assert.equal(await page.locator(`#legend-full ${part}`).isVisible(), false, `${when}: ${part}`);
+      await page.keyboard.press('Escape');
+    };
+    await explained('layer failed');
+    for (const [width, height] of [[1280, 800], [768, 800], [390, 844], [320, 700]]) {
+      await page.setViewportSize({ width, height });
+      const [notice, message, legend] = await Promise.all(['.map-notes', '.data-feedback', '.legend-corner'].map(part => page.locator(part).boundingBox()));
+      assert.ok(notice.y + notice.height <= message.y, `${width}px: the notice does not cover the message and its retry`);
+      assert.ok(message.y + message.height <= legend.y || message.x >= legend.x + legend.width, `${width}px: the message does not cover the legend`);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // A reading with classes has no legend without its layer.
+    await page.locator('#map-reading').selectOption('trend');
+    await retry.waitFor();
+    assert.equal(await corner.isVisible(), false);
+    assert.equal(await page.locator('#indicator-caveat').isVisible(), false);
+
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await retry.waitFor();
+    failing = false;
+    await retry.click();
+    await waitForData(page);
+    await explained('layer loaded');
+  } finally { await page.close(); }
+});
+
 test('the arrows are drawn on the map in both themes and leave with their reading', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   // Pixels of the arrow color over the country, clear of the legend and the controls.

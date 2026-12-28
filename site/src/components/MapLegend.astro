@@ -3,9 +3,9 @@ import FlowSwatch from './FlowSwatch.astro';
 import TrendLegend from './TrendLegend.astro';
 import {
   HATCH_CSS, INDICATORS, STATUS_STATES,
-  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, valuePeriodText, type ClassMode, type Period,
+  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, type ClassMode, type Period,
 } from '../map/indicator-layer';
-import { CORNER_CAVEAT } from '../map/legend';
+import { CORNER_CAVEAT, legendTitle } from '../map/legend';
 
 interface Props { indicator: string; period: Period }
 const { indicator, period } = Astro.props;
@@ -17,7 +17,7 @@ const classes = {
 <!-- The map shows this summary and the full legend opens from ⓘ. -->
 <section class="legend-corner" aria-label="Legenda do mapa">
   <p class="legend-corner-question">{INDICATORS[indicator]!.question}</p>
-  <p class="legend-corner-title">Situação em {valuePeriodText(period)}</p>
+  <p class="legend-corner-title">{legendTitle(period, 'status')}</p>
   <p class="legend-corner-caveat">{CORNER_CAVEAT.status}</p>
   {Object.entries(classes).map(([mode, items]) => (
     <ul data-corner-mode={mode} hidden={mode !== 'status'}>
