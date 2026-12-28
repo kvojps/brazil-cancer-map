@@ -262,7 +262,7 @@ test('the open index covers the text, and closes on a choice, with Esc and on le
     assert.equal(await toggle.evaluate(element => getComputedStyle(element).outlineStyle), 'solid', 'visible focus');
 
     await page.keyboard.press('Enter');
-    await indexLinks(page).nth(4).focus();
+    await indexLinks(page).nth(5).focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => location.hash === '#mortalidade');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'a choice closes it');
