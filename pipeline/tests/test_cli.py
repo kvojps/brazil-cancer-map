@@ -164,7 +164,7 @@ def test_population_failure_blocks_dependent_group_but_not_independent_source(
 ):
     import json
 
-    monkeypatch.setattr("pipeline.sources.popsvs.source.list_ftp", lambda url: [])
+    monkeypatch.setattr("pipeline.sources.popsvs.download.list_ftp", lambda url: [])
     live = tmp_path / "live"
     live.mkdir()
     (live / "manifest.json").write_text('{"sources":{"sim":{"extracted_at":"old"}}}')

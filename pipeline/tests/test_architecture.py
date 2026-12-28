@@ -57,9 +57,7 @@ EXTRA_MODULES = {
 }
 """Modules named after a subject of the domain, by source."""
 
-PENDING = {
-    "popsvs",
-}
+PENDING: set[str] = set()
 """Sources not converted to the format yet: converting one deletes its line."""
 
 
