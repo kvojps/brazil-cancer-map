@@ -1,7 +1,7 @@
 import {
   formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusState, statusSwatch, TREND_LABELS,
   trendPeriodText, trendState, trendSwatch, valueBasisText,
-  type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
+  type ClassMode, type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
 } from './indicator-layer.ts';
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
 
@@ -16,7 +16,7 @@ export interface IndicatorData {
 export interface Phrase { before: string; figure: string; after: string }
 
 /** One of the two readings of a result: its name, its class and the color and texture of the map. */
-export interface Reading { mode: MapMode; name: string; label: string; swatch: string | null }
+export interface Reading { mode: ClassMode; name: string; label: string; swatch: string | null }
 
 /** What the tooltip, the List, the summary, the panel and the static page all say about a municipality. */
 export interface Presentation {
@@ -50,20 +50,22 @@ export function mapQuestion(indicator: string, mode: MapMode): string | null {
   switch (mode) {
     case 'status': return INDICATORS[indicator]!.question ?? null;
     case 'trend': return null;
+    case 'treatment_flow': return 'Onde os moradores de cada região começam o tratamento?';
   }
 }
 
-/** The reading a result is shown in: HPV has only Situação, whatever the map's mode, and mortality only Tendência. */
-export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): MapMode {
+/** The class a result is shown by: HPV has only Situação, whatever the map's mode, and mortality only Tendência. The arrows leave it at the default one. */
+export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): ClassMode {
   if (INDICATORS[indicator]!.withoutTrend) return 'status';
   switch (mode) {
+    case 'treatment_flow':
     case 'status': return data.has_status ? 'status' : 'trend';
     case 'trend': return 'trend';
   }
 }
 
 /** Whether a result carries the band C of the map, which only the treatment indicator has (spec, section 11.1). */
-export function showsBandC(indicator: string, entry: MunicipalityIndicator | undefined, mode: MapMode): boolean {
+export function showsBandC(indicator: string, entry: MunicipalityIndicator | undefined, mode: ClassMode): boolean {
   return INDICATORS[indicator]!.hasTreatmentQuality && isHatched(entry, mode);
 }
 
@@ -109,7 +111,7 @@ export function referenceText(indicator: string, reference: { value: number }): 
 }
 
 /** One of the two readings of a result, for where they are not shown together; absent without a Situação. */
-export function readingIn(shown: Presentation, mode: MapMode): Reading | undefined {
+export function readingIn(shown: Presentation, mode: ClassMode): Reading | undefined {
   return shown.readings.find(reading => reading.mode === mode);
 }
 
@@ -128,7 +130,7 @@ function phraseOf(indicator: string, data: IndicatorData, entry: MunicipalityInd
   };
 }
 
-function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, mode: MapMode): Reading {
+function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, mode: ClassMode): Reading {
   const hatched = (swatch: string) => showsBandC(indicator, entry, mode) ? hatchCss(swatch) : swatch;
   switch (mode) {
     case 'status': {
@@ -149,7 +151,7 @@ function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIn
 type OriginEntry = Pick<MunicipalityIndicator, 'origin' | 'adjustment_note'>;
 
 /** The classes shown together where there is a Situação, by the one that comes first. */
-const READING_ORDER: Record<MapMode, readonly MapMode[]> = { status: ['status', 'trend'], trend: ['trend', 'status'] };
+const READING_ORDER: Record<ClassMode, readonly ClassMode[]> = { status: ['status', 'trend'], trend: ['trend', 'status'] };
 
 /** Dado insuficiente, which a C55 adjustment that cannot be calculated is not. */
 function lacksData(entry: OriginEntry | undefined): boolean {

@@ -17,6 +17,7 @@ import {
   measuredCasesText,
   trendPeriodText,
   valuePeriodText,
+  type ClassMode,
   type IndicatorLayer,
   type MapMode,
   type MunicipalityIndicator,
@@ -28,7 +29,7 @@ export function listReading(
   layer: Pick<IndicatorLayer, "indicator" | "has_status" | "period" | "reference">,
   entry: MunicipalityIndicator | undefined,
   mode: MapMode,
-): { column: MapMode; swatch: string; bandC: boolean } {
+): { column: ClassMode; swatch: string; bandC: boolean } {
   const reading = readingMode(layer.indicator, mode, layer);
   return {
     column: reading,
@@ -43,7 +44,7 @@ export function listLede(
   mode: MapMode,
 ): string {
   const valuePeriod = valuePeriodText(layer.period);
-  const leads: Record<MapMode, string | null> = {
+  const leads: Record<ClassMode, string | null> = {
     trend: layer.period.trend.length ? `Tendência de ${trendPeriodText(layer.period)}` : null,
     status: layer.reference && `Referência: ${referenceText(layer.indicator, layer.reference)}`,
   };
@@ -110,7 +111,7 @@ export function mountIndicatorTable(
   });
 
   let current: IndicatorLayer | undefined;
-  let currentMode: MapMode = "status";
+  let currentMode: ClassMode = "status";
   const render = () => {
     const layer = current;
     // Hidden rows still make document-wide style and history updates expensive on phones.
@@ -127,7 +128,7 @@ export function mountIndicatorTable(
         const entry = layer.municipalities[m.code];
         const rowClass = listReading(layer, entry, currentMode);
         const shown = present(layer.indicator, layer, entry, immediateRegionName(m, listing), currentMode);
-        const classText = (mode: MapMode) => readingIn(shown, mode)?.label ?? "Não se aplica";
+        const classText = (mode: ClassMode) => readingIn(shown, mode)?.label ?? "Não se aplica";
         const note = [entry?.status_note, entry?.adjustment_note].filter(Boolean).join(" ");
         const row = document.createElement("tr");
         row.setAttribute("role", "row");
@@ -158,7 +159,7 @@ export function mountIndicatorTable(
         link.textContent = m.name;
         addCell("name", link);
         addCell("uf", ...labelled("uf", m.uf));
-        const classCells: Record<MapMode, HTMLElement | undefined> = {
+        const classCells: Record<ClassMode, HTMLElement | undefined> = {
           trend: addCell("trend", ...labelled("trend", classText("trend"))),
           status: addCell("status", ...labelled("status", classText("status"))),
         };
@@ -191,7 +192,9 @@ export function mountIndicatorTable(
     // The home map applied the map state and the visualization first.
     render();
   };
-  const show = (layer: IndicatorLayer | undefined, mode: MapMode) => {
+  const show = (layer: IndicatorLayer | undefined, reading: MapMode) => {
+    // The rows say nothing of the Fluxo de tratamento: they stay with the classes of the indicator.
+    const mode = reading === 'treatment_flow' ? layer ? readingMode(layer.indicator, reading, layer) : 'status' : reading;
     current = layer;
     currentMode = mode;
     root.querySelector<HTMLElement>('.scroll')!.hidden = !layer;

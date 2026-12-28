@@ -18,6 +18,7 @@ import { feature } from "topojson-client";
 import {
   CANCER_TYPES,
   STATUS_COLORS,
+  type ClassMode,
   type MapMode,
   HATCH,
   INDICATORS,
@@ -36,10 +37,15 @@ import {
   type IndicatorLayer,
   type MunicipalityListing,
 } from "./indicator-layer";
+import { onThemeChange, themeColor } from "./map-theme";
 import { phraseText, present } from "./presentation";
 import { framingPaddings, type Padding } from "./framing";
 import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
 import { createTerritories, type MeshTopology, type Territories } from "./territories";
+import { presentTreatmentFlow, TREATMENT_FLOW_QUESTION } from "./treatment-flow";
+import { drawTreatmentFlow } from "./treatment-flow-arrows";
+import type { FlowDocuments } from "./treatment-flow-documents";
+import { mountFlowPaint } from "./treatment-flow-map";
 
 const meshes = new WeakMap<MapLibreMap, GeoJSON.FeatureCollection>();
 const meshTerritories = new WeakMap<MapLibreMap, Territories>();
@@ -59,11 +65,6 @@ const HATCH_LAYER = "municipality-quality-c";
 const HATCH_IMAGE = "quality-c-hatch";
 const SELECTED_LAYER = "municipality-selected";
 const SELECTED_CASING_LAYER = "municipality-selected-casing";
-
-/** The value of a `var(--token)` of the theme now in force; WebGL and canvas cannot read tokens. */
-function themeColor(value: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(value.slice(4, -1)).trim();
-}
 
 /** Fill by the `trend` feature-state; anything else (no class) is "dado insuficiente". */
 const trendFill = (): ExpressionSpecification => [
@@ -90,16 +91,7 @@ const statusFill = (): ExpressionSpecification => [
 ];
 
 /** The fill of the municipalities in each mode. */
-const MODE_FILLS: Record<MapMode, () => ExpressionSpecification> = { trend: trendFill, status: statusFill };
-
-/** Run `handler` whenever the theme in force changes: by the URL or by the system preference. */
-function onThemeChange(map: MapLibreMap, handler: () => void): void {
-  const observer = new MutationObserver(handler);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const preference = matchMedia('(prefers-color-scheme: dark)');
-  preference.addEventListener('change', handler);
-  map.on('remove', () => { observer.disconnect(); preference.removeEventListener('change', handler); });
-}
+const MODE_FILLS: Record<ClassMode, () => ExpressionSpecification> = { trend: trendFill, status: statusFill };
 
 // MapLibre looks for its worker next to its own module, which the bundler
 // does not emit; point it at the copy Vite publishes.
@@ -217,8 +209,15 @@ export async function mountMunicipalityMap(
   }
 }
 
+export interface IndicatorPaint {
+  /** Shows a layer in one of the Leituras, or a neutral map without one. */
+  show(layer: IndicatorLayer | undefined, mode: MapMode): void;
+  /** Draws the Fluxo de tratamento, with the municipality now selected; without documents there are no arrows. */
+  showFlow(documents: FlowDocuments | undefined, selection?: string): void;
+}
+
 /**
- * Prepare the Tendência paint and the tooltip, and return how to show a layer:
+ * Prepare the paint of the Leituras and the tooltip, and return how to show a layer:
  * each call repaints every municipality through `feature-state` and moves the
  * dots, the hatching and the boundaries to the layer's municipalities, so
  * switching the cancer type never rebuilds the map.
@@ -226,13 +225,16 @@ export async function mountMunicipalityMap(
 export function mountIndicatorPaint(
   map: MapLibreMap,
   listing: MunicipalityListing,
-): (layer: IndicatorLayer | undefined, mode: MapMode) => void {
+): IndicatorPaint {
   addInsufficientDots(map);
   addQualityHatch(map);
+  const paintFlow = mountFlowPaint(map);
 
   let current: IndicatorLayer | undefined;
   let currentMode: MapMode = "status";
+  let currentFlow: FlowDocuments | undefined;
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
+  const names = Object.fromEntries(places);
   const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "26rem", className: 'municipality-tooltip' });
   let mouseHover = false;
   const territories = meshTerritories.get(map)!;
@@ -268,7 +270,7 @@ export function mountIndicatorPaint(
     }
     popup
       .setLngLat(event.lngLat)
-      .setDOMContent(tooltip(current, code, places, listing, currentMode))
+      .setDOMContent(currentMode === "treatment_flow" ? flowTooltip(currentFlow, code, names, listing) : tooltip(current, code, places, listing, currentMode))
       .addTo(map);
   });
   map.on("mouseleave", FILL_LAYER, clearHover);
@@ -283,16 +285,16 @@ export function mountIndicatorPaint(
     boundarySource.setData(territories.boundaries(current));
   };
 
-  // Without a layer the mesh stays neutral: no tone may suggest a class.
+  // Without a layer, or under the arrows, the mesh stays neutral: no tone may suggest a class.
   const paintFill = () => map.setPaintProperty(FILL_LAYER, "fill-color",
-    current ? MODE_FILLS[currentMode]() : themeColor("var(--soft)"));
+    current && currentMode !== "treatment_flow" ? MODE_FILLS[currentMode]() : themeColor("var(--soft)"));
   onThemeChange(map, () => {
     paintFill();
     map.updateImage(DOTS_IMAGE, insufficientDotsImage());
     map.updateImage(HATCH_IMAGE, qualityHatchImage());
   });
 
-  return (layer, mode) => {
+  const show = (layer: IndicatorLayer | undefined, mode: MapMode) => {
     clearHover();
     requestAnimationFrame(drawBoundaries);
     currentMode = mode;
@@ -307,11 +309,21 @@ export function mountIndicatorPaint(
     const hatched: string[] = [];
     for (const [code, entry] of Object.entries(layer?.municipalities ?? {})) {
       map.setFeatureState({ source: SOURCE_ID, id: code }, { trend: trendState(entry), status: statusState(entry) });
+      if (mode === "treatment_flow") continue;
       if (stateIn(entry, mode) === "insufficient") insufficient.push(code);
       if (isHatched(entry, mode)) hatched.push(code);
     }
     map.setFilter(DOTS_LAYER, codeFilter(insufficient));
     map.setFilter(HATCH_LAYER, codeFilter(hatched));
+  };
+  return {
+    show,
+    showFlow(documents, selection) {
+      if (!documents && !currentFlow) return;
+      if (documents !== currentFlow) clearHover();
+      currentFlow = documents;
+      paintFlow(documents && drawTreatmentFlow({ flow: documents.chosen, points: territories, selection }));
+    },
   };
 }
 
@@ -325,7 +337,7 @@ function tooltip(
   code: string,
   places: Map<string, MunicipalityListing["municipalities"][number]>,
   listing: MunicipalityListing,
-  mode: MapMode,
+  mode: ClassMode,
 ): HTMLElement {
   const entry = layer.municipalities[code];
   const place = places.get(code);
@@ -355,7 +367,26 @@ function tooltip(
     ]);
   }
   if (isHatched(entry, mode)) lines.push(["em", QUALITY_WARNING]);
+  return tooltipBox(lines);
+}
 
+/** The destinations of a municipality, as the ficha says them; only its name while the flow is not there. */
+function flowTooltip(documents: FlowDocuments | undefined, code: string, places: Record<string, MunicipalityListing["municipalities"][number]>, listing: MunicipalityListing): HTMLElement {
+  const place = places[code];
+  const lines: [string, string][] = [["strong", place ? `${place.name} (${place.uf})` : code]];
+  if (documents) {
+    const shown = presentTreatmentFlow(code, documents, places, immediateRegionName(place, listing));
+    lines.push(["span", CANCER_TYPES[shown.cancerType]!]);
+    if (shown.substitution) lines.push(["em", shown.substitution]);
+    lines.push(["span", shown.origin]);
+    if (shown.destinations.length) lines.push(["strong", TREATMENT_FLOW_QUESTION]);
+    for (const { name, percent } of shown.destinations) lines.push(["span", `${name}: ${percent}`]);
+    lines.push(["span", shown.basis]);
+  }
+  return tooltipBox(lines);
+}
+
+function tooltipBox(lines: [string, string][]): HTMLElement {
   const box = document.createElement("div");
   box.className = "map-tooltip";
   for (const [tag, text] of lines) {

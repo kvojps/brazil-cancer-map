@@ -26,6 +26,8 @@ const period = manifest.indicators[indicator].all;
       <div class="data-feedback">
         <p id="data-status" role="status">Use a busca para encontrar seu município ou consulte a lista por UF.</p>
         <button id="retry-data" type="button" hidden>Tentar novamente</button>
+        <p id="flow-status" role="status"></p>
+        <button id="retry-flow" type="button" hidden>Carregar os destinos novamente</button>
       </div>
     </div>
     <aside hidden={!selected} id="municipality-preview" aria-labelledby="preview-heading" tabindex="0">
@@ -86,7 +88,7 @@ const period = manifest.indicators[indicator].all;
   .panel-type select { flex: 1; min-width: 0; }
   .panel-type-control { display: flex; flex: 1; min-width: 0; }
   .panel-type-value { display: none; }
-  .data-feedback:has(#data-status:empty):has(#retry-data[hidden]) { display: none; }
+  .data-feedback:has(#data-status:empty):has(#retry-data[hidden]):has(#flow-status:empty):has(#retry-flow[hidden]) { display: none; }
   @media (min-width: 768px) {
     .home { --panel-width: min(25rem, 60%); flex: 1; gap: 0; min-width: 0; min-height: 0; }
     /* Size containment: the panel and the list scroll inside instead of growing the first screen.

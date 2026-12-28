@@ -1,5 +1,7 @@
 ---
 import ContextHelp from "./ContextHelp.astro";
+import FlowSwatch from "./FlowSwatch.astro";
+import { FLOW_CAVEAT } from "../content/indicator-notes";
 import {
   HATCH_CSS,
   STATUS_STATES, STATUS_LEGEND, statusDescriptions, statusLabels, statusSwatch,
@@ -63,6 +65,16 @@ const qualityPeriod = qualityPeriodText(period);
       ))}
     </ul>
   </div>
+  <div class="flow-legend" hidden>
+    <h2>Primeiro tratamento em {valuePeriodText(period)}</h2>
+    <p>O mapa mostra em que cidades os moradores de cada região começam o tratamento, com quimioterapia ou radioterapia. Cirurgias não entram.</p>
+    <ul>
+      <li><FlowSwatch kind="arrow" />A seta sai do centro da região e aponta a cidade. Quanto mais grossa, maior a porcentagem dos moradores.</li>
+      <li><FlowSwatch kind="marker" />O ponto marca uma cidade da própria região. Quanto maior, maior a porcentagem.</li>
+    </ul>
+    <p>{FLOW_CAVEAT}</p>
+    <p>Aparecem as cidades com 10% ou mais dos casos de cada região. Regiões sem seta nem ponto têm poucos casos.</p>
+  </div>
   {
     qualityPeriod && (
       <ul class="quality">
@@ -88,7 +100,7 @@ const qualityPeriod = qualityPeriodText(period);
 </section>
 
 <style>
-  .quality[hidden] { display: none; }
+  .quality[hidden], .legend-method[hidden] { display: none; }
   .legend {
     font-size: var(--text-14);
     padding: .75rem 1rem;

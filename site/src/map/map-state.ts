@@ -33,7 +33,7 @@ export function filterSummary({ indicator, cancerType, mode }: MapState): string
   return [INDICATORS[indicator]!.shortName, CANCER_TYPES[cancerType], MODE_LABELS[mode]].join(" · ");
 }
 
-const MODE_PARAMS: Record<MapMode, string> = { status: "hoje", trend: "tendencia" };
+const MODE_PARAMS: Record<MapMode, string> = { status: "hoje", trend: "tendencia", treatment_flow: "fluxo" };
 const MODES_BY_PARAM = new Map(Object.entries(MODE_PARAMS).map(([mode, param]) => [param, mode]));
 
 export function readMapState(params: URLSearchParams, catalog: IndicatorCatalog = MAP_INDICATORS): MapState {

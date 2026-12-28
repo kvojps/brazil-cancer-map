@@ -102,3 +102,45 @@ test('the published mesh and origins are enough to join the small municipalities
   const joined = points(territories.boundaries(read('map/within_60_days/all.json')));
   assert.ok(joined < all * 0.7, `${joined} of ${all} boundary points remain where 77% of the municipalities use regional data`);
 });
+
+const topology = JSON.parse(readFileSync(new URL('../../public/dados/municipalities.topojson', import.meta.url), 'utf8'));
+const listing = JSON.parse(readFileSync(new URL('../../public/dados/municipalities.json', import.meta.url), 'utf8'));
+const places = createTerritories(topology);
+const codeOf = (name, uf) => listing.municipalities.find(place => place.name === name && place.uf === uf).code;
+
+test('the point of a municipality falls on its mainland, not between it and its islands', () => {
+  // Vitória includes Trindade, 1,100 km into the ocean: the middle of its box is at sea.
+  const [longitude, latitude] = places.municipalityPoint(codeOf('Vitória', 'ES'));
+  assert.ok(longitude > -40.4 && longitude < -40.2 && latitude > -20.4 && latitude < -20.2, `${longitude}, ${latitude}`);
+  for (const { code, name, uf } of listing.municipalities) {
+    const [x, y] = places.municipalityPoint(code);
+    assert.ok(contains(places.territoryOf(code, { municipalities: {} }), [x, y]), `${name} (${uf}) contains its point`);
+    if (name !== 'Fernando de Noronha') assert.ok(x < -34.7, `${name} (${uf}) is on the mainland`);
+  }
+});
+
+test('the center of an immediate region falls inside one of its municipalities', () => {
+  for (const [region, name] of Object.entries(listing.immediate_regions)) {
+    const point = places.regionPoint(region);
+    const members = listing.municipalities.filter(place => place.immediate_region === region);
+    assert.ok(members.some(({ code }) => contains(places.territoryOf(code, { municipalities: {} }), point)), name);
+  }
+  assert.equal(places.regionPoint('000000'), undefined);
+  assert.equal(places.municipalityPoint('000000'), undefined);
+});
+
+test('a municipality knows its immediate region', () => {
+  const { code, immediate_region: region } = listing.municipalities.find(({ name }) => name === 'Recife');
+  assert.equal(places.regionOf(code), region);
+  assert.equal(places.regionOf('000000'), undefined);
+});
+
+/** Even-odd rule over every ring. */
+function contains({ coordinates }, [x, y]) {
+  let inside = false;
+  for (const ring of coordinates.flat()) for (let i = 1; i < ring.length; i++) {
+    const [[ax, ay], [bx, by]] = [ring[i - 1], ring[i]];
+    if (ay > y !== by > y && x < ax + (y - ay) * (bx - ax) / (by - ay)) inside = !inside;
+  }
+  return inside;
+}

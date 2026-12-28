@@ -1,8 +1,9 @@
 ---
+import FlowSwatch from './FlowSwatch.astro';
 import TrendLegend from './TrendLegend.astro';
 import {
   HATCH_CSS, INDICATORS, STATUS_STATES,
-  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, valuePeriodText, type MapMode, type Period,
+  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, valuePeriodText, type ClassMode, type Period,
 } from '../map/indicator-layer';
 import { CORNER_CAVEAT } from '../map/legend';
 
@@ -11,7 +12,7 @@ const { indicator, period } = Astro.props;
 const classes = {
   trend: TREND_STATES.map(state => ({ state, label: TREND_LABELS[state], swatch: trendSwatch(state) })),
   status: STATUS_STATES.map(state => ({ state, label: statusLabels(indicator)[state], swatch: statusSwatch(state) })),
-} satisfies Record<MapMode, { state: string; label: string; swatch: string }[]>;
+} satisfies Record<ClassMode, { state: string; label: string; swatch: string }[]>;
 ---
 <!-- The map shows this summary and the full legend opens from ⓘ. -->
 <section class="legend-corner" aria-label="Legenda do mapa">
@@ -24,6 +25,11 @@ const classes = {
       <li data-corner-quality hidden={!qualityPeriodText(period)}><span class="swatch" style={`background: ${HATCH_CSS}`} aria-hidden="true" />Faixa C</li>
     </ul>
   ))}
+  <ul data-corner-mode="treatment_flow" hidden>
+    <li><FlowSwatch kind="arrow" />Começam em outra região</li>
+    <li><FlowSwatch kind="marker" />Começam na própria região</li>
+    <li>Mais grossa ou maior: maior porcentagem dos moradores.</li>
+  </ul>
   <button type="button" class="legend-corner-more" popovertarget="legend-full" aria-label="Abrir a legenda completa e as ressalvas">ⓘ</button>
 </section>
 <div id="legend-full" class="legend-full" popover>

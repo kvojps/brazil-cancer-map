@@ -89,3 +89,10 @@ export function presentTreatmentFlow(
     basis: valueBasisText({ ...flow.period, latest: flow.period.value_years[1] }),
   };
 }
+
+/** Says that a type has data in only some immediate regions, so that the empty ones are not read as places without treatment. */
+export function coverageNotice(flow: TreatmentFlow, regions: number): string | null {
+  const shown = Object.keys(flow.immediate_regions).length;
+  if (flow.cancer_type === DEFAULT_CANCER_TYPE || shown >= regions) return null;
+  return `Neste tipo de câncer, só ${shown} das ${regions} regiões do Brasil têm casos suficientes para mostrar. As outras ficam sem seta nem ponto.`;
+}

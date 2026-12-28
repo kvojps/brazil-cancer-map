@@ -9,7 +9,9 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 
 - O Mapa inicial abre com o Brasil inteiro, até 60 dias × Todos os cânceres ×
   “Como está hoje”, sem seleção ou painel vazio. No seletor Leitura e na
-  legenda sem JavaScript, “Como está hoje” também vem primeiro. A busca fica no cabeçalho de todas
+  legenda sem JavaScript, “Como está hoje” também vem primeiro. “Onde começam
+  o tratamento” vem por último e, fora do até 60 dias, fica desabilitada com o
+  motivo na própria opção. A busca fica no cabeçalho de todas
   as páginas. A navegação principal reúne Mapa, Municípios por UF e Como
   calculamos. O índice fica em `/municipios/`.
 - A logo reinicia a exploração e conserva o tema explícito válido. O item
@@ -57,6 +59,8 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Hachura da faixa C: linha escura e linha clara | `rgba(0,0,0,.6)` e `rgba(255,255,255,.4)` | iguais |
 | Fundo do mapa | `#f6f7f9` | `#12171d` |
 | Divisas dos municípios e territórios | `#fff` | `#12171d` |
+| Setas e pontos do Fluxo de tratamento | `#374151` | `#dfe3e8` |
+| Contorno das setas e dos pontos | `#fff` | `#12171d` |
 | Situação: Menos de 25% | `#f7de72` | `#ecd660` |
 | Situação: 25% a 50% | `#e09bb5` | `#e09bb5` |
 | Situação: 50% até a meta | `#1f6fb5` | `#3f86d6` |
@@ -77,6 +81,12 @@ exagera a diferença entre tons muito escuros, a linha que mais se destaca
 também precisa de contraste de 2:1 com a classe. Dado insuficiente fica
 fora da regra: só tem pontos.
 
+As setas do Fluxo de tratamento têm cor neutra, que não lembra classe
+nenhuma, e contorno de 1 px. A cor tem contraste de pelo menos 4,5:1 com a
+terra (`--soft`), com o fundo do mapa e com o contorno. A espessura cresce
+com a porcentagem e com a aproximação do mapa. As setas mais grossas ficam
+por cima, e os pontos, por cima das setas.
+
 As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
 mais” (exames) e “Atingiu a meta (90%)” (HPV). O tabagismo, fora do mapa,
@@ -94,7 +104,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 - Filtros mostra o recorte vigente e abre uma folha não modal de até 50% da
   altura, com `popover="manual"`, seletores nativos de 44 px e atualização
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
-  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Mapa/Lista
+  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Onde começam o tratamento”, mostra a seta, o ponto e o que a espessura diz, sem classes nem Faixa C, e a frase da linha reta fica no ⓘ. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
@@ -119,7 +129,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   sem JavaScript. Selecionar um município reduz apenas a largura do mapa.
 - Legenda no canto inferior esquerdo, com período, classes, acesso à
   explicação completa e, sem seleção, a pergunta do Indicador em “Como está
-  hoje” e a frase correspondente a Tendência ou Situação. A ressalva de 18 rem fica sob os filtros sem redimensionar
+  hoje” e em “Onde começam o tratamento”, e a frase correspondente à Leitura.
+  O seletor Leitura tem 248 px, para caber “Onde começam o tratamento”. A ressalva de 18 rem fica sob os filtros sem redimensionar
   o mapa e entra no fluxo da Lista. O enquadramento reserva legenda e
   ressalva com a menor perda de zoom. A legenda usa ajuda de 24 px no
   desktop e 44 px no celular.
@@ -232,7 +243,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 ## Sem mapa ou sem JavaScript
 
 Busca, Lista e consulta funcionam sem WebGL ou malha carregada. Lista
-municipal, camada, mapa/malha e perfil têm recuperação independente. Sem
+municipal, camada, Fluxo de tratamento, mapa/malha e perfil têm recuperação independente. Sem
 JavaScript, Mapa/Lista fica oculto e a área do mapa e o ícone de busca
 levam a Municípios por UF. O Menu e a folha móvel de Filtros continuam
 abrindo. A folha contém os seletores desativados, o aviso e o link para

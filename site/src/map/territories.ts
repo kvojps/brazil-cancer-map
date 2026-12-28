@@ -29,6 +29,52 @@ export interface Territories {
   boundaries(layer: Origins | undefined): GeoJSON.MultiLineString;
   /** The area that shares the data of a municipality: its territory, or itself alone. */
   territoryOf(code: string, layer: Origins): GeoJSON.MultiPolygon;
+  /** The immediate region of a municipality. */
+  regionOf(code: string): string | undefined;
+  /** A point inside a municipality, on the largest of its lands, so that islands never pull it into the ocean. */
+  municipalityPoint(code: string): Point | undefined;
+  /** The center of an immediate region, on the largest of its lands. */
+  regionPoint(region: string): Point | undefined;
+}
+
+export type Point = [longitude: number, latitude: number];
+
+/** Twice the signed area of a ring and its centroid. */
+function measure(ring: GeoJSON.Position[]): { area: number; centroid: Point } {
+  // Relative to the first point: the products of whole coordinates would lose the area of small places.
+  const [[originX, originY]] = ring as [[number, number]];
+  let area = 0, x = 0, y = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const ax = ring[i - 1]![0]! - originX, ay = ring[i - 1]![1]! - originY;
+    const bx = ring[i]![0]! - originX, by = ring[i]![1]! - originY;
+    const cross = ax * by - bx * ay;
+    area += cross;
+    x += (ax + bx) * cross;
+    y += (ay + by) * cross;
+  }
+  return { area, centroid: [originX + x / (3 * area), originY + y / (3 * area)] };
+}
+
+/** The centroid of the largest polygon or, where it falls outside, the middle of the widest land at its latitude. */
+function pointInside({ coordinates }: GeoJSON.MultiPolygon): Point | undefined {
+  let largest: { area: number; centroid: Point; rings: GeoJSON.Position[][] } | undefined;
+  for (const rings of coordinates) {
+    const { area, centroid } = measure(rings[0]!);
+    if (area && Math.abs(area) > Math.abs(largest?.area ?? 0)) largest = { area, centroid, rings };
+  }
+  if (!largest) return undefined;
+  const [x, y] = largest.centroid;
+  const crossings = largest.rings.flatMap(ring => ring.slice(1).flatMap(([bx, by], i) => {
+    const [ax, ay] = ring[i]!;
+    return ay! > y !== by! > y ? [ax! + (y - ay!) * (bx! - ax!) / (by! - ay!)] : [];
+  })).sort((a, b) => a - b);
+  let widest: [number, number] | undefined;
+  for (let i = 1; i < crossings.length; i += 2) {
+    const [west, east] = [crossings[i - 1]!, crossings[i]!];
+    if (x > west && x < east) return [x, y];
+    if (!widest || east - west > widest[1] - widest[0]) widest = [west, east];
+  }
+  return widest && [(widest[0] + widest[1]) / 2, y];
 }
 
 export function createTerritories(topology: MeshTopology): Territories {
@@ -49,7 +95,21 @@ export function createTerritories(topology: MeshTopology): Territories {
     for (const arc of (arcs as unknown[]).flat(2) as number[]) sides[arc < 0 ? ~arc : arc]!.push(properties!.CD_MUN);
   }
 
+  // Each point is asked for again on every redraw and never changes.
+  const remember = (find: (key: string) => Point | undefined) => {
+    const points = new Map<string, Point | undefined>();
+    return (key: string) => {
+      if (!points.has(key)) points.set(key, find(key));
+      return points.get(key);
+    };
+  };
+  const pointOf = (property: keyof MunicipalityProperties) => remember(key =>
+    pointInside(merge(topology, shapes.filter(({ properties }) => properties![property] === key))));
+
   return {
+    regionOf: code => regions.get(code),
+    municipalityPoint: pointOf("CD_MUN"),
+    regionPoint: pointOf("CD_RGI"),
     boundaries(layer) {
       const kept = sides.flatMap(([a, b], arc) => {
         const region = a !== undefined && b !== undefined ? sharedRegion(a, layer) : undefined;

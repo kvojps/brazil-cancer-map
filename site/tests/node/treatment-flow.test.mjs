@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
+import { coverageNotice, presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
 
 const NAMES = {
   '260005': { name: 'Abreu e Lima', uf: 'PE' }, '261160': { name: 'Recife', uf: 'PE' },
@@ -66,4 +66,12 @@ test('rounding never reads as none of the cases, nor as all of them when there a
   assert.deepEqual(lines(present(flow('all', rounded))), ['Recife (PE): mais de 99%', 'Caruaru (PE): menos de 1%']);
   const only = { origin: 'municipality', destinations: [{ municipality: '261160', percent: 100 }], others: null };
   assert.deepEqual(lines(present(flow('all', only))), ['Recife (PE): 100%']);
+});
+
+test('a type with data in few regions says how many, and that the others are not filled in; "Todos os cânceres" needs no notice', () => {
+  const regions = count => ({ ...flow('cervix', OWN), immediate_regions: Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i), REGION])) });
+  assert.equal(coverageNotice(regions(91), 510),
+    'Neste tipo de câncer, só 91 das 510 regiões do Brasil têm casos suficientes para mostrar. As outras ficam sem seta nem ponto.');
+  assert.equal(coverageNotice(regions(510), 510), null);
+  assert.equal(coverageNotice({ ...regions(494), cancer_type: 'all' }, 510), null);
 });

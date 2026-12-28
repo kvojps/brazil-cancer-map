@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { filterSummary, normalizeMapState, readMapState, writeMapState } from '../../src/map/map-state.ts';
-import { formatIndicatorValue, mapOption, cancerTypeNotes } from '../../src/map/indicator-layer.ts';
+import { formatIndicatorValue, mapOption, readingOptionLabel, cancerTypeNotes } from '../../src/map/indicator-layer.ts';
 
 test('mammography is available for breast and all in both modes, formatted as a ratio', () => {
   for (const cancerType of ['all', 'breast']) {
@@ -136,4 +136,34 @@ test('the filter summary names the current selection in few words', () => {
   assert.equal(filterSummary({ indicator: 'within_60_days', cancerType: 'all', mode: 'trend' }), 'Até 60 dias · Todos os cânceres · Tendência');
   assert.equal(filterSummary({ indicator: 'mammography', cancerType: 'breast', mode: 'status' }), 'Mamografias · Mama · Como está hoje');
   assert.equal(filterSummary({ indicator: 'hpv', cancerType: 'cervix', mode: 'status' }), 'Vacina HPV · Colo do útero · Como está hoje');
+});
+
+test('the Fluxo de tratamento is a reading of the 60 dias for every cancer type, never its default', () => {
+  for (const cancerType of ['all', 'breast', 'cervix', 'prostate', 'colorectal', 'lung']) {
+    const flow = { indicator: 'within_60_days', cancerType, mode: 'treatment_flow' };
+    const written = writeMapState(flow);
+    assert.equal(written.get('modo'), 'fluxo');
+    assert.deepEqual(readMapState(written), flow);
+    assert.equal(mapOption('within_60_days', cancerType, 'treatment_flow').disabled, false);
+    assert.notEqual(readMapState(new URLSearchParams({ tipo: cancerType })).mode, 'treatment_flow');
+  }
+  assert.equal(filterSummary({ indicator: 'within_60_days', cancerType: 'prostate', mode: 'treatment_flow' }), 'Até 60 dias · Próstata · Onde começam o tratamento');
+});
+
+test('another indicator has no Fluxo de tratamento: its default reading takes over and the option says why', () => {
+  for (const [indicator, mode] of [['mortality', 'trend'], ['hpv', 'status'], ['mammography', 'status'], ['cytopathology', 'status']]) {
+    const state = readMapState(new URLSearchParams({ indicador: indicator, modo: 'fluxo' }));
+    assert.deepEqual(state, { indicator, cancerType: 'all', mode });
+    assert.equal(writeMapState(state).has('modo'), false);
+    assert.equal(mapOption(indicator, 'all', 'treatment_flow').disabled, true);
+    assert.equal(readingOptionLabel(indicator, 'treatment_flow'), 'Onde começam o tratamento — Disponível no indicador Até 60 dias.');
+  }
+  assert.equal(readingOptionLabel('within_60_days', 'treatment_flow'), 'Onde começam o tratamento');
+  assert.equal(readingOptionLabel('mortality', 'status'), 'Como está hoje');
+});
+
+test('the notes beside the cancer type do not explain the classes where the map has none', () => {
+  const prostate = { indicator: 'within_60_days', cancer_type: 'prostate', has_status: false };
+  assert.match(cancerTypeNotes(prostate).join(' '), /o mapa mostra só a Tendência/);
+  assert.deepEqual(cancerTypeNotes(prostate, 'treatment_flow'), []);
 });

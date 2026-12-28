@@ -16,3 +16,4 @@ export const HPV_DIRECTION = `Tendência: ${SHORT_SERIES}.`;
 export const HPV_DOSE = 'A mudança para dose única em 2024 está marcada na série.';
 export const HPV_DENOMINATOR = 'Contamos pessoas com ao menos uma dose em todos os anos, acumulando as doses enquanto a coorte está entre 9 e 14 anos. Usamos a população do Censo 2022 como referência fixa, conforme o painel oficial. Os outros indicadores usam a estimativa anual POPSVS.';
 export const C55_NOTE = 'Estimativa ajustada para registros sem localização definida; pode diferir do INCA.';
+export const FLOW_CAVEAT = 'As setas ligam os municípios em linha reta; não mostram o trajeto.';

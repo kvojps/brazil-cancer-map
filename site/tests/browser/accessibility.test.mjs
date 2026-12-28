@@ -14,6 +14,18 @@ after(async () => { await browser?.close(); });
 
 // Scan the public documents and the enhanced list; interaction coverage lives in the other browser suites.
 for (const colorScheme of ['light', 'dark']) {
+  test(`no serious accessibility violations in the reading of the arrows: ${colorScheme}`, async () => {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    try {
+      await page.goto(base + '/?tipo=lung&modo=fluxo');
+      await page.locator('#indicator-caveat', { hasText: 'só 89 das 510 regiões' }).waitFor();
+      await page.locator('.legend-corner-more').click();
+      await page.locator('#legend-full .flow-legend').waitFor();
+      const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+      assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);
+    } finally { await context.close(); }
+  });
   for (const javaScriptEnabled of [false, true]) {
     test(`no serious accessibility violations: ${colorScheme}, JavaScript ${javaScriptEnabled}`, { timeout: 240000 }, async t => {
       const context = await browser.newContext({ colorScheme, javaScriptEnabled });
