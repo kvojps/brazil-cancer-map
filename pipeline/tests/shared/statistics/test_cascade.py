@@ -1,4 +1,12 @@
-from pipeline.shared.statistics.cascade import Origin, data_origins
+import pytest
+
+from pipeline.shared.statistics.cascade import (
+    Origin,
+    data_origins,
+    immediate_region_area,
+    municipality_area,
+    shown_area,
+)
 
 IMMEDIATE_REGION_OF = {
     "261160": "260001",
@@ -44,3 +52,20 @@ def test_the_minimum_scales_with_the_window():
     origins = data_origins({"261160": 100}, IMMEDIATE_REGION_OF, years=5)
 
     assert origins["261160"] == Origin.MUNICIPALITY
+
+
+@pytest.mark.parametrize(
+    ("origin", "area"),
+    [
+        (Origin.MUNICIPALITY, "municipality:261160"),
+        (Origin.IMMEDIATE_REGION, "immediate_region:260001"),
+        (Origin.INSUFFICIENT, None),
+    ],
+)
+def test_a_municipality_shows_the_series_of_its_origin(origin, area):
+    assert shown_area("261160", origin, IMMEDIATE_REGION_OF) == area
+
+
+def test_areas_are_named_by_kind_and_code():
+    assert municipality_area("261160") == "municipality:261160"
+    assert immediate_region_area("260001") == "immediate_region:260001"

@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.cascade import data_origins, municipality_area, shown_area
 from pipeline.shared.statistics.trend import quasi_poisson_trend, trend_window
 
 from .models import (
@@ -21,9 +21,7 @@ from .models import (
     UnadjustedFigures,
     areas_of,
     atlas_key,
-    immediate_region_area,
     is_atlas_area,
-    municipality_area,
 )
 
 # fmt: off
@@ -142,7 +140,7 @@ def calculate(
     )
     municipalities = {}
     for code, origin in origins.items():
-        area = _shown_area(code, origin, immediate_region_of)
+        area = shown_area(code, origin, immediate_region_of)
         municipalities[code] = MunicipalityMortality(
             origin=origin,
             value=_latest_rate(series[area]) if area else None,
@@ -228,15 +226,6 @@ def _trend(area: str, totals: Totals, trend_years: Sequence[int]) -> str | None:
         provisional=totals.provisional_years,
     )
     return fit.trend_class.value if fit else None
-
-
-def _shown_area(code: str, origin: Origin, immediate_region_of: Mapping[str, str]) -> str | None:
-    """Whose series the municipality shows."""
-    if origin is Origin.MUNICIPALITY:
-        return municipality_area(code)
-    if origin is Origin.IMMEDIATE_REGION:
-        return immediate_region_area(immediate_region_of[code])
-    return None
 
 
 def _latest_rate(points: Sequence[SeriesPoint]) -> float | None:

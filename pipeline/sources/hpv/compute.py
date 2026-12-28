@@ -4,7 +4,13 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.cascade import (
+    Origin,
+    data_origins,
+    immediate_region_area,
+    municipality_area,
+    shown_area,
+)
 from pipeline.shared.statistics.status import classify_status, status_note
 
 from .models import (
@@ -86,7 +92,7 @@ def calculate(
     series: dict[str, list[SeriesPoint]] = {}
     municipalities = {}
     for code, origin in origins.items():
-        area = _area_shown(code, origin, immediate_region_of)
+        area = shown_area(code, origin, immediate_region_of)
         if area and area not in series:
             series[area] = _series(totals, members[area], years, period)
         municipalities[code] = _municipality_coverage(
@@ -208,27 +214,10 @@ def _period(years: list[int], extracted: date) -> Period:
 
 
 def _members_by_area(immediate_region_of: Mapping[str, str]) -> dict[str, list[str]]:
-    members = {_municipality_area(code): [code] for code in immediate_region_of}
+    members = {municipality_area(code): [code] for code in immediate_region_of}
     for code, region in immediate_region_of.items():
-        members.setdefault(_immediate_region_area(region), []).append(code)
+        members.setdefault(immediate_region_area(region), []).append(code)
     return members
-
-
-def _area_shown(code: str, origin: Origin, immediate_region_of: Mapping[str, str]) -> str | None:
-    """The area whose series the municipality shows, or None when the data is insufficient."""
-    if origin is Origin.MUNICIPALITY:
-        return _municipality_area(code)
-    if origin is Origin.IMMEDIATE_REGION:
-        return _immediate_region_area(immediate_region_of[code])
-    return None
-
-
-def _municipality_area(code: str) -> str:
-    return f"municipality:{code}"
-
-
-def _immediate_region_area(code: str) -> str:
-    return f"immediate_region:{code}"
 
 
 def _series(

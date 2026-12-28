@@ -5,7 +5,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.cascade import (
+    Origin,
+    data_origins,
+    immediate_region_area,
+    municipality_area,
+    shown_area,
+)
 from pipeline.shared.statistics.interval import wilson_interval
 from pipeline.shared.statistics.status import classify_status, status_note
 from pipeline.shared.statistics.trend import quasi_poisson_trend, trend_window
@@ -69,22 +75,17 @@ def within_60_days_layer(
     quality = uf_quality(counts, {code[:2] for code in immediate_region_of}, period.quality_years)
     has_status = cancer_type not in WITHOUT_STATUS
 
-    regional: dict[str, TreatmentFigures] = {}
+    # An area without data has neither a class nor shares that would reveal its few cases.
+    figures: dict[str | None, TreatmentFigures] = {None: TreatmentFigures()}
     municipalities = {}
     for code, origin in _origins(grouped, immediate_region_of, period.trend).items():
-        if origin is Origin.MUNICIPALITY:
-            figures = _figures(grouped.by_municipality[code], years, period)
-        elif origin is Origin.IMMEDIATE_REGION:
-            region = immediate_region_of[code]
-            if region not in regional:
-                regional[region] = _figures(grouped.by_immediate_region[region], years, period)
-            figures = regional[region]
-        else:
-            # Neither a class nor shares that would reveal its few cases.
-            figures = TreatmentFigures()
+        area = shown_area(code, origin, immediate_region_of)
+        if area is not None and area not in figures:
+            figures[area] = _figures(grouped.by_area[area], years, period)
+        shown = figures[area]
         municipalities[code] = MunicipalityTreatment(
             origin=origin,
-            figures=figures if has_status else replace(figures, status=None, status_note=None),
+            figures=shown if has_status else replace(shown, status=None, status_note=None),
             quality_band=quality[code[:2]].band,
         )
     return TreatmentLayer(period, quality, municipalities, LEGAL_GUARANTEE if has_status else None)
@@ -115,33 +116,34 @@ type YearlyCounts = dict[int, CaseCounts]
 
 @dataclass(frozen=True, slots=True)
 class GroupedSeries:
-    """The yearly counts of every place, by its code."""
+    """The yearly counts of every place."""
 
-    by_municipality: dict[str, YearlyCounts]
-    by_immediate_region: dict[str, YearlyCounts]
+    by_area: dict[str, YearlyCounts]
+    """Of every municipality and immediate region, as named by `shown_area`."""
     by_uf: dict[str, YearlyCounts]
+    """By UF code."""
 
 
 def _group_series(
     counts: Mapping[MunicipalityYear, CaseCounts], immediate_region_of: Mapping[str, str]
 ) -> GroupedSeries:
     """Group known residences by municipality, immediate region and UF for both layers."""
-    by_municipality: dict[str, YearlyCounts] = {code: {} for code in immediate_region_of}
-    by_immediate_region: dict[str, YearlyCounts] = {
-        region: {} for region in immediate_region_of.values()
-    }
+    by_area: dict[str, YearlyCounts] = {}
+    by_uf: dict[str, YearlyCounts] = {}
+    for code, region in immediate_region_of.items():
+        by_area[municipality_area(code)] = {}
+        by_area[immediate_region_area(region)] = {}
+        by_uf[code[:2]] = {}
     for (year, code), entry in counts.items():
-        if code in by_municipality:
-            by_municipality[code][year] = entry
-            regional = by_immediate_region[immediate_region_of[code]]
-            regional[year] = regional.get(year, CaseCounts()) + entry
-
-    by_uf: dict[str, YearlyCounts] = {code[:2]: {} for code in immediate_region_of}
-    for code, series in by_municipality.items():
-        for year, entry in series.items():
-            uf_series = by_uf[code[:2]]
-            uf_series[year] = uf_series.get(year, CaseCounts()) + entry
-    return GroupedSeries(by_municipality, by_immediate_region, by_uf)
+        if code not in immediate_region_of:
+            continue
+        by_area[municipality_area(code)][year] = entry
+        for total in (
+            by_area[immediate_region_area(immediate_region_of[code])],
+            by_uf[code[:2]],
+        ):
+            total[year] = total.get(year, CaseCounts()) + entry
+    return GroupedSeries(by_area, by_uf)
 
 
 def _origins(
@@ -150,8 +152,12 @@ def _origins(
     """Whose data each municipality shows, from the chemo/radio cases of the trend's years."""
     first, last = window
     volumes = {
-        code: sum(entry.chemo_radio for year, entry in series.items() if first <= year <= last)
-        for code, series in grouped.by_municipality.items()
+        code: sum(
+            entry.chemo_radio
+            for year, entry in grouped.by_area[municipality_area(code)].items()
+            if first <= year <= last
+        )
+        for code in immediate_region_of
     }
     return data_origins(volumes, immediate_region_of, years=last - first + 1)
 
@@ -170,18 +176,10 @@ def within_60_days_profiles(
     municipalities = {}
     displayed: dict[str, list[SeriesPoint]] = {}
     for code, shown in layer.municipalities.items():
-        series_id = None
-        series: YearlyCounts = {}
-        if shown.origin is Origin.MUNICIPALITY:
-            series_id = f"municipality:{code}"
-            series = grouped.by_municipality[code]
-        elif shown.origin is Origin.IMMEDIATE_REGION:
-            region = immediate_region_of[code]
-            series_id = f"immediate_region:{region}"
-            series = grouped.by_immediate_region[region]
+        series_id = shown_area(code, shown.origin, immediate_region_of)
         municipalities[code] = MunicipalityProfile(shown, series_id)
         if series_id is not None and series_id not in displayed:
-            displayed[series_id] = _series_points(series, years, layer.period)
+            displayed[series_id] = _series_points(grouped.by_area[series_id], years, layer.period)
     return TreatmentProfiles(
         municipalities=municipalities,
         series=displayed,

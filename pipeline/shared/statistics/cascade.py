@@ -15,6 +15,25 @@ class Origin(StrEnum):
     INSUFFICIENT = "insufficient"
 
 
+def municipality_area(code: str) -> str:
+    """How a municipality's series is identified in the results."""
+    return f"municipality:{code}"
+
+
+def immediate_region_area(code: str) -> str:
+    """How an immediate region's series is identified in the results."""
+    return f"immediate_region:{code}"
+
+
+def shown_area(code: str, origin: Origin, immediate_region_of: Mapping[str, str]) -> str | None:
+    """The area whose series the municipality shows, or None when the data is insufficient."""
+    if origin is Origin.MUNICIPALITY:
+        return municipality_area(code)
+    if origin is Origin.IMMEDIATE_REGION:
+        return immediate_region_area(immediate_region_of[code])
+    return None
+
+
 def data_origins(
     volumes: Mapping[str, float], immediate_region_of: Mapping[str, str], *, years: int
 ) -> dict[str, Origin]:

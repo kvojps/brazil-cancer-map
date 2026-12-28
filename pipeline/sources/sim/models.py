@@ -4,7 +4,11 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Any, NamedTuple
 
-from pipeline.shared.statistics.cascade import Origin
+from pipeline.shared.statistics.cascade import (
+    Origin,
+    immediate_region_area,
+    municipality_area,
+)
 from pipeline.shared.statistics.population import PopulationResult
 
 YEARS = tuple(range(2014, 2026))
@@ -38,14 +42,6 @@ NATIONAL = "BR"
 
 def raw_file_name(year: int) -> str:
     return f"DOBR{year}.dbc"
-
-
-def municipality_area(code: str) -> str:
-    return f"municipality:{code}"
-
-
-def immediate_region_area(code: str) -> str:
-    return f"immediate_region:{code}"
 
 
 def is_atlas_area(area: str) -> bool:

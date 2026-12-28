@@ -3,7 +3,12 @@
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 
-from pipeline.shared.statistics.cascade import Origin, data_origins
+from pipeline.shared.statistics.cascade import (
+    data_origins,
+    immediate_region_area,
+    municipality_area,
+    shown_area,
+)
 from pipeline.shared.statistics.population import PopulationResult
 from pipeline.shared.statistics.status import classify_status, status_note
 from pipeline.shared.statistics.trend import quasi_poisson_trend
@@ -64,7 +69,7 @@ def calculate(
     )
     by_area = _sum_by_area(by_municipality, immediate_region_of)
     series_ids = {
-        code: _shown_area(code, origin, immediate_region_of) for code, origin in origins.items()
+        code: shown_area(code, origin, immediate_region_of) for code, origin in origins.items()
     }
     areas = dict.fromkeys(area for area in series_ids.values() if area)
     trends = {area: _trend(by_area[area], provisional) for area in areas}
@@ -127,9 +132,9 @@ def _sum_by_area(
     by_municipality: Mapping[str, Series], immediate_region_of: Mapping[str, str]
 ) -> dict[str, Series]:
     """The series of every municipality, immediate region and UF."""
-    by_area = {_municipality_area(code): series for code, series in by_municipality.items()}
+    by_area = {municipality_area(code): series for code, series in by_municipality.items()}
     for code, series in by_municipality.items():
-        for area in (_immediate_region_area(immediate_region_of[code]), _uf_area(code[:2])):
+        for area in (immediate_region_area(immediate_region_of[code]), _uf_area(code[:2])):
             total = by_area.setdefault(area, {})
             for year, coverage in series.items():
                 total[year] = total.get(year, Coverage(0, 0)) + coverage
@@ -154,23 +159,6 @@ def _points(series: Series, provisional: Collection[int]) -> list[SeriesPoint]:
         SeriesPoint(year=year, value=series[year].ratio, provisional=year in provisional)
         for year in sorted(series)
     ]
-
-
-def _shown_area(code: str, origin: Origin, immediate_region_of: Mapping[str, str]) -> str | None:
-    """Whose series the municipality shows."""
-    if origin is Origin.MUNICIPALITY:
-        return _municipality_area(code)
-    if origin is Origin.IMMEDIATE_REGION:
-        return _immediate_region_area(immediate_region_of[code])
-    return None
-
-
-def _municipality_area(code: str) -> str:
-    return f"municipality:{code}"
-
-
-def _immediate_region_area(code: str) -> str:
-    return f"immediate_region:{code}"
 
 
 def _uf_area(code: str) -> str:
