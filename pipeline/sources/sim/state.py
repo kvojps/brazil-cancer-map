@@ -21,6 +21,7 @@ from .models import (
     C55Report,
     CancerMortality,
     DeathCount,
+    Extract,
     MunicipalityMortality,
     Period,
     SeriesPoint,
@@ -100,18 +101,15 @@ def read_deaths(clean_dir: Path, cancer_type: str | None = None) -> Iterator[Dea
 
 def write_extract(clean_dir: Path) -> None:
     """Record which files were read, and that they were read today."""
-    _write_json(
-        clean_dir / EXTRACT,
-        {
-            "extracted_at": datetime.now(UTC).date().isoformat(),
-            "files": [raw_file_name(year) for year in YEARS],
-        },
+    extract = Extract(
+        extracted_at=datetime.now(UTC).date().isoformat(),
+        files=[raw_file_name(year) for year in YEARS],
     )
+    _write_json(clean_dir / EXTRACT, asdict(extract))
 
 
-def read_extract(clean_dir: Path) -> dict[str, Any]:
-    extract: dict[str, Any] = _read_json(clean_dir / EXTRACT)
-    return extract
+def read_extract(clean_dir: Path) -> Extract:
+    return Extract(**_read_json(clean_dir / EXTRACT))
 
 
 def read_population(

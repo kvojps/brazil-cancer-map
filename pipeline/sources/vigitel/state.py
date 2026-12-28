@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 from collections.abc import Iterable, Mapping
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -93,12 +94,11 @@ def write_extract(clean_dir: Path, raw: Path) -> None:
         indicator=SMOKER,
         source=SOURCE,
     )
-    (clean_dir / EXTRACT).write_text(json.dumps(extract))
+    (clean_dir / EXTRACT).write_text(json.dumps(asdict(extract)))
 
 
 def read_extract(clean_dir: Path) -> Extract:
-    extract: Extract = _read_json(clean_dir / EXTRACT)
-    return extract
+    return Extract(**_read_json(clean_dir / EXTRACT))
 
 
 def write_national(clean_dir: Path, prevalence: Mapping[str, float]) -> None:

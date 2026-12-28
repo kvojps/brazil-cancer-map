@@ -62,6 +62,18 @@ def test_weighted_microdata_reaches_state_profiles_without_map_layer(tmp_path):
     assert [p["year"] for p in data["series"]] == [2020, 2021, 2023, 2024]
     assert len(list(profiles.glob("*.json"))) == 27
     assert not (site / "map").exists()
+    extract = json.loads((tmp_path / "clean/extraction.json").read_text())
+    assert list(extract) == [
+        "extracted_at",
+        "input_file",
+        "input_sha256",
+        "weight",
+        "indicator",
+        "source",
+    ]
+    published = json.loads((site / "manifest.json").read_text())["sources"]["vigitel"]
+    assert list(published.items()) == list(extract.items())
+    assert {field: data[field] for field in extract} == extract
 
 
 def test_log_trend_and_status_are_published_from_microdata(tmp_path):

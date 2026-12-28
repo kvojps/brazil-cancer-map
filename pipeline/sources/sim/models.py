@@ -76,6 +76,14 @@ class AreaYear(NamedTuple):
 
 
 @dataclass(frozen=True, slots=True)
+class Extract:
+    """`extract.json`: which files were read, and when. Published in the manifest."""
+
+    extracted_at: str
+    files: list[str]
+
+
+@dataclass(frozen=True, slots=True)
 class DeathCount:
     """One row of `deaths.parquet`: the deaths of a residence cell by one cancer type."""
 

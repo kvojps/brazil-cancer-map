@@ -7,6 +7,7 @@ data contract only carries percentages (spec, section 15).
 import json
 import shutil
 from collections.abc import Iterable, Mapping
+from dataclasses import asdict
 from operator import attrgetter
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from .models import (
     CleanRow,
     Destination,
     DestinationShares,
+    Extract,
     FirstTreatment,
     FlowKey,
     FlowPeriod,
@@ -144,12 +146,11 @@ def read_flow_counts(clean_dir: Path) -> dict[FlowKey, int]:
 
 
 def write_extract(clean_dir: Path, extracted_at: str) -> None:
-    _write_json(clean_dir / EXTRACT, {"extracted_at": extracted_at})
+    _write_json(clean_dir / EXTRACT, asdict(Extract(extracted_at)))
 
 
-def read_extract(clean_dir: Path) -> dict[str, Any]:
-    extract: dict[str, Any] = _read_json(clean_dir / EXTRACT)
-    return extract
+def read_extract(clean_dir: Path) -> Extract:
+    return Extract(**_read_json(clean_dir / EXTRACT))
 
 
 def write_tabnet_pages(clean_dir: Path, pages: Mapping[TabnetYear, bytes]) -> None:

@@ -16,6 +16,14 @@ from pipeline.sources.cnes.models import (
 )
 
 
+EXTRACT = {
+    "period": "202609",
+    "extracted_at": "2026-11-03",
+    "files": ["HBPE2609.dbc", "STPE2609.dbc"],
+    "names_file": "TAB_CNES.zip",
+}
+
+
 def habilitation(code="1707", start="202001", end="999999"):
     return {
         "CNES": "0000001",
@@ -78,9 +86,7 @@ def test_export_rechecks_uf_counts_and_preserves_previous_publication(tmp_path):
             }
         )
     )
-    (clean / "extract.json").write_text(
-        json.dumps({"period": "202609", "extracted_at": "2026-11-03"})
-    )
+    (clean / "extract.json").write_text(json.dumps(EXTRACT))
     with duckdb.connect() as db:
         db.execute(
             "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, "
@@ -126,6 +132,7 @@ def test_download_selects_the_latest_month_complete_for_both_files_and_all_state
     )
     source.download()
     extract = json.loads((tmp_path / "extract.json").read_text())
+    assert list(extract) == list(EXTRACT)
     assert extract["period"] == "202609"
     assert len(extract["files"]) == 54
     assert len(downloaded) == 55
@@ -187,9 +194,7 @@ def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_p
             {"sources": {"painel": {"extracted_at": "old"}}, "indicators": {"existing": True}}
         )
     )
-    (clean / "extract.json").write_text(
-        json.dumps({"period": "202609", "extracted_at": "2026-11-03"})
-    )
+    (clean / "extract.json").write_text(json.dumps(EXTRACT))
     (clean / "nearby.json").write_text(json.dumps(nearby))
     with duckdb.connect() as db:
         db.execute(
@@ -208,6 +213,10 @@ def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_p
     ]
     manifest = json.loads((site / "manifest.json").read_text())
     assert manifest["sources"]["painel"] == {"extracted_at": "old"}
+    assert list(manifest["sources"]["cnes"].items()) == [
+        ("name", "Ministério da Saúde/DATASUS — CNES"),
+        *EXTRACT.items(),
+    ]
     assert manifest["indicators"]["existing"] is True
     assert len(list((site / "profiles").glob("*.json"))) == 27
     assert not (site / "map").exists()

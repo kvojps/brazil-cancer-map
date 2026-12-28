@@ -19,13 +19,12 @@ NEARBY = "nearby.json"
 
 
 def write_extract(directory: Path, extract: Extract) -> None:
-    (directory / EXTRACT).write_text(json.dumps(extract))
+    (directory / EXTRACT).write_text(json.dumps(asdict(extract)))
 
 
 def read_extract(directory: Path) -> Extract:
     """Read the record of the download, from the raw directory or from the clean one."""
-    extract: Extract = json.loads((directory / EXTRACT).read_text())
-    return extract
+    return Extract(**json.loads((directory / EXTRACT).read_text()))
 
 
 def write_facilities(clean_dir: Path, facilities: Iterable[Facility]) -> None:

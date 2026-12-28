@@ -1,6 +1,7 @@
 """Current CNES oncology habilitations and nearby services for municipality profiles."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
@@ -44,7 +45,7 @@ class CnesSource:
 
     def clean(self) -> None:
         extract = state.read_extract(self._raw_dir)
-        files, period = extract["files"], extract["period"]
+        files, period = extract.files, extract.period
         names = read_facility_names(self._raw_dir / NAMES_FILE)
         facilities = clean_facilities(read_records(self._raw_dir, files, "HB"), names, period)
         check_establishments(read_records(self._raw_dir, files, "ST"), facilities, period)
@@ -76,8 +77,8 @@ class CnesSource:
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
             source=self.name,
-            extract={"name": SOURCE["name"], **extract},
-            indicators={ENTRY: {"period": extract["period"]}},
+            extract={"name": SOURCE["name"], **asdict(extract)},
+            indicators={ENTRY: {"period": extract.period}},
         )
         publish_together(self._site_data_dir, files)
 

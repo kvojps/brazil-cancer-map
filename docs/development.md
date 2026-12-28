@@ -98,8 +98,9 @@ Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
   validação é gravado pela classe, também quando a validação falha.
 - Uma tabela que não cabe na memória passa entre as funções como iterador.
 - Os dados que passam entre etapas são `dataclass`, e as chaves compostas são
-  `NamedTuple`. Um JSON usado como foi lido, por exemplo o insumo de `inca`, é
-  descrito por um `TypedDict`. Só o Contrato de dados é montado como dicionário.
+  `NamedTuple`. Isso inclui o registro da extração. Em uma `source`, só a edição
+  transcrita de `inca`, usada como foi lida, é descrita por um `TypedDict`. Só o
+  Contrato de dados é montado como dicionário.
 - A leitura da lista de municípios, o mapa de município para Região imediata e
   a atualização das fichas por UF vêm de
   [`contract`](../pipeline/shared/contract.py).

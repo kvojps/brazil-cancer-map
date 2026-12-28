@@ -1,7 +1,7 @@
 """What the Vigitel steps pass to each other: interviews, their sums and each capital's result."""
 
 from dataclasses import asdict, dataclass
-from typing import Any, TypedDict
+from typing import Any
 
 from pipeline.shared.statistics.status import LowerIsBetterStatus
 from pipeline.shared.statistics.trend import Trend
@@ -64,7 +64,8 @@ class SurveySums:
     national: list[NationalSums]
 
 
-class Extract(TypedDict):
+@dataclass(frozen=True, slots=True)
+class Extract:
     """The file that was read, published whole in the manifest and in each profile."""
 
     extracted_at: str
@@ -123,6 +124,6 @@ class CapitalSmoking:
             "trend": asdict(self.trend) if self.trend else None,
             "reference": {"value": REFERENCE, "label": "meta do Brasil para 2030"},
             "period": asdict(self.period),
-            "source": self.extract["source"],
-            **self.extract,
+            "source": self.extract.source,
+            **asdict(self.extract),
         }

@@ -40,6 +40,14 @@ def test_source_standardizes_before_region_cascade_and_exports_without_status(
     assert ("cervix", 0, 1) in rows
     assert ("cervix", 80, 1) in rows
     assert sum(n for kind, _, n in rows if kind == "all") == 104
+    extract = json.loads((clean / "extract.json").read_text())
+    assert list(extract) == ["extracted_at", "files"]
+    assert extract["files"] == [f"DOBR{year}.dbc" for year in YEARS]
+    published = json.loads((site / "manifest.json").read_text())["sources"]["sim"]
+    assert list(published.items()) == [
+        ("name", "SIM (DATASUS/Ministério da Saúde)"),
+        *extract.items(),
+    ]
 
 
 @pytest.mark.parametrize("field,value", [("deaths", 99), ("rate", 40)])

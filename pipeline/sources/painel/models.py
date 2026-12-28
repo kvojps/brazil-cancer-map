@@ -103,6 +103,13 @@ class PainelCounts:
 
 
 @dataclass(frozen=True, slots=True)
+class Extract:
+    """`extract.json`: when DATASUS wrote the files that were read. Published in the manifest."""
+
+    extracted_at: str
+
+
+@dataclass(frozen=True, slots=True)
 class CleanRow:
     """One row of `cases.parquet`."""
 

@@ -82,7 +82,7 @@ class SimSource:
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
             source=self.name,
-            extract={"name": SOURCE["name"], **state.read_extract(self._clean_dir)},
+            extract={"name": SOURCE["name"], **asdict(state.read_extract(self._clean_dir))},
             indicators={
                 INDICATOR: {cancer: asdict(result.period) for cancer, result in results.items()}
             },

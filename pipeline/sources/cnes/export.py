@@ -39,9 +39,9 @@ def profile_entries(
         }
         cited = {service.cnes for services in local.values() for service in services}
         entries[uf] = {
-            "period": extract["period"],
+            "period": extract.period,
             "source": SOURCE,
-            "extracted_at": extract["extracted_at"],
+            "extracted_at": extract.extracted_at,
             "municipalities": {
                 code: [asdict(service) for service in services] for code, services in local.items()
             },

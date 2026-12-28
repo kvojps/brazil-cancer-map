@@ -1,7 +1,7 @@
 """What the CNES steps pass to each other: habilitations, facilities and coordinates."""
 
 from dataclasses import dataclass
-from typing import NamedTuple, TypedDict
+from typing import NamedTuple
 
 UF_COUNT_RANGES = {
     "AC": (1, 10),
@@ -57,7 +57,8 @@ class CnesValidationError(ValueError):
     pass
 
 
-class Extract(TypedDict):
+@dataclass(frozen=True, slots=True)
+class Extract:
     """`extract.json`: which month was downloaded, when, and from which files."""
 
     period: str

@@ -2,6 +2,7 @@
 
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
@@ -106,7 +107,7 @@ class PainelSource:
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
             source=self.name,
-            extract={"name": SOURCE["name"], **state.read_extract(self._clean_dir)},
+            extract={"name": SOURCE["name"], **asdict(state.read_extract(self._clean_dir))},
             indicators=manifest_periods(result),
         )
         publish_together(self._site_data_dir, files)
