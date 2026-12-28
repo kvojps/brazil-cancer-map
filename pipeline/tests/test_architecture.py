@@ -60,7 +60,6 @@ EXTRA_MODULES = {
 PENDING = {
     "painel",
     "popsvs",
-    "vigitel",
 }
 """Sources not converted to the format yet: converting one deletes its line."""
 
