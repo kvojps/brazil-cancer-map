@@ -30,7 +30,9 @@ NOISE = [1.02, 0.97, 1.01, 0.99, 1.03, 0.98, 1.0, 1.02, 0.97, 1.01]
 def series(cases_per_year, share, change_per_year, noise=NOISE):
     """Cases and events (treated within 60 days) for a share growing `change_per_year` a year."""
     cases = [cases_per_year] * len(YEARS)
-    events = [cases_per_year * share * (1 + change_per_year) ** i * noise[i] for i in range(len(YEARS))]
+    events = [
+        cases_per_year * share * (1 + change_per_year) ** i * noise[i] for i in range(len(YEARS))
+    ]
     return cases, events
 
 

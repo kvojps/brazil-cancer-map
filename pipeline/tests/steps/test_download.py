@@ -177,4 +177,6 @@ def test_a_range_that_stops_advancing_fails_the_download(tmp_path):
 
 def test_a_stream_that_ends_early_is_not_taken_for_a_complete_file(tmp_path):
     with pytest.raises(DownloadError):
-        download_ranges(lambda offset: io.BytesIO(b""), len(CONTENT), tmp_path / "file.csv", sleep=no_sleep)
+        download_ranges(
+            lambda offset: io.BytesIO(b""), len(CONTENT), tmp_path / "file.csv", sleep=no_sleep
+        )

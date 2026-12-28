@@ -53,6 +53,7 @@ def first_treatment(code: str) -> FirstTreatment | None:
         return FirstTreatment.WITHOUT_INFO
     return None
 
+
 _YEAR_MONTH = re.compile(r"^(\d{4})(0[1-9]|1[0-2])$")
 
 
@@ -86,6 +87,7 @@ def count_cases(records: Iterable[Mapping[str, str]]) -> PainelCounts:
                 months[month_key] = months.get(month_key, 0) + 1
     return PainelCounts(counts, months, flows)
 
+
 ON_TIME_COLUMNS = ("30 dias", "31 - 60 dias")
 """Endings of TabNet's "Até 30 dias" and "31 - 60 dias" labels: ASCII, because
 the page mixes encodings and "Até" does not survive every decoding."""
@@ -109,18 +111,23 @@ def parse_tabnet(page: str) -> dict[str, UfShare]:
     if len(on_time) != len(ON_TIME_COLUMNS) or TOTAL_COLUMN not in columns:
         raise ValueError(f"unexpected TabNet columns: {columns}")
     total = columns.index(TOTAL_COLUMN)
-    without_info = next((i for i, c in enumerate(columns) if c.startswith(WITHOUT_INFO_COLUMN)), None)
+    without_info = next(
+        (i for i, c in enumerate(columns) if c.startswith(WITHOUT_INFO_COLUMN)), None
+    )
     shares = {}
     for uf, cells in _ROW.findall(page):
         values = [round(float(v)) for v in _VALUE.findall(cells)]
         if len(values) != len(columns):
-            raise ValueError(f"TabNet row for UF {uf} has {len(values)} cells, expected {len(columns)}")
+            raise ValueError(
+                f"TabNet row for UF {uf} has {len(values)} cells, expected {len(columns)}"
+            )
         shares[uf] = UfShare(
             within_60_days=sum(values[i] for i in on_time),
             cases=values[total],
             without_treatment_info=values[without_info] if without_info is not None else 0,
         )
     return shares
+
 
 FTP_DIR = "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/"
 FILE_NAME = re.compile(r"^POBR(\d{4})\.dbc$", re.IGNORECASE)
@@ -129,7 +136,15 @@ FIRST_YEAR = 2014
 
 TABNET_URL = "http://tabnet.datasus.gov.br/cgi/webtabx.exe?PAINEL_ONCO/PAINEL_ONCOLOGIABR.def"
 
-FIELDS = ("ANO_DIAGN", "ANOMES_DIA", "MUN_RESID", "MUN_TRATAM", "DIAG_DETH", "TRATAMENTO", "TEMPO_TRAT")
+FIELDS = (
+    "ANO_DIAGN",
+    "ANOMES_DIA",
+    "MUN_RESID",
+    "MUN_TRATAM",
+    "DIAG_DETH",
+    "TRATAMENTO",
+    "TEMPO_TRAT",
+)
 
 
 def tabnet_query(year: int, modalities: Sequence[str] = ()) -> bytes:
@@ -177,9 +192,7 @@ def read_dbc(path: Path) -> Iterator[dict[str, str]]:
 
 def download(raw_dir: Path) -> None:
     """Acquire the diagnosis years and both official comparison tables."""
-    years = sorted(
-        int(match[1]) for name in list_ftp(FTP_DIR) if (match := FILE_NAME.match(name))
-    )
+    years = sorted(int(match[1]) for name in list_ftp(FTP_DIR) if (match := FILE_NAME.match(name)))
     for year in years:
         if year >= FIRST_YEAR:
             fetch(f"{FTP_DIR}POBR{year}.dbc", raw_dir / f"POBR{year}.dbc")

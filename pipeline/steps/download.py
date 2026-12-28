@@ -142,9 +142,9 @@ class _ExtendedPassiveFTP(ftplib.FTP):
         """Prefer EPSV: DATASUS PASV sessions can stall when negotiating REST."""
         assert self.sock is not None
         try:
-            return ftplib.parse229(self.sendcmd('EPSV'), self.sock.getpeername())
+            return ftplib.parse229(self.sendcmd("EPSV"), self.sock.getpeername())
         except ftplib.error_perm as error:
-            if str(error)[:3] not in {'500', '502'}:
+            if str(error)[:3] not in {"500", "502"}:
                 raise
             return super().makepasv()
 
@@ -182,7 +182,9 @@ class FtpTransport:
                 with dest.open("wb") as file:
                     ftp.retrbinary(f"RETR {path}", file.write, blocksize=_CHUNK_BYTES)
                 return
-        download_ranges(lambda offset: self._open_range(url, offset), size, dest, workers=self._workers)
+        download_ranges(
+            lambda offset: self._open_range(url, offset), size, dest, workers=self._workers
+        )
 
     @contextmanager
     def _open_range(self, url: str, offset: int) -> Iterator[BinaryIO]:

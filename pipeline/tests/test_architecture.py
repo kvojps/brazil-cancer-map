@@ -52,7 +52,8 @@ def _is_under(module: str, package: str) -> bool:
 def _checked_files(root: Path) -> list[Path]:
     """The package's own modules, without tests and Node tooling."""
     return [
-        path for path in root.rglob("*.py")
+        path
+        for path in root.rglob("*.py")
         if path.relative_to(root).parts[0] not in {"tests", "node_modules"}
     ]
 
@@ -97,14 +98,17 @@ def test_the_dependency_rules_reach_every_shared_step() -> None:
 
 
 def test_a_source_importing_another_source_is_a_violation(tmp_path: Path) -> None:
-    root = _write(tmp_path, {
-        "sources/__init__.py": "from pipeline.sources.a import A\nfrom pipeline.sources.b import B\n",
-        "sources/a/__init__.py": "from pipeline.sources.a.model import A\nfrom . import model\n",
-        "sources/a/model.py": "from pipeline.paths import X\nfrom pipeline.steps.compute import f\n",
-        "sources/b.py": "from pipeline.sources.a import A\n",
-        "sources/c.py": "from pipeline.sources import b\n",
-        "sources/d/__init__.py": "from ..a import model\n",
-    })
+    root = _write(
+        tmp_path,
+        {
+            "sources/__init__.py": "from pipeline.sources.a import A\nfrom pipeline.sources.b import B\n",
+            "sources/a/__init__.py": "from pipeline.sources.a.model import A\nfrom . import model\n",
+            "sources/a/model.py": "from pipeline.paths import X\nfrom pipeline.steps.compute import f\n",
+            "sources/b.py": "from pipeline.sources.a import A\n",
+            "sources/c.py": "from pipeline.sources import b\n",
+            "sources/d/__init__.py": "from ..a import model\n",
+        },
+    )
 
     assert violations(root) == [
         "pipeline.sources.b imports source a",
@@ -114,10 +118,13 @@ def test_a_source_importing_another_source_is_a_violation(tmp_path: Path) -> Non
 
 
 def test_steps_importing_sources_or_operations_is_a_violation(tmp_path: Path) -> None:
-    root = _write(tmp_path, {
-        "steps/compute.py": "from pipeline.paths import X\nimport pipeline.operations.update\n",
-        "steps/export/__init__.py": "from pipeline.sources import SOURCES\n",
-    })
+    root = _write(
+        tmp_path,
+        {
+            "steps/compute.py": "from pipeline.paths import X\nimport pipeline.operations.update\n",
+            "steps/export/__init__.py": "from pipeline.sources import SOURCES\n",
+        },
+    )
 
     assert violations(root) == [
         "pipeline.steps.compute imports operations",

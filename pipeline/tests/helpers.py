@@ -35,18 +35,20 @@ class FakeSource:
 
 
 def documents(directory):
-    return {p.relative_to(directory).as_posix(): json.loads(p.read_text())
-            for p in directory.rglob('*.json')}
+    return {
+        p.relative_to(directory).as_posix(): json.loads(p.read_text())
+        for p in directory.rglob("*.json")
+    }
 
 
 def intermediate_state(clean):
-    result = {'json': documents(clean), 'parquet': {}}
+    result = {"json": documents(clean), "parquet": {}}
     with duckdb.connect() as db:
-        for path in sorted(clean.rglob('*.parquet')):
-            cursor = db.execute('SELECT * FROM read_parquet(?) ORDER BY ALL', [str(path)])
-            result['parquet'][path.relative_to(clean).as_posix()] = {
-                'columns': [column[0] for column in cursor.description],
-                'rows': cursor.fetchall(),
+        for path in sorted(clean.rglob("*.parquet")):
+            cursor = db.execute("SELECT * FROM read_parquet(?) ORDER BY ALL", [str(path)])
+            result["parquet"][path.relative_to(clean).as_posix()] = {
+                "columns": [column[0] for column in cursor.description],
+                "rows": cursor.fetchall(),
             }
     return result
 

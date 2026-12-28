@@ -14,7 +14,14 @@ from .download import FILE_NAME, FIRST_YEAR, download, parse_tabnet, read_dbc, c
 from .models import TABNET_TABLES, TABNET_CANCER_TYPE, TabnetTable, CleanRow
 from .compute import calculate
 from .persistence import (
-    read_clean, read_flow_counts, read_layers, read_months, read_result, read_treatment_flows, write_clean, write_result,
+    read_clean,
+    read_flow_counts,
+    read_layers,
+    read_months,
+    read_result,
+    read_treatment_flows,
+    write_clean,
+    write_result,
 )
 from .validation import check
 from .export import SOURCE, documents
@@ -41,7 +48,8 @@ class PainelSource:
 
     def clean(self) -> None:
         files = sorted(
-            path for path in self._raw_dir.glob("POBR*.dbc")
+            path
+            for path in self._raw_dir.glob("POBR*.dbc")
             if (match := FILE_NAME.match(path.name)) and int(match[1]) >= FIRST_YEAR
         )
         if not files:
@@ -60,7 +68,10 @@ class PainelSource:
         for page in pages.values():
             parse_tabnet(page.decode("latin-1"))
         write_clean(
-            self._clean_dir, counts.by_municipality, counts.by_month, counts.by_destination,
+            self._clean_dir,
+            counts.by_municipality,
+            counts.by_month,
+            counts.by_destination,
             extracted_at=extracted_at,
         )
         references = self._clean_dir / "tabnet"
@@ -73,7 +84,9 @@ class PainelSource:
 
     def compute(self) -> None:
         result = calculate(
-            read_clean(self._clean_dir), read_months(self._clean_dir), read_flow_counts(self._clean_dir),
+            read_clean(self._clean_dir),
+            read_months(self._clean_dir),
+            read_flow_counts(self._clean_dir),
             self._immediate_region_of(),
         )
         write_result(self._clean_dir, result)
@@ -103,8 +116,12 @@ class PainelSource:
                 if page.exists():
                     tables[(table.directory, year)] = parse_tabnet(page.read_text("latin-1"))
         check(
-            rows, read_layers(self._clean_dir), tables, self._immediate_region_of(),
-            flows=read_treatment_flows(self._clean_dir), flow_counts=flow_counts,
+            rows,
+            read_layers(self._clean_dir),
+            tables,
+            self._immediate_region_of(),
+            flows=read_treatment_flows(self._clean_dir),
+            flow_counts=flow_counts,
         )
 
     def export(self) -> None:

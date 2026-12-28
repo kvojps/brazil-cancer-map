@@ -5,7 +5,9 @@ from typing import Literal
 
 Status = Literal["below_25", "from_25_to_50", "from_50_to_reference", "reached"]
 LowerIsBetterStatus = Literal["reached", "above_reference"]
-ABOVE_EXPECTED_NOTE = "valor acima do esperado, provavelmente erro no registro ou na estimativa de população"
+ABOVE_EXPECTED_NOTE = (
+    "valor acima do esperado, provavelmente erro no registro ou na estimativa de população"
+)
 
 
 def classify_status(value: float | None, *, reference: float, whole: float = 100) -> Status | None:
@@ -19,7 +21,9 @@ def classify_status(value: float | None, *, reference: float, whole: float = 100
     return "from_25_to_50" if _at_least(value, whole / 4) else "below_25"
 
 
-def classify_lower_is_better(value: float | None, *, reference: float) -> LowerIsBetterStatus | None:
+def classify_lower_is_better(
+    value: float | None, *, reference: float
+) -> LowerIsBetterStatus | None:
     """Smoking has no percentage to complete: it only reaches the reference or stays above it."""
     if value is None:
         return None

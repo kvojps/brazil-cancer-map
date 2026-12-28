@@ -51,13 +51,19 @@ def treatment_flow(
         "period": {"value_years": value_years, "value_cases": layer["period"]["value_cases"]},
         "municipalities": municipalities,
         "immediate_regions": {
-            region: _regional_shares(by_region[region]) for region in sorted(regions) if by_region[region]
+            region: _regional_shares(by_region[region])
+            for region in sorted(regions)
+            if by_region[region]
         },
     }
 
 
 def destinations_by_origin(
-    flows: Mapping[FlowKey, int], immediate_region_of: Mapping[str, str], *, cancer_type: str, years: Sequence[int]
+    flows: Mapping[FlowKey, int],
+    immediate_region_of: Mapping[str, str],
+    *,
+    cancer_type: str,
+    years: Sequence[int],
 ) -> tuple[dict[str, Destinations], dict[str, Destinations]]:
     """The cases of the pooled years by municipality of treatment, for each municipality of
     residence of the mesh and for each immediate region. Unknown residences are left out."""
@@ -65,7 +71,11 @@ def destinations_by_origin(
     by_municipality: dict[str, Destinations] = {code: {} for code in immediate_region_of}
     by_region: dict[str, Destinations] = {region: {} for region in immediate_region_of.values()}
     for (year, residence, destination, flow_type), cases in flows.items():
-        if flow_type != cancer_type or not first <= year <= last or residence not in by_municipality:
+        if (
+            flow_type != cancer_type
+            or not first <= year <= last
+            or residence not in by_municipality
+        ):
             continue
         for destinations in (by_municipality[residence], by_region[immediate_region_of[residence]]):
             destinations[destination] = destinations.get(destination, 0) + cases
@@ -78,7 +88,10 @@ def _shares(destinations: Destinations) -> dict[str, Any]:
     named = _named(destinations)
     others = total - sum(destinations[code] for code in named)
     return {
-        "destinations": [{"municipality": code, "percent": _whole_percent(destinations[code], total)} for code in named],
+        "destinations": [
+            {"municipality": code, "percent": _whole_percent(destinations[code], total)}
+            for code in named
+        ],
         "others": _others(others, total),
     }
 
@@ -88,7 +101,9 @@ def _regional_shares(destinations: Destinations) -> dict[str, Any]:
     shares = _shares(destinations)
     for entry in shares["destinations"]:
         # Compared exactly, not on the rounded percentage.
-        entry["on_national_map"] = 100 * destinations[entry["municipality"]] >= NATIONAL_MAP_PERCENT * total
+        entry["on_national_map"] = (
+            100 * destinations[entry["municipality"]] >= NATIONAL_MAP_PERCENT * total
+        )
     return shares
 
 

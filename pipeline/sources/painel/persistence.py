@@ -48,8 +48,15 @@ def write_clean(
             "INSERT INTO cases VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (
-                    year, code, cancer_type, year in provisional, c.cases, c.within_60_days,
-                    c.without_treatment_info, c.chemo_radio, c.chemo_radio_within_60_days,
+                    year,
+                    code,
+                    cancer_type,
+                    year in provisional,
+                    c.cases,
+                    c.within_60_days,
+                    c.without_treatment_info,
+                    c.chemo_radio,
+                    c.chemo_radio_within_60_days,
                 )
                 for (year, code, cancer_type), c in sorted(counts.items())
             ],
@@ -66,9 +73,15 @@ def write_clean(
             " cancer_type VARCHAR, cases INTEGER)"
         )
         # One list per column: these rows are too many to bind one by one.
-        columns = [list(column) for column in zip(*((*key, n) for key, n in sorted(flows.items())), strict=True)]
+        columns = [
+            list(column)
+            for column in zip(*((*key, n) for key, n in sorted(flows.items())), strict=True)
+        ]
         if columns:
-            db.execute("INSERT INTO flows SELECT unnest(?), unnest(?), unnest(?), unnest(?), unnest(?)", columns)
+            db.execute(
+                "INSERT INTO flows SELECT unnest(?), unnest(?), unnest(?), unnest(?), unnest(?)",
+                columns,
+            )
         db.execute(f"COPY flows TO '{clean_dir / FLOWS_FILE}' (FORMAT parquet)")
     (clean_dir / "extract.json").write_text(json.dumps({"extracted_at": extracted_at}))
 
@@ -86,7 +99,8 @@ def read_clean(clean_dir: Path) -> list[CleanRow]:
 def read_months(clean_dir: Path) -> dict[MonthKey, int]:
     with duckdb.connect() as db:
         rows = db.execute(
-            "SELECT month, first_treatment, cases FROM read_parquet(?)", [str(clean_dir / "months.parquet")]
+            "SELECT month, first_treatment, cases FROM read_parquet(?)",
+            [str(clean_dir / "months.parquet")],
         ).fetchall()
     return {(month, FirstTreatment(treatment)): n for month, treatment, n in rows}
 
@@ -99,9 +113,13 @@ def read_flow_counts(clean_dir: Path) -> dict[FlowKey, int]:
         )
     with duckdb.connect() as db:
         rows = db.execute(
-            "SELECT year, residence, destination, cancer_type, cases FROM read_parquet(?)", [str(path)]
+            "SELECT year, residence, destination, cancer_type, cases FROM read_parquet(?)",
+            [str(path)],
         ).fetchall()
-    return {(year, residence, destination, cancer_type): n for year, residence, destination, cancer_type, n in rows}
+    return {
+        (year, residence, destination, cancer_type): n
+        for year, residence, destination, cancer_type, n in rows
+    }
 
 
 def write_result(clean_dir: Path, result: PainelResult) -> None:
@@ -110,8 +128,12 @@ def write_result(clean_dir: Path, result: PainelResult) -> None:
     layers.mkdir(parents=True, exist_ok=True)
     for cancer_type, layer in result.layers.items():
         (layers / f"{cancer_type}.json").write_text(json.dumps(layer))
-        (layers / f"{cancer_type}-profiles.json").write_text(json.dumps(result.profiles[cancer_type]))
-        (layers / f"{cancer_type}-treatment-flow.json").write_text(json.dumps(result.flows[cancer_type]))
+        (layers / f"{cancer_type}-profiles.json").write_text(
+            json.dumps(result.profiles[cancer_type])
+        )
+        (layers / f"{cancer_type}-treatment-flow.json").write_text(
+            json.dumps(result.flows[cancer_type])
+        )
 
 
 def read_layers(clean_dir: Path) -> dict[str, dict[str, Any]]:

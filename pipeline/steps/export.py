@@ -27,7 +27,9 @@ def publish_together(directory: Path, files: dict[str, object]) -> None:
         partial.replace(dest)
 
 
-def updated_manifest(directory: Path, *, source: str, extract: dict[str, Any], indicators: dict[str, Any]) -> dict[str, Any]:
+def updated_manifest(
+    directory: Path, *, source: str, extract: dict[str, Any], indicators: dict[str, Any]
+) -> dict[str, Any]:
     """The manifest with one source's entries replaced and every other source's kept.
 
     It records the pipeline version, each source's extraction and each
@@ -51,7 +53,7 @@ def pipeline_version() -> str:
     try:
         commit = _git("rev-parse", "--short", "HEAD")
         changed = _git("status", "--porcelain", "--", *PIPELINE_CODE)
-    except (OSError, subprocess.CalledProcessError):
+    except OSError, subprocess.CalledProcessError:
         return version
     return f"{version}+{commit}" + ("-dirty" if changed else "")
 

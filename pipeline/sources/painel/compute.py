@@ -58,7 +58,9 @@ def within_60_days_layer(
 
     origins = data_origins(
         {
-            code: sum(entry.chemo_radio for year, entry in series.items() if first <= year <= latest)
+            code: sum(
+                entry.chemo_radio for year, entry in series.items() if first <= year <= latest
+            )
             for code, series in by_municipality.items()
         },
         immediate_region_of,
@@ -76,7 +78,9 @@ def within_60_days_layer(
         elif origin is Origin.IMMEDIATE_REGION:
             region = immediate_region_of[code]
             if region not in regional_shown:
-                regional_shown[region] = _trend_and_shares(by_immediate_region[region], years, value_window, provisional)
+                regional_shown[region] = _trend_and_shares(
+                    by_immediate_region[region], years, value_window, provisional
+                )
             shown = regional_shown[region]
         else:
             shown = NO_DATA
@@ -102,7 +106,9 @@ def within_60_days_layer(
         "period": period,
         "quality": quality,
         "municipalities": layer,
-        "reference": {"value": 100, "label": "o que a lei garante"} if cancer_type not in WITHOUT_STATUS else None,
+        "reference": {"value": 100, "label": "o que a lei garante"}
+        if cancer_type not in WITHOUT_STATUS
+        else None,
     }
 
 
@@ -114,7 +120,9 @@ def _group_series(
 ) -> tuple[PlaceSeries, PlaceSeries, PlaceSeries]:
     """Group known residences by municipality, immediate region and UF for both layers."""
     by_municipality: dict[str, dict[int, CaseCounts]] = {code: {} for code in immediate_region_of}
-    by_immediate_region: dict[str, dict[int, CaseCounts]] = {region: {} for region in immediate_region_of.values()}
+    by_immediate_region: dict[str, dict[int, CaseCounts]] = {
+        region: {} for region in immediate_region_of.values()
+    }
     for (year, code), entry in counts.items():
         if code in by_municipality:
             by_municipality[code][year] = entry
@@ -160,16 +168,24 @@ def within_60_days_profiles(
             points = []
             for year in years:
                 cases = series.get(year, CaseCounts())
-                points.append({
-                    "year": year, "provisional": year in provisional,
-                    "value": _percent(cases.chemo_radio_within_60_days, cases.chemo_radio),
-                    "without_treatment_info": _percent(cases.without_treatment_info, cases.cases),
-                })
+                points.append(
+                    {
+                        "year": year,
+                        "provisional": year in provisional,
+                        "value": _percent(cases.chemo_radio_within_60_days, cases.chemo_radio),
+                        "without_treatment_info": _percent(
+                            cases.without_treatment_info, cases.cases
+                        ),
+                    }
+                )
             displayed[series_id] = points
     return {
         "municipalities": municipalities,
         "series": displayed,
-        "uf_trends": {uf: _trend_and_shares(series, years, value_window, provisional)["trend"] for uf, series in by_uf.items()},
+        "uf_trends": {
+            uf: _trend_and_shares(series, years, value_window, provisional)["trend"]
+            for uf, series in by_uf.items()
+        },
     }
 
 
@@ -222,14 +238,22 @@ def uf_quality(
 
 
 NO_DATA = {
-    "status": None, "status_note": None, "trend": None, "value": None, "ci_low": None, "ci_high": None,
+    "status": None,
+    "status_note": None,
+    "trend": None,
+    "value": None,
+    "ci_low": None,
+    "ci_high": None,
     "without_treatment_info": None,
 }
 """An insufficient municipality exports neither a class nor shares that would reveal its few cases."""
 
 
 def _trend_and_shares(
-    series: Mapping[int, CaseCounts], years: Sequence[int], value_window: tuple[int, int], provisional: set[int]
+    series: Mapping[int, CaseCounts],
+    years: Sequence[int],
+    value_window: tuple[int, int],
+    provisional: set[int],
 ) -> dict[str, Any]:
     """The trend class of a municipality's or a region's series, and its shares pooled over the value's years."""
     trend = quasi_poisson_trend(
@@ -241,7 +265,9 @@ def _trend_and_shares(
     )
     first, last = value_window
     pooled = sum((entry for year, entry in series.items() if first <= year <= last), CaseCounts())
-    raw_value = 100 * pooled.chemo_radio_within_60_days / pooled.chemo_radio if pooled.chemo_radio else None
+    raw_value = (
+        100 * pooled.chemo_radio_within_60_days / pooled.chemo_radio if pooled.chemo_radio else None
+    )
     margin = wilson_interval(pooled.chemo_radio_within_60_days, pooled.chemo_radio)
     return {
         "status": classify_status(raw_value, reference=100),
@@ -257,6 +283,7 @@ def _trend_and_shares(
 def _percent(count: int, cases: int) -> float | None:
     """A count as a share of the cases, in percent with one decimal."""
     return round(100 * count / cases, 1) if cases else None
+
 
 DROP_SHARE = 0.75
 """A month below this share of the median of the 12 months before it has dropped to a new level."""
@@ -321,13 +348,18 @@ def calculate(
     for cancer_type in CANCER_TYPES:
         counts = {
             (row.year, row.municipality): row.counts
-            for row in rows if row.cancer_type == cancer_type
+            for row in rows
+            if row.cancer_type == cancer_type
         }
         layer = within_60_days_layer(
-            counts, immediate_region_of=immediate_region_of,
-            provisional=provisional, cancer_type=cancer_type,
+            counts,
+            immediate_region_of=immediate_region_of,
+            provisional=provisional,
+            cancer_type=cancer_type,
         )
         layers[cancer_type] = layer
         profiles[cancer_type] = within_60_days_profiles(counts, layer, immediate_region_of)
-        flows[cancer_type] = treatment_flow(flow_counts, layer, immediate_region_of, cancer_type=cancer_type)
+        flows[cancer_type] = treatment_flow(
+            flow_counts, layer, immediate_region_of, cancer_type=cancer_type
+        )
     return PainelResult(layers, profiles, flows, alerts)

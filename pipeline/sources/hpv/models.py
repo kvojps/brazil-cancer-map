@@ -3,10 +3,12 @@
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
-SOURCE = {'name': 'Coortes vacinais HPV — Ministério da Saúde (SI-PNI/RNDS e TabNet)',
-          'url': 'https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao/hpv',
-          'conditions': 'Dados abertos; reutilização com citação da fonte.',
-          'period': 'Coorte de 9–14 anos; ao menos uma dose de HPV quadrivalente ou nonavalente.'}
+SOURCE = {
+    "name": "Coortes vacinais HPV — Ministério da Saúde (SI-PNI/RNDS e TabNet)",
+    "url": "https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao/hpv",
+    "conditions": "Dados abertos; reutilização com citação da fonte.",
+    "period": "Coorte de 9–14 anos; ao menos uma dose de HPV quadrivalente ou nonavalente.",
+}
 
 
 class CensusRow(NamedTuple):

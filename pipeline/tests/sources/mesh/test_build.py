@@ -4,7 +4,10 @@ from pipeline.sources.mesh.source import build_mesh
 
 
 def square(x, y):
-    return {"type": "Polygon", "coordinates": [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]]}
+    return {
+        "type": "Polygon",
+        "coordinates": [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]],
+    }
 
 
 def feature(cd_mun, name, cd_rgi, x):
@@ -52,6 +55,18 @@ def test_build_drops_the_lagoons_and_keeps_the_6_digit_code_and_immediate_region
     assert all(g["type"] == "Polygon" for g in geometries)
 
     assert json.loads(attributes.read_text()) == [
-        {"CD_MUN": "431440", "NM_MUN": "Pelotas", "SIGLA_UF": "RS", "CD_RGI": "430018", "NM_RGI": "Pelotas"},
-        {"CD_MUN": "430463", "NM_MUN": "Capão do Leão", "SIGLA_UF": "RS", "CD_RGI": "430018", "NM_RGI": "Pelotas"},
+        {
+            "CD_MUN": "431440",
+            "NM_MUN": "Pelotas",
+            "SIGLA_UF": "RS",
+            "CD_RGI": "430018",
+            "NM_RGI": "Pelotas",
+        },
+        {
+            "CD_MUN": "430463",
+            "NM_MUN": "Capão do Leão",
+            "SIGLA_UF": "RS",
+            "CD_RGI": "430018",
+            "NM_RGI": "Pelotas",
+        },
     ]

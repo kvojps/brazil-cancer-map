@@ -26,7 +26,11 @@ def test_buckets_follow_the_tabnet_edges():
     counts = count_cases(rows).by_municipality[(2020, "261160", "all")]
 
     assert counts == CaseCounts(
-        cases=7, within_60_days=3, without_treatment_info=2, chemo_radio=5, chemo_radio_within_60_days=3
+        cases=7,
+        within_60_days=3,
+        without_treatment_info=2,
+        chemo_radio=5,
+        chemo_radio_within_60_days=3,
     )
 
 
@@ -74,7 +78,21 @@ def test_chemo_radio_cases_are_counted_apart_with_the_same_60_day_rule():
 
 
 def test_each_cancer_type_takes_its_icd10_codes():
-    cids = ["C50", "C53", "C61", "C18", "C19", "C20", "C21", "C33", "C34", "C16", "C54", "C17", "C22"]
+    cids = [
+        "C50",
+        "C53",
+        "C61",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C33",
+        "C34",
+        "C16",
+        "C54",
+        "C17",
+        "C22",
+    ]
 
     counts = count_cases(record(cid=cid) for cid in cids).by_municipality
 
@@ -116,9 +134,13 @@ def test_treatment_flows_count_chemo_radio_cases_by_residence_and_destination():
         record(cid="C50", municipality="260005", destination="261160", treatment="3"),
         record(cid="C50", municipality="260005", treatment="4", days="+0300"),  # late, and at home
         record(cid="C50", municipality="260005", destination="261160", year="2021"),
-        record(cid="C50", municipality="260005", destination="261160", treatment="1"),  # surgery stays out
+        record(
+            cid="C50", municipality="260005", destination="261160", treatment="1"
+        ),  # surgery stays out
         record(cid="C50", municipality="260005", treatment="5", days=""),  # no destination to count
-        record(cid="C44", municipality="260005", destination="261160"),  # outside "Todos" for treatment
+        record(
+            cid="C44", municipality="260005", destination="261160"
+        ),  # outside "Todos" for treatment
     ]
 
     flows = count_cases(rows).by_destination

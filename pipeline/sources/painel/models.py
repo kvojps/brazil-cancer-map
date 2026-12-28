@@ -52,6 +52,7 @@ class CaseCounts:
     def __add__(self, other: "CaseCounts") -> "CaseCounts":
         return CaseCounts(*(a + b for a, b in zip(astuple(self), astuple(other), strict=True)))
 
+
 CountKey = tuple[int, str, str]
 """(diagnosis year, municipality of residence, cancer type)."""
 
@@ -82,6 +83,7 @@ class PainelCounts:
     """National 'Todos' cases by diagnosis month and first treatment, to watch for registry breaks."""
     by_destination: dict[FlowKey, int]
     """Chemo/radio cases by where the treatment started: the same cases as `CaseCounts.chemo_radio`."""
+
 
 MEASURED_CASES = "chemo_radio"
 """The cases the trend and the value are measured on, stated in the layer's period."""

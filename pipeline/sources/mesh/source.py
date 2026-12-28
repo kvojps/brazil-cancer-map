@@ -58,15 +58,32 @@ def build_mesh(source: Path, *, topojson: Path, attributes: Path) -> None:
     subprocess.run(
         [
             str(MAPSHAPER),
-            "-i", str(source), "encoding=utf-8",
-            "-filter", f"!{OPERATIONAL_AREA}.test(CD_MUN)",
-            "-each", "CD_MUN = String(CD_MUN).slice(0, 6)",
-            "-filter-fields", ",".join(ATTRIBUTES),
-            "-rename-layers", "municipalities",
-            "-o", str(attributes), "format=json", "force",
-            "-filter-fields", ",".join(GEOMETRY_PROPERTIES),
-            "-simplify", SIMPLIFY, "weighted", "keep-shapes",
-            "-o", str(topojson), "format=topojson", "quantization=1e5", "force",
+            "-i",
+            str(source),
+            "encoding=utf-8",
+            "-filter",
+            f"!{OPERATIONAL_AREA}.test(CD_MUN)",
+            "-each",
+            "CD_MUN = String(CD_MUN).slice(0, 6)",
+            "-filter-fields",
+            ",".join(ATTRIBUTES),
+            "-rename-layers",
+            "municipalities",
+            "-o",
+            str(attributes),
+            "format=json",
+            "force",
+            "-filter-fields",
+            ",".join(GEOMETRY_PROPERTIES),
+            "-simplify",
+            SIMPLIFY,
+            "weighted",
+            "keep-shapes",
+            "-o",
+            str(topojson),
+            "format=topojson",
+            "quantization=1e5",
+            "force",
         ],
         check=True,
         capture_output=True,
@@ -125,7 +142,9 @@ class MeshSource:
 
         problems = []
         if missing := sorted(expected.keys() - on_map.keys()):
-            problems.append(f"{len(missing)} municipalities missing from the mesh: {_sample(missing)}")
+            problems.append(
+                f"{len(missing)} municipalities missing from the mesh: {_sample(missing)}"
+            )
         if unknown := sorted(on_map.keys() - expected.keys()):
             problems.append(f"{len(unknown)} codes not in IBGE's list: {_sample(unknown)}")
         if empty := sorted(g["properties"]["CD_MUN"] for g in geometries if not g.get("type")):
@@ -135,7 +154,9 @@ class MeshSource:
         if listed != on_map:
             problems.append("the municipality list and the map geometry disagree")
         if wrong := sorted(c for c in expected.keys() & on_map.keys() if on_map[c] != expected[c]):
-            problems.append(f"{len(wrong)} with an immediate region other than IBGE's: {_sample(wrong)}")
+            problems.append(
+                f"{len(wrong)} with an immediate region other than IBGE's: {_sample(wrong)}"
+            )
         size = len(gzip.compress(self._topojson.read_bytes(), compresslevel=9))
         if size > MAX_GZIP_BYTES:
             problems.append(f"TopoJSON is {size} bytes gzip, over the {MAX_GZIP_BYTES} budget")

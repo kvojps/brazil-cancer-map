@@ -8,23 +8,26 @@ from typing import Any
 
 from playwright.sync_api import sync_playwright
 
-PANEL_URL = 'https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao/hpv'
-APP_URL = 'https://infoms.saude.gov.br/extensions/SEIDIGI_DEMAS_VACINACAO_HPV/index.html'
-TABLE_ID = 'KeWXGFP'
+PANEL_URL = "https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao/hpv"
+APP_URL = "https://infoms.saude.gov.br/extensions/SEIDIGI_DEMAS_VACINACAO_HPV/index.html"
+TABLE_ID = "KeWXGFP"
 
 
 def download_official_cohorts(destination: Path, years: tuple[int, ...]) -> None:
     """Save aggregate numerators and Census denominators, with effective selections."""
     with sync_playwright() as playwright:
-        executable = os.environ.get('CHROMIUM_PATH')
-        with playwright.chromium.launch(executable_path=executable, args=['--no-sandbox']) as browser:
+        executable = os.environ.get("CHROMIUM_PATH")
+        with playwright.chromium.launch(
+            executable_path=executable, args=["--no-sandbox"]
+        ) as browser:
             page = browser.new_page()
-            page.goto(PANEL_URL, wait_until='domcontentloaded', timeout=60000)
-            page.goto(APP_URL, wait_until='domcontentloaded', timeout=60000)
+            page.goto(PANEL_URL, wait_until="domcontentloaded", timeout=60000)
+            page.goto(APP_URL, wait_until="domcontentloaded", timeout=60000)
             page.wait_for_function("typeof app !== 'undefined' && app.model", timeout=60000)
             # Let the published dashboard finish its initial default selections.
             page.wait_for_timeout(8000)
-            result: dict[str, Any] = page.evaluate('''async ({years, tableId}) => {
+            result: dict[str, Any] = page.evaluate(
+                """async ({years, tableId}) => {
                 const timed = promise => Promise.race([promise, new Promise((_, reject) =>
                     setTimeout(() => reject(new Error('Official HPV query timed out')), 60000))]);
                 await timed(app.clearAll());
@@ -59,10 +62,16 @@ def download_official_cohorts(destination: Path, years: tuple[int, ...]) -> None
                     }
                 }
                 return result;
-            }''', {'years': list(years), 'tableId': TABLE_ID})
-    result.update(source_url=PANEL_URL, table_id=TABLE_ID,
-                  extracted_at=datetime.now(UTC).date().isoformat(), years=list(years))
+            }""",
+                {"years": list(years), "tableId": TABLE_ID},
+            )
+    result.update(
+        source_url=PANEL_URL,
+        table_id=TABLE_ID,
+        extracted_at=datetime.now(UTC).date().isoformat(),
+        years=list(years),
+    )
     destination.parent.mkdir(parents=True, exist_ok=True)
-    partial = destination.with_suffix('.json.part')
+    partial = destination.with_suffix(".json.part")
     partial.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False))
     partial.replace(destination)

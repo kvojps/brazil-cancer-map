@@ -24,7 +24,9 @@ TREATMENT_FLOW = "treatment_flow"
 
 
 def documents(
-    result: PainelResult, listing: Mapping[str, Any], existing_profiles: Mapping[str, Any],
+    result: PainelResult,
+    listing: Mapping[str, Any],
+    existing_profiles: Mapping[str, Any],
 ) -> tuple[dict[str, object], dict[str, Any]]:
     """Assemble map, treatment flow and profile documents and manifest periods from one calculated result."""
     files: dict[str, object] = {}
@@ -59,9 +61,12 @@ def documents(
             municipalities = {code: computed["municipalities"][code] for code in sorted(codes)}
             series_ids = {entry["series_id"] for entry in municipalities.values()} - {None}
             types[cancer_type] = {
-                "period": layer["period"], "source": {**SOURCE, "period": _period_text(layer["period"])},
-                "has_status": cancer_type not in WITHOUT_STATUS, "reference": layer["reference"],
-                "quality": layer["quality"][uf_code], "uf_trend": computed["uf_trends"][uf_code],
+                "period": layer["period"],
+                "source": {**SOURCE, "period": _period_text(layer["period"])},
+                "has_status": cancer_type not in WITHOUT_STATUS,
+                "reference": layer["reference"],
+                "quality": layer["quality"][uf_code],
+                "uf_trend": computed["uf_trends"][uf_code],
                 "municipalities": municipalities,
                 "series": {key: computed["series"][key] for key in sorted(series_ids)},
             }
