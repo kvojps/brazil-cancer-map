@@ -174,7 +174,9 @@ As Versões de dados posteriores a `data-2026-12-25` trazem os municípios onde 
 
 `others` é `{"percent": n}`, `{"less_than": n}` quando somam menos de 10 casos, ou nulo quando não há outros. Têm nome só os destinos com 10 casos ou mais.
 
-**O Contrato de dados e as tabelas trazem só porcentagens. O estado traz as contagens.** Em `state-painel.tar.gz`, `painel/treatment_flows.parquet` tem os casos por ano (`year`), residência (`residence`), município de tratamento (`destination`) e tipo (`cancer_type`), inclusive as contagens pequenas, que o site e as tabelas nunca mostram. Elas permitem o recálculo e são agregados de microdados que o DATASUS já publica. Ao divulgar análises feitas com o estado, cuide para não expor grupos pequenos.
+**O Contrato de dados e as tabelas trazem só porcentagens. O estado traz as contagens.** Em `state-painel.tar.gz`, `painel/treatment_flows.parquet` tem os casos por ano (`year`), residência (`residence`), município de tratamento (`destination`) e tipo (`cancer_type`), inclusive as contagens pequenas, que o site e as tabelas não mostram. Elas permitem o recálculo e são agregados de microdados que o DATASUS já publica. Ao divulgar análises feitas com o estado, cuide para não expor grupos pequenos.
+
+**Mesmo sem o estado, contagens pequenas podem ser deduzidas.** O intervalo do valor do até 60 dias (`ci_low` e `ci_high`) costuma revelar o total de casos do município. Com o total e as porcentagens do Fluxo, muitas vezes se chega ao número de casos em `others`. Supondo o total conhecido, há um só número possível em 931 das 1.265 combinações de município e tipo com `less_than`; as Regiões imediatas não foram medidas. São as mesmas contagens que já estão nos microdados abertos do DATASUS e no estado da Release.
 
 O trecho abaixo refaz as porcentagens a partir das contagens, sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a do estado restaurado:
 

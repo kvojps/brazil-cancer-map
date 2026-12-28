@@ -99,7 +99,8 @@ def _named(destinations: Destinations) -> list[str]:
 
 def _others(cases: int, total: int) -> dict[str, int] | None:
     """The pooled share, or only the whole percentage it stays below when it has too few cases.
-    The limit comes from the share, not from the minimum, which would give away the total."""
+    This does not keep the count secret: the interval of the 60 dias value usually gives away
+    the total, and with it the count often follows (spec, section 5)."""
     if not cases:
         return None
     if cases >= MINIMUM_CASES:
