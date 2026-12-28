@@ -493,3 +493,130 @@ for (const [viewport, colorScheme] of [[PHONE, 'light'], [{ width: 320, height: 
     } finally { release(); await page.close(); }
   });
 }
+
+// The Fluxo de tratamento, whose texts are the ones of the ficha (docs/spec.md, sections 11.1 and 11.2).
+const flowOf = async (page, type) => (await page.request.get(`${base}/dados/treatment_flow/${type}.json`)).json();
+const headerNames = page => page.locator('.indicator-table thead th').evaluateAll(all => all.filter(th => !th.hidden).map(th => th.textContent.trim()));
+const FLOW_HEADERS = ['Município', 'UF', 'Origem do dado', 'Principal destino', '% dos casos', 'Todos os destinos', 'Período', 'Mais dados'];
+
+test('the arrows as a list, narrow: the main destination closed, and all of them with period and origin open', async () => {
+  const page = await open(PHONE, { query: '&modo=fluxo', uf: 'PE' });
+  try {
+    const { municipalities } = await flowOf(page, 'all');
+    const { destinations } = municipalities['260010'];
+    assert.equal(await page.locator('.list-question').innerText(), 'Onde os moradores daqui começam o tratamento?');
+    assert.equal(await page.locator('.table-lede').innerText(), 'Principal destino · casos de 2022–2024');
+    const city = 'Afogados da Ingazeira';
+    assert.deepEqual(await visibleCells(page, city), ['name', 'destination', 'value', 'more']);
+    assert.equal(await row(page, city).locator('[data-column="destination"]').innerText(), 'Principal destino: Recife (PE)');
+    assert.equal(await row(page, city).locator('[data-column="value"]').innerText(), `${destinations[0].percent}%`);
+    await toggle(page, city).click();
+    assert.equal(await toggle(page, city).getAttribute('aria-expanded'), 'true');
+    assert.deepEqual(await visibleCells(page, city), ['name', 'uf', 'origin', 'destination', 'value', 'destinations', 'basis', 'more']);
+    const items = await row(page, city).locator('[data-column="destinations"] li').allInnerTexts();
+    assert.equal(items.length, destinations.length + 1);
+    assert.equal(items[0], `Recife (PE): ${destinations[0].percent}%`);
+    assert.match(items.at(-1), /^Outros municípios: (menos de )?\d+%$/);
+    assert.equal(await row(page, city).locator('[data-column="origin"]').innerText(), 'Origem do dado: Dado do próprio município.');
+    assert.equal(await row(page, city).locator('[data-column="basis"]').innerText(), 'Período: Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
+    assert.equal(await noHorizontalScroll(page), true);
+  } finally { await page.close(); }
+});
+
+test('regional data, the change to "Todos os cânceres" and Dado insuficiente read in the List as in the ficha', async () => {
+  const page = await open(PHONE, { query: '&modo=fluxo&tipo=cervix', uf: '' });
+  try {
+    assert.equal(await page.locator('#indicator-caveat').isVisible(), false, 'the notice of the regions without arrows belongs to the map');
+    const [chosen, all, { municipalities }] = [await flowOf(page, 'cervix'), await flowOf(page, 'all'),
+      await (await page.request.get(`${base}/dados/municipalities.json`)).json()];
+    const example = (own, general) => municipalities.find(({ code }) => chosen.municipalities[code].origin === own && (!general || all.municipalities[code].origin === general));
+    const cases = [
+      ['regional', example('immediate_region'), 'Dado da região'],
+      ['substituted', example('insufficient', 'municipality'), 'Todos os cânceres'],
+      ['substituted and regional', example('insufficient', 'immediate_region'), 'Todos os cânceres · Dado da região'],
+      ['insufficient', example('insufficient', 'insufficient'), null],
+    ];
+    for (const [label, place, mark] of cases) {
+      assert.ok(place, label);
+      const listed = page.locator(`.indicator-table tr[data-code="${place.code}"]`);
+      const origin = listed.locator('[data-column="origin"]');
+      if (mark) assert.equal(await origin.innerText(), mark, label);
+      else {
+        assert.equal(await listed.locator('[data-column="destination"]').innerText(), 'Dado insuficiente');
+        assert.equal(await listed.locator('[data-column="value"]').innerText(), '—');
+      }
+      await listed.locator('[data-row-toggle]').click();
+      const text = (await origin.innerText()).replace('Origem do dado: ', '');
+      const items = await listed.locator('[data-column="destinations"] li').allInnerTexts();
+      const href = await listed.locator('th a').getAttribute('href');
+      const ficha = await page.context().newPage();
+      await ficha.route('**/*.js', route => route.abort());
+      await ficha.goto(new URL(new URL(href, base).pathname, base).href);
+      const card = ficha.locator('#tipo-cervix .treatment-flow');
+      const cardText = (await card.textContent()).replace(/\s+/g, ' ');
+      const fichaItems = (await card.locator('.flow-destinations li').allTextContents()).map(item => item.replace(/\s+/g, ' ').trim());
+      await ficha.close();
+      assert.deepEqual(items.map(item => item.replace(/: (?=[^:]*$)/, ' ')), fichaItems, label);
+      for (const sentence of text.split(/(?<=\.) /)) assert.ok(cardText.includes(sentence), `${label}: ${sentence}`);
+    }
+  } finally { await page.close(); }
+});
+
+for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {
+  test(`${form}: the destinations are a table whose cells answer to the headers of this reading, which leave with it`, async () => {
+    const page = await open(viewport, { query: '&modo=fluxo', uf: 'PE' });
+    const session = await page.context().newCDPSession(page);
+    try {
+      assert.equal(await isNarrow(page), form === 'narrow');
+      assert.deepEqual(await headerNames(page), FLOW_HEADERS);
+      const cells = await row(page, 'Olinda').locator('th, td').evaluateAll(all => all.map(cell => [cell.dataset.column, cell.getAttribute('role'), cell.getAttribute('aria-colindex')]));
+      const indexes = Object.fromEntries(await page.locator('.indicator-table thead th:not([hidden])').evaluateAll(all => all.map(th => [th.dataset.column, th.getAttribute('aria-colindex')])));
+      assert.deepEqual(cells.map(([column]) => column), ['name', 'uf', 'origin', 'destination', 'value', 'destinations', 'basis', 'more']);
+      for (const [column, role, index] of cells) {
+        assert.equal(role, column === 'name' ? 'rowheader' : 'cell');
+        assert.equal(index, indexes[column], column);
+      }
+      await session.send('Accessibility.enable');
+      const { nodes } = await session.send('Accessibility.getFullAXTree');
+      const exposed = nodes.filter(node => !node.ignored);
+      for (const role of ['table', 'rowgroup', 'row', 'columnheader', 'rowheader', 'cell']) assert.ok(exposed.some(node => node.role?.value === role), `${role} in the tree`);
+      assert.deepEqual(exposed.filter(node => node.role?.value === 'columnheader').map(node => node.name.value), form === 'narrow' ? FLOW_HEADERS : FLOW_HEADERS.slice(0, -1), 'a header for every column on the screen');
+      assert.equal(await page.locator('.indicator-table table').getAttribute('aria-describedby'), 'flow-description');
+      await page.getByText('Como ler esta lista').click();
+      assert.equal(await page.locator('.flow-description').isVisible(), true);
+      assert.equal(await page.locator('.table-description').isVisible(), false);
+      assert.match(await page.locator('.flow-description').innerText(), /Cirurgias não entram\..*não são indicação de onde se tratar/);
+      if (form === 'wide') {
+        assert.ok((await row(page, 'Olinda').locator('[data-column="destinations"] li').count()) > 1);
+        assert.equal(await page.locator('.indicator-table [data-column="more"]').first().isVisible(), false);
+      }
+      await page.locator('#map-reading').evaluate(element => { element.value = 'status'; element.dispatchEvent(new Event('change', { bubbles: true })); });
+      await page.waitForFunction(() => /^Referência/.test(document.querySelector('.table-lede').textContent));
+      assert.equal((await headerNames(page)).includes('Principal destino'), false);
+      assert.equal(await page.locator('.indicator-table table').getAttribute('aria-describedby'), 'table-description');
+    } finally { await page.close(); }
+  });
+}
+
+test('in the reading of the arrows, Mapa/Lista keeps the reading, the selection, the UF, the open rows and the position', async () => {
+  const page = await open(PHONE, { path: '/municipio/260960-olinda/', query: '&modo=fluxo', uf: 'PE' });
+  try {
+    await toggle(page, 'Olinda').scrollIntoViewIfNeeded();
+    await toggle(page, 'Olinda').click();
+    const scroller = page.locator('.indicator-table .scroll');
+    const position = await scroller.evaluate(element => element.scrollTop);
+    assert.ok(position > 0);
+    await page.locator('[data-view="mapa"]').click();
+    await page.waitForURL(url => !url.searchParams.has('visualizacao'));
+    assert.equal(new URL(page.url()).searchParams.get('modo'), 'fluxo');
+    await page.locator('[data-view="lista"]').click();
+    await page.waitForFunction(position => Math.abs(document.querySelector('.indicator-table .scroll').scrollTop - position) < 3, position);
+    const url = new URL(page.url());
+    assert.equal(url.pathname, '/municipio/260960-olinda/');
+    assert.equal(url.searchParams.get('modo'), 'fluxo');
+    assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
+    assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
+    assert.equal(await toggle(page, 'Olinda').getAttribute('aria-expanded'), 'true');
+    assert.equal(await row(page, 'Olinda').locator('[data-column="destinations"]').isVisible(), true);
+  } finally { await page.close(); }
+});

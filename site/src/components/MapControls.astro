@@ -88,6 +88,8 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
   .view-controls button { min-width: 3.75rem; }
   .map-notes { flex-basis: 100%; }
   .map-notes:not(:has(p:not([hidden]))) { display: none; }
+  :global(.home:has(.indicator-table:not([hidden]))) #indicator-caveat[data-map-only] { display: none; }
+  :global(.home:has(.indicator-table:not([hidden]))) .map-notes:has(#indicator-caveat[data-map-only]):has(#map-selection-notice[hidden]) { display: none; }
   .note {
     color: var(--muted);
     font-size: var(--text-14);

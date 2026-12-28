@@ -225,6 +225,13 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   `aria-expanded` no controle da linha. “Dados em lista” e a legenda da
   tabela ficam disponíveis a leitores de tela.
 - Em “Como está hoje”, a pergunta do Indicador fica visível acima do período.
+- Em “Onde começam o tratamento”, as colunas são origem do dado, principal
+  destino, % dos casos, todos os destinos e período, com a pergunta “Onde os
+  moradores daqui começam o tratamento?”. A linha estreita fechada exibe nome,
+  principal destino e porcentagem em 20 px, sem cor de classe; “Todos os
+  cânceres” e “Dado da região” vêm antes do destino quando se aplicam. O ⌄
+  expande os demais campos. Sem dado, exibe “Dado insuficiente” e “—”.
+  O aviso de regiões sem seta aparece só no Mapa.
 - A barra mantém UF e contagem, com período da Tendência ou Referência e
   ano do valor à vista. “Como ler esta lista” reúne as notas e a Faixa C.
   No celular, a rolagem é interna e permite alcançar a última linha e

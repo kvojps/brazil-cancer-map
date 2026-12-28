@@ -54,3 +54,28 @@ for (const colorScheme of ['light', 'dark']) {
     } finally { await page.close(); }
   });
 }
+
+test('every cancer type has the destinations of the arrows as text without WebGL', async t => {
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type.includes('webgl') ? null : original.call(this, type, ...args);
+      };
+    });
+    for (const cancerType of ['all', 'breast', 'cervix', 'prostate', 'colorectal', 'lung']) {
+      await t.test(cancerType, async () => {
+        const flow = await (await page.request.get(`${base}/dados/treatment_flow/${cancerType}.json`)).json();
+        await page.goto(`${base}/?tipo=${cancerType}&modo=fluxo&visualizacao=lista`);
+        const row = page.locator('tr[data-code="261160"]');
+        await row.waitFor({ state: 'attached' });
+        await page.locator('.map-status', { hasText: 'Não foi possível carregar o mapa' }).waitFor({ state: 'attached' });
+        const { destinations, others } = flow.municipalities['261160'];
+        assert.equal(await row.locator('[data-reading]').textContent(), 'Principal destino: Recife (PE), seu município');
+        assert.equal(await row.locator('[data-column="value"]').textContent(), destinations[0].percent === 100 && others ? 'mais de 99%' : `${destinations[0].percent}%`);
+        assert.equal(await row.locator('[data-column="destinations"] li').count(), destinations.length + (others ? 1 : 0));
+      });
+    }
+  } finally { await page.close(); }
+});
