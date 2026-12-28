@@ -268,7 +268,8 @@ test('the open index covers the text, and closes on a choice, with Esc and on le
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'a choice closes it');
     await page.waitForFunction(() => document.activeElement === document.querySelector('#mortalidade'));
     assert.equal(await page.locator('#mortalidade h2').evaluate(element => getComputedStyle(element).outlineStyle), 'solid', 'visible focus');
-    assert.equal(await page.locator('[data-index-current]').textContent(), '06 Mortalidade');
+    // The label follows the hashchange, which can come after the focus.
+    await page.waitForFunction(() => document.querySelector('[data-index-current]').textContent === '06 Mortalidade');
 
     await page.keyboard.press('Shift+Tab');
     await toggle.click();
