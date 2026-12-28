@@ -140,7 +140,6 @@ def prepared_source(tmp_path, last_year=2021):
     source = HpvSource(
         clean_dir=clean,
         site_data_dir=site,
-        years=tuple(range(2020, last_year + 1)),
         validation_path=reference_path,
     )
     return source, site, clean

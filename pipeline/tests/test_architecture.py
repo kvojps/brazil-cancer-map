@@ -58,9 +58,7 @@ EXTRA_MODULES = {
 """Modules named after a subject of the domain, by source."""
 
 PENDING = {
-    "hpv",
     "inca",
-    "mesh",
     "painel",
     "popsvs",
 }
