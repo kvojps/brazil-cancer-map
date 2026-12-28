@@ -13,6 +13,7 @@ import pytest
 
 from pipeline.sources.hpv import HpvSource
 from pipeline.sources.hpv.audit import HpvAudit
+from pipeline.sources.hpv.download import download_official
 from pipeline.tests.sources.hpv.helpers import prepared_source
 
 
@@ -38,14 +39,14 @@ def test_restored_state_reproduces_the_independent_2026_contract(
         def now(cls, tz=None):
             return cls(execution_year, 3, 1, tzinfo=UTC)
 
-    monkeypatch.setattr("pipeline.sources.hpv.source.datetime", Clock)
+    monkeypatch.setattr("pipeline.sources.hpv.download.datetime", Clock)
 
     def unexpected_download(*args, **kwargs):
         pytest.fail("recalculation must not download source inputs")
 
-    monkeypatch.setattr("pipeline.sources.hpv.source.download_fixed_inputs", unexpected_download)
+    monkeypatch.setattr("pipeline.sources.hpv.download.download_census", unexpected_download)
     monkeypatch.setattr(
-        "pipeline.sources.hpv.source.download_official_cohorts", unexpected_download
+        "pipeline.sources.hpv.download.download_official_cohorts", unexpected_download
     )
     source = HpvSource(
         clean_dir=restored / "hpv", site_data_dir=site, validation_path=tmp_path / "references.json"
@@ -102,7 +103,7 @@ def test_incomplete_or_undated_state_never_replaces_valid_publication(tmp_path, 
 
 
 def test_refresh_collects_new_years_instead_of_reusing_restored_period(tmp_path, monkeypatch):
-    source, _, clean = prepared_source(tmp_path)
+    _, _, clean = prepared_source(tmp_path)
     requested = []
 
     class Clock(datetime):
@@ -114,9 +115,9 @@ def test_refresh_collects_new_years_instead_of_reusing_restored_period(tmp_path,
         requested.append(years)
         assert destination == clean / "official.json"
 
-    monkeypatch.setattr("pipeline.sources.hpv.source.datetime", Clock)
-    monkeypatch.setattr("pipeline.sources.hpv.source.download_official_cohorts", download)
-    source.download_official()
+    monkeypatch.setattr("pipeline.sources.hpv.download.datetime", Clock)
+    monkeypatch.setattr("pipeline.sources.hpv.download.download_official_cohorts", download)
+    download_official(clean)
     assert requested == [(2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027)]
 
 
@@ -138,9 +139,9 @@ def test_hpv_validation_failure_discards_snapshot_and_preserves_input_state(tmp_
         destination.write_text(json.dumps(official))
 
     monkeypatch.setattr(
-        "pipeline.sources.hpv.source.download_fixed_inputs", lambda *args, **kwargs: None
+        "pipeline.sources.hpv.download.download_census", lambda *args, **kwargs: None
     )
-    monkeypatch.setattr("pipeline.sources.hpv.source.download_official_cohorts", download)
+    monkeypatch.setattr("pipeline.sources.hpv.download.download_official_cohorts", download)
     output = tmp_path / "proposal"
     # The fixture municipalities cannot satisfy the production official sample.
     assert not update_sources(["hpv"], site, state, output)
@@ -446,7 +447,8 @@ def test_download_discovers_catalog_and_never_swallows_advertised_failures(tmp_p
             return RemoteInfo(100, 10)
 
     transport = CatalogTransport()
-    monkeypatch.setattr("pipeline.sources.hpv.audit.download_fixed_inputs", lambda *args: None)
+    monkeypatch.setattr("pipeline.sources.hpv.audit.download_census", lambda *args: None)
+    monkeypatch.setattr("pipeline.sources.hpv.audit.download_legacy_doses", lambda *args: None)
     monkeypatch.setattr("pipeline.shared.download.time.sleep", lambda seconds: None)
     source = HpvAudit(clean_dir=clean, years=(current,), transport=transport)
     source.download()
@@ -545,7 +547,7 @@ def test_indicator_clean_does_not_run_optional_patient_audit(tmp_path):
     raw.mkdir()
     # An interrupted optional audit must not break the official aggregate flow.
     (raw / "vacinacao_jan_2020_csv.zip").write_bytes(b"incomplete audit download")
-    HpvSource(raw_dir=raw, clean_dir=tmp_path / "clean", years=(2020,)).clean()
+    HpvSource(raw_dir=raw, clean_dir=tmp_path / "clean").clean()
     assert (raw / "vacinacao_jan_2020_csv.zip").exists()
 
 

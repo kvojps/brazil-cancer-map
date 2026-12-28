@@ -4,4 +4,6 @@ Generates the HPV vaccine coverage. The package also holds the optional local
 audit with patient microdata, run only by the `hpv-audit` command.
 """
 
-from pipeline.sources.hpv.source import HpvSource as HpvSource
+from .source import HpvSource
+
+__all__ = ["HpvSource"]
