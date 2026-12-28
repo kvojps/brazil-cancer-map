@@ -26,8 +26,8 @@ O apoio que várias `source`s usam fica em [`pipeline/shared/`](../pipeline/shar
 incremental e novas tentativas),
 [`statistics`](../pipeline/shared/statistics/) (Tendência, Situação, cascata
 territorial, intervalo e denominadores de população),
-[`contract`](../pipeline/shared/contract.py) (escrita atômica do Contrato de
-dados, `manifest.json` e versão do pipeline) e
+[`contract`](../pipeline/shared/contract.py) (lista de municípios, fichas por UF,
+escrita atômica do Contrato de dados, `manifest.json` e versão do pipeline) e
 [`territory`](../pipeline/shared/territory.py) (tabela territorial). `shared/`
 importa só os caminhos da raiz e os próprios módulos, e nenhuma `source`
 importa outra. O teste de arquitetura verifica a [direção de todos os
@@ -35,7 +35,8 @@ imports](development.md#organização-do-pacote).
 
 Cada `source` é um pacote em [`pipeline/sources/<nome>/`](../pipeline/sources/), com a
 classe em `source.py`, reexportada pelo pacote, e os arquivos de dados versionados
-que só ela lê. `siscan` e `siscan_cytopathology` compartilham o pacote `siscan`.
+que só ela lê. Todas têm o [mesmo formato](development.md#formato-de-uma-source), com
+um módulo para cada etapa que faz algo. `siscan` e `siscan_cytopathology` compartilham o pacote `siscan`.
 O [README do pacote](../pipeline/README.md) traz o nome por extenso de cada
 `source` e o que ela gera.
 

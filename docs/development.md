@@ -59,7 +59,7 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 | Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
 | `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado e `hpv-audit`. |
 | `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
-| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (escrita do Contrato de dados) e `territory` (tabela territorial). |
+| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (tabela territorial). |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
 As dependências seguem uma direção só:
@@ -77,10 +77,38 @@ pacote. O [teste de arquitetura](../pipeline/tests/test_architecture.py) falha
 quando um import foge dessa direção ou quando surge um módulo fora dessas partes.
 
 Uma `source` nova entra como pacote em `pipeline/sources/<nome>/` e no
-registro, como descrito em [Contribuir](#contribuir). Divida a `source` em
-módulos com os nomes das etapas (`download`, `compute`, `export`) só quando
-ela crescer. Se uma regra servir a mais de uma `source`, mova-a para
-o módulo de `shared/` que trata do assunto. Os testes dela ficam em `pipeline/tests/sources/<nome>/`.
+registro, como descrito em [Contribuir](#contribuir). Se uma regra servir a mais
+de uma `source`, mova-a para o módulo de `shared/` que trata do assunto. Os
+testes dela ficam em `pipeline/tests/sources/<nome>/`.
+
+### Formato de uma `source`
+
+Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
+[`sim`](../pipeline/sources/sim/).
+
+| Módulo | Papel |
+| --- | --- |
+| `source` | A classe: conhece os caminhos, lê, chama a etapa e grava. |
+| `download`, `clean`, `compute`, `validate`, `export` | O trabalho da etapa. Etapa sem efeito não tem módulo. |
+| `state` | A leitura e a escrita dos arquivos em `data/clean/`, quando necessário. |
+| `models` | Os tipos e as constantes que mais de um módulo usa, quando necessário. |
+
+- `compute` e `validate` têm só funções puras: recebem dados e devolvem o
+  resultado ou levantam erro, sem ler nem gravar arquivos. Um relatório de
+  validação é gravado pela classe, também quando a validação falha.
+- Uma tabela que não cabe na memória passa entre as funções como iterador.
+- Os dados que passam entre etapas são `dataclass`, e as chaves compostas são
+  `NamedTuple`. Só o Contrato de dados é montado como dicionário.
+- A leitura da lista de municípios, o mapa de município para Região imediata e
+  a atualização das fichas por UF vêm de
+  [`contract`](../pipeline/shared/contract.py).
+- Um módulo além desses leva o nome de um assunto do domínio, como
+  `treatment_flow` em `painel`, e entra em `EXTRA_MODULES` no
+  [teste de arquitetura](../pipeline/tests/test_architecture.py), que recusa
+  qualquer outro nome. As `source`s ainda não convertidas a este formato estão
+  na lista `PENDING` do mesmo teste.
+
+### Organização dos testes
 
 Em `tests/`, os testes do CLI e da arquitetura ficam na raiz, e os de
 `shared`, de `commands`, do registro e de cada `source` ficam na pasta
@@ -143,8 +171,9 @@ e o [glossário](../GLOSSARY.md). Use inglês no código e nos commits e
 português nos documentos e nos textos públicos.
 
 Para trabalhar em uma `source`, comece pela [arquitetura da pipeline](architecture.md).
-Crie a unidade como pacote em `pipeline/sources/<nome>/`, com a classe em
-`source.py` reexportada pelo `__init__.py` e os dados versionados que só ela lê.
+Crie a unidade como pacote em `pipeline/sources/<nome>/`, no
+[formato comum](#formato-de-uma-source), com a classe reexportada pelo
+`__init__.py` e os dados versionados que só ela lê.
 Registre-a em [`pipeline/sources/registry.py`](../pipeline/sources/registry.py),
 com caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<nome>/`, o Contrato de dados e a preservação da
 saída vigente em caso de falha. Veja os exemplos de registro, validação e

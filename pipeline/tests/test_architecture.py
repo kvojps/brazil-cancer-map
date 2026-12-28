@@ -1,8 +1,12 @@
-"""Dependency rules between the parts of the pipeline package (spec #112).
+"""Dependency rules between the parts of the pipeline package, and the modules
+of each source (spec #112).
 
 ``ALLOWED`` states what each part may import from the package. A source may
 also import itself, and nothing else in ``sources/`` but the base. The HPV audit
 command is the only one that reaches into a source.
+
+``SOURCE_MODULES`` states the modules that any source may have. A module named
+after its subject has to be declared in ``EXTRA_MODULES``.
 """
 
 import ast
@@ -33,6 +37,37 @@ ALLOWED: dict[str, set[str]] = {
 
 EXCEPTIONS = {("pipeline.commands.hpv_audit", "sources.hpv")}
 """Single modules allowed to import a part that the rest of their part may not."""
+
+SOURCE_MODULES = {
+    "__init__",
+    "source",
+    "download",
+    "clean",
+    "compute",
+    "validate",
+    "export",
+    "state",
+    "models",
+}
+"""The class, one module for each step with work to do, the local state and the types."""
+
+EXTRA_MODULES = {
+    "painel": {"treatment_flow"},
+    "hpv": {"audit", "historical_inputs", "vaccination_data"},
+}
+"""Modules named after a subject of the domain, by source."""
+
+PENDING = {
+    "cnes",
+    "hpv",
+    "inca",
+    "mesh",
+    "painel",
+    "popsvs",
+    "siscan",
+    "vigitel",
+}
+"""Sources not converted to the format yet: converting one deletes its line."""
 
 
 def _module_name(path: Path, root: Path) -> str:
@@ -116,6 +151,17 @@ def misplaced(root: Path) -> list[str]:
     return sorted(part for part in parts if part not in ALLOWED and not _is_source(part))
 
 
+def unexpected_modules(root: Path) -> list[str]:
+    """Modules of the converted sources whose names are neither allowed nor declared."""
+    found = []
+    for path in (root / "sources").glob("*/**/*.py"):
+        source, *module = path.relative_to(root / "sources").with_suffix("").parts
+        name = ".".join(module)
+        if source not in PENDING and name not in SOURCE_MODULES | EXTRA_MODULES.get(source, set()):
+            found.append(f"{source}.{name}")
+    return sorted(found)
+
+
 def _write(root: Path, files: dict[str, str]) -> Path:
     for name, text in files.items():
         path = root / name
@@ -130,6 +176,44 @@ def test_pipeline_follows_the_dependency_rules() -> None:
 
 def test_every_module_belongs_to_a_known_part() -> None:
     assert misplaced(PIPELINE_DIR) == []
+
+
+def test_every_converted_source_has_only_the_modules_of_the_format() -> None:
+    assert unexpected_modules(PIPELINE_DIR) == []
+
+
+def test_the_lists_of_modules_name_what_exists() -> None:
+    sources = PIPELINE_DIR / "sources"
+
+    assert [name for name in PENDING if not (sources / name / "source.py").exists()] == []
+    assert [
+        f"{name}.{module}"
+        for name, modules in EXTRA_MODULES.items()
+        for module in modules
+        if not (sources / name / f"{module}.py").exists()
+    ] == []
+
+
+def test_a_module_outside_the_format_is_unexpected(tmp_path: Path) -> None:
+    root = _write(
+        tmp_path,
+        {
+            "sources/base.py": "",
+            "sources/sim/__init__.py": "",
+            "sources/sim/clean.py": "",
+            "sources/sim/helpers.py": "",
+            "sources/sim/persistence.py": "",
+            "sources/sim/treatment_flow.py": "",
+            "sources/sim/steps/clean.py": "",
+        },
+    )
+
+    assert unexpected_modules(root) == [
+        "sim.helpers",
+        "sim.persistence",
+        "sim.steps.clean",
+        "sim.treatment_flow",
+    ]
 
 
 def test_the_dependency_rules_reach_every_part() -> None:
