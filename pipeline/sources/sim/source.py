@@ -20,7 +20,7 @@ from pipeline.steps.compute.population import Population
 from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 from pipeline.steps.compute.trend import quasi_poisson_trend, trend_window
 
-YEARS = tuple(range(2014, 2025))
+YEARS = tuple(range(2014, 2026))
 WEIGHTS = dict(zip(range(0, 81, 5), (12000, 10000, 9000, 9000, 8000, 8000, 6000,
     6000, 6000, 6000, 5000, 4000, 4000, 3000, 2000, 1000, 1000), strict=True))
 ALL_CANCERS = frozenset(f'C{n:02d}' for n in range(98) if n != 44)
@@ -30,7 +30,7 @@ CODES = {'breast': {'C50'}, 'cervix': {'C53'}, 'prostate': {'C61'},
 FTP_ROOT = 'ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/'
 SOURCE = {'name': 'SIM (DATASUS/Ministério da Saúde)', 'url': FTP_ROOT,
           'conditions': 'Dados abertos do Ministério da Saúde; reutilização com citação da fonte.',
-          'period': 'Óbitos por residência e causa básica, 2014–2024, sem anos preliminares.'}
+          'period': f'Óbitos por residência e causa básica, {YEARS[0]}–{YEARS[-1]}, sem anos preliminares.'}
 OFFICIAL_FIGURES = Path(__file__).resolve().parent / 'official-figures.json'
 
 
@@ -237,7 +237,7 @@ class SimSource:
                        if cancer == 'cervix' else {}),
                     'without_treatment_info': None, 'series_id': series_key}
             consolidated = [y for y in YEARS if y not in provisional]
-            computed[cancer] = {'period': {'first_year': 2014, 'last_year': 2024,
+            computed[cancer] = {'period': {'first_year': YEARS[0], 'last_year': YEARS[-1],
                 'latest': consolidated[-1], 'trend': [years[0], years[-1]], 'provisional': sorted(provisional)},
                 'municipalities': entries, 'series': series, 'national_trend': trends['BR'],
                 **({'national_adjustment_note': 'ajuste não calculável' if any(
