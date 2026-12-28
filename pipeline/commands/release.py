@@ -4,7 +4,10 @@ import csv
 import json
 import re
 import subprocess
+from collections.abc import Iterable, Iterator
 from contextlib import ExitStack
+from dataclasses import dataclass, replace
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +15,29 @@ import duckdb
 
 COLUMNS = ("file", "path", "value", "source", "period", "conditions", "citation")
 CITATION = "Ao citar o Observatório do Câncer no Brasil, cite também as fontes originais."
+DEFAULT_CONDITIONS = (
+    "Dados de terceiros; "
+    "consulte as condições de cada fonte na metodologia. "
+    "A licença do código não se aplica aos dados. IBGE: citar a fonte."
+)
+DEFAULT_SOURCE = {
+    "name": "IBGE e fontes dos indicadores",
+    "url": "https://github.com/kvojps/brazil-cancer-map",
+    "conditions": (
+        "Dados públicos de terceiros, com citação das fontes originais. "
+        "Condições específicas no manifesto e nas tabelas dos indicadores; "
+        "a licença do código não se aplica."
+    ),
+}
 MAX_ASSET_BYTES = 2 * 1024**3
+MAX_LINE_BYTES = 64 * 1024**2
+READ_TABLE = {
+    "csv": (
+        "SELECT file, path, value "
+        f"FROM read_csv(?, all_varchar = true, max_line_size = {MAX_LINE_BYTES})"
+    ),
+    "parquet": "SELECT file, path, value FROM read_parquet(?)",
+}
 
 
 def export_assets(directory: Path, state_dir: Path | None, output: Path) -> list[Path]:
@@ -23,7 +48,7 @@ def export_assets(directory: Path, state_dir: Path | None, output: Path) -> list
     return assets
 
 
-def export_release(directory: Path, output: Path) -> list[Path]:  # noqa: C901
+def export_release(directory: Path, output: Path) -> list[Path]:
     """Export every contract value, grouped by indicator or context, in CSV and Parquet.
 
     Paths are JSON arrays of object keys and integer array indexes. Values are
@@ -32,159 +57,204 @@ def export_release(directory: Path, output: Path) -> list[Path]:  # noqa: C901
     """
     manifest = json.loads((directory / "manifest.json").read_text())
     output.mkdir(parents=True, exist_ok=True)
-    writers: dict[str, Any] = {}
-    assets: list[Path] = []
-    metadata_seen: set[tuple[str, str, str]] = set()
-    with ExitStack() as stack:
+    tables = _write_csv_tables(_contract_rows(directory, manifest), output)
+    return tables + _convert_to_parquet(tables)
 
-        def write(
-            group: str, file: str, path: list[str | int], value: Any, source: Any, period: Any
-        ) -> None:
-            if not re.fullmatch(r"[a-z][a-z0-9_]*", group):
-                raise ValueError(f"Invalid indicator name: {group}")
-            if group not in writers:
-                asset = output / f"{group}.csv"
-                writer = csv.writer(
-                    stack.enter_context(asset.open("w", newline="", encoding="utf-8"))
-                )
-                writer.writerow(COLUMNS)
-                writers[group] = writer
-                assets.append(asset)
-            conditions = source.get("conditions") if isinstance(source, dict) else None
-            encoded_source = json.dumps(source, ensure_ascii=False)
-            encoded_period = json.dumps(period, ensure_ascii=False)
-            metadata_key = (group, encoded_source, encoded_period)
-            first = metadata_key not in metadata_seen
-            metadata_seen.add(metadata_key)
-            writers[group].writerow(
-                (
-                    file,
-                    json.dumps(path),
-                    json.dumps(value, ensure_ascii=False),
-                    encoded_source if first else "",
-                    encoded_period if first else "",
-                    (
-                        conditions
-                        or "Dados de terceiros; "
-                        "consulte as condições de cada fonte na metodologia. "
-                        "A licença do código não se aplica aos dados. IBGE: citar a fonte."
-                    )
-                    if first
-                    else "",
-                    CITATION if first else "",
-                )
-            )
 
-        def walk(
-            value: Any, path: list[str | int], group: str, file: str, source: Any, period: Any
-        ) -> None:
-            if (
-                isinstance(value, dict)
-                and value
-                and any(isinstance(child, (dict, list)) for child in value.values())
-            ):
-                for key, child in value.items():
-                    if path == ["indicators"] and file.startswith("profiles/"):
-                        # Each profile indicator carries its own source and period per cancer type.
-                        for cancer, block in child.items():
-                            walk(
-                                block,
-                                [*path, key, cancer],
-                                key,
-                                file,
-                                block["source"],
-                                block.get("period", manifest["indicators"][key][cancer]),
-                            )
-                    elif not path and key == "where_to_treat":
-                        walk(child, [key], key, file, child["source"], child["period"])
-                    else:
-                        walk(child, [*path, key], group, file, source, period)
-            else:
-                write(group, file, path, value, source, period)
+@dataclass(frozen=True)
+class _Fragment:
+    """A value inside a contract document, with the table it goes to and its origin."""
 
-        for file in sorted(directory.rglob("*")):
-            if file.suffix not in (".json", ".topojson"):
-                continue
-            document = json.loads(file.read_text())
+    table: str
+    file: str
+    path: list[str]
+    value: Any
+    source: Any
+    period: Any
+
+
+def _contract_rows(directory: Path, manifest: Any) -> Iterator[_Fragment]:
+    """Every fragment that becomes a table row, one document in memory at a time."""
+    for file in sorted(directory.rglob("*")):
+        if file.suffix in (".json", ".topojson"):
             name = file.relative_to(directory).as_posix()
-            if name.startswith("map/"):
-                group = document["indicator"]
-            elif name.startswith("treatment_flow/"):
-                # Context, not an Indicator: its documents carry no 'indicator' key.
-                group = "treatment_flow"
-            else:
-                group = "contract"
-            walk(
-                document,
-                [],
-                group,
-                name,
-                document.get(
-                    "source",
-                    {
-                        "name": "IBGE e fontes dos indicadores",
-                        "url": "https://github.com/kvojps/brazil-cancer-map",
-                        "conditions": (
-                            "Dados públicos de terceiros, com citação das fontes originais. "
-                            "Condições específicas no manifesto e nas tabelas dos indicadores; "
-                            "a licença do código não se aplica."
-                        ),
-                    },
-                )
-                if isinstance(document, dict)
-                else {},
-                document.get("period", manifest.get("indicators", {}))
-                if isinstance(document, dict)
-                else {},
+            document = _whole_document(name, json.loads(file.read_text()), manifest)
+            yield from _split(document, manifest)
+
+
+def _whole_document(name: str, document: Any, manifest: Any) -> _Fragment:
+    table = _table_of(name, document)
+    if not isinstance(document, dict):
+        return _Fragment(table, name, [], document, source={}, period={})
+    return _Fragment(
+        table,
+        name,
+        [],
+        document,
+        source=document.get("source", DEFAULT_SOURCE),
+        period=document.get("period", manifest.get("indicators", {})),
+    )
+
+
+def _table_of(name: str, document: Any) -> str:
+    if name.startswith("map/"):
+        indicator: str = document["indicator"]
+        return indicator
+    if name.startswith("treatment_flow/"):
+        # Context, not an Indicator: its documents carry no 'indicator' key.
+        return "treatment_flow"
+    return "contract"
+
+
+def _split(fragment: _Fragment, manifest: Any) -> Iterator[_Fragment]:
+    """Divide objects until none of their values is an object or a list."""
+    value = fragment.value
+    if isinstance(value, dict) and any(isinstance(child, (dict, list)) for child in value.values()):
+        for child in _children(fragment, manifest):
+            yield from _split(child, manifest)
+    else:
+        yield fragment
+
+
+def _children(parent: _Fragment, manifest: Any) -> Iterator[_Fragment]:
+    if parent.path == ["indicators"] and parent.file.startswith("profiles/"):
+        yield from _profile_blocks(parent, manifest)
+        return
+    for key, value in parent.value.items():
+        child = replace(parent, path=[*parent.path, key], value=value)
+        if not parent.path and key == "where_to_treat":
+            child = replace(child, table=key, source=value["source"], period=value["period"])
+        yield child
+
+
+def _profile_blocks(indicators: _Fragment, manifest: Any) -> Iterator[_Fragment]:
+    """Each profile indicator carries its own source and period per cancer type."""
+    for indicator, blocks in indicators.value.items():
+        for cancer, block in blocks.items():
+            yield _Fragment(
+                table=indicator,
+                file=indicators.file,
+                path=[*indicators.path, indicator, cancer],
+                value=block,
+                source=block["source"],
+                period=block.get("period", manifest["indicators"][indicator][cancer]),
             )
+
+
+def _write_csv_tables(fragments: Iterable[_Fragment], output: Path) -> list[Path]:
+    """Write each fragment to the CSV of its table, created when its first row arrives."""
+    writers: dict[str, Any] = {}
+    tables: list[Path] = []
+    described: set[tuple[str, str, str]] = set()
+    with ExitStack() as stack:
+        for fragment in fragments:
+            if fragment.table not in writers:
+                table = _table_path(output, fragment.table)
+                stream = stack.enter_context(table.open("w", newline="", encoding="utf-8"))
+                writers[fragment.table] = csv.writer(stream)
+                writers[fragment.table].writerow(COLUMNS)
+                tables.append(table)
+            source = json.dumps(fragment.source, ensure_ascii=False)
+            period = json.dumps(fragment.period, ensure_ascii=False)
+            origin = (fragment.table, source, period)
+            metadata = ("", "", "", "")
+            if origin not in described:
+                described.add(origin)
+                metadata = (source, period, _conditions(fragment.source), CITATION)
+            value = json.dumps(fragment.value, ensure_ascii=False)
+            writers[fragment.table].writerow(
+                (fragment.file, json.dumps(fragment.path), value, *metadata)
+            )
+    return tables
+
+
+def _table_path(output: Path, table: str) -> Path:
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", table):
+        raise ValueError(f"Invalid indicator name: {table}")
+    return output / f"{table}.csv"
+
+
+def _conditions(source: Any) -> Any:
+    return (source.get("conditions") if isinstance(source, dict) else None) or DEFAULT_CONDITIONS
+
+
+def _convert_to_parquet(tables: list[Path]) -> list[Path]:
+    converted = []
     with duckdb.connect() as connection:
-        for asset in list(assets):
-            parquet = asset.with_suffix(".parquet")
+        for table in tables:
+            parquet = table.with_suffix(".parquet")
             connection.read_csv(
-                str(asset), all_varchar=True, max_line_size=64 * 1024**2
+                str(table), all_varchar=True, max_line_size=MAX_LINE_BYTES
             ).write_parquet(str(parquet), compression="zstd")
-            assets.append(parquet)
-    return assets
+            converted.append(parquet)
+    return converted
 
 
-def restore_release(assets: Path, directory: Path, *, format: str = "parquet") -> None:  # noqa: C901
+def restore_release(assets: Path, directory: Path, *, format: str = "parquet") -> None:
     """Rebuild JSON from either complete set of downloaded release tables."""
     if format not in ("csv", "parquet"):
         raise ValueError("Format must be csv or parquet")
-    documents: dict[str, Any] = {}
-    files = sorted(assets.glob(f"*.{format}"))
-    if not files:
+    tables = sorted(assets.glob(f"*.{format}"))
+    if not tables:
         raise ValueError("No release tables found")
+    documents: dict[str, Any] = {}
+    for stored in _stored_values(tables, format):
+        _place(documents, stored)
+    _write_documents(documents, directory)
+
+
+@dataclass(frozen=True)
+class _StoredValue:
+    """A table row read back: a value and its place in a contract document."""
+
+    file: str
+    path: list[str | int]
+    value: Any
+
+
+def _stored_values(tables: list[Path], format: str) -> Iterator[_StoredValue]:
     with duckdb.connect() as connection:
-        for file in files:
-            # The query below reads this variable by its name.
-            relation = (  # noqa: F841
-                connection.read_parquet(str(file))
-                if format == "parquet"
-                else connection.read_csv(str(file), all_varchar=True, max_line_size=64 * 1024**2)
-            )
-            cursor = connection.execute("SELECT file, path, value FROM relation")
+        for table in tables:
+            cursor = connection.execute(READ_TABLE[format], [str(table)])
             while rows := cursor.fetchmany(10000):
-                for name, encoded_path, encoded_value in rows:
-                    path = json.loads(encoded_path)
-                    value = json.loads(encoded_value)
-                    if not path:
-                        documents[name] = value
-                        continue
-                    node = documents.setdefault(name, [] if isinstance(path[0], int) else {})
-                    for index, key in enumerate(path):
-                        last = index == len(path) - 1
-                        child = value if last else ([] if isinstance(path[index + 1], int) else {})
-                        if isinstance(node, list):
-                            while len(node) <= key:
-                                node.append(None)
-                            if last or node[key] is None:
-                                node[key] = child
-                        elif last:
-                            node[key] = child
-                        else:
-                            node.setdefault(key, child)
-                        node = node[key]
+                for file, path, value in rows:
+                    yield _StoredValue(file, json.loads(path), json.loads(value))
+
+
+def _place(documents: dict[str, Any], stored: _StoredValue) -> None:
+    """Put a value into its document, creating the objects and lists on the way."""
+    if not stored.path:
+        documents[stored.file] = stored.value
+        return
+    node = documents.setdefault(stored.file, _container_for(stored.path[0]))
+    for key, next_key in pairwise(stored.path):
+        node = _enter(node, key, _container_for(next_key))
+    last = stored.path[-1]
+    if isinstance(node, list):
+        _extend_to(node, last)
+    node[last] = stored.value
+
+
+def _container_for(key: str | int) -> Any:
+    return [] if isinstance(key, int) else {}
+
+
+def _enter(node: Any, key: Any, missing: Any) -> Any:
+    """The child at a key, which becomes ``missing`` when there is none yet."""
+    if not isinstance(node, list):
+        return node.setdefault(key, missing)
+    _extend_to(node, key)
+    if node[key] is None:
+        node[key] = missing
+    return node[key]
+
+
+def _extend_to(items: list[Any], index: Any) -> None:
+    while len(items) <= index:
+        items.append(None)
+
+
+def _write_documents(documents: dict[str, Any], directory: Path) -> None:
     for name, document in documents.items():
         dest = directory / name
         if not dest.resolve().is_relative_to(directory.resolve()):
