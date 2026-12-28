@@ -26,6 +26,7 @@ Instale Python 3.14+, `uv` e rode `uv sync --locked`. Use a árvore limpa (`git 
 
 - **HPV** exige Chromium para a coleta oficial (`uv run playwright install chromium` ou `CHROMIUM_PATH`). A consulta cobre de 2020 até o ano corrente.
 - **Vigitel** exige obter o arquivo com `./download-vigitel.sh` ou indicá-lo com `VIGITEL_INPUT_PATH`.
+- **Painel** exige um estado com `data/clean/painel/treatment_flows.parquet`. O de `data-2026-12-25` ou anterior não tem esse arquivo: inclua `painel` na atualização. Sem isso, o empacotador mantém o estado antigo, e a Release não permite recalcular o Fluxo de tratamento.
 - **INCA** usa a edição transcrita e versionada. Revise a referência e o pipeline para trocar de edição.
 - **`mesh` e `cnes`** usam mapshaper. Instale Node e rode `npm ci --prefix pipeline`.
 
@@ -39,7 +40,7 @@ uv run python -m pipeline update --source painel --source cnes --source hpv \
 
 `update` passa por `download`, `clean`, `compute`, `validate` e `export`. A proposta contém `dados/`, `clean/` e `update.json`. O contrato e o estado de entrada permanecem intactos.
 
-Repita `--source` para selecionar mais de uma. `popsvs` agrupa `siscan`, `siscan_cytopathology` e `sim` por dependerem da mesma população. Escolher só `sim` usa a população do snapshot. `mesh` inclui todas as `source`s no mesmo grupo. Uma falha descarta toda a cópia do grupo, mantém seus dados e estado anteriores e deixa os grupos independentes seguirem. O comando retorna código 1 se algum grupo falhar. Veja a [verificação de isolamento e continuidade](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
+Repita `--source` para selecionar mais de uma. `popsvs` agrupa `siscan`, `siscan_cytopathology` e `sim` por dependerem da mesma população. Escolher só `sim` usa a população do snapshot. O `POPSBR25.zip` traz a versão revista e a anterior, e o `clean` usa a revista ([detalhes](data-sources.md#popsvs)). `mesh` inclui todas as `source`s no mesmo grupo. Uma falha descarta toda a cópia do grupo, mantém seus dados e estado anteriores e deixa os grupos independentes seguirem. O comando retorna código 1 se algum grupo falhar. Veja a [verificação de isolamento e continuidade](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
 
 ## Revisar a proposta
 

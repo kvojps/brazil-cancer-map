@@ -5,14 +5,18 @@ import { mountVisualization, type ViewContext } from './view';
 import { mountMunicipalityNavigation } from './navigation-view';
 import type { MunicipalityReading } from '../profile/panel-reading';
 import { mountIndicatorTable, type ListContext } from "../map/indicator-table";
-import { updateLegend, updateLegendCorner } from '../map/legend';
+import { showFlowLegend, updateFlowLegend, updateLegend, type LegendParts } from '../map/legend';
 import { createMapCamera } from './camera';
 import { mapQuestion } from './presentation';
+import { coverageNotice, publishedFlow, type FlowDocuments, type TreatmentFlow } from './treatment-flow';
+import { createFlowDocuments } from './treatment-flow-documents';
+import { municipalityFromUrl } from './navigation';
 import { SHORT_SERIES } from '../content/indicator-notes';
 import {
   CANCER_TYPES,
   INDICATORS,
   mapOption,
+  readingOptionLabel,
   cancerTypeNotes,
   noStatusNote,
   type IndicatorLayer,
@@ -20,6 +24,7 @@ import {
 } from "../map/indicator-layer";
 
 import { filterSummary, normalizeMapState, sameMapState, type MapState } from "../map/map-state";
+import type { IndicatorPaint } from './municipality-map';
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
@@ -56,17 +61,20 @@ function layerOf(state: MapState): Promise<IndicatorLayer | undefined> {
   return layer;
 }
 
-function showNotes(layer: IndicatorLayer): void {
+/** `flowNotice` is what the Fluxo de tratamento has to say of its cancer type, in place of the notes on the classes; it needs no layer. */
+function showNotes(layer: IndicatorLayer | undefined, mode: MapState['mode'], flowNotice: string | null): void {
   const caveat = document.querySelector<HTMLElement>('#indicator-caveat');
   if (caveat) {
-    caveat.textContent = !layer.has_status ? noStatusNote(layer) : layer.indicator === 'hpv' ? `${SHORT_SERIES}: o HPV tem apenas Situação.` : '';
+    caveat.textContent = mode === 'treatment_flow' ? flowNotice : !layer ? '' : !layer.has_status ? noStatusNote(layer) : layer.indicator === 'hpv' ? `${SHORT_SERIES}: o HPV tem apenas Situação.` : '';
     caveat.hidden = !caveat.textContent;
+    // The notice of the flow is about the arrows: in the List, each row says whose data it shows.
+    caveat.toggleAttribute('data-map-only', mode === 'treatment_flow');
     // With a municipality selected, the panel carries this caveat in full.
-    caveat.toggleAttribute('data-in-panel', layer.indicator === 'within_60_days' && !layer.has_status);
+    caveat.toggleAttribute('data-in-panel', mode !== 'treatment_flow' && layer?.indicator === 'within_60_days' && !layer.has_status);
   }
   if (!notes) return;
   notes.replaceChildren(
-    ...cancerTypeNotes(layer).map((text) => {
+    ...(layer ? cancerTypeNotes(layer, mode) : []).map((text) => {
       const note = document.createElement("p");
       note.textContent = text;
       return note;
@@ -107,7 +115,7 @@ if (container && status) {
     await getJson<MunicipalityListing>(listingUrl!)
     .then((listing) => {
       started = true;
-      let showOnMap = (_layer: IndicatorLayer | undefined, _mode: MapState['mode']) => {};
+      let paint: IndicatorPaint | undefined;
       const initial = requested.mapState;
       let mapLayer: IndicatorLayer | undefined;
       let mapState = initial;
@@ -133,28 +141,82 @@ if (container && status) {
           for (const option of readingSelector.options) {
             const presentation = mapOption(state.indicator, state.cancerType, option.value as MapState['mode']);
             option.disabled = presentation.disabled;
+            option.textContent = readingOptionLabel(state.indicator, option.value as MapState['mode']);
           }
         }
       };
+      // The Fluxo de tratamento has its own documents, message and retry: without them the rest of the page goes on.
+      const flowDocuments = createFlowDocuments(type => getJson<TreatmentFlow>(`${container.dataset.flowUrl}${type}.json`));
+      const flowStatus = document.querySelector<HTMLElement>('#flow-status')!;
+      const retryFlow = document.querySelector<HTMLButtonElement>('#retry-flow')!;
+      let flow: FlowDocuments | undefined;
+      let flowPending = false;
+      const flowNotice = () => flow ? coverageNotice(flow.chosen, Object.keys(listing.immediate_regions).length) : null;
+      const selection = () => municipalityFromUrl(listing.municipalities, new URL(location.href))?.code;
+      let drawnSelection: string | undefined;
+      const drawFlow = () => {
+        drawnSelection = selection();
+        paint?.showFlow(flow, drawnSelection);
+        updateFlowLegend(legendCorner!, !!flow && !!drawnSelection && publishedFlow(drawnSelection, flow).entry.origin === 'municipality');
+      };
+      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { flow } : mapLayer && { layer: mapLayer, mode: current.mode });
+      // The legend and the notice of the flow reserve their area only once they are filled.
+      const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
+      let layerPending = false;
+      const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
+      const showLegend = () => {
+        legend.full.hidden = legend.corner.hidden = !mapLayer && !flow;
+        if (mapLayer) updateLegend(legend, mapLayer, current.mode);
+        else if (flow) showFlowLegend(legend, current.indicator, flow.chosen);
+      };
+      // The selection is framed with its destinations once everything over the map has its size.
+      const flowSettled = () => { if (flow && !layerPending) camera.flowChanged('ready'); };
+      const loadFlow = async () => {
+        const pending = request;
+        const { mode, cancerType } = current;
+        retryFlow.hidden = true;
+        flowStatus.textContent = '';
+        drawFlow();
+        municipality.showFlow('loading');
+        camera.flowChanged(mode === 'treatment_flow' ? 'loading' : 'none');
+        if (mode !== 'treatment_flow') return;
+        flowStatus.textContent = 'Carregando os destinos do tratamento…';
+        let message = '';
+        try {
+          const loaded = await flowDocuments.load(cancerType);
+          if (pending !== request) return;
+          flow = loaded;
+        } catch (error) {
+          if (pending !== request) return;
+          console.error(error);
+          message = 'Não foi possível carregar os destinos do tratamento. O mapa, a busca e a consulta continuam funcionando.';
+        }
+        flowPending = false;
+        flowStatus.textContent = message;
+        retryFlow.hidden = !message;
+        drawFlow();
+        municipality.showFlow(flow ?? 'failed');
+        showList();
+        showLegend();
+        showNotes(mapLayer, mode, flowNotice());
+        layerSettled();
+        if (flow) flowSettled();
+        else camera.flowChanged('none');
+      };
+      retryFlow.onclick = () => { void loadFlow(); };
+      address.onChange(() => { if (flow && selection() !== drawnSelection) drawFlow(); });
       const show = (shown: IndicatorLayer | undefined, state: MapState) => {
         current = state;
         syncControls(state);
         document.querySelector('#map-indicator-heading')!.textContent = mapQuestion(state.indicator, state.mode) ?? INDICATORS[state.indicator]!.name;
         mapLayer = shown;
         mapState = state;
-        showOnMap(shown, state.mode);
-        const legend = document.querySelector<HTMLElement>('.legend')!;
-        legend.hidden = !shown;
-        legendCorner!.hidden = !shown;
-        if (shown) { updateLegend(legend, shown, state.mode); updateLegendCorner(legendCorner!, shown, state.mode); showNotes(shown); }
-        else {
-          notes?.replaceChildren();
-          const caveat = document.querySelector<HTMLElement>('#indicator-caveat');
-          if (caveat) { caveat.textContent = ''; caveat.hidden = true; }
-        }
-        // The legend reserves its area only once a layer has filled it.
-        camera.layerShown(!!shown);
-        indicatorTable?.show(shown, state.mode);
+        paint?.show(shown, state.mode);
+        showLegend();
+        showNotes(shown, state.mode, flowNotice());
+        layerSettled();
+        // A loaded flow is already in the List, which does not depend on the layer.
+        if (!flow) showList();
       };
       const showAvailability = (available: boolean) => {
         dataStatus.textContent = available ? '' : 'Os dados desta seleção não estão disponíveis. Busque um município ou use o índice por UF para acessar sua ficha.';
@@ -162,25 +224,33 @@ if (container && status) {
       };
       const selectState = async (next: MapState, message = "") => {
         const pending = ++request;
+        flow = undefined;
+        flowPending = next.mode === 'treatment_flow';
+        layerPending = true;
         show(undefined, next);
+        void loadFlow();
         dataStatus.textContent = 'Carregando os dados desta seleção…';
         retry.hidden = true;
         if (notice) notice.hidden = true;
         try {
           const nextLayer = await layerOf(next);
           if (pending !== request) return;
+          layerPending = false;
           show(nextLayer, next);
           showAvailability(!!nextLayer);
           if (notice) {
             notice.textContent = message;
             notice.hidden = !message;
           }
+          flowSettled();
         } catch (error) {
           if (pending !== request) return;
           console.error(error);
+          layerPending = false;
           show(undefined, next);
           dataStatus.textContent = 'Não foi possível carregar os dados desta seleção. Tente novamente ou acesse uma ficha pela busca ou pelo índice por UF.';
           retry.hidden = false;
+          flowSettled();
         }
       };
       const municipality = mountMunicipalityNavigation(camera, listing, listingUrl!.replace(/\/municipalities.json$/, ""), address, initial);
@@ -227,11 +297,12 @@ if (container && status) {
         status.textContent = 'Carregando o mapa…';
         void import('../map/municipality-map').then(async renderer => {
           const map = await renderer.mountMunicipalityMap(container, meshUrl!);
-          showOnMap = renderer.mountIndicatorPaint(map, listing);
-          showOnMap(mapLayer, mapState.mode);
           const overlays = { legend: legendCorner, note: mapNotes, controls: filtersToggle, floor: [document.querySelector<HTMLElement>('#municipality-preview'), document.querySelector<HTMLElement>('.view-controls')] };
+          paint = renderer.mountIndicatorPaint(map, listing, overlays);
+          paint.show(mapLayer, mapState.mode);
+          drawFlow();
           map.on('resize', () => camera.mapResized());
-          camera.attach(renderer.createCameraRenderer(map, overlays));
+          camera.attach(renderer.createCameraRenderer(map, overlays, paint.flowExtent));
           renderer.onMunicipalityClick(map, code => {
             window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: code }));
           });

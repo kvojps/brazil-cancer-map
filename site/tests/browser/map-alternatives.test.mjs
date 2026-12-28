@@ -286,3 +286,162 @@ test('the directory link from a selected document survives reload and keeps the 
     assert.equal(new URL(page.url()).searchParams.get('theme'), 'dark');
   } finally { await page.close(); }
 });
+
+test('the Fluxo de tratamento loads only with its reading and its failure keeps the map, the search and the consultation', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    const requested = [];
+    let failing = true;
+    await page.route('**/dados/treatment_flow/*.json', async route => {
+      requested.push(new URL(route.request().url()).pathname.split('/').at(-1));
+      await (failing ? route.abort() : route.continue());
+    });
+    await page.goto(`${base}/?tipo=prostate`);
+    await waitForData(page);
+    await page.locator('.map-status').waitFor({ state: 'hidden' });
+    assert.deepEqual(requested, []);
+
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await page.waitForURL(/modo=fluxo/);
+    const retry = page.locator('#retry-flow');
+    await retry.waitFor();
+    assert.match(await page.locator('#flow-status').textContent(), /Não foi possível carregar os destinos do tratamento/);
+    assert.equal(await page.locator('#data-status').textContent(), '', 'the layer did not fail');
+    assert.equal(await page.locator('#retry-data').isVisible(), false);
+    assert.equal(await page.locator('.map canvas').isVisible(), true);
+    await page.locator('#municipality-search').fill('Recife PE');
+    await page.locator('#municipality-results button').click();
+    await page.locator('.result-value').waitFor();
+
+    await page.locator('[data-view="lista"]').click();
+    assert.equal(await page.locator('.indicator-table tbody tr').count(), 0, 'no classes in the place of the destinations');
+    assert.equal(await retry.isVisible(), true, 'the message and the retry stay over the List');
+
+    failing = false;
+    const url = page.url();
+    await retry.click();
+    await page.locator('.indicator-table tr[data-code="261160"] [data-column="destination"]').waitFor();
+    await page.waitForFunction(() => document.querySelector('#flow-status').textContent === '');
+    assert.equal(await retry.isVisible(), false);
+    assert.equal(page.url(), url, 'the retry creates no history');
+    assert.match(await page.locator('#indicator-caveat').textContent(), /só 273 das 510 regiões/);
+    assert.deepEqual([...new Set(requested)].sort(), ['all.json', 'prostate.json']);
+  } finally { await page.close(); }
+});
+
+test('the reading of the arrows has its own legend, belongs to the 60 dias and follows the history', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/`);
+    await waitForData(page);
+    // By keyboard alone: the third option of the native select.
+    await page.locator('#map-reading').focus();
+    await page.keyboard.press('End');
+    await page.waitForURL(`${base}/?modo=fluxo`);
+    await waitForData(page);
+    const corner = page.locator('.legend-corner');
+    await corner.waitFor();
+    const text = await corner.innerText();
+    for (const part of ['Primeiro tratamento em 2022–2024', 'Começam em outra região', 'Começam na própria região',
+      'As setas ligam os municípios em linha reta; não mostram o trajeto.']) assert.ok(text.includes(part), part);
+    assert.doesNotMatch(text, /Faixa C|Dado insuficiente|Menos de 25%/);
+    await page.locator('.legend-corner-more').click();
+    assert.equal(await page.locator('#legend-full .flow-legend').isVisible(), true);
+    for (const part of ['.status-legend', '.trend-legend', '.quality', '.legend-method']) assert.equal(await page.locator(`#legend-full ${part}`).isVisible(), false, part);
+    await page.keyboard.press('Escape');
+
+    await page.locator('#map-indicator').selectOption('mortality');
+    await page.waitForURL(`${base}/?indicador=mortality`);
+    assert.equal(await page.locator('#map-reading').inputValue(), 'trend');
+    const option = page.locator('#map-reading option[value="treatment_flow"]');
+    assert.equal(await option.evaluate(element => element.disabled), true);
+    assert.equal(await option.textContent(), 'Onde começam o tratamento — Disponível no indicador Até 60 dias.');
+    await page.goBack();
+    await page.waitForURL(`${base}/?modo=fluxo`);
+    assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
+
+    await page.goto(`${base}/?indicador=hpv&modo=fluxo`);
+    await waitForData(page);
+    assert.equal(page.url(), `${base}/?indicador=hpv`);
+  } finally { await page.close(); }
+});
+
+test('the arrows keep their legend and their notice when the layer of the 60 dias fails', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    let failing = true;
+    await page.route('**/map/within_60_days/lung.json', route => failing ? route.fulfill({ status: 503, body: '' }) : route.continue());
+    await page.goto(`${base}/?tipo=lung&modo=fluxo`);
+    const retry = page.locator('#retry-data');
+    await retry.waitFor();
+    const corner = page.locator('.legend-corner');
+    const explained = async when => {
+      await corner.waitFor();
+      const text = await corner.innerText();
+      for (const part of ['Primeiro tratamento em 2022–2024', 'Começam em outra região', 'Começam na própria região']) assert.ok(text.includes(part), `${when}: ${part}`);
+      assert.doesNotMatch(text, /Faixa C|Dado insuficiente|Menos de 25%/, when);
+      assert.match(await page.locator('#indicator-caveat').textContent(), /só \d+ das 510 regiões/, when);
+      await page.locator('.legend-corner-more').click();
+      assert.equal(await page.locator('#legend-full .flow-legend').isVisible(), true, when);
+      for (const part of ['.status-legend', '.trend-legend', '.quality', '.legend-method']) assert.equal(await page.locator(`#legend-full ${part}`).isVisible(), false, `${when}: ${part}`);
+      await page.keyboard.press('Escape');
+    };
+    await explained('layer failed');
+    for (const [width, height] of [[1280, 800], [768, 800], [390, 844], [320, 700]]) {
+      await page.setViewportSize({ width, height });
+      const [notice, message, legend] = await Promise.all(['.map-notes', '.data-feedback', '.legend-corner'].map(part => page.locator(part).boundingBox()));
+      assert.ok(notice.y + notice.height <= message.y, `${width}px: the notice does not cover the message and its retry`);
+      assert.ok(message.y + message.height <= legend.y || message.x >= legend.x + legend.width, `${width}px: the message does not cover the legend`);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // A reading with classes has no legend without its layer.
+    await page.locator('#map-reading').selectOption('trend');
+    await retry.waitFor();
+    assert.equal(await corner.isVisible(), false);
+    assert.equal(await page.locator('#indicator-caveat').isVisible(), false);
+
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await retry.waitFor();
+    failing = false;
+    await retry.click();
+    await waitForData(page);
+    await explained('layer loaded');
+  } finally { await page.close(); }
+});
+
+test('the arrows are drawn on the map in both themes and leave with their reading', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // Pixels of the arrow color over the country, clear of the legend and the controls.
+  const arrowPixels = async color => {
+    const image = (await page.screenshot({ clip: { x: 300, y: 160, width: 620, height: 620 } })).toString('base64');
+    return page.evaluate(async ([image, color]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (color.every((channel, c) => Math.abs(data[i + c] - channel) <= 6)) count++;
+      return count;
+    }, [image, color]);
+  };
+  const drawn = async (color, enough) => {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (enough(await arrowPixels(color))) return true;
+      await page.waitForTimeout(250);
+    }
+    return false;
+  };
+  const LIGHT = [0x37, 0x41, 0x51];
+  const DARK = [0xdf, 0xe3, 0xe8];
+  try {
+    await page.goto(`${base}/?modo=fluxo&theme=light`);
+    await waitForData(page);
+    assert.ok(await drawn(LIGHT, count => count > 2000), 'light');
+    await page.locator('.theme-switcher').click();
+    assert.ok(await drawn(DARK, count => count > 2000), 'dark, without reloading');
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    assert.ok(await drawn(DARK, count => count < 200), 'no arrows on the Tendência');
+  } finally { await page.close(); }
+});

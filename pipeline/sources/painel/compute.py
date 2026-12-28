@@ -16,10 +16,12 @@ from .models import (
     CaseCounts,
     CleanRow,
     FirstTreatment,
+    FlowKey,
     MEASURED_CASES,
     MonthKey,
     WITHOUT_STATUS,
 )
+from .treatment_flow import treatment_flow
 
 
 def within_60_days_layer(
@@ -293,26 +295,29 @@ def monthly_drops(months: Mapping[MonthKey, int], *, provisional: set[int]) -> l
 
 @dataclass
 class PainelResult:
-    """Calculated map layers, displayed profile series and informative monthly alerts."""
+    """Calculated map layers, displayed profile series, treatment flows and informative monthly alerts."""
 
     layers: dict[str, dict[str, Any]]
     profiles: dict[str, dict[str, Any]]
+    flows: dict[str, dict[str, Any]]
     monthly_alerts: list[str]
 
 
 def calculate(
     rows: Sequence[CleanRow],
     monthly_counts: Mapping[MonthKey, int],
+    flow_counts: Mapping[FlowKey, int],
     immediate_region_of: Mapping[str, str],
 ) -> PainelResult:
     """Calculate from loaded inputs without reading or writing files.
 
-    Profiles select their series from the origin already decided by each map layer.
+    Profiles and treatment flows take the origin already decided by each map layer.
     """
     provisional = {row.year for row in rows if row.provisional}
     alerts = monthly_drops(monthly_counts, provisional=provisional)
     layers = {}
     profiles = {}
+    flows = {}
     for cancer_type in CANCER_TYPES:
         counts = {
             (row.year, row.municipality): row.counts
@@ -324,4 +329,5 @@ def calculate(
         )
         layers[cancer_type] = layer
         profiles[cancer_type] = within_60_days_profiles(counts, layer, immediate_region_of)
-    return PainelResult(layers, profiles, alerts)
+        flows[cancer_type] = treatment_flow(flow_counts, layer, immediate_region_of, cancer_type=cancer_type)
+    return PainelResult(layers, profiles, flows, alerts)

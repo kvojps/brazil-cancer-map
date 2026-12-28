@@ -65,6 +65,20 @@ test('native sharing sends the municipal route from the mobile summary and prese
   assert.equal(await page.getByRole('button', { name: 'Ver detalhes', exact: true }).isVisible(), true);
 });
 
+test('a shared link opens the arrows of the same municipality and cancer type', async t => {
+  const page = await openConsultation(t, phone, { share: 'success', clipboard: 'success' }, recife + '?tipo=breast&modo=fluxo');
+  await page.locator('.panel-result .flow-destinations').waitFor();
+  await shareButton(page).click();
+  await page.waitForFunction(() => window.shareCalls.length === 1);
+  const shared = await page.evaluate(() => window.shareCalls[0].url);
+  assert.equal(shared, base + recife + '?tipo=breast&modo=fluxo');
+  await page.goto(shared);
+  await page.locator('.panel-result .flow-destinations').waitFor();
+  assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
+  assert.equal(await page.locator('#cancer-type').inputValue(), 'breast');
+  assert.match(await page.locator('.flow-label').first().textContent(), /^Recife \(PE\) (mais de )?\d+%$/);
+});
+
 test('without native sharing, mobile details copy the normalized selection after changing cancer type', async t => {
   const page = await openConsultation(t, phone, { share: null, clipboard: 'success' },
     recife + '?indicador=mammography&tipo=breast&modo=hoje&visualizacao=lista&theme=light#deteccao');

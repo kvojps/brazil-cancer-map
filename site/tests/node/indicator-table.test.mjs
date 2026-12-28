@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listLede, listReading } from '../../src/map/indicator-table.ts';
+import { flowLede, listDestination, listLede, listReading } from '../../src/map/indicator-table.ts';
 
 const PERIOD = { first_year: 2014, last_year: 2025, provisional: [2025], latest: 2024, trend: [2015, 2024] };
 const layer = (indicator, overrides = {}) => ({
@@ -91,4 +91,30 @@ test('a value that pools several years names all of them, and the Tendência kee
   const pooled = layer('within_60_days', { period: { ...PERIOD, value_years: [2022, 2024] } });
   assert.equal(listLede(pooled, 'trend'), 'Tendência de 2015–2024 · valor de 2022–2024');
   assert.equal(listLede(pooled, 'status'), 'Referência: 100% · valor de 2022–2024');
+});
+
+const DESTINATIONS = [{ code: '261160', name: 'Recife (PE)', percent: '70%' }, { code: null, name: 'Outros municípios', percent: 'menos de 4%' }];
+const flowShown = (overrides = {}) => ({
+  cancerType: 'cervix', substitution: null, regional: false, origin: 'Dado do próprio município.', destinations: DESTINATIONS,
+  basis: 'Casos tratados com quimioterapia ou radioterapia em 2022–2024.', ...overrides,
+});
+
+test('in the Fluxo de tratamento a closed row names the main destination and its percentage', () => {
+  assert.deepEqual(listDestination(flowShown()), { name: 'Recife (PE)', percent: '70%', mark: null });
+});
+
+test('a closed row says when the destinations are of the region, of "Todos os cânceres" or of both', () => {
+  const substitution = 'Poucos casos neste tipo de câncer (Colo do útero). Estes destinos são de “Todos os cânceres”.';
+  assert.equal(listDestination(flowShown({ regional: true })).mark, 'Dado da região');
+  assert.equal(listDestination(flowShown({ cancerType: 'all', substitution })).mark, 'Todos os cânceres');
+  assert.equal(listDestination(flowShown({ cancerType: 'all', substitution, regional: true })).mark, 'Todos os cânceres · Dado da região');
+  assert.equal(listDestination(flowShown({ cancerType: 'all' })).mark, null, 'the chosen type needs no mark');
+});
+
+test('without destinations the row reads as Dado insuficiente, with no percentage', () => {
+  assert.deepEqual(listDestination(flowShown({ destinations: [] })), { name: 'Dado insuficiente', percent: '—', mark: null });
+});
+
+test('the line above the destinations has the years they are of', () => {
+  assert.equal(flowLede({ period: { value_years: [2022, 2024], value_cases: 'chemo_radio' } }), 'Principal destino · casos de 2022–2024');
 });

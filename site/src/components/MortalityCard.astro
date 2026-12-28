@@ -10,7 +10,9 @@ const { data, code, regionName, cancerType, updatedAt } = Astro.props;
 const entry = data?.municipalities[code];
 const series = entry?.series_id ? data!.series[entry.series_id]! : [];
 const maximum = Math.max(1, ...series.map(point => point.value ?? 0));
-const pointX = (year: number) => 42 + 500 * (year - 2014) / 10;
+const first = data?.period.first_year ?? 2014;
+const last = data?.period.last_year ?? first;
+const pointX = (year: number) => 42 + 500 * (year - first) / Math.max(1, last - first);
 const pointY = (value: number) => 160 - 130 * value / maximum;
 const titleId = `mortality-series-${cancerType}`;
 const shown = data && entry && present('mortality', data, entry, regionName, 'trend');
@@ -55,7 +57,7 @@ const insufficient = entry?.origin === 'insufficient' && !entry.adjustment_note;
             {point.value !== null && <circle cx={pointX(point.year)} cy={pointY(point.value)} r="3" fill="var(--chart)" />}
           </>;
         })}
-        <text x="42" y="185">2014</text><text data-series-end x="505" y="185">2024</text>
+        <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
       </SeriesChart>
       <details><summary>Ver a série em tabela</summary><table>
         <caption>Taxa de mortalidade padronizada por idade</caption>

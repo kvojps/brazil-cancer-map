@@ -1,7 +1,7 @@
 import {
-  formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusSwatch, TREND_LABELS,
+  formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusState, statusSwatch, TREND_LABELS,
   trendPeriodText, trendState, trendSwatch, valueBasisText,
-  type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
+  type ClassMode, type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
 } from './indicator-layer.ts';
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
 
@@ -16,7 +16,7 @@ export interface IndicatorData {
 export interface Phrase { before: string; figure: string; after: string }
 
 /** One of the two readings of a result: its name, its class and the color and texture of the map. */
-export interface Reading { mode: MapMode; name: string; label: string; swatch: string | null }
+export interface Reading { mode: ClassMode; name: string; label: string; swatch: string | null }
 
 /** What the tooltip, the List, the summary, the panel and the static page all say about a municipality. */
 export interface Presentation {
@@ -47,17 +47,25 @@ export const NO_CLASS_SWATCH = 'var(--soft)';
 
 /** The question the map answers in this mode, as its title; null where the name of the indicator says it. */
 export function mapQuestion(indicator: string, mode: MapMode): string | null {
-  return mode === 'status' ? INDICATORS[indicator]!.question ?? null : null;
+  switch (mode) {
+    case 'status': return INDICATORS[indicator]!.question ?? null;
+    case 'trend': return null;
+    case 'treatment_flow': return 'Onde os moradores de cada região começam o tratamento?';
+  }
 }
 
-/** The reading a result is shown in: HPV has only Situação, whatever the map's mode, and mortality only Tendência. */
-export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): MapMode {
+/** The class a result is shown by: HPV has only Situação, whatever the map's mode, and mortality only Tendência. The arrows leave it at the default one. */
+export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): ClassMode {
   if (INDICATORS[indicator]!.withoutTrend) return 'status';
-  return mode === 'status' && data.has_status ? 'status' : 'trend';
+  switch (mode) {
+    case 'treatment_flow':
+    case 'status': return data.has_status ? 'status' : 'trend';
+    case 'trend': return 'trend';
+  }
 }
 
 /** Whether a result carries the band C of the map, which only the treatment indicator has (spec, section 11.1). */
-export function showsBandC(indicator: string, entry: MunicipalityIndicator | undefined, mode: MapMode): boolean {
+export function showsBandC(indicator: string, entry: MunicipalityIndicator | undefined, mode: ClassMode): boolean {
   return INDICATORS[indicator]!.hasTreatmentQuality && isHatched(entry, mode);
 }
 
@@ -103,7 +111,7 @@ export function referenceText(indicator: string, reference: { value: number }): 
 }
 
 /** One of the two readings of a result, for where they are not shown together; absent without a Situação. */
-export function readingIn(shown: Presentation, mode: MapMode): Reading | undefined {
+export function readingIn(shown: Presentation, mode: ClassMode): Reading | undefined {
   return shown.readings.find(reading => reading.mode === mode);
 }
 
@@ -122,25 +130,36 @@ function phraseOf(indicator: string, data: IndicatorData, entry: MunicipalityInd
   };
 }
 
-function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, mode: MapMode): Reading {
-  const name = mode === 'status' ? 'Situação' : `Tendência ${trendPeriodText(data.period)}`.trim();
-  const { withoutTrend } = INDICATORS[indicator]!;
-  if (mode === 'trend' && withoutTrend) return { mode, name, label: withoutTrend, swatch: null };
-  if (mode === 'trend' && entry?.adjustment_note && !entry.trend) return { mode, name, label: ADJUSTMENT_LABEL, swatch: NO_CLASS_SWATCH };
-  const status = entry?.status ?? 'insufficient';
-  const trend = trendState(entry);
-  const { label, swatch } = mode === 'status'
-    ? { label: statusLabels(indicator)[status], swatch: statusSwatch(status) }
-    : { label: TREND_LABELS[trend], swatch: trendSwatch(trend) };
-  return { mode, name, label, swatch: showsBandC(indicator, entry, mode) ? hatchCss(swatch) : swatch };
+function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, mode: ClassMode): Reading {
+  const hatched = (swatch: string) => showsBandC(indicator, entry, mode) ? hatchCss(swatch) : swatch;
+  switch (mode) {
+    case 'status': {
+      const status = statusState(entry);
+      return { mode, name: 'Situação', label: statusLabels(indicator)[status], swatch: hatched(statusSwatch(status)) };
+    }
+    case 'trend': {
+      const name = `Tendência ${trendPeriodText(data.period)}`.trim();
+      const { withoutTrend } = INDICATORS[indicator]!;
+      if (withoutTrend) return { mode, name, label: withoutTrend, swatch: null };
+      if (entry?.adjustment_note && !entry.trend) return { mode, name, label: ADJUSTMENT_LABEL, swatch: NO_CLASS_SWATCH };
+      const trend = trendState(entry);
+      return { mode, name, label: TREND_LABELS[trend], swatch: hatched(trendSwatch(trend)) };
+    }
+  }
 }
 
+type OriginEntry = Pick<MunicipalityIndicator, 'origin' | 'adjustment_note'>;
+
+/** The classes shown together where there is a Situação, by the one that comes first. */
+const READING_ORDER: Record<ClassMode, readonly ClassMode[]> = { status: ['status', 'trend'], trend: ['trend', 'status'] };
+
 /** Dado insuficiente, which a C55 adjustment that cannot be calculated is not. */
-function lacksData(entry: MunicipalityIndicator | undefined): boolean {
+function lacksData(entry: OriginEntry | undefined): boolean {
   return (entry?.origin ?? 'insufficient') === 'insufficient' && !entry?.adjustment_note;
 }
 
-function originOf(indicator: string, entry: MunicipalityIndicator | undefined, region: string | undefined): string | null {
+/** Whose data a municipality shows, or why there is none. */
+export function originOf(indicator: string, entry: OriginEntry | undefined, region: string | undefined): string | null {
   if (entry?.origin === 'municipality') return 'Dado do próprio município.';
   if (entry?.origin === 'immediate_region') {
     return `${INDICATORS[indicator]!.regionReason} Este dado é de toda a ${region ? `região de ${region}` : 'sua região'}.`;
@@ -153,8 +172,7 @@ function originOf(indicator: string, entry: MunicipalityIndicator | undefined, r
  * of the map, which only decides which of the two classes comes first.
  */
 export function present(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, region: string | undefined, mode: MapMode): Presentation {
-  const first = readingMode(indicator, mode, data);
-  const modes: MapMode[] = !data.has_status ? ['trend'] : first === 'status' ? ['status', 'trend'] : ['trend', 'status'];
+  const modes = data.has_status ? READING_ORDER[readingMode(indicator, mode, data)] : ['trend'] as const;
   return {
     question: INDICATORS[indicator]!.question ?? null,
     phrase: entry && entry.value !== null ? phraseOf(indicator, data, entry) : null,

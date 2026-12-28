@@ -9,12 +9,14 @@ from pipeline.sources.painel import PainelSource
 YEARS = range(2014, 2027)
 
 
-def record(cid="C50", year="2020", municipality="261160", treatment="2", days="+0030", month="03"):
-    """One Painel-Oncologia row, with the fields as `dbfread` yields them."""
+def record(cid="C50", year="2020", municipality="261160", treatment="2", days="+0030", month="03", destination=None):
+    """One Painel-Oncologia row, with the fields as `dbfread` yields them. By default the treatment
+    starts in the municipality of residence."""
     return {
         "ANO_DIAGN": year,
         "ANOMES_DIA": year + month,
         "MUN_RESID": municipality,
+        "MUN_TRATAM": "" if treatment == "5" else destination or municipality,
         "DIAG_DETH": cid,
         "TRATAMENTO": treatment,
         "TEMPO_TRAT": days,

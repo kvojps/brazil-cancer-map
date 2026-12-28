@@ -44,7 +44,10 @@ def build_source(
         for year in YEARS
         for cancer_type in CANCER_TYPES
     }
-    write_clean(clean, counts, steady_months() if months is None else months, extracted_at="2026-10-17")
+    flows = {
+        (year, code, "110020", cancer_type): entry.chemo_radio for (year, code, cancer_type), entry in counts.items()
+    }
+    write_clean(clean, counts, steady_months() if months is None else months, flows, extracted_at="2026-10-17")
     (clean / "tabnet" / "chemo_radio").mkdir(parents=True)
     for year in YEARS:
         on_time = tabnet_on_time_in_2020 if year == 2020 else 600

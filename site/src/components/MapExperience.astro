@@ -26,6 +26,8 @@ const period = manifest.indicators[indicator].all;
       <div class="data-feedback">
         <p id="data-status" role="status">Use a busca para encontrar seu município ou consulte a lista por UF.</p>
         <button id="retry-data" type="button" hidden>Tentar novamente</button>
+        <p id="flow-status" role="status"></p>
+        <button id="retry-flow" type="button" hidden>Carregar os destinos novamente</button>
       </div>
     </div>
     <aside hidden={!selected} id="municipality-preview" aria-labelledby="preview-heading" tabindex="0">
@@ -86,7 +88,7 @@ const period = manifest.indicators[indicator].all;
   .panel-type select { flex: 1; min-width: 0; }
   .panel-type-control { display: flex; flex: 1; min-width: 0; }
   .panel-type-value { display: none; }
-  .data-feedback:has(#data-status:empty):has(#retry-data[hidden]) { display: none; }
+  .data-feedback:has(#data-status:empty):has(#retry-data[hidden]):has(#flow-status:empty):has(#retry-flow[hidden]) { display: none; }
   @media (min-width: 768px) {
     .home { --panel-width: min(25rem, 60%); flex: 1; gap: 0; min-width: 0; min-height: 0; }
     /* Size containment: the panel and the list scroll inside instead of growing the first screen.
@@ -106,6 +108,8 @@ const period = manifest.indicators[indicator].all;
     .data-feedback button { margin-top: .5rem; }
     /* In the list the message hangs below the bar of the UF, which wraps when the list is narrow. */
     .map-with-legend:has(:global(.indicator-table:not([hidden]))) .data-feedback { top: 7rem; }
+    /* The arrows stay when the layer fails, and so does their notice: the message hangs below it. */
+    .home:has(:global(#indicator-caveat[data-map-only]:not([hidden]))) .data-feedback { top: 7rem; }
   }
   @media (min-width: 1920px) {
     .home { --panel-width: 30rem; }
@@ -154,6 +158,8 @@ const period = manifest.indicators[indicator].all;
       .data-feedback { position: absolute; top: 8rem; left: 50%; z-index: 4; width: max-content; max-width: 80%; padding: .5rem .75rem; font-size: var(--text-14); transform: translateX(-50%); background: var(--surface); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
       .data-feedback p { margin: 0; }
       .data-feedback button { margin-top: .5rem; }
+      /* Below the notice of the arrows, as on larger screens. In the list that notice is hidden. */
+      .home:has(:global(#indicator-caveat[data-map-only]:not([hidden]))):not(:has(:global(.indicator-table:not([hidden])))) .data-feedback { top: 15rem; }
       /* The sheet: edge to edge at the bottom, opening up to the notice, which always paints above it. */
       #municipality-preview[data-enhanced] { position: fixed; inset: auto 0 var(--dashboard-bottom, 0px); z-index: 25; max-height: calc(var(--dashboard-height, 100dvh) - var(--notice-height, 6rem)); overflow: auto; overscroll-behavior: contain; border-radius: var(--card-radius) var(--card-radius) 0 0; box-shadow: var(--card-shadow); }
       #municipality-preview[data-enhanced][data-collapsed] .panel-bar { position: static; top: 0; z-index: 2; }

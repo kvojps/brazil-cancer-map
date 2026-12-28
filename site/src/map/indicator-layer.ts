@@ -76,7 +76,7 @@ function casesText(cases: string): string {
 }
 
 /** The period of the value and, where it is not over all of them, its cases. */
-export function valueBasisText(period: Period): string {
+export function valueBasisText(period: Pick<Period, "latest" | "value_years" | "value_cases">): string {
   if (!period.value_cases) return `Período: ${valuePeriodText(period)}.`;
   const cases = casesText(period.value_cases);
   return `${cases[0]!.toUpperCase()}${cases.slice(1)} em ${valuePeriodText(period)}.`;
@@ -124,6 +124,15 @@ export interface IndicatorLayer {
   municipalities: Record<string, MunicipalityIndicator>;
 }
 
+/** A municipality as the public reads it. */
+export interface MunicipalityName { name: string; uf: string }
+
+/** Municipalities by code, to name the destinations of the Fluxo de tratamento. */
+export type MunicipalityNames = Record<string, MunicipalityName>;
+
+/** "Recife (PE)": many municipalities share a name. */
+export const placeName = ({ name, uf }: MunicipalityName) => `${name} (${uf})`;
+
 export interface MunicipalityListing {
   municipalities: { code: string; name: string; uf: string; immediate_region: string }[];
   immediate_regions: Record<string, string>;
@@ -131,6 +140,18 @@ export interface MunicipalityListing {
 
 export function trendState(entry: MunicipalityIndicator | undefined): TrendState {
   return entry?.trend ?? "insufficient";
+}
+
+export function statusState(entry: MunicipalityIndicator | undefined): StatusState {
+  return entry?.status ?? "insufficient";
+}
+
+/** What the map shows for a municipality in the selected mode. */
+export function stateIn(entry: MunicipalityIndicator | undefined, mode: ClassMode): TrendState | StatusState {
+  switch (mode) {
+    case "status": return statusState(entry);
+    case "trend": return trendState(entry);
+  }
 }
 
 /** Legend order. */
@@ -201,9 +222,8 @@ export const QUALITY_WARNING =
  * municipality with "dado insuficiente" keeps only its dots, so the two
  * textures never overlap.
  */
-export function isHatched(entry: MunicipalityIndicator | undefined, mode: MapMode = "trend"): boolean {
-  const state = mode === "status" ? entry?.status ?? "insufficient" : trendState(entry);
-  return entry?.quality_band === "C" && state !== "insufficient";
+export function isHatched(entry: MunicipalityIndicator | undefined, mode: ClassMode): boolean {
+  return entry?.quality_band === "C" && stateIn(entry, mode) !== "insufficient";
 }
 
 export function qualityPeriodText(period: Period): string | null {
@@ -261,9 +281,9 @@ export interface IndicatorText {
 export const INDICATORS: Record<string, IndicatorText> = {
   within_60_days: {
     modes: {
-      all: ["status", "trend"], breast: ["status", "trend"],
-      cervix: ["status", "trend"], prostate: ["trend"],
-      colorectal: ["status", "trend"], lung: ["status", "trend"],
+      all: ["status", "trend", "treatment_flow"], breast: ["status", "trend", "treatment_flow"],
+      cervix: ["status", "trend", "treatment_flow"], prostate: ["trend", "treatment_flow"],
+      colorectal: ["status", "trend", "treatment_flow"], lung: ["status", "trend", "treatment_flow"],
     },
     name: "Até 60 dias para começar o tratamento",
     shortName: 'Até 60 dias',
@@ -331,8 +351,15 @@ export function mapOption(indicator: string, cancerType: string, mode: MapMode, 
   const modes = text.modes[cancerType];
   const disabled = !modes?.includes(mode);
   const reason = !modes ? "não se aplica a este tipo de câncer" : "modo indisponível para este indicador e tipo";
-  const label = `${text.name} · ${mode === "trend" ? "Tendência" : "Como está hoje"}${disabled ? ` — ${reason}` : ""}`;
+  const label = `${text.name} · ${MODE_LABELS[mode]}${disabled ? ` — ${reason}` : ""}`;
   return { label: label + (pending ? ' — dados ainda não disponíveis' : ''), disabled: disabled || pending };
+}
+
+/** A Leitura in its selector. The Fluxo de tratamento names the only indicator that has it, wherever it is disabled. */
+export function readingOptionLabel(indicator: string, mode: MapMode): string {
+  const has = ({ modes }: IndicatorText) => Object.values(modes).flat().includes(mode);
+  if (mode !== "treatment_flow" || has(INDICATORS[indicator]!)) return MODE_LABELS[mode];
+  return `${MODE_LABELS[mode]} — Disponível no indicador ${Object.values(INDICATORS).find(has)!.shortName}.`;
 }
 
 /** The cancer types of the selector, in its order; "all" is the default view (spec, section 3). */
@@ -369,11 +396,11 @@ export function noStatusNote(layer: Pick<IndicatorLayer, 'has_status'> & { indic
   return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação: “Como está hoje” não está disponível, para não comparar taxas entre municípios. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
 }
 
-/** The notes shown beside the cancer type selector for a layer. */
-export function cancerTypeNotes(layer: Pick<IndicatorLayer, "cancer_type" | "has_status"> & { indicator?: string }): string[] {
+/** The notes shown beside the cancer type selector for a layer. The arrows have no classes to explain. */
+export function cancerTypeNotes(layer: Pick<IndicatorLayer, "cancer_type" | "has_status"> & { indicator?: string }, mode?: MapMode): string[] {
   const notes: string[] = [];
   if (layer.cancer_type === ALL_CANCERS) notes.push(ALL_CANCERS_NOTE);
-  if (!layer.has_status) notes.push(noStatusNote(layer));
+  if (!layer.has_status && mode !== "treatment_flow") notes.push(noStatusNote(layer));
   if (layer.indicator === 'hpv') notes.push('No HPV, a série curta e a mudança para dose única em 2024 ainda não permitem calcular a Tendência.');
   return notes;
 }
@@ -426,7 +453,12 @@ export function trendPeriodText(period: Period): string {
 }
 
 
-export type MapMode = "trend" | "status";
+/** The Leituras of the map. Code that depends on one covers them all, so the type check reports a new one it does not treat. */
+export type MapMode = ClassMode | "treatment_flow";
+/** The Leituras that give each municipality a class; the Fluxo de tratamento, in arrows, gives none. */
+export type ClassMode = "trend" | "status";
+/** The name of each Leitura, in the order of its selector. */
+export const MODE_LABELS: Record<MapMode, string> = { status: "Como está hoje", trend: "Tendência", treatment_flow: "Onde começam o tratamento" };
 /** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (spec, section 9). */
 export type StatusClass = "below_25" | "from_25_to_50" | "from_50_to_reference" | "reached";
 export type StatusState = StatusClass | "insufficient";
@@ -466,6 +498,9 @@ export function statusDescriptions(indicator: string): Record<StatusState, strin
     insufficient: "poucos casos no município e na sua região para calcular a Situação.",
   };
 }
+
+/** The arrows of the Fluxo de tratamento: a neutral color and its outline, which stand for no class. */
+export const FLOW_COLORS = { arrow: "var(--flow-arrow)", edge: "var(--flow-arrow-edge)" };
 
 export const STATUS_LEGEND = "A cor mostra a porcentagem alcançada. Não é um ranking entre municípios.";
 

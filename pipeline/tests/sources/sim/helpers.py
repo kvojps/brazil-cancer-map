@@ -9,6 +9,9 @@ import duckdb
 
 from pipeline.sources.sim import SimSource
 
+YEARS = range(2014, 2026)
+"""The published SIM series, stated here independently of the source."""
+
 
 def write_dbf(path, records):
     fields = [('CODMUNRES', 6), ('CODMUNOCOR', 6), ('CAUSABAS', 4), ('SEXO', 1),
@@ -42,8 +45,8 @@ def fixture_source(tmp_path, monkeypatch, *, annual_deaths=None):
     with duckdb.connect() as db:
         db.execute('''COPY (SELECT municipality, year, sex, age, 1000 AS population
             FROM (VALUES ('261160'), ('260005'), ('260020')) m(municipality),
-            range(2014,2025) y(year), range(1,3) s(sex), range(0,81) a(age))
-            TO ? (FORMAT PARQUET)''', [str(population)])
+            range(?,?) y(year), range(1,3) s(sex), range(0,81) a(age))
+            TO ? (FORMAT PARQUET)''', [YEARS.start, YEARS.stop, str(population)])
     def records(year):
         for _ in range(100 if annual_deaths is None else annual_deaths[year]):
             yield {'CODMUNRES': '261160', 'CODMUNOCOR': '355030', 'CAUSABAS': 'C509',
@@ -53,7 +56,7 @@ def fixture_source(tmp_path, monkeypatch, *, annual_deaths=None):
         for cause, age in [('C449', '450'), ('C539', '999'), ('C539', '301'), ('C539', '580')]:
             yield {'CODMUNRES': '260020', 'CAUSABAS': cause, 'SEXO': '2', 'IDADE': age,
                    'DTOBITO': f'0101{year}', 'TIPOBITO': '2'}
-    for year in range(2014, 2025):
+    for year in YEARS:
         write_dbf(raw / f'DOBR{year}.dbc', records(year))
     monkeypatch.setattr(datasus_dbc, 'decompress', lambda src, dest: shutil.copyfile(src, dest))
     reference = tmp_path / 'atlas.json'

@@ -194,3 +194,19 @@ test('modified activation opens the reset destination natively and leaves the cu
     assert.equal(await page.locator('#municipality-preview').isVisible(), true);
   } finally { await context.close(); }
 });
+
+test('the logo leaves the arrows for the initial state and Back brings them again', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(base + '/?tipo=cervix&modo=fluxo');
+    await page.locator('#indicator-caveat', { hasText: 'só 91 das 510 regiões' }).waitFor();
+    await page.locator('.identity').click();
+    await page.waitForURL(base + '/');
+    assert.equal(await page.locator('#map-reading').inputValue(), 'status');
+    await page.locator('#indicator-caveat').waitFor({ state: 'hidden' });
+    await page.goBack();
+    await page.waitForURL(base + '/?tipo=cervix&modo=fluxo');
+    await page.locator('#indicator-caveat', { hasText: 'só 91 das 510 regiões' }).waitFor();
+    assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
+  } finally { await page.close(); }
+});

@@ -12,6 +12,7 @@ function fakeRenderer({ visible = true } = {}) {
     frameCountry() { calls.push(['frameCountry']); },
     resetCountry() { calls.push(['resetCountry']); },
     focusMunicipality(code, options) { calls.push(['focus', code, options]); },
+    showsDestinations() { return false; },
     highlightMunicipality(code) { calls.push(['highlight', code]); },
     clearMunicipality() { calls.push(['clear']); },
   };
@@ -375,4 +376,118 @@ test('another selection, a move of the visitor or the logo forgets the other siz
   assert.equal(memory.at('520540', 'b'), undefined);
   memory.forget();
   assert.equal(memory.at('210140', 'c'), undefined);
+});
+
+/** A renderer over municipalities whose destinations the map can show, but for those `without` data. */
+const flowRenderer = ({ without = [], ...options } = {}) => Object.assign(fakeRenderer(options), { showsDestinations: code => !without.includes(code) });
+
+test('in the reading of the treatment flow a click on the map frames the origin and the destinations', () => {
+  const camera = createMapCamera();
+  const renderer = flowRenderer({ without: ['140040'] });
+  camera.attach(renderer);
+  camera.flowChanged('loading');
+  camera.flowChanged('ready');
+  renderer.calls.length = 0;
+  camera.select('261160', { preserveCamera: true });
+  assert.deepEqual(renderer.calls, [['focus', '261160', FRAME]]);
+  camera.select('140040', { preserveCamera: true });
+  assert.deepEqual(renderer.calls.at(-1), ['focus', '140040', PRESERVE], 'without destinations there is nothing more to show');
+  camera.flowChanged('none');
+  camera.select('240810', { preserveCamera: true });
+  assert.deepEqual(renderer.calls.at(-1), ['focus', '240810', PRESERVE], 'the other readings keep the zoom');
+  assert.equal(renderer.calls.length, 3, 'leaving the reading does not move the map');
+});
+
+test('an arrival waits for the destinations to load, and a gesture meanwhile cancels it', () => {
+  for (const [gesture, expected] of [[false, [['highlight', '261160'], ['focus', '261160', FRAME]]], [true, [['highlight', '261160']]]]) {
+    const camera = createMapCamera();
+    const renderer = flowRenderer();
+    camera.attach(renderer);
+    camera.flowChanged('loading');
+    renderer.calls.length = 0;
+    camera.select('261160', { preserveCamera: true });
+    if (gesture) camera.userTookOver();
+    camera.flowChanged('ready');
+    camera.mapResized();
+    assert.deepEqual(renderer.calls, expected);
+  }
+});
+
+test('a link to the reading frames the destinations whether the map or the documents come first', () => {
+  const mapFirst = createMapCamera();
+  mapFirst.select('261160');
+  mapFirst.flowChanged('loading');
+  const renderer = flowRenderer();
+  mapFirst.attach(renderer);
+  mapFirst.flowChanged('ready');
+  assert.deepEqual(renderer.calls, [['highlight', '261160'], ['focus', '261160', FRAME]]);
+
+  const documentsFirst = createMapCamera();
+  documentsFirst.select('261160');
+  documentsFirst.flowChanged('loading');
+  documentsFirst.flowChanged('ready');
+  const late = flowRenderer();
+  documentsFirst.attach(late);
+  assert.deepEqual(late.calls, [['focus', '261160', FRAME]]);
+
+  const moved = createMapCamera();
+  moved.select('261160');
+  moved.flowChanged('loading');
+  moved.userTookOver();
+  const kept = flowRenderer();
+  moved.attach(kept);
+  moved.flowChanged('ready');
+  assert.deepEqual(kept.calls, [['highlight', '261160']]);
+});
+
+test('choosing the reading, or another type in it, frames the destinations of the municipality already selected', () => {
+  const camera = createMapCamera();
+  const renderer = flowRenderer();
+  camera.attach(renderer);
+  camera.select('261160', { preserveCamera: true });
+  // Choosing in a filter is itself a gesture, before the change.
+  camera.userTookOver();
+  renderer.calls.length = 0;
+  camera.flowChanged('loading');
+  camera.flowChanged('ready');
+  assert.deepEqual(renderer.calls, [['highlight', '261160'], ['focus', '261160', FRAME]]);
+});
+
+test('destinations that fail to load leave the arrival to the rule of the other readings', () => {
+  const camera = createMapCamera();
+  const renderer = flowRenderer();
+  camera.attach(renderer);
+  camera.flowChanged('loading');
+  camera.select('261160', { preserveCamera: true });
+  renderer.calls.length = 0;
+  camera.flowChanged('none');
+  assert.deepEqual(renderer.calls, [['focus', '261160', PRESERVE]]);
+});
+
+test('destinations that load behind the open details are framed when the sheet comes down', () => {
+  const camera = createMapCamera();
+  const renderer = flowRenderer();
+  camera.attach(renderer);
+  camera.select('261160');
+  camera.sheetChanged('open');
+  renderer.calls.length = 0;
+  camera.flowChanged('loading');
+  camera.userTookOver();
+  camera.flowChanged('ready');
+  assert.deepEqual(renderer.calls, []);
+  camera.sheetChanged('collapsed');
+  assert.deepEqual(renderer.calls, [['focus', '261160', FRAME]]);
+});
+
+test('a map hidden by the list frames the destinations when it shows again', () => {
+  const camera = createMapCamera();
+  const renderer = flowRenderer({ visible: false });
+  camera.attach(renderer);
+  camera.flowChanged('loading');
+  camera.select('261160', { preserveCamera: true });
+  camera.flowChanged('ready');
+  renderer.calls.length = 0;
+  renderer.visible = true;
+  camera.mapResized();
+  assert.deepEqual(renderer.calls, [['focus', '261160', { preserveCamera: false, revealOutside: true }]]);
 });

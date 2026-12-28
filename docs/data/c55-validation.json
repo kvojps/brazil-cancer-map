@@ -11,13 +11,14 @@
     2021,
     2022,
     2023,
-    2024
+    2024,
+    2025
   ],
-  "cells": 64304,
-  "series_points": 67188,
+  "cells": 70930,
+  "series_points": 73297,
   "uncalculable_cells": 5,
   "complete_adjustment": false,
-  "national_fallback_cells": 36,
+  "national_fallback_cells": 37,
   "annual_counts": {
     "2014": {
       "c53": 5448,
@@ -84,6 +85,12 @@
       "c55": 1830,
       "c53_adjusted": 8715.540084137374,
       "c54_adjusted": 3333.4599158626265
+    },
+    "2025": {
+      "c53": 7500,
+      "c55": 1774,
+      "c53_adjusted": 8658.590052362497,
+      "c54_adjusted": 3717.409947637503
     }
   },
   "uncalculable_cells_details": [
@@ -148,8 +155,8 @@
       "adjustment_calculable": false
     }
   ],
-  "extracted_at": "2026-11-04",
-  "pipeline_commit": "ddbacb4",
+  "extracted_at": "2026-12-28",
+  "pipeline_commit": "38d84f2",
   "municipalities": 5571,
   "other_cancer_types_unchanged": true,
   "other_indicators_unchanged": true,

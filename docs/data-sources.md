@@ -17,7 +17,7 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 |---|---|---|---|
 | `mesh` | IBGE, Malha Municipal Digital 2025 | `municipalities.topojson`, `municipalities.json` | **Nenhum Indicador.** Geometria e Região imediata. Fora do `manifest.json` |
 | `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
-| `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, fichas | Até 60 dias; % sem informação; faixa A/B/C |
+| `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, `treatment_flow/`, fichas | Até 60 dias; % sem informação; faixa A/B/C; Fluxo de tratamento |
 | `cnes` | CNES (DATASUS) | Fichas, `where_to_treat` | Onde se tratar |
 | `siscan` | SISCAN (DATASUS) | `map/mammography/`, fichas | Mamografia |
 | `siscan_cytopathology` | SISCAN (DATASUS), **a mesma Fonte** | `map/cytopathology/`, fichas | Citopatológico, série encerrada em 2025 |
@@ -37,14 +37,14 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 | Painel de coortes HPV | Mensal | Não documentado | Ano corrente provisório | Agregado pequeno | Agregado pequeno |
 | POPSVS | Anual | Out/nov de X, depois do DOU de agosto | Revisões ocasionais | 0,09 GB | ~5 MB |
 | SISCAN | Anual | Janeiro de X+1, regrava tudo | Janeiro de X+1, incerto se há correção depois | 24,4 GB de CSV | 24,4 GB, se a regravação se repetir |
-| SIM | Anual | Final em dezembro de X+1 | Dezembro de X+1 | 1,40 GB (2014–2024) | ~130–150 MB |
+| SIM | Anual | Final em dezembro de X+1 | Dezembro de X+1 | 1,52 GB (2014–2025) | ~130–150 MB |
 | Vigitel | Anual | Microdado ~20 meses após a coleta | Idem | 83 MB | 83 MB |
 | Estimativa INCA | A cada edição | Trienal; próxima por volta de 2029, por inferência | Não se aplica | Desprezível | Manual |
 | Malha IBGE | Só com município novo | Fev–abr de X+1 | Não se aplica | 237 MB | Manual |
 
 Conferir uma Fonte não significa publicar um período novo. As séries anuais têm períodos explícitos no código, e uma edição nova exige revisar esses períodos, as referências oficiais e as validações.
 
-**Datas próximas:** SIM 2025 deve ficar final em dezembro de 2026, pelo padrão de 2023–2025. O POPSVS de 2026 não estava no FTP em 02/11/2026.
+**Datas próximas:** SIM 2026 deve ficar final em dezembro de 2027, pelo padrão de 2023–2026. O POPSVS de 2026 saiu no FTP em 16/12/2026 e ainda não é usado ([`popsvs`](#popsvs)).
 
 ## Regras comuns
 
@@ -70,12 +70,13 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 
 ## `popsvs`
 
-- **Insumos:** `POPSBR00.zip` a `POPSBR25.zip`, um DBF em cada, em formato longo.
+- **Insumos:** `POPSBR00.zip` a `POPSBR25.zip`, em formato longo. Cada ZIP traz um DBF, exceto o de 2025. Quando há mais de um, o `clean` usa `POP<aa>.dbf` e aceita ao lado dele só versões anteriores datadas, `POP<aa>_<aamm>.dbf`. Qualquer outra combinação bloqueia.
 - **Colunas:** `COD_MUN` (7 dígitos, o pipeline corta para 6), `ANO`, `SEXO` (1 masculino, 2 feminino), `IDADE` (0–79 e 80 para 80+), `POP`. População em 1º de julho.
 - **Pré-requisitos:** nenhum além dos gerais. A leitura usa `dbfread`, sem DBC.
-- **Calendário:** anual. Os arquivos de 2000–2024 foram regravados juntos em 07/01/2025, na revisão pós-Censo, e o de 2025 saiu em 29/10/2025.
+- **Calendário:** anual. Os arquivos de 2000–2024 foram regravados juntos em 07/01/2025, na revisão pós-Censo, e o de 2025 saiu em 29/10/2025. Em 16/12/2026 saíram a revisão do de 2025, já usada, e o de 2026, que o projeto ainda não usa.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/` e [TabNet](http://tabnet.datasus.gov.br/cgi/deftohtm.exe?ibge/cnv/popsvs2024br.def), que recusou HTTPS e respondeu por HTTP.
-- **Volumes:** ~3,4 MB por ano, 4,75 MB em 2025, 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
+- **Volumes:** ~3,4 MB por ano, 8,33 MB em 2025 (duas versões), 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
+- **Revisão de 2025:** os dados publicados usam o `POP25.dbf` de 09/11/2026, do `POPSBR25.zip` publicado em 16/12/2026. O mesmo ZIP guarda a versão anterior, `POP25_2510.dbf`, idêntica ao arquivo de 29/10/2025 usado até a Versão de dados `data-2026-12-25`. A revisão muda 648 das 902.502 células, em quatro municípios: Goioerê e Moreira Sales (PR), Aracaju e São Cristóvão (SE). Ela só redistribui a população dentro de cada par, da mesma Região imediata, então os totais das regiões, das UFs e do Brasil não mudam.
 - **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (lido em `pipeline/sources/popsvs/source.py`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
 - **Validações, que bloqueiam:**
   - 162 células distintas por município × ano;
@@ -109,11 +110,24 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
   - por UF e ano, inclusive os três somados no valor, contra as duas tabelas do TabNet: contagem de casos e % em até 60 dias; na de todos os casos, também a % sem informação;
   - camadas cobrem os municípios da malha;
   - porcentagens entre 0 e 100, e o valor dentro da sua margem;
-  - toda UF com faixa de qualidade.
+  - toda UF com faixa de qualidade;
+  - no Fluxo de tratamento: destinos dentro da malha, com 10 casos ou mais e somando o total de casos da origem; porcentagens entre 0 e 100; fluxo para toda origem com dado no até 60 dias.
+- **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/painel/treatment_flows.parquet`.
+- **Cobertura do Fluxo de tratamento** (extração de 17/10/2026, 2022–2024): 538.629 casos de "Todos os cânceres" e 204 municípios de destino, todos na malha. O Fluxo segue a cascata do até 60 dias, que exige média de 20 casos por ano na janela da Tendência (200 em 2015–2024). O protótipo da [issue #100](https://github.com/kvojps/brazil-cancer-map/issues/100) usava 60 casos em 2022–2024. Aplicada às mesmas contagens, a regra do protótipo reproduz os números dele, então a diferença vem só do mínimo: como os casos registrados cresceram, parte das regiões passa de 60 nos três anos sem chegar a 200 nos dez.
+
+  | Tipo | Regiões com dado | Regra do protótipo | Municípios com dado próprio | Dado da região | Dado insuficiente |
+  |---|---|---|---|---|---|
+  | Todos | 494 | 499 | 1.225 | 4.273 | 73 |
+  | Mama | 317 | 367 | 275 | 3.860 | 1.436 |
+  | Próstata | 273 | 327 | 197 | 3.498 | 1.876 |
+  | Colorretal | 185 | 227 | 144 | 2.646 | 2.781 |
+  | Colo do útero | 91 | 105 | 64 | 1.501 | 4.006 |
+  | Pulmão | 89 | 94 | 63 | 1.518 | 3.990 |
+- **Abandono do tratamento não é medido:** `TRATAMENTO` 5, sem informação, pode ser falta de registro, rede privada ou óbito. Na APAC de Pernambuco (janeiro a junho de 2026), o motivo de saída 16, a confirmar como evasão na tabela oficial, aparece em 2 de 124.622 registros, e a chave anônima do paciente falta em 43% dos de quimioterapia e em 71% dos de radioterapia.
 - **Limiares operacionais:** 1% de diferença nos casos e 0,5 p.p. nas porcentagens por UF, porque o TabNet e o FTP se atualizam em dias diferentes.
 - **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`data/painel-series-breaks.md`](data/painel-series-breaks.md#resultado-depois-das-decisões).
 - **Resultado:** extração de 17/10/2026, contagens **exatas** nas 351 combinações UF × ano (27 UFs, 2014–2026), nas duas tabelas.
-- **Método e evidência:** [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias), [`data/painel-series-breaks.md`](data/painel-series-breaks.md), [`data/quality-by-state.md`](data/quality-by-state.md).
+- **Método e evidência:** [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias) e [`#onde-comecam-o-tratamento`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#onde-comecam-o-tratamento), [`data/painel-series-breaks.md`](data/painel-series-breaks.md), [`data/quality-by-state.md`](data/quality-by-state.md).
 
 ## `cnes`
 
@@ -179,13 +193,13 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 
 ## `sim`
 
-- **Insumos:** `DOBR2014.dbc` a `DOBR2024.dbc`, nacionais. Os preliminares (`SIM/PRELIM/DORES/`, por UF, 2025 e 2026) não entram.
+- **Insumos:** `DOBR2014.dbc` a `DOBR2025.dbc`, nacionais. Os preliminares (`SIM/PRELIM/DORES/`, hoje 2026) não entram.
 - **Pré-requisitos:** malha publicada e POPSVS limpo.
-- **Calendário:** ano X final em dezembro de X+1: 2022 em 21/12/2023, 2023 em 19/12/2024, 2024 em 23/12/2025. Anos antigos são regravados às vezes, como os `DOBR` de 1996–2018 em 24/01/2025 e o `DOBR2023` em 21/01/2025. A janela está fixa no código, em `YEARS`.
-- **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/` e [Atlas On-line do INCA](https://mortalidade.inca.gov.br/MortalidadeWeb/).
-- **Volumes:** 1,40 GB em 2014–2024, ~130 MB por ano.
+- **Calendário:** ano X final em dezembro de X+1: 2022 em 21/12/2023, 2023 em 19/12/2024, 2024 em 23/12/2025, 2025 em 15/12/2026. Anos antigos são regravados às vezes, como os `DOBR` de 1996–2018 em 24/01/2025 e o `DOBR2023` em 21/01/2025. A janela está fixa no código, em `YEARS`.
+- **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/` e [Atlas On-line do INCA](https://www.inca.gov.br/dados/atlas.html), com [dados abertos](https://www.inca.gov.br/dados/portal/dataset/atlas-mortalidade).
+- **Volumes:** 1,52 GB em 2014–2025, ~130 MB por ano.
 - **Validações, que bloqueiam:**
-  - amostra de `pipeline/sources/sim/official-figures.json`: contagem exata e taxa com ±3% (relativo à taxa oficial);
+  - amostra de `pipeline/sources/sim/official-figures.json`: contagem exata e taxa com ±3% (relativo à taxa do Atlas: a publicada, para 2022; a calculada com os dados abertos dele, para 2025);
   - série ajustada do C55: conservação de C53+C54+C55, outros tipos sem mudança, séries completas e taxas ausentes sempre sinalizadas;
   - todos os tipos, todos os municípios da malha, taxas finitas entre 0 e 10.000.
 - **Limiares operacionais:** o teto de 10.000 é plausibilidade, e os ±3% acomodam o POPSVS revisto.

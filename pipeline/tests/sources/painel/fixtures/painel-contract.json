@@ -147,6 +147,50 @@
             2024
           ]
         }
+      },
+      "treatment_flow": {
+        "all": {
+          "value_years": [
+            2022,
+            2024
+          ],
+          "value_cases": "chemo_radio"
+        },
+        "breast": {
+          "value_years": [
+            2022,
+            2024
+          ],
+          "value_cases": "chemo_radio"
+        },
+        "cervix": {
+          "value_years": [
+            2022,
+            2024
+          ],
+          "value_cases": "chemo_radio"
+        },
+        "prostate": {
+          "value_years": [
+            2022,
+            2024
+          ],
+          "value_cases": "chemo_radio"
+        },
+        "colorectal": {
+          "value_years": [
+            2022,
+            2024
+          ],
+          "value_cases": "chemo_radio"
+        },
+        "lung": {
+          "value_years": [
+            2022,
+            2024
+          ],
+          "value_cases": "chemo_radio"
+        }
       }
     }
   },
@@ -1323,6 +1367,246 @@
     "reference": {
       "value": 100,
       "label": "o que a lei garante"
+    }
+  },
+  "treatment_flow/lung.json": {
+    "cancer_type": "lung",
+    "source": {
+      "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
+      "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
+      "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
+      "period": "Anos de diagnóstico 2022–2024, somados. Casos com primeiro tratamento por quimioterapia, radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; cirurgias não entram"
+    },
+    "period": {
+      "value_years": [
+        2022,
+        2024
+      ],
+      "value_cases": "chemo_radio"
+    },
+    "municipalities": {
+      "110020": {
+        "origin": "municipality",
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100
+          }
+        ],
+        "others": null
+      }
+    },
+    "immediate_regions": {
+      "110001": {
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100,
+            "on_national_map": true
+          }
+        ],
+        "others": null
+      }
+    }
+  },
+  "treatment_flow/colorectal.json": {
+    "cancer_type": "colorectal",
+    "source": {
+      "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
+      "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
+      "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
+      "period": "Anos de diagnóstico 2022–2024, somados. Casos com primeiro tratamento por quimioterapia, radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; cirurgias não entram"
+    },
+    "period": {
+      "value_years": [
+        2022,
+        2024
+      ],
+      "value_cases": "chemo_radio"
+    },
+    "municipalities": {
+      "110020": {
+        "origin": "municipality",
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100
+          }
+        ],
+        "others": null
+      }
+    },
+    "immediate_regions": {
+      "110001": {
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100,
+            "on_national_map": true
+          }
+        ],
+        "others": null
+      }
+    }
+  },
+  "treatment_flow/prostate.json": {
+    "cancer_type": "prostate",
+    "source": {
+      "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
+      "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
+      "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
+      "period": "Anos de diagnóstico 2022–2024, somados. Casos com primeiro tratamento por quimioterapia, radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; cirurgias não entram"
+    },
+    "period": {
+      "value_years": [
+        2022,
+        2024
+      ],
+      "value_cases": "chemo_radio"
+    },
+    "municipalities": {
+      "110020": {
+        "origin": "municipality",
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100
+          }
+        ],
+        "others": null
+      }
+    },
+    "immediate_regions": {
+      "110001": {
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100,
+            "on_national_map": true
+          }
+        ],
+        "others": null
+      }
+    }
+  },
+  "treatment_flow/cervix.json": {
+    "cancer_type": "cervix",
+    "source": {
+      "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
+      "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
+      "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
+      "period": "Anos de diagnóstico 2022–2024, somados. Casos com primeiro tratamento por quimioterapia, radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; cirurgias não entram"
+    },
+    "period": {
+      "value_years": [
+        2022,
+        2024
+      ],
+      "value_cases": "chemo_radio"
+    },
+    "municipalities": {
+      "110020": {
+        "origin": "municipality",
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100
+          }
+        ],
+        "others": null
+      }
+    },
+    "immediate_regions": {
+      "110001": {
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100,
+            "on_national_map": true
+          }
+        ],
+        "others": null
+      }
+    }
+  },
+  "treatment_flow/breast.json": {
+    "cancer_type": "breast",
+    "source": {
+      "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
+      "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
+      "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
+      "period": "Anos de diagnóstico 2022–2024, somados. Casos com primeiro tratamento por quimioterapia, radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; cirurgias não entram"
+    },
+    "period": {
+      "value_years": [
+        2022,
+        2024
+      ],
+      "value_cases": "chemo_radio"
+    },
+    "municipalities": {
+      "110020": {
+        "origin": "municipality",
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100
+          }
+        ],
+        "others": null
+      }
+    },
+    "immediate_regions": {
+      "110001": {
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100,
+            "on_national_map": true
+          }
+        ],
+        "others": null
+      }
+    }
+  },
+  "treatment_flow/all.json": {
+    "cancer_type": "all",
+    "source": {
+      "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
+      "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
+      "conditions": "Dados abertos do Ministério da Saúde (DATASUS), com citação da fonte. Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/",
+      "period": "Anos de diagnóstico 2022–2024, somados. Casos com primeiro tratamento por quimioterapia, radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; cirurgias não entram"
+    },
+    "period": {
+      "value_years": [
+        2022,
+        2024
+      ],
+      "value_cases": "chemo_radio"
+    },
+    "municipalities": {
+      "110020": {
+        "origin": "municipality",
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100
+          }
+        ],
+        "others": null
+      }
+    },
+    "immediate_regions": {
+      "110001": {
+        "destinations": [
+          {
+            "municipality": "110020",
+            "percent": 100,
+            "on_national_map": true
+          }
+        ],
+        "others": null
+      }
     }
   }
 }

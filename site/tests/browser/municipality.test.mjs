@@ -27,6 +27,26 @@ test('static cancer links reach readable cards without JavaScript', async () => 
   } finally { await page.close(); }
 });
 
+test('the residents\' destinations are readable without JavaScript, and follow the chosen type with it', async () => {
+  const heading = { name: 'Onde os moradores daqui começam o tratamento?', exact: true };
+  for (const javaScriptEnabled of [false, true]) {
+    const page = await browser.newPage({ javaScriptEnabled });
+    try {
+      await page.goto(`${base}${route}#tipo-prostate`);
+      const card = page.getByRole('article', { name: 'Onde os moradores daqui começam o tratamento? — Próstata', exact: true });
+      await card.waitFor({ state: 'visible' });
+      assert.equal(await card.getByRole('heading', heading).isVisible(), true);
+      assert.match(await card.getByRole('listitem').first().textContent(), /Recife \(PE\), seu município \d+%/);
+      assert.equal(await card.getByRole('group', { name: 'Ação' }).getByText('Pergunte sobre o Tratamento Fora de Domicílio (TFD).').isVisible(), true);
+      assert.equal(await page.getByRole('article', { name: /^Onde os moradores daqui/ }).count(), javaScriptEnabled ? 1 : 6);
+      if (!javaScriptEnabled) continue;
+      await page.locator('[data-panel-cancer-type]').selectOption('breast');
+      await page.getByRole('article', { name: 'Onde os moradores daqui começam o tratamento? — Mama', exact: true }).waitFor({ state: 'visible' });
+      assert.equal(await page.getByRole('article', { name: /^Onde os moradores daqui/ }).count(), 1);
+    } finally { await page.close(); }
+  }
+});
+
 test('direct types override a conflicting query and preserve theme and map context', async () => {
   const page = await browser.newPage();
   try {

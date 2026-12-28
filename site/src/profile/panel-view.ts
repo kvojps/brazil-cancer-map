@@ -1,5 +1,4 @@
 import { hatchCss } from '../map/indicator-layer';
-import { phraseText } from '../map/presentation';
 import type { AxisResultLine, PanelResult } from './panel-result';
 
 function element(tag: string, className: string, text?: string): HTMLElement {
@@ -16,6 +15,9 @@ function swatch(background: string): HTMLElement {
   return mark;
 }
 
+/** How many destinations the collapsed summary of a phone lists, the main ones. One more left out would take the line that says so. */
+const SUMMARY_DESTINATIONS = 3;
+
 /** Fill the result block of the panel. */
 export function renderResult(block: HTMLElement, result: PanelResult): void {
   block.dataset.kind = result.kind;
@@ -27,6 +29,17 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
     const phrase = element('p', 'result-phrase');
     phrase.append(result.phrase.before, element('span', 'result-value', result.phrase.figure), result.phrase.after);
     children.push(phrase);
+  }
+  if (result.destinations.length) {
+    const list = element('ul', 'flow-destinations');
+    const hidden = result.destinations.length - SUMMARY_DESTINATIONS;
+    for (const [i, { name, percent }] of result.destinations.entries()) {
+      const item = element('li', hidden > 1 && i >= SUMMARY_DESTINATIONS ? 'destination-extra' : '');
+      item.append(element('span', '', name), ' ', element('strong', '', percent));
+      list.append(item);
+    }
+    children.push(list);
+    if (hidden > 1) children.push(element('p', 'result-note result-more', `Mais ${hidden} em “Ver detalhes”.`));
   }
   if (result.headline) {
     const headline = element('p', 'result-headline');
@@ -73,13 +86,4 @@ export function renderAxisResults(axis: HTMLDetailsElement, lines: AxisResultLin
     box.append(row);
   }
   summary.append(box);
-}
-
-/** What a screen reader hears when the result arrives. */
-export function resultAnnouncement(name: string, result: PanelResult): string {
-  const parts = [
-    result.notice, result.phrase && phraseText(result.phrase), result.headline?.label, result.note,
-    ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, result.phrase && result.basis, result.warning,
-  ];
-  return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;
 }

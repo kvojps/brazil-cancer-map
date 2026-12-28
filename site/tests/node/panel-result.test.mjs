@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { phraseText } from '../../src/map/presentation.ts';
-import { axisResults, panelResult } from '../../src/profile/panel-result.ts';
+import { presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
+import { axisResults, flowResult, panelResult, spokenResult } from '../../src/profile/panel-result.ts';
 
 const PERIOD = { first_year: 2014, last_year: 2025, provisional: [2025], latest: 2024, trend: [2015, 2024] };
 const treatment = (entries, overrides = {}) => ({
@@ -209,4 +210,44 @@ test('a closed Eixo title says when the value is of the region, before the value
   }), TREND);
   assert.equal(lines.acesso[0].text, 'Dado da região: 69% em 2022–2024 · Sem direção clara');
   assert.equal(lines.deteccao[0].text, '22% · Sem direção clara');
+});
+
+/** What the panel says of the Fluxo de tratamento of Balsas, from published documents. */
+function flowOf(chosen, all = chosen) {
+  const document = (cancer_type, entry) => ({ cancer_type, period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 210140: entry }, immediate_regions: { 1: REGION } });
+  const names = { 210140: { name: 'Balsas', uf: 'MA' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  return flowResult(presentTreatmentFlow('210140', { chosen: document('lung', chosen), all: document('all', all) }, names, 'Balsas'));
+}
+const REGION = { destinations: [{ municipality: '210530', percent: 80, on_national_map: true }], others: { less_than: 21 } };
+const REGIONAL = { origin: 'immediate_region', immediate_region: '1' };
+
+test('the Fluxo de tratamento takes the place of the number: question, destinations, origin and period', () => {
+  const result = flowOf({ origin: 'municipality', destinations: [{ municipality: '210530', percent: 65 }, { municipality: '210140', percent: 33 }], others: { less_than: 3 } });
+  assert.equal(result.kind, 'value');
+  assert.equal(result.question, 'Onde os moradores daqui começam o tratamento?');
+  assert.deepEqual(result.destinations, [
+    { name: 'Imperatriz (MA)', percent: '65%' }, { name: 'Balsas (MA), seu município', percent: '33%' }, { name: 'Outros municípios', percent: 'menos de 3%' },
+  ]);
+  assert.equal(result.notice, null);
+  assert.equal(result.basis, 'Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
+  assert.equal(result.phrase, null, 'nothing of the 60 dias');
+  assert.deepEqual(result.readings, []);
+  assert.equal(spokenResult('Balsas (MA)', result), 'Balsas (MA): Imperatriz (MA): 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
+});
+
+test('a regional flow and one of "Todos os cânceres" say so before the destinations', () => {
+  assert.equal(flowOf(REGIONAL).notice, 'Poucos casos no seu município. Este dado é de toda a região de Balsas.');
+  const result = flowOf({ origin: 'insufficient' }, REGIONAL);
+  assert.equal(result.notice, 'Poucos casos neste tipo de câncer (Pulmão). Estes destinos são de “Todos os cânceres”. Poucos casos no seu município. Este dado é de toda a região de Balsas.');
+  assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA)', percent: '80%' });
+  assert.equal(result.basis, 'Casos tratados com quimioterapia ou radioterapia em 2022–2024.', 'the origin is not said twice');
+});
+
+test('a flow without data in either type shows Dado insuficiente and explains it', () => {
+  const result = flowOf({ origin: 'insufficient' });
+  assert.equal(result.kind, 'insufficient');
+  assert.equal(result.headline.label, 'Dado insuficiente');
+  assert.equal(result.question, 'Onde os moradores daqui começam o tratamento?');
+  assert.match(result.explanation, /não é um problema do seu município/);
+  assert.deepEqual(result.destinations, []);
 });

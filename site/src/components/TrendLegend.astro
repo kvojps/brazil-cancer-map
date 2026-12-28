@@ -1,5 +1,7 @@
 ---
 import ContextHelp from "./ContextHelp.astro";
+import FlowSwatch from "./FlowSwatch.astro";
+import { FLOW_CAVEAT } from "../content/indicator-notes";
 import {
   HATCH_CSS,
   STATUS_STATES, STATUS_LEGEND, statusDescriptions, statusLabels, statusSwatch,
@@ -10,12 +12,11 @@ import {
   TREND_STATES,
   measuredCasesText,
   trendDescriptions,
-  trendPeriodText,
-  valuePeriodText,
   qualityPeriodText,
   trendSwatch,
   type Period,
 } from "../map/indicator-layer";
+import { legendTitle } from "../map/legend";
 
 interface Props {
   indicator: string;
@@ -31,7 +32,7 @@ const qualityPeriod = qualityPeriodText(period);
 
 <section class="legend" aria-label="Legenda da Situação">
   <div class="trend-legend" hidden>
-    <h2>Tendência {trendPeriodText(period)}</h2>
+    <h2>{legendTitle(period, 'trend')}</h2>
     <p>A cor mostra como o indicador mudou ao longo dos anos. Não é um ranking entre municípios.</p>
     <p class="legend-measured-cases">{measuredCases && `${measuredCases}.`}</p>
     <ul>
@@ -48,7 +49,7 @@ const qualityPeriod = qualityPeriodText(period);
     </ul>
   </div>
   <div class="status-legend">
-    <h2>Situação em {valuePeriodText(period)}</h2>
+    <h2>{legendTitle(period, 'status')}</h2>
     <p>{STATUS_LEGEND}</p>
     <p class="legend-reference">Referência: 100% — o que a lei garante.</p>
     <p class="legend-measured-cases">{measuredCases && `${measuredCases}.`}</p>
@@ -62,6 +63,17 @@ const qualityPeriod = qualityPeriodText(period);
         </li>
       ))}
     </ul>
+  </div>
+  <div class="flow-legend" hidden>
+    <h2>{legendTitle(period, 'treatment_flow')}</h2>
+    <p>O mapa mostra em que cidades os moradores de cada região começam o tratamento, com quimioterapia ou radioterapia. Cirurgias não entram.</p>
+    <ul>
+      <li><FlowSwatch kind="arrow" />A seta sai do centro da região e aponta a cidade. Quanto mais grossa, maior a porcentagem dos moradores.</li>
+      <li><FlowSwatch kind="marker" />O ponto marca uma cidade da própria região. Quanto maior, maior a porcentagem.</li>
+    </ul>
+    <p>{FLOW_CAVEAT}</p>
+    <p>No mapa do Brasil, aparecem as cidades com 10% ou mais dos casos de cada região. Regiões sem seta nem ponto têm poucos casos.</p>
+    <p>Com um município escolhido, os destinos dele ficam em destaque, com nome e porcentagem. Se o dado é só dele, a seta sai do município e o ponto é o próprio município. Se é de toda a região, a região fica contornada.</p>
   </div>
   {
     qualityPeriod && (
@@ -88,7 +100,7 @@ const qualityPeriod = qualityPeriodText(period);
 </section>
 
 <style>
-  .quality[hidden] { display: none; }
+  .quality[hidden], .legend-method[hidden] { display: none; }
   .legend {
     font-size: var(--text-14);
     padding: .75rem 1rem;

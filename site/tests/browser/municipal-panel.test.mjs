@@ -132,7 +132,7 @@ test('a C55 adjustment keeps its number and origin in the block, without the dot
   const page = await openPanel('/municipio/160040-mazagao/?tipo=cervix&indicador=mortality', PHONE);
   try {
     const text = await blockText(page);
-    assert.match(text, /11,42 por 100 mil/);
+    assert.match(text, /11,09 por 100 mil/);
     assert.match(text, /Ajuste não calculável/);
     assert.match(text, /^Poucos óbitos no seu município\. Este dado é de toda a região de/);
     assert.doesNotMatch(text, /Dado insuficiente/);
@@ -255,7 +255,7 @@ test('closed Eixos carry their results, one opens at a time, and the Eixo of the
     assert.equal(await results('acesso').isVisible(), false, 'open, the block and the card already say it');
     assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*22% · Menos de 25%[\s\S]*Citopatológicos/);
     assert.match(await results('prevencao').innerText(), /Vacina HPV[\s\S]*69% · 50% até a meta[\s\S]*Fumantes na capital/);
-    assert.match(await results('panorama').innerText(), /Mortalidade[\s\S]*por 100 mil · Piorando[\s\S]*Casos estimados na UF[\s\S]*9\.630 por ano/);
+    assert.match(await results('panorama').innerText(), /Mortalidade[\s\S]*por 100 mil · Sem direção clara[\s\S]*Casos estimados na UF[\s\S]*9\.630 por ano/);
     assert.equal(await page.locator('#deteccao .result-swatch').first().evaluate(element => element.style.background.includes('repeating-linear-gradient')), false);
     await page.locator('#deteccao > summary').click();
     assert.deepEqual(await opened(), ['deteccao']);
@@ -286,6 +286,7 @@ test('every card follows the order of the decision: result, Action, series, then
   try {
     const card = selector => page.locator(selector).first().innerText();
     assertOrder(await card('[data-indicator="within_60_days"]'), [/Casos tratados com quimioterapia ou radioterapia: % que começou/, /Situação em/, /Referência/, /Tendência \d{4}/, /Sem informação de tratamento em/, /Conheça seus direitos/, /Série \d{4}/, /Ver a série em tabela/, /O que é este número/, /Como calculamos/], '60 dias');
+    assertOrder(await card('.treatment-flow'), [/Onde os moradores daqui começam o tratamento\?/, /\([A-Z]{2}\)/, /Outros municípios/, /2022–2024/, /Cirurgias não entram/, /não são indicação de onde se tratar/, /Vai se tratar em outra cidade\?/, /Fonte:/, /Como calculamos/], 'treatment flow');
     for (const indicator of ['mammography', 'cytopathology']) assertOrder(await card(`[data-indicator="${indicator}"]`), [/Situação em/, /Referência/, /Tendência \d{4}/, /Saiba mais/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], indicator);
     assertOrder(await card('[data-indicator="hpv"]'), [/Cobertura da vacina HPV/, /Situação em/, /Referência/, /Tendência: Série curta/, /Saiba mais/, /Série \d{4}/, /Como calculamos/], 'HPV');
     assertOrder(await card('[data-indicator="mortality"]'), [/Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], 'mortality');
@@ -399,7 +400,7 @@ test('native 200% zoom on a phone keeps internal reading and the warning in both
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       await toggle(page).click();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), true);
-      await page.locator('#acesso [data-cancer-type="all"] .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="all"] .treatment-card .card-action').scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
     } finally { await context.close(); }

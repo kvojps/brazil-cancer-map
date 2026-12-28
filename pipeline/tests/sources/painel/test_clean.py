@@ -108,3 +108,26 @@ def test_all_cancers_are_counted_nationally_by_diagnosis_month_and_first_treatme
         ("2020-04", FirstTreatment.CHEMO_RADIO): 3,
         ("2020-04", FirstTreatment.WITHOUT_INFO): 1,
     }
+
+
+def test_treatment_flows_count_chemo_radio_cases_by_residence_and_destination():
+    rows = [
+        record(cid="C16", municipality="260005", destination="261160"),
+        record(cid="C50", municipality="260005", destination="261160", treatment="3"),
+        record(cid="C50", municipality="260005", treatment="4", days="+0300"),  # late, and at home
+        record(cid="C50", municipality="260005", destination="261160", year="2021"),
+        record(cid="C50", municipality="260005", destination="261160", treatment="1"),  # surgery stays out
+        record(cid="C50", municipality="260005", treatment="5", days=""),  # no destination to count
+        record(cid="C44", municipality="260005", destination="261160"),  # outside "Todos" for treatment
+    ]
+
+    flows = count_cases(rows).by_destination
+
+    assert flows == {
+        (2020, "260005", "261160", "all"): 2,
+        (2020, "260005", "260005", "all"): 1,
+        (2021, "260005", "261160", "all"): 1,
+        (2020, "260005", "261160", "breast"): 1,
+        (2020, "260005", "260005", "breast"): 1,
+        (2021, "260005", "261160", "breast"): 1,
+    }

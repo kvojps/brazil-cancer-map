@@ -1,7 +1,7 @@
 ---
 import ContextHelp from './ContextHelp.astro';
 import manifest from '../../public/dados/manifest.json';
-import { CANCER_TYPES, DEFAULT_CANCER_TYPE, INDICATORS, cancerTypeNotes } from "../map/indicator-layer";
+import { CANCER_TYPES, DEFAULT_CANCER_TYPE, INDICATORS, MODE_LABELS, cancerTypeNotes } from "../map/indicator-layer";
 import { filterSummary, normalizeMapState } from "../map/map-state";
 
 // Controls become available once their data is ready.
@@ -25,8 +25,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
   <label>
     Leitura
     <select id="map-reading" disabled>
-      <option value="status">Como está hoje</option>
-      <option value="trend">Tendência</option>
+      {Object.entries(MODE_LABELS).map(([mode, label]) => <option value={mode}>{label}</option>)}
     </select>
   </label>
   <div class="cancer-type">
@@ -89,6 +88,8 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
   .view-controls button { min-width: 3.75rem; }
   .map-notes { flex-basis: 100%; }
   .map-notes:not(:has(p:not([hidden]))) { display: none; }
+  :global(.home:has(.indicator-table:not([hidden]))) #indicator-caveat[data-map-only] { display: none; }
+  :global(.home:has(.indicator-table:not([hidden]))) .map-notes:has(#indicator-caveat[data-map-only]):has(#map-selection-notice[hidden]) { display: none; }
   .note {
     color: var(--muted);
     font-size: var(--text-14);
@@ -141,7 +142,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
     label, .cancer-type { flex: 0 1 auto; flex-direction: row; align-items: center; gap: .5rem; white-space: nowrap; }
     .cancer-type-heading { flex: none; }
     #map-indicator { width: 19rem; }
-    #map-reading { width: 10rem; }
+    #map-reading { width: 15.5rem; }
     #cancer-type { width: 11rem; }
     .view-controls { margin-left: auto; align-self: center; }
     /* Caveats hang under the bar, over the map's empty corner, so they never change the map's height.

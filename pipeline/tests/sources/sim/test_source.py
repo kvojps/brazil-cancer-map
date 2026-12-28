@@ -5,7 +5,7 @@ import duckdb
 import pytest
 
 from pipeline.sources.sim import SimSource
-from pipeline.tests.sources.sim.helpers import fixture_source, write_dbf
+from pipeline.tests.sources.sim.helpers import YEARS, fixture_source, write_dbf
 
 
 def test_source_standardizes_before_region_cascade_and_exports_without_status(tmp_path, monkeypatch):
@@ -22,10 +22,10 @@ def test_source_standardizes_before_region_cascade_and_exports_without_status(tm
     assert layer['has_status'] is False
     assert layer['reference'] is None
     assert layer['municipalities']['261160']['status'] is None
-    assert layer['period']['trend'] == [2015, 2024]
+    assert layer['period']['trend'] == [2016, 2025]
     profile = json.loads((site / 'profiles/PE.json').read_text())['indicators']['mortality']['breast']
     assert profile['national_trend'] == 'stable'
-    assert len(profile['series']['municipality:261160']) == 11
+    assert len(profile['series']['municipality:261160']) == 12
     with duckdb.connect() as db:
         rows = db.execute('SELECT cancer_type, age_group, sum(deaths) FROM read_parquet(?) '
                           'WHERE year=2022 GROUP BY ALL', [str(clean / 'deaths.parquet')]).fetchall()
@@ -68,7 +68,7 @@ def test_download_only_fetches_consolidated_national_files_and_reuses_cache(tmp_
     source = SimSource(raw_dir=tmp_path, transport=transport)
     source.download()
     source.download()
-    assert [url.rsplit('/', 1)[1] for url in transport.urls] == [f'DOBR{y}.dbc' for y in range(2014, 2025)]
+    assert [url.rsplit('/', 1)[1] for url in transport.urls] == [f'DOBR{y}.dbc' for y in YEARS]
     assert all('/DORES/' in url for url in transport.urls)
 
 
@@ -89,18 +89,32 @@ def test_trend_uses_population_offset_and_decreasing_mortality_is_improving(tmp_
 
 def test_population_fallback_uses_the_same_ten_year_window_for_cascade_and_trend(tmp_path, monkeypatch):
     # 29 + nine years × 19 = 200: the municipality meets the 20/year minimum.
-    annual_deaths = {year: 29 if year == 2014 else 19 for year in range(2014, 2025)}
+    annual_deaths = {year: 29 if year == 2015 else 19 for year in YEARS}
     source, clean, site = fixture_source(tmp_path, monkeypatch, annual_deaths=annual_deaths)
     path = tmp_path / 'population.parquet'
     with duckdb.connect() as db:
-        db.execute('CREATE TABLE available AS SELECT * FROM read_parquet(?) WHERE year < 2024', [str(path)])
+        db.execute('CREATE TABLE available AS SELECT * FROM read_parquet(?) WHERE year < 2025', [str(path)])
         db.execute('COPY available TO ? (FORMAT PARQUET)', [str(path)])
     source.clean()
     source.compute()
     data = json.loads((clean / 'computed.json').read_text())['breast']
-    assert data['period']['trend'] == [2014, 2023]
-    assert data['period']['provisional'] == [2024]
+    assert data['period']['trend'] == [2015, 2024]
+    assert data['period']['provisional'] == [2025]
     assert data['municipalities']['261160']['origin'] == 'municipality'
+
+
+def test_published_rate_is_that_of_the_last_consolidated_year(tmp_path, monkeypatch):
+    annual_deaths = {year: 60 if year == 2025 else 100 for year in YEARS}
+    source, _, site = fixture_source(tmp_path, monkeypatch, annual_deaths=annual_deaths)
+    source.clean()
+    source.compute()
+    source.export()
+    layer = json.loads((site / 'map/mortality/breast.json').read_text())
+    # 60 / 5000 women aged 50 to 54 × Segi weight 5000 = 60 per 100,000.
+    assert layer['municipalities']['261160']['value'] == pytest.approx(60)
+    assert layer['period'] == {'first_year': 2014, 'last_year': 2025, 'latest': 2025,
+                               'trend': [2016, 2025], 'provisional': []}
+    assert '2014–2025' in layer['source']['period']
 
 
 def test_clean_matches_cancer_definitions_and_sex_and_excludes_fetal_deaths(tmp_path, monkeypatch):
@@ -118,7 +132,7 @@ def test_clean_matches_cancer_definitions_and_sex_and_excludes_fetal_deaths(tmp_
         yield {'CODMUNRES': '261160', 'CAUSABAS': 'C509', 'SEXO': '2', 'IDADE': '450',
                'DTOBITO': '01012014', 'TIPOBITO': '1'}
 
-    for year in range(2014, 2025):
+    for year in YEARS:
         write_dbf(tmp_path / 'raw' / f'DOBR{year}.dbc', records(year))
     source.clean()
     with duckdb.connect() as db:
@@ -131,7 +145,7 @@ def test_clean_reads_projected_dbf_fields_with_unrelated_columns_and_deleted_row
     source, clean, site = fixture_source(tmp_path, monkeypatch)
     fields = [('UNUSED', 20), ('CAUSABAS', 4), ('CODMUNRES', 6), ('SEXO', 1),
               ('IDADE', 3), ('DTOBITO', 8), ('TIPOBITO', 1)]
-    for year in range(2014, 2025):
+    for year in YEARS:
         header = bytearray(32)
         header[0] = 3
         record_length = 1 + sum(width for _, width in fields)
@@ -149,7 +163,7 @@ def test_clean_reads_projected_dbf_fields_with_unrelated_columns_and_deleted_row
     with duckdb.connect() as db:
         counts = dict(db.execute('SELECT cancer_type,sum(deaths) FROM read_parquet(?) GROUP BY cancer_type',
                                  [str(clean / 'deaths.parquet')]).fetchall())
-    assert counts == {'all': 11, 'breast': 11}
+    assert counts == {'all': 12, 'breast': 12}
 
 
 def test_atlas_tolerance_is_relative_to_the_official_rate(tmp_path, monkeypatch):
@@ -165,7 +179,7 @@ def test_atlas_tolerance_is_relative_to_the_official_rate(tmp_path, monkeypatch)
 
 
 def uterus_records(tmp_path, cells):
-    for year in range(2014, 2025):
+    for year in YEARS:
         records: list[dict[str, str]] = []
         for code, cause, age, count in cells:
             records.extend({'CODMUNRES': code, 'CAUSABAS': cause, 'SEXO': '2',
@@ -237,7 +251,7 @@ def test_adjusted_series_validates_against_unadjusted_atlas_and_records_full_che
     source.validate()
     report = json.loads((clean / 'c55-validation.json').read_text())
     assert report['passed'] is True
-    assert report['years'] == list(range(2014, 2025))
+    assert report['years'] == list(YEARS)
     assert report['uncalculable_cells'] == 0
     data = json.loads((clean / 'computed.json').read_text())['cervix']
     assert data['municipalities']['261160']['value'] == pytest.approx(45)
@@ -250,17 +264,17 @@ def test_adjusted_series_validates_against_unadjusted_atlas_and_records_full_che
     assert json.loads((clean / 'c55-validation.json').read_text())['passed'] is False
 
 
-@pytest.mark.parametrize('unavailable_year', [2014, 2024])
+@pytest.mark.parametrize('unavailable_year', [2014, 2015, 2025])
 def test_uncalculable_year_outside_fitting_window_keeps_valid_trend(tmp_path, monkeypatch, unavailable_year):
     source, clean, _ = fixture_source(tmp_path, monkeypatch)
     uterus_records(tmp_path, [('261160', 'C539', '450', 20), ('261160', 'C559', '450', 10)])
     write_dbf(tmp_path / 'raw' / f'DOBR{unavailable_year}.dbc', [
         {'CODMUNRES': '261160', 'CAUSABAS': 'C559', 'SEXO': '2', 'IDADE': '450',
          'DTOBITO': f'0101{unavailable_year}', 'TIPOBITO': '2'}])
-    if unavailable_year == 2024:
+    if unavailable_year == 2025:
         population = tmp_path / 'population.parquet'
         with duckdb.connect() as db:
-            db.execute('CREATE TABLE available AS SELECT * FROM read_parquet(?) WHERE year < 2024', [str(population)])
+            db.execute('CREATE TABLE available AS SELECT * FROM read_parquet(?) WHERE year < 2025', [str(population)])
             db.execute('COPY available TO ? (FORMAT PARQUET)', [str(population)])
     source.clean()
     source.compute()

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { checkMapTones, contrastRatio, parseThemeTokens, resolveToken, toneDistance } from '../../scripts/map-tones.mjs';
-import { HATCH, INSUFFICIENT_DOTS, STATUS_COLORS, TREND_COLORS } from '../../src/map/indicator-layer.ts';
+import { FLOW_COLORS, HATCH, INSUFFICIENT_DOTS, STATUS_COLORS, TREND_COLORS } from '../../src/map/indicator-layer.ts';
 
 const themes = parseThemeTokens(readFileSync(new URL('../../src/shared/theme.css', import.meta.url), 'utf8'));
 
@@ -47,6 +47,15 @@ for (const theme of ['light', 'dark']) {
       background: tokens['--mesh'], outline: tokens['--mesh-border'],
     };
     for (const [name, value] of Object.entries(actual)) assert.equal(value, expected[name], name);
+  });
+
+  test(`the arrows are neutral and stand out from the land, the sea and their outline in the ${theme} theme`, () => {
+    const arrow = tone(FLOW_COLORS.arrow);
+    const channels = [1, 3, 5].map(start => Number.parseInt(arrow.slice(start, start + 2), 16));
+    assert.ok(Math.max(...channels) - Math.min(...channels) <= 32, `${arrow} is a gray`);
+    for (const ground of [expected.soft, expected.background, tone(FLOW_COLORS.edge)]) {
+      assert.ok(contrastRatio(arrow, ground) >= 4.5, `${arrow} on ${ground}: ${contrastRatio(arrow, ground)}`);
+    }
   });
 
   test(`the ${theme} palette meets the distances of the decision`, () => {

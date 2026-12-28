@@ -16,7 +16,7 @@ MAX_ASSET_BYTES = 2 * 1024**3
 
 
 def export_release(directory: Path, output: Path) -> list[Path]:
-    """Export every contract value, grouped by indicator, in CSV and Parquet.
+    """Export every contract value, grouped by indicator or context, in CSV and Parquet.
 
     Paths are JSON arrays of object keys and integer array indexes. Values are
     JSON records, arrays or scalars; this preserves nulls, types and nesting.
@@ -71,8 +71,14 @@ def export_release(directory: Path, output: Path) -> list[Path]:
                 continue
             document = json.loads(file.read_text())
             name = file.relative_to(directory).as_posix()
-            is_map = name.startswith('map/')
-            walk(document, [], document['indicator'] if is_map else 'contract', name,
+            if name.startswith('map/'):
+                group = document['indicator']
+            elif name.startswith('treatment_flow/'):
+                # Context, not an Indicator: its documents carry no 'indicator' key.
+                group = 'treatment_flow'
+            else:
+                group = 'contract'
+            walk(document, [], group, name,
                  document.get('source', {'name': 'IBGE e fontes dos indicadores', 'url': 'https://github.com/kvojps/brazil-cancer-map', 'conditions': 'Dados públicos de terceiros, com citação das fontes originais. Condições específicas no manifesto e nas tabelas dos indicadores; a licença do código não se aplica.'}) if isinstance(document, dict) else {},
                  document.get('period', manifest.get('indicators', {})) if isinstance(document, dict) else {})
     with duckdb.connect() as connection:

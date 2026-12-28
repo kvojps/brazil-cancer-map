@@ -1,9 +1,12 @@
 """Blocking checks; monthly alerts remain informative in the source coordinator."""
 
-from collections.abc import KeysView, Mapping, Sequence
-
-from .models import CANCER_TYPES, TABNET_CANCER_TYPE, TABNET_TABLES, CaseCounts, CleanRow, UfShare
+from collections.abc import Mapping, Sequence
 from typing import Any
+
+from pipeline.steps.compute.cascade import Origin
+
+from .models import CANCER_TYPES, TABNET_CANCER_TYPE, TABNET_TABLES, CaseCounts, CleanRow, FlowKey, UfShare
+from .treatment_flow import MINIMUM_CASES, destinations_by_origin
 
 TABNET_TOLERANCE = 0.5
 """Largest gap, in percentage points, between our shares and TabNet's for a UF.
@@ -50,11 +53,59 @@ def _within_margin(value: float | None, low: float | None, high: float | None) -
     return 0 <= low <= value <= high <= 100
 
 
+def _treatment_flow_problems(
+    flow: Mapping[str, Any], layer: Mapping[str, Any], flow_counts: Mapping[FlowKey, int],
+    rows: Sequence[CleanRow], immediate_region_of: Mapping[str, str], *, cancer_type: str,
+) -> list[str]:
+    """Problems of one cancer type's flow against the counts it comes from and the 60 dias layer."""
+    first, last = years = layer["period"]["value_years"]
+    by_municipality, by_region = destinations_by_origin(
+        flow_counts, immediate_region_of, cancer_type=cancer_type, years=years
+    )
+    cases = dict.fromkeys(immediate_region_of, 0)
+    for row in rows:
+        if row.cancer_type == cancer_type and first <= row.year <= last and row.municipality in cases:
+            cases[row.municipality] += row.chemo_radio
+
+    outside = {code for destinations in by_region.values() for code in destinations} - immediate_region_of.keys()
+    uneven = [code for code, destinations in by_municipality.items() if sum(destinations.values()) != cases[code]]
+    without_flow = [
+        code
+        for code, entry in layer["municipalities"].items()
+        if (shown := flow["municipalities"].get(code, {})).get("origin") != entry["origin"]
+        or (entry["origin"] == Origin.MUNICIPALITY and "destinations" not in shown)
+        or (entry["origin"] == Origin.IMMEDIATE_REGION and shown["immediate_region"] not in flow["immediate_regions"])
+    ]
+    implausible, too_few = [], []
+    published = [(code, entry, by_municipality[code]) for code, entry in flow["municipalities"].items()
+                 if "destinations" in entry]
+    published += [(region, entry, by_region[region]) for region, entry in flow["immediate_regions"].items()]
+    for origin, entry, destinations in published:
+        shares = [destination["percent"] for destination in entry["destinations"]]
+        shares += (entry["others"] or {}).values()
+        if any(not 0 <= share <= 100 for share in shares):
+            implausible.append(origin)
+        if any(destinations.get(d["municipality"], 0) < MINIMUM_CASES for d in entry["destinations"]):
+            too_few.append(origin)
+    return [
+        f"treatment flow '{cancer_type}' has {problem}: {', '.join(sorted(codes)[:10])}"
+        for problem, codes in (
+            ("destinations outside the mesh", outside),
+            ("destinations that do not add up to the cases of the origin", uneven),
+            ("origins without a flow", without_flow),
+            ("percentages outside 0–100%", implausible),
+            (f"destinations with fewer than {MINIMUM_CASES} cases", too_few),
+        )
+        if codes
+    ]
+
+
 def check(
     rows: Sequence[CleanRow], layers: Mapping[str, Any],
-    tables: Mapping[tuple[str, int], Mapping[str, UfShare]], expected: KeysView[str],
+    tables: Mapping[tuple[str, int], Mapping[str, UfShare]], immediate_region_of: Mapping[str, str],
+    *, flows: Mapping[str, Any], flow_counts: Mapping[FlowKey, int],
 ) -> None:
-    """Apply blocking official comparisons and layer checks to loaded data."""
+    """Apply blocking official comparisons, layer checks and treatment flow checks to loaded data."""
     by_year: dict[int, dict[str, CaseCounts]] = {}
     for row in rows:
         if row.cancer_type == TABNET_CANCER_TYPE:
@@ -83,7 +134,7 @@ def check(
 
     for cancer_type in CANCER_TYPES:
         layer = layers[cancer_type]
-        if layer["municipalities"].keys() != expected:
+        if layer["municipalities"].keys() != immediate_region_of.keys():
             problems.append(f"layer '{cancer_type}' does not cover the mesh's municipalities")
         implausible = sorted(
             code
@@ -103,5 +154,8 @@ def check(
         unbanded = sorted(uf for uf, quality in layer["quality"].items() if quality["band"] is None)
         if unbanded:
             problems.append(f"layer '{cancer_type}' has UFs without a quality band: {', '.join(unbanded)}")
+        problems += _treatment_flow_problems(
+            flows[cancer_type], layer, flow_counts, rows, immediate_region_of, cancer_type=cancer_type
+        )
     if problems:
         raise PainelValidationError("; ".join(problems))

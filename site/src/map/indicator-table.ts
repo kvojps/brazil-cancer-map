@@ -2,10 +2,12 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
+import { flowYears, presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type FlowDocuments, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
   CANCER_TYPES,
   INDICATORS,
   INSUFFICIENT_CSS,
+  MODE_LABELS,
   noStatusNote,
   QUALITY_WARNING,
   immediateRegionName,
@@ -15,9 +17,10 @@ import {
   formatPercent,
   measuredCasesText,
   trendPeriodText,
+  TREND_LABELS,
   valuePeriodText,
+  type ClassMode,
   type IndicatorLayer,
-  type MapMode,
   type MunicipalityIndicator,
   type MunicipalityListing,
 } from "./indicator-layer.ts";
@@ -26,8 +29,8 @@ import {
 export function listReading(
   layer: Pick<IndicatorLayer, "indicator" | "has_status" | "period" | "reference">,
   entry: MunicipalityIndicator | undefined,
-  mode: MapMode,
-): { column: "trend" | "status"; swatch: string; bandC: boolean } {
+  mode: ClassMode,
+): { column: ClassMode; swatch: string; bandC: boolean } {
   const reading = readingMode(layer.indicator, mode, layer);
   return {
     column: reading,
@@ -39,23 +42,43 @@ export function listReading(
 /** The line kept in view above the rows: the period of the Tendência, or the Referência, and the period of the value. */
 export function listLede(
   layer: Pick<IndicatorLayer, "indicator" | "has_status" | "period" | "reference">,
-  mode: MapMode,
+  mode: ClassMode,
 ): string {
   const valuePeriod = valuePeriodText(layer.period);
-  const reading = readingMode(layer.indicator, mode, layer);
-  if (reading === "trend" && layer.period.trend.length) return `Tendência de ${trendPeriodText(layer.period)} · valor de ${valuePeriod}`;
-  if (reading === "status" && layer.reference) return `Referência: ${referenceText(layer.indicator, layer.reference)} · valor de ${valuePeriod}`;
-  return `Valor de ${valuePeriod}`;
+  const leads: Record<ClassMode, string | null> = {
+    trend: layer.period.trend.length ? `Tendência de ${trendPeriodText(layer.period)}` : null,
+    status: layer.reference && `Referência: ${referenceText(layer.indicator, layer.reference)}`,
+  };
+  const lead = leads[readingMode(layer.indicator, mode, layer)];
+  return lead ? `${lead} · valor de ${valuePeriod}` : `Valor de ${valuePeriod}`;
 }
 
+/** What a closed row says of the Fluxo de tratamento: the main destination, its percentage and whose data it is, in short. */
+export function listDestination(shown: TreatmentFlowPresentation): { name: string; percent: string; mark: string | null } {
+  const main = shown.destinations[0];
+  const marks = [shown.substitution && CANCER_TYPES[shown.cancerType], shown.regional && REGIONAL_MARK].filter(Boolean);
+  return { name: main?.name ?? TREND_LABELS.insufficient, percent: main?.percent ?? "—", mark: marks.join(" · ") || null };
+}
+
+/** The line kept in view above the rows of the Fluxo de tratamento. */
+export function flowLede(flow: Pick<TreatmentFlow, "period">): string {
+  return `Principal destino · casos de ${flowYears(flow)}`;
+}
+
+/** The columns in the order of the header; each kind of content shows its own. */
+const CLASS_COLUMNS = ["name", "uf", "trend", "status", "origin", "value", "note", "phrase", "missing", "quality", "more"];
 const TREATMENT_COLUMNS = new Set(["missing", "quality"]);
+const FLOW_COLUMNS = ["name", "uf", "origin", "destination", "value", "destinations", "basis", "more"];
+
+/** What the rows show: the classes of a layer, or the destinations of the Fluxo de tratamento. */
+export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { flow: FlowDocuments };
 
 /** Where the visitor was reading in the List. */
 export interface ListContext { uf: string; open: string[]; top: number }
 
 export interface IndicatorTable {
-  /** Shows a layer, or no results while it loads. */
-  show(layer: IndicatorLayer | undefined, mode: MapMode): void;
+  /** Shows a content, or no results while it loads. */
+  show(content: ListContent | undefined): void;
   restoreReading(context: ListContext | undefined): void;
 }
 
@@ -63,7 +86,7 @@ export interface IndicatorTable {
  * Set up the table that mirrors the map: one row per municipality, ordered by UF
  * and name (never by value: the map is not a ranking). A UF filter keeps the
  * 5,570 rows navigable by keyboard. Returns how to fill it with a layer, called
- * again whenever the map switches layers, and how to restore a reading context.
+ * again whenever the map switches layers or readings, and how to restore a reading context.
  *
  * Below 640 px of its own width the table is laid out as rows that open. CSS then
  * drops the table semantics, so roles and column indexes are explicit: a closed
@@ -106,13 +129,13 @@ export function mountIndicatorTable(
     button.setAttribute("aria-expanded", String(opening));
   });
 
-  let current: IndicatorLayer | undefined;
-  let currentMode: MapMode = "status";
+  const places = Object.fromEntries(listing.municipalities.map((m) => [m.code, m]));
+  let current: ListContent | undefined;
   const render = () => {
-    const layer = current;
+    const content = current;
     // Hidden rows still make document-wide style and history updates expensive on phones.
     // Keep the filters and expanded-row state here, and rebuild the rows when the list is shown.
-    if (root.hidden || !layer) {
+    if (root.hidden || !content) {
       if (body.firstChild) body.replaceChildren();
       return;
     }
@@ -121,49 +144,38 @@ export function mountIndicatorTable(
     const listed = rows.filter((m) => !filter.value || m.uf === filter.value);
     body.replaceChildren(
       ...listed.map((m) => {
-        const entry = layer.municipalities[m.code];
-        const rowClass = listReading(layer, entry, currentMode);
-        const shown = present(layer.indicator, layer, entry, immediateRegionName(m, listing), currentMode);
-        const classText = (mode: MapMode) => readingIn(shown, mode)?.label ?? "Não se aplica";
-        const note = [entry?.status_note, entry?.adjustment_note].filter(Boolean).join(" ");
         const row = document.createElement("tr");
         row.setAttribute("role", "row");
         row.dataset.code = m.code;
         row.toggleAttribute("data-open", open.has(m.code));
-        const addCell = (column: string, ...content: (Node | string)[]) => {
-          if (!columnIndex[column]) return;
+        const addCell: AddCell = (column, ...content) => {
           const isName = column === "name";
           const cell = document.createElement(isName ? "th" : "td");
           cell.setAttribute("role", isName ? "rowheader" : "cell");
-          cell.setAttribute("aria-colindex", columnIndex[column]);
           cell.dataset.column = column;
           if (isName) cell.scope = "row";
           cell.append(...content);
-          row.append(cell);
+          if (columnIndex[column]) {
+            cell.setAttribute("aria-colindex", columnIndex[column]);
+            row.append(cell);
+          }
           return cell;
         };
         // Written out, not generated by CSS: the header row is out of sight in the narrow form.
-        const labelled = (column: string, text: string): (Node | string)[] => {
-          if (column === rowClass.column) return classContent(rowClass, text);
+        const labelled: Labelled = (column, ...content) => {
           const label = document.createElement("span");
           label.className = "cell-label";
           label.textContent = `${labels[column]}: `;
-          return [label, text];
+          return [label, ...content];
         };
         const link = document.createElement("a");
         link.href = navigationUrl(new URL(municipalityPath(m), location.href), new URL(location.href)).href;
         link.textContent = m.name;
         addCell("name", link);
         addCell("uf", ...labelled("uf", m.uf));
-        const trend = addCell("trend", ...labelled("trend", classText("trend")));
-        const status = addCell("status", ...labelled("status", classText("status")));
-        (rowClass.column === "trend" ? trend : status)!.toggleAttribute("data-reading", true);
-        addCell("origin", ...originContent(labelled("origin", [shown.adjustment, shown.origin].filter(Boolean).join(" ")), shown.regional));
-        addCell("value", ...valueContent(entry ? figureText(layer.indicator, entry, layer.reference) : "—"));
-        addCell("note", ...labelled("note", note || "—"))!.toggleAttribute("data-empty", !note);
-        addCell("phrase", ...labelled("phrase", shown.phrase ? phraseText(shown.phrase) : "—"))!.toggleAttribute("data-empty", !shown.phrase);
-        addCell("missing", ...labelled("missing", formatPercent(entry?.without_treatment_info ?? null)));
-        addCell("quality", ...labelled("quality", qualityText(ufQuality(layer, m.code))));
+        const region = immediateRegionName(m, listing);
+        if ("flow" in content) addFlowCells(presentTreatmentFlow(m.code, content.flow, places, region), addCell, labelled);
+        else addClassCells(content.layer, content.mode, m.code, region, addCell, labelled);
         addCell("more", rowToggle(m.name, open.has(m.code)));
         return row;
       }),
@@ -186,30 +198,52 @@ export function mountIndicatorTable(
     // The home map applied the map state and the visualization first.
     render();
   };
-  const show = (layer: IndicatorLayer | undefined, mode: MapMode) => {
-    current = layer;
-    currentMode = mode;
-    root.querySelector<HTMLElement>('.scroll')!.hidden = !layer;
-    root.querySelector<HTMLElement>('.list-notes')!.hidden = !layer;
-    filter.disabled = !layer;
-    if (!layer) {
+  const text = (selector: string, value: string) => { root.querySelector(selector)!.textContent = value; };
+  const showColumns = (columns: readonly string[]) => {
+    for (const header of headers) header.hidden = !columns.includes(header.dataset.column!);
+    for (const [i, header] of headers.filter((th) => !th.hidden).entries()) header.setAttribute('aria-colindex', String(i + 1));
+  };
+  const show = (content: ListContent | undefined) => {
+    current = content;
+    root.querySelector<HTMLElement>('.scroll')!.hidden = !content;
+    root.querySelector<HTMLElement>('.list-notes')!.hidden = !content;
+    filter.disabled = !content;
+    if (!content) {
       body.replaceChildren();
       count.textContent = 'Sem resultados carregados para a seleção atual.';
       return;
     }
+    const ofFlow = 'flow' in content;
     const question = root.querySelector<HTMLElement>('.list-question')!;
-    question.textContent = mapQuestion(layer.indicator, mode);
+    question.textContent = ofFlow ? TREATMENT_FLOW_QUESTION : mapQuestion(content.layer.indicator, content.mode);
     question.hidden = !question.textContent;
+    const description = root.querySelector<HTMLElement>('.table-description')!;
+    const flowDescription = root.querySelector<HTMLElement>('.flow-description')!;
+    description.hidden = ofFlow;
+    flowDescription.hidden = !ofFlow;
+    root.querySelector('table')!.setAttribute('aria-describedby', (ofFlow ? flowDescription : description).id);
+    text('caption', ofFlow ? 'Principal destino, porcentagem e origem do dado por município' : 'Valores, classes e origem por município');
+    if (ofFlow) showFlowTexts(content.flow.chosen);
+    else showClassTexts(content.layer, content.mode);
+    render();
+  };
+  const showFlowTexts = (flow: TreatmentFlow) => {
+    showColumns(FLOW_COLUMNS);
+    text('.table-lede', flowLede(flow));
+    text('.value-heading', '% dos casos');
+    text('.flow-cancer-type', CANCER_TYPES[flow.cancer_type] ?? flow.cancer_type);
+    text('.flow-years', flowYears(flow));
+  };
+  const showClassTexts = (layer: IndicatorLayer, mode: ClassMode) => {
     root.querySelector('.table-lede')!.textContent = listLede(layer, mode);
     const trendPeriod = trendPeriodText(layer.period);
     root.querySelector('.trend-period')!.textContent = trendPeriod ? `Período da Tendência: ${trendPeriod}.` : '';
     root.querySelector('.reference-note')!.textContent = layer.has_status && layer.reference
       ? `Referência: ${referenceText(layer.indicator, layer.reference)} — ${layer.reference.label}. ` : '';
-    root.querySelector('.table-mode')!.textContent = mode === 'trend' ? 'Tendência' : 'Como está hoje';
+    root.querySelector('.table-mode')!.textContent = MODE_LABELS[mode];
     const indicatorTexts = INDICATORS[layer.indicator]!;
     root.querySelector('.indicator-name')!.textContent = indicatorTexts.name;
-    for (const header of headers) header.hidden = !indicatorTexts.hasTreatmentQuality && TREATMENT_COLUMNS.has(header.dataset.column!);
-    for (const [i, header] of headers.filter((th) => !th.hidden).entries()) header.setAttribute('aria-colindex', String(i + 1));
+    showColumns(CLASS_COLUMNS.filter(column => indicatorTexts.hasTreatmentQuality || !TREATMENT_COLUMNS.has(column)));
     root.querySelector('.value-heading')!.textContent = indicatorTexts.valueLabel;
     root.querySelector('.treatment-note')!.textContent = indicatorTexts.hasTreatmentQuality ? 'A % sem informação de tratamento é sobre todos os casos diagnosticados no mesmo período.' : '';
     root.querySelector(".cancer-type")!.textContent = CANCER_TYPES[layer.cancer_type] ?? layer.cancer_type;
@@ -222,9 +256,55 @@ export function mountIndicatorTable(
         `de tratamento. Na faixa C: ${QUALITY_WARNING} `
       : "";
     root.querySelector(".status-note")!.textContent = `${noStatusNote(layer)} `;
-    render();
   };
   return { show, restoreReading };
+}
+
+/** Builds a cell with the index of its column; a column the content does not have gets none in the row. */
+type AddCell = (column: string, ...content: (Node | string)[]) => HTMLElement;
+/** The content after the name of its column, for the narrow form. */
+type Labelled = (column: string, ...content: (Node | string)[]) => (Node | string)[];
+
+function addClassCells(layer: IndicatorLayer, mode: ClassMode, code: string, region: string | undefined, addCell: AddCell, labelled: Labelled): void {
+  const entry = layer.municipalities[code];
+  const rowClass = listReading(layer, entry, mode);
+  const shown = present(layer.indicator, layer, entry, region, mode);
+  const classCell = (column: ClassMode) => {
+    const label = readingIn(shown, column)?.label ?? "Não se aplica";
+    const isReading = column === rowClass.column;
+    addCell(column, ...(isReading ? classContent(rowClass, label) : labelled(column, label))).toggleAttribute("data-reading", isReading);
+  };
+  classCell("trend");
+  classCell("status");
+  const note = [entry?.status_note, entry?.adjustment_note].filter(Boolean).join(" ");
+  addCell("origin", ...originContent(labelled("origin", [shown.adjustment, shown.origin].filter(Boolean).join(" ")), shown.regional ? REGIONAL_MARK : null));
+  addCell("value", ...valueContent(entry ? figureText(layer.indicator, entry, layer.reference) : "—"));
+  addCell("note", ...labelled("note", note || "—")).toggleAttribute("data-empty", !note);
+  addCell("phrase", ...labelled("phrase", shown.phrase ? phraseText(shown.phrase) : "—")).toggleAttribute("data-empty", !shown.phrase);
+  addCell("missing", ...labelled("missing", formatPercent(entry?.without_treatment_info ?? null)));
+  addCell("quality", ...labelled("quality", qualityText(ufQuality(layer, code))));
+}
+
+function addFlowCells(shown: TreatmentFlowPresentation, addCell: AddCell, labelled: Labelled): void {
+  const main = listDestination(shown);
+  const empty = !shown.destinations.length;
+  addCell("origin", ...originContent(labelled("origin", [shown.substitution, shown.origin].filter(Boolean).join(" ")), main.mark));
+  addCell("destination", ...(empty ? [main.name] : labelled("destination", main.name))).toggleAttribute("data-reading", true);
+  addCell("value", main.percent);
+  addCell("destinations", ...labelled("destinations", empty ? "—" : destinationList(shown.destinations))).toggleAttribute("data-empty", empty);
+  addCell("basis", ...labelled("basis", empty ? "—" : shown.basis)).toggleAttribute("data-empty", empty);
+}
+
+function destinationList(destinations: TreatmentFlowPresentation["destinations"]): HTMLUListElement {
+  const list = document.createElement("ul");
+  list.append(...destinations.map(({ name, percent }) => {
+    const item = document.createElement("li");
+    const share = document.createElement("strong");
+    share.textContent = percent;
+    item.append(`${name}: `, share);
+    return item;
+  }));
+  return list;
 }
 
 /** The class of the map's reading: the swatch of the map, the text and the band C mark. */
@@ -240,15 +320,15 @@ function classContent(reading: ReturnType<typeof listReading>, text: string): (N
   return [swatch, text, " ", mark];
 }
 
-/** The origin of the data. A closed narrow row has room only for a mark, and only when the value is of the region. */
-function originContent(full: (Node | string)[], regional: boolean): (Node | string)[] {
+/** The origin of the data. A closed narrow row has room only for a mark, and only when the data is not simply its own. */
+function originContent(full: (Node | string)[], short: string | null): (Node | string)[] {
   const text = document.createElement("span");
   text.className = "origin-full";
   text.append(...full);
-  if (!regional) return [text];
+  if (!short) return [text];
   const mark = document.createElement("span");
   mark.className = "origin-mark";
-  mark.textContent = REGIONAL_MARK;
+  mark.textContent = short;
   return [mark, text];
 }
 

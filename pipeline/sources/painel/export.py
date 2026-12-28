@@ -19,22 +19,32 @@ SOURCE = {
 
 INDICATOR = "within_60_days"
 
+TREATMENT_FLOW = "treatment_flow"
+"""Context, not an Indicator: its documents stay apart from the map layers (spec, section 15)."""
+
 
 def documents(
     result: PainelResult, listing: Mapping[str, Any], existing_profiles: Mapping[str, Any],
 ) -> tuple[dict[str, object], dict[str, Any]]:
-    """Assemble map/profile documents and manifest periods from one calculated result."""
+    """Assemble map, treatment flow and profile documents and manifest periods from one calculated result."""
     files: dict[str, object] = {}
-    periods = {}
+    periods: dict[str, Any] = {INDICATOR: {}, TREATMENT_FLOW: {}}
     for cancer_type in CANCER_TYPES:
         layer = result.layers[cancer_type]
-        periods[cancer_type] = layer["period"]
+        periods[INDICATOR][cancer_type] = layer["period"]
         files[f"map/{INDICATOR}/{cancer_type}.json"] = {
             "indicator": INDICATOR,
             "cancer_type": cancer_type,
             "has_status": cancer_type not in WITHOUT_STATUS,
             "source": {**SOURCE, "period": _period_text(layer["period"])},
             **layer,
+        }
+        flow = result.flows[cancer_type]
+        periods[TREATMENT_FLOW][cancer_type] = flow["period"]
+        files[f"{TREATMENT_FLOW}/{cancer_type}.json"] = {
+            "cancer_type": cancer_type,
+            "source": {**SOURCE, "period": _flow_period_text(flow["period"])},
+            **flow,
         }
     profiles_by_type = result.profiles
     for uf in sorted({m["uf"] for m in listing["municipalities"]}):
@@ -58,6 +68,15 @@ def documents(
         profile["indicators"][INDICATOR] = types
         files[name] = profile
     return files, periods
+
+
+def _flow_period_text(period: Mapping[str, Any]) -> str:
+    first, last = period["value_years"]
+    return (
+        f"Anos de diagnóstico {first}–{last}, somados. Casos com primeiro tratamento por quimioterapia, "
+        "radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; "
+        "cirurgias não entram"
+    )
 
 
 def _period_text(period: Mapping[str, Any]) -> str:

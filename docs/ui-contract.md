@@ -9,7 +9,9 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 
 - O Mapa inicial abre com o Brasil inteiro, até 60 dias × Todos os cânceres ×
   “Como está hoje”, sem seleção ou painel vazio. No seletor Leitura e na
-  legenda sem JavaScript, “Como está hoje” também vem primeiro. A busca fica no cabeçalho de todas
+  legenda sem JavaScript, “Como está hoje” também vem primeiro. “Onde começam
+  o tratamento” vem por último e, fora do até 60 dias, fica desabilitada com o
+  motivo na própria opção. A busca fica no cabeçalho de todas
   as páginas. A navegação principal reúne Mapa, Municípios por UF e Como
   calculamos. O índice fica em `/municipios/`.
 - A logo reinicia a exploração e conserva o tema explícito válido. O item
@@ -57,6 +59,8 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Hachura da faixa C: linha escura e linha clara | `rgba(0,0,0,.6)` e `rgba(255,255,255,.4)` | iguais |
 | Fundo do mapa | `#f6f7f9` | `#12171d` |
 | Divisas dos municípios e territórios | `#fff` | `#12171d` |
+| Setas e pontos do Fluxo de tratamento | `#374151` | `#dfe3e8` |
+| Contorno das setas e dos pontos | `#fff` | `#12171d` |
 | Situação: Menos de 25% | `#f7de72` | `#ecd660` |
 | Situação: 25% a 50% | `#e09bb5` | `#e09bb5` |
 | Situação: 50% até a meta | `#1f6fb5` | `#3f86d6` |
@@ -77,6 +81,18 @@ exagera a diferença entre tons muito escuros, a linha que mais se destaca
 também precisa de contraste de 2:1 com a classe. Dado insuficiente fica
 fora da regra: só tem pontos.
 
+As setas do Fluxo de tratamento têm cor neutra, que não lembra classe
+nenhuma, e contorno de 1 px. A cor tem contraste de pelo menos 4,5:1 com a
+terra (`--soft`), com o fundo do mapa e com o contorno. A espessura cresce
+com a porcentagem e com a aproximação do mapa. As setas mais grossas ficam
+por cima. Onde há um ponto, a seta termina antes dele, para os dois se verem.
+Com um município selecionado, as setas dos outros ficam com 16% de opacidade.
+Cada destino dele tem uma etiqueta de 12 px na cor da superfície, com nome e
+porcentagem, fora da legenda, do painel e dos controles. As etiquetas não se
+sobrepõem: sem espaço, saem as de menor porcentagem, que continuam no painel
+e voltam ao aproximar o mapa. A região do dado regional tem contorno mais
+fino que o do município.
+
 As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
 mais” (exames) e “Atingiu a meta (90%)” (HPV). O tabagismo, fora do mapa,
@@ -94,7 +110,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 - Filtros mostra o recorte vigente e abre uma folha não modal de até 50% da
   altura, com `popover="manual"`, seletores nativos de 44 px e atualização
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
-  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Mapa/Lista
+  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Onde começam o tratamento”, mostra a seta, o ponto e o que a espessura diz, sem classes nem Faixa C, e a frase da linha reta fica no ⓘ. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
@@ -119,7 +135,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   sem JavaScript. Selecionar um município reduz apenas a largura do mapa.
 - Legenda no canto inferior esquerdo, com período, classes, acesso à
   explicação completa e, sem seleção, a pergunta do Indicador em “Como está
-  hoje” e a frase correspondente a Tendência ou Situação. A ressalva de 18 rem fica sob os filtros sem redimensionar
+  hoje” e em “Onde começam o tratamento”, e a frase correspondente à Leitura.
+  O seletor Leitura tem 248 px, para caber “Onde começam o tratamento”. A ressalva de 18 rem fica sob os filtros sem redimensionar
   o mapa e entra no fluxo da Lista. O enquadramento reserva legenda e
   ressalva com a menor perda de zoom. A legenda usa ajuda de 24 px no
   desktop e 44 px no celular.
@@ -147,7 +164,9 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
   cabem em uma linha a 390 px, e o que não couber na altura rola dentro dele. Dado insuficiente
   substitui o valor por texto e pontos. Nesse caso, a Faixa C passa para o
-  Eixo aberto, junto da Tendência da UF e da Ação. Mortalidade traz taxa e
+  Eixo aberto, junto da Tendência da UF e da Ação. Em “Onde começam o
+  tratamento”, a lista de destinos ocupa o lugar da frase, da Situação e da
+  Tendência. Mortalidade traz taxa e
   Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
   tem Situação e explica a série curta. A ressalva integral da próstata
   aparece no resumo e nos detalhes. No celular, a margem aparece só com os
@@ -171,7 +190,12 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   sem divisa entre si, sem falhas no preenchimento nem na hachura. As
   demais divisas permanecem, conforme a [spec](spec.md#111-mapa-inicial).
   O mouse contorna o território inteiro, ou só o município com dado
-  próprio ou Dado insuficiente. A seleção contorna só o município.
+  próprio ou Dado insuficiente. A seleção contorna só o município e, em
+  “Onde começam o tratamento”, também a região do dado regional.
+- **Enquadramento:** escolher um município no mapa conserva o zoom. Só em
+  “Onde começam o tratamento” a escolha ajusta o mapa à origem e a todos os
+  destinos publicados, com 44 px de margem para as etiquetas, descontando
+  painel e controles. As condições estão na [spec](spec.md#111-mapa-inicial).
 - “Compartilhar” é secundário e fica junto de “Ver detalhes” no resumo,
   abaixo do nome nos detalhes móveis e junto ao nome no desktop.
   Compartilhamento e cópia seguem a [spec](spec.md#112-meu-município-consulta-integrada).
@@ -201,6 +225,13 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   `aria-expanded` no controle da linha. “Dados em lista” e a legenda da
   tabela ficam disponíveis a leitores de tela.
 - Em “Como está hoje”, a pergunta do Indicador fica visível acima do período.
+- Em “Onde começam o tratamento”, as colunas são origem do dado, principal
+  destino, % dos casos, todos os destinos e período, com a pergunta “Onde os
+  moradores daqui começam o tratamento?”. A linha estreita fechada exibe nome,
+  principal destino e porcentagem em 20 px, sem cor de classe; “Todos os
+  cânceres” e “Dado da região” vêm antes do destino quando se aplicam. O ⌄
+  expande os demais campos. Sem dado, exibe “Dado insuficiente” e “—”.
+  O aviso de regiões sem seta aparece só no Mapa.
 - A barra mantém UF e contagem, com período da Tendência ou Referência e
   ano do valor à vista. “Como ler esta lista” reúne as notas e a Faixa C.
   No celular, a rolagem é interna e permite alcançar a última linha e
@@ -219,7 +250,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 
 ## Como calculamos
 
-- `/metodologia/` preserva as 11 âncoras e usa o cabeçalho das páginas de
+- `/metodologia/` preserva as 12 âncoras e usa o cabeçalho das páginas de
   leitura. A partir de 881 px, sumário lateral fixo com seção atual
   marcada e leitura de 44 rem. Filetes separam as seções. Abaixo de 881 px,
   “Nesta página” abre o sumário sobre o texto e mostra a seção atual.
@@ -232,7 +263,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 ## Sem mapa ou sem JavaScript
 
 Busca, Lista e consulta funcionam sem WebGL ou malha carregada. Lista
-municipal, camada, mapa/malha e perfil têm recuperação independente. Sem
+municipal, camada, Fluxo de tratamento, mapa/malha e perfil têm recuperação independente. Sem
 JavaScript, Mapa/Lista fica oculto e a área do mapa e o ícone de busca
 levam a Municípios por UF. O Menu e a folha móvel de Filtros continuam
 abrindo. A folha contém os seletores desativados, o aviso e o link para

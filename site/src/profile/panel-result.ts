@@ -1,21 +1,24 @@
 import {
   CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, marginText, NO_STATUS_NOTE, QUALITY_WARNING,
   SMOKING_STATUS_LABELS, statusSwatch, TREND_LABELS, trendSwatch, valuePeriodText,
-  type MunicipalityIndicator, type MunicipalityListing,
+  type ClassMode, type MunicipalityIndicator, type MunicipalityListing,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
-import { ADJUSTMENT_LABEL, figureText, NO_CLASS_SWATCH, present, REGIONAL_MARK, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
+import { ADJUSTMENT_LABEL, figureText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
+import { TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import type { UfProfile } from './profile.ts';
 
 type Place = MunicipalityListing['municipalities'][number];
 
 /** What the panel says first, the same with the sheet collapsed or open, but for the margin. */
 export interface PanelResult {
-  kind: 'value' | 'insufficient' | 'adjustment' | 'unavailable';
+  kind: 'value' | 'insufficient' | 'adjustment' | 'unavailable' | 'loading';
   /** That the data is of the whole region, before anything else. */
   notice: string | null;
   question: string | null;
   phrase: Phrase | null;
+  /** Where the residents start treatment, in place of the phrase in the reading of the Fluxo de tratamento. */
+  destinations: { name: string; percent: string }[];
   /** What takes the place of the number. */
   headline: { label: string; swatch: string } | null;
   readings: Reading[];
@@ -46,7 +49,7 @@ type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 const TREATMENT = 'within_60_days';
 const UNAVAILABLE_LABEL = 'Sem dado neste recorte';
 const EMPTY = {
-  notice: null, question: null, phrase: null, headline: null, readings: [], explanation: null, note: null,
+  notice: null, question: null, phrase: null, destinations: [], headline: null, readings: [], explanation: null, note: null,
   margin: null, basis: null, withoutInformation: null, warning: null, caveat: null,
 } satisfies Omit<PanelResult, 'kind'>;
 
@@ -84,6 +87,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     notice: shown.regional ? shown.origin : null,
     question: shown.question,
     phrase: shown.phrase,
+    destinations: [],
     headline: null,
     readings: shown.readings,
     explanation: shown.adjustment,
@@ -94,6 +98,33 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     warning: treatment && entry.quality_band === 'C' ? `Faixa C. ${QUALITY_WARNING}` : null,
     caveat,
   };
+}
+
+/** Shown while the documents of the Fluxo de tratamento load. */
+export const FLOW_LOADING: PanelResult = { ...EMPTY, kind: 'loading', explanation: 'Carregando os destinos do tratamento…' };
+
+/** The result in the reading of the Fluxo de tratamento, with the texts of the ficha. */
+export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
+  const result = { ...EMPTY, question: TREATMENT_FLOW_QUESTION };
+  if (!shown.destinations.length) return {
+    ...result, kind: 'insufficient', headline: { label: TREND_LABELS.insufficient, swatch: INSUFFICIENT_CSS },
+    explanation: shown.origin, basis: shown.basis,
+  };
+  return {
+    ...result, kind: 'value',
+    notice: sentences(shown.substitution, shown.regional ? shown.origin : null),
+    destinations: shown.destinations.map(({ name, percent }) => ({ name, percent })),
+    basis: sentences(shown.regional ? null : shown.origin, shown.basis),
+  };
+}
+
+/** What a screen reader hears when the result arrives. */
+export function spokenResult(name: string, result: PanelResult): string {
+  const parts = [
+    result.notice, result.phrase && phraseText(result.phrase), ...result.destinations.map(({ name, percent }) => `${name}: ${percent}`), result.headline?.label, result.note,
+    ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, (result.phrase || result.destinations.length) ? result.basis : null, result.warning,
+  ];
+  return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;
 }
 
 function indicatorLine(place: Place, profile: UfProfile, state: MapState, indicator: string): AxisResultLine[] {
@@ -115,13 +146,17 @@ function indicatorLine(place: Place, profile: UfProfile, state: MapState, indica
 function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {
   const data = profile.indicators.smoking?.[state.cancerType];
   if (!data) return [];
-  const status = state.mode === 'status';
   const trend = data.trend?.trend_class ?? 'insufficient';
+  const classes: Record<ClassMode, { text: string; swatch: string }> = {
+    // Above the goal is none of the percentage classes, so it takes none of their colors.
+    status: { text: SMOKING_STATUS_LABELS[data.status], swatch: data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH },
+    trend: { text: TREND_LABELS[trend], swatch: trendSwatch(trend) },
+  };
+  const { text, swatch } = classes[state.mode === 'treatment_flow' ? 'status' : state.mode];
   return [{
     label: 'Fumantes na capital',
-    text: `${formatPercent(data.value)} · ${status ? SMOKING_STATUS_LABELS[data.status] : TREND_LABELS[trend]}`,
-    // Above the goal is none of the percentage classes, so it takes none of their colors.
-    swatch: !status ? trendSwatch(trend) : data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH,
+    text: `${formatPercent(data.value)} · ${text}`,
+    swatch,
     current: false,
   }];
 }
