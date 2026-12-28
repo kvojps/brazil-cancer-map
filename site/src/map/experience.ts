@@ -5,10 +5,10 @@ import { mountVisualization, type ViewContext } from './view';
 import { mountMunicipalityNavigation } from './navigation-view';
 import type { MunicipalityReading } from '../profile/panel-reading';
 import { mountIndicatorTable, type ListContext } from "../map/indicator-table";
-import { updateLegend, updateLegendCorner } from '../map/legend';
+import { updateFlowLegend, updateLegend, updateLegendCorner } from '../map/legend';
 import { createMapCamera } from './camera';
 import { mapQuestion } from './presentation';
-import { coverageNotice, type TreatmentFlow } from './treatment-flow';
+import { coverageNotice, publishedFlow, type TreatmentFlow } from './treatment-flow';
 import { createFlowDocuments, type FlowDocuments } from './treatment-flow-documents';
 import { municipalityFromUrl } from './navigation';
 import { SHORT_SERIES } from '../content/indicator-notes';
@@ -155,15 +155,21 @@ if (container && status) {
       const drawFlow = () => {
         drawnSelection = selection();
         paint?.showFlow(flow, drawnSelection);
+        updateFlowLegend(legendCorner!, !!flow && !!drawnSelection && publishedFlow(drawnSelection, flow).entry.origin === 'municipality');
       };
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!!mapLayer && !flowPending);
+      let layerPending = false;
+      // The selection is framed with its destinations once everything over the map has its size.
+      const flowSettled = () => { if (flow && !layerPending) camera.flowChanged('ready'); };
       const loadFlow = async () => {
         const pending = request;
         const { mode, cancerType } = current;
         retryFlow.hidden = true;
         flowStatus.textContent = '';
         drawFlow();
+        municipality.showFlow('loading');
+        camera.flowChanged(mode === 'treatment_flow' ? 'loading' : 'none');
         if (mode !== 'treatment_flow') return;
         flowStatus.textContent = 'Carregando os destinos do tratamento…';
         let message = '';
@@ -180,8 +186,11 @@ if (container && status) {
         flowStatus.textContent = message;
         retryFlow.hidden = !message;
         drawFlow();
+        municipality.showFlow(flow ?? 'failed');
         if (mapLayer) showNotes(mapLayer, mode, flowNotice());
         layerSettled();
+        if (flow) flowSettled();
+        else camera.flowChanged('none');
       };
       retryFlow.onclick = () => { void loadFlow(); };
       address.onChange(() => { if (flow && selection() !== drawnSelection) drawFlow(); });
@@ -212,6 +221,7 @@ if (container && status) {
         const pending = ++request;
         flow = undefined;
         flowPending = next.mode === 'treatment_flow';
+        layerPending = true;
         show(undefined, next);
         void loadFlow();
         dataStatus.textContent = 'Carregando os dados desta seleção…';
@@ -226,12 +236,16 @@ if (container && status) {
             notice.textContent = message;
             notice.hidden = !message;
           }
+          layerPending = false;
+          flowSettled();
         } catch (error) {
           if (pending !== request) return;
           console.error(error);
           show(undefined, next);
           dataStatus.textContent = 'Não foi possível carregar os dados desta seleção. Tente novamente ou acesse uma ficha pela busca ou pelo índice por UF.';
           retry.hidden = false;
+          layerPending = false;
+          flowSettled();
         }
       };
       const municipality = mountMunicipalityNavigation(camera, listing, listingUrl!.replace(/\/municipalities.json$/, ""), address, initial);
@@ -278,12 +292,12 @@ if (container && status) {
         status.textContent = 'Carregando o mapa…';
         void import('../map/municipality-map').then(async renderer => {
           const map = await renderer.mountMunicipalityMap(container, meshUrl!);
-          paint = renderer.mountIndicatorPaint(map, listing);
+          const overlays = { legend: legendCorner, note: mapNotes, controls: filtersToggle, floor: [document.querySelector<HTMLElement>('#municipality-preview'), document.querySelector<HTMLElement>('.view-controls')] };
+          paint = renderer.mountIndicatorPaint(map, listing, overlays);
           paint.show(mapLayer, mapState.mode);
           drawFlow();
-          const overlays = { legend: legendCorner, note: mapNotes, controls: filtersToggle, floor: [document.querySelector<HTMLElement>('#municipality-preview'), document.querySelector<HTMLElement>('.view-controls')] };
           map.on('resize', () => camera.mapResized());
-          camera.attach(renderer.createCameraRenderer(map, overlays));
+          camera.attach(renderer.createCameraRenderer(map, overlays, paint.flowExtent));
           renderer.onMunicipalityClick(map, code => {
             window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: code }));
           });

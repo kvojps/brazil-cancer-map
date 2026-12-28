@@ -40,6 +40,11 @@ export function updateLegendCorner(corner: HTMLElement, layer: IndicatorLayer, m
   for (const item of corner.querySelectorAll<HTMLElement>('[data-corner-quality]')) item.hidden = !layer.period.quality_years;
 }
 
+/** With the own data of a selected municipality, its arrows leave the municipality and not a region. */
+export function updateFlowLegend(corner: HTMLElement, ofMunicipality: boolean): void {
+  for (const text of corner.querySelectorAll<HTMLElement>('[data-flow-origin]')) text.hidden = (text.dataset.flowOrigin === 'municipality') !== ofMunicipality;
+}
+
 /** Keep periods, units and meaning in sync when the indicator changes. */
 export function updateLegend(root: HTMLElement, layer: IndicatorLayer, mode: MapMode): void {
   for (const [reading, { part }] of Object.entries(FULL_LEGEND) as [MapMode, { part: string }][]) {

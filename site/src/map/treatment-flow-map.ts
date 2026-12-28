@@ -19,6 +19,9 @@ const SDF_RADIUS = 8;
 /** The outline on each side of an arrow. */
 const EDGE = 1;
 
+/** What the arrows of the country keep of their strength behind those of a selection. */
+const FADED_OPACITY = .22;
+
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 /** A size drawn as given on the whole country on a desktop, smaller on the smaller country of a phone, that grows as the map gets closer. */
@@ -55,10 +58,11 @@ export function mountFlowPaint(map: MapLibreMap): (drawing: FlowDrawing | undefi
   const width: ExpressionSpecification = ['get', 'width'];
   // The rules give the marks in drawing order, the main ones on top.
   const order: ExpressionSpecification = ['get', 'order'];
+  const opacity: ExpressionSpecification = ['case', ['get', 'faded'], FADED_OPACITY, 1];
   map.addLayer({ id: CASING_LAYER, type: 'line', source: ARROW_SOURCE, layout: { 'line-cap': 'round', 'line-sort-key': order },
-    paint: { 'line-color': themeColor(FLOW_COLORS.edge), 'line-width': growing(width, 2 * EDGE) } });
+    paint: { 'line-color': themeColor(FLOW_COLORS.edge), 'line-width': growing(width, 2 * EDGE), 'line-opacity': opacity } });
   map.addLayer({ id: ARROW_LAYER, type: 'line', source: ARROW_SOURCE, layout: { 'line-cap': 'round', 'line-sort-key': order },
-    paint: { 'line-color': themeColor(FLOW_COLORS.arrow), 'line-width': growing(width) } });
+    paint: { 'line-color': themeColor(FLOW_COLORS.arrow), 'line-width': growing(width), 'line-opacity': opacity } });
   map.addLayer({ id: HEAD_LAYER, type: 'symbol', source: HEAD_SOURCE,
     // A head ends on its city or, where a marker stands, just before it.
     layout: { 'icon-image': HEAD_IMAGE, 'icon-anchor': 'top',
@@ -66,10 +70,11 @@ export function mountFlowPaint(map: MapLibreMap): (drawing: FlowDrawing | undefi
       'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': order,
       'icon-size': growing(['/', ['+', 4.5, ['*', width, 2]], HEAD_SIDE]) },
-    paint: { 'icon-color': themeColor(FLOW_COLORS.arrow), 'icon-halo-color': themeColor(FLOW_COLORS.edge), 'icon-halo-width': EDGE } });
+    paint: { 'icon-color': themeColor(FLOW_COLORS.arrow), 'icon-halo-color': themeColor(FLOW_COLORS.edge), 'icon-halo-width': EDGE, 'icon-opacity': opacity } });
   map.addLayer({ id: MARKER_LAYER, type: 'circle', source: MARKER_SOURCE, layout: { 'circle-sort-key': order },
     paint: { 'circle-color': themeColor(FLOW_COLORS.arrow), 'circle-radius': growing(['get', 'radius']),
-      'circle-stroke-color': themeColor(FLOW_COLORS.edge), 'circle-stroke-width': EDGE } });
+      'circle-stroke-color': themeColor(FLOW_COLORS.edge), 'circle-stroke-width': EDGE,
+      'circle-opacity': opacity, 'circle-stroke-opacity': opacity } });
   onThemeChange(map, () => {
     for (const [layer, property, color] of [
       [CASING_LAYER, 'line-color', FLOW_COLORS.edge], [ARROW_LAYER, 'line-color', FLOW_COLORS.arrow],
@@ -79,10 +84,10 @@ export function mountFlowPaint(map: MapLibreMap): (drawing: FlowDrawing | undefi
   });
   const draw = (source: string, data: GeoJSON.FeatureCollection) => map.getSource<GeoJSONSource>(source)!.setData(data);
   return drawing => {
-    const arrows = (drawing?.arrows ?? []).map((arrow, order) => ({ ...arrow, order }));
-    const markers = (drawing?.markers ?? []).map((marker, order) => ({ ...marker, order }));
-    draw(ARROW_SOURCE, collection(arrows, ({ from, to }) => ({ type: 'LineString', coordinates: [from, to] }), ({ width, order }) => ({ width, order })));
-    draw(HEAD_SOURCE, collection(arrows, ({ to }) => ({ type: 'Point', coordinates: to }), ({ width, bearing, toMarker, order }) => ({ width, bearing, toMarker, order })));
-    draw(MARKER_SOURCE, collection(markers, ({ at }) => ({ type: 'Point', coordinates: at }), ({ radius, order }) => ({ radius, order })));
+    const arrows = (drawing?.arrows ?? []).map((arrow, order) => ({ ...arrow, order, faded: arrow.emphasis === 'faded' }));
+    const markers = (drawing?.markers ?? []).map((marker, order) => ({ ...marker, order, faded: marker.emphasis === 'faded' }));
+    draw(ARROW_SOURCE, collection(arrows, ({ from, to }) => ({ type: 'LineString', coordinates: [from, to] }), ({ width, order, faded }) => ({ width, order, faded })));
+    draw(HEAD_SOURCE, collection(arrows, ({ to }) => ({ type: 'Point', coordinates: to }), ({ width, bearing, toMarker, order, faded }) => ({ width, bearing, toMarker, order, faded })));
+    draw(MARKER_SOURCE, collection(markers, ({ at }) => ({ type: 'Point', coordinates: at }), ({ radius, order, faded }) => ({ radius, order, faded })));
   };
 }

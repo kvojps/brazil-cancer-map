@@ -14,6 +14,8 @@ export interface CameraRenderer {
    * `revealOutside` also reveals a point outside the map, for a selection made while it was hidden.
    */
   focusMunicipality(code: string, options: { preserveCamera: boolean; revealOutside: boolean }): void;
+  /** Whether a municipality has destinations on the map to frame along with it, in the reading of the Fluxo de tratamento. */
+  showsDestinations(code: string): boolean;
   /** Outline a municipality, or none, without moving the camera. */
   highlightMunicipality(code: string | undefined): void;
   /** Remove the outline without moving the camera. */
@@ -52,6 +54,9 @@ export function createViewMemory(): ViewMemory {
 /** Where the municipal summary sits: in the page flow, or in a sheet at the bottom that is open or collapsed. */
 export type SheetState = 'none' | 'open' | 'collapsed';
 
+/** Whether the map shows the Fluxo de tratamento: another reading or a failure, documents on their way, or drawn. */
+export type FlowState = 'none' | 'loading' | 'ready';
+
 /** The arrival policy of the home map camera, fed with intentions and facts. */
 export interface MapCamera {
   /**
@@ -75,6 +80,11 @@ export interface MapCamera {
   summaryRendered(): void;
   /** The summary of the selected municipality is loading again, after a failure: it frames once it renders. */
   summaryReloading(): void;
+  /**
+   * The Fluxo de tratamento shown changed. Its arrivals wait for the documents and frame the municipality with all its
+   * destinations, also after a click on the map: the exception to `preserveCamera`.
+   */
+  flowChanged(flow: FlowState): void;
   /** The user moved the map or the page: a pending arrival must not move the camera afterwards. */
   userTookOver(): void;
   /** The map engine is ready; a retry after a failure attaches a new one. */
@@ -94,22 +104,28 @@ export function createMapCamera(): MapCamera {
   let sheet: SheetState = 'none';
   let waitingForSheet = false;
   let frameOnSummary = false;
+  let flow: FlowState = 'none';
+  let waitingForFlow = false;
 
-  const show = (target: CameraRenderer, code: string | undefined, preserve: boolean) => {
+  const preserves = (target: CameraRenderer, code: string) => preserveCamera && !(flow === 'ready' && target.showsDestinations(code));
+  const show = (target: CameraRenderer, code: string | undefined) => {
     if (code) {
       countryFramed = true;
       countryResetPending = false;
     }
     const returning = frameWhenShown;
     frameWhenShown = !!code && !target.isVisible();
-    if (code) target.focusMunicipality(code, { preserveCamera: preserve, revealOutside: returning });
+    if (code) target.focusMunicipality(code, { preserveCamera: preserves(target, code), revealOutside: returning });
     else target.clearMunicipality();
   };
-  // Arrive at the selected municipality, unless an open sheet covers it.
+  // Arrive at the selected municipality, unless an open sheet covers it or its destinations are on their way.
   const arrive = () => {
     if (!selected) return;
     waitingForSheet = sheet === 'open';
-    if (!waitingForSheet && renderer) show(renderer, selected, preserveCamera);
+    waitingForFlow = !waitingForSheet && flow === 'loading';
+    if (waitingForSheet || !renderer) return;
+    if (waitingForFlow) renderer.highlightMunicipality(selected);
+    else show(renderer, selected);
   };
   // Frame the country once, against a filled legend and a map the list does not hide.
   const frameCountryOnce = (target: CameraRenderer) => {
@@ -137,12 +153,14 @@ export function createMapCamera(): MapCamera {
     clear() {
       selected = undefined;
       waitingForSheet = false;
+      waitingForFlow = false;
       frameOnSummary = false;
       preserveCamera = false;
-      if (renderer) show(renderer, undefined, false);
+      if (renderer) show(renderer, undefined);
     },
     resetCountry() {
       waitingForSheet = false;
+      waitingForFlow = false;
       frameOnSummary = false;
       if (!renderer) { arrivalAllowed = true; return; }
       countryFramed = false;
@@ -156,7 +174,7 @@ export function createMapCamera(): MapCamera {
     },
     mapResized() {
       if (!renderer) return;
-      if (frameWhenShown && renderer.isVisible()) show(renderer, selected, preserveCamera);
+      if (frameWhenShown && !waitingForFlow && renderer.isVisible()) show(renderer, selected);
       frameCountryOnce(renderer);
     },
     layoutChanged() {
@@ -179,8 +197,17 @@ export function createMapCamera(): MapCamera {
     summaryReloading() {
       frameOnSummary = !!selected;
     },
+    flowChanged(next) {
+      flow = next;
+      if (next === 'loading') {
+        // Choosing what the map shows is a gesture of its own, with other destinations to show.
+        arrivalAllowed = true;
+        arrive();
+      } else if (waitingForFlow) arrive();
+    },
     userTookOver() {
       arrivalAllowed = false;
+      waitingForFlow = false;
       frameOnSummary = false;
     },
     attach(next) {
@@ -192,8 +219,11 @@ export function createMapCamera(): MapCamera {
         // The open sheet covers the map: the arrival happens when it collapses.
         countryFramed = true;
         next.highlightMunicipality(selected);
+      } else if (waitingForFlow) {
+        countryFramed = true;
+        next.highlightMunicipality(selected);
       } else if (arrivalAllowed) {
-        show(next, selected, preserveCamera);
+        show(next, selected);
         frameCountryOnce(next);
       } else {
         // A camera the user already took over only receives the outline.

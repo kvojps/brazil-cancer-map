@@ -6,8 +6,10 @@ import { municipalityPath } from '../profile/profile';
 import { municipalityFromUrl, searchMunicipalities, searchStatusText } from './navigation';
 import { createMunicipalityQuery } from '../profile/municipality-query';
 import { mountPanelReading, type MunicipalityReading } from '../profile/panel-reading';
-import { axisResults, panelResult } from '../profile/panel-result';
-import { renderAxisResults, renderResult, resultAnnouncement } from '../profile/panel-view';
+import { axisResults, FLOW_LOADING, flowResult, panelResult, spokenResult } from '../profile/panel-result';
+import { renderAxisResults, renderResult } from '../profile/panel-view';
+import { presentTreatmentFlow } from './treatment-flow';
+import type { FlowDocuments } from './treatment-flow-documents';
 import { mountMunicipalityShare } from './municipality-share';
 import type { MapCamera } from './camera';
 
@@ -15,9 +17,14 @@ import type { MapCamera } from './camera';
 const SHEET = '(max-width: 767px)';
 type Municipality = MunicipalityListing['municipalities'][number];
 
+/** The documents of the Fluxo de tratamento, or why there are none. */
+export type FlowContent = FlowDocuments | 'loading' | 'failed';
+
 export interface MunicipalityNavigation {
   /** Follows the map state into the query. */
   update(state: MapState): void;
+  /** What the reading of the Fluxo de tratamento has to show now. */
+  showFlow(content: FlowContent): void;
   /** Bring back the details and the reading of an entry the visitor navigated to; `anchor` is the Eixo it asks for, if any. */
   restore(navigation: Navigation<MunicipalityReading>): void;
 }
@@ -73,9 +80,18 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     const target = [returnFocus, input, document.querySelector<HTMLElement>('.search-toggle')].find(element => element?.getClientRects().length);
     target?.focus({ preventScroll: true });
   };
+  const names = Object.fromEntries(listing.municipalities.map(place => [place.code, place]));
+  let flow: FlowContent = 'loading';
+  const resultOf = (selected: Municipality, profile: UfProfile, state: MapState, region: string | undefined) => {
+    // Without the destinations the consultation goes on with the Indicador the reading belongs to.
+    if (state.mode !== 'treatment_flow' || flow === 'failed') return panelResult(selected, profile, state, region);
+    // The documents may still be of the type shown before.
+    if (flow === 'loading' || flow.chosen.cancer_type !== state.cancerType) return FLOW_LOADING;
+    return flowResult(presentTreatmentFlow(selected.code, flow, names, region));
+  };
   const render = (selected: Municipality, { html, profile }: { html: string; profile: UfProfile }, state: MapState) => {
     const region = listing.immediate_regions[selected.immediate_region];
-    const result = panelResult(selected, profile, state, region);
+    const result = resultOf(selected, profile, state, region);
     renderResult(resultBlock, result);
     toggle.hidden = false;
     panelType.hidden = false;
@@ -94,12 +110,14 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     }
     for (const section of content.querySelectorAll<HTMLElement>('[data-cancer-type]')) section.hidden = section.dataset.cancerType !== state.cancerType;
     // The number appears once: the block above already says what this card would open with.
-    for (const card of content.querySelectorAll<HTMLElement>('[data-indicator]')) card.toggleAttribute('data-in-result', card.dataset.indicator === state.indicator);
+    const shownAbove = state.mode === 'treatment_flow' && flow !== 'failed' ? 'treatment_flow' : state.indicator;
+    for (const card of content.querySelectorAll<HTMLElement>('[data-indicator]')) card.toggleAttribute('data-in-result', card.dataset.indicator === shownAbove);
     const note = content.querySelector<HTMLElement>('.all-cancers-note');
     if (note) note.hidden = state.cancerType !== 'all';
     const lines = axisResults(selected, profile, state);
     for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) renderAxisResults(axis, lines[axis.id] ?? []);
-    status.textContent = resultAnnouncement(`${selected.name} (${selected.uf})`, result);
+    // The message of the loading destinations has a status of its own.
+    if (result.kind !== 'loading') status.textContent = spokenResult(`${selected.name} (${selected.uf})`, result);
   };
   const contentReady = () => {
     reading.contentReady();
@@ -269,6 +287,11 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     update(nextState) {
       reading.updateIndicator(nextState.indicator);
       void query.apply(query.place, nextState);
+    },
+    showFlow(content) {
+      if (content === flow) return;
+      flow = content;
+      if (query.state.mode === 'treatment_flow') query.refresh();
     },
     restore({ url, mapState, context, anchor, cause }) {
       const place = municipalityFromUrl(listing.municipalities, url);

@@ -41,9 +41,10 @@ import { onThemeChange, themeColor } from "./map-theme";
 import { phraseText, present } from "./presentation";
 import { framingPaddings, type Padding } from "./framing";
 import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
-import { createTerritories, type MeshTopology, type Territories } from "./territories";
+import { createTerritories, type MeshTopology, type Point, type Territories } from "./territories";
 import { presentTreatmentFlow, TREATMENT_FLOW_QUESTION } from "./treatment-flow";
-import { drawTreatmentFlow } from "./treatment-flow-arrows";
+import { drawTreatmentFlow, selectedFlow } from "./treatment-flow-arrows";
+import { mountFlowLabels } from "./flow-labels-view";
 import type { FlowDocuments } from "./treatment-flow-documents";
 import { mountFlowPaint } from "./treatment-flow-map";
 
@@ -65,6 +66,9 @@ const HATCH_LAYER = "municipality-quality-c";
 const HATCH_IMAGE = "quality-c-hatch";
 const SELECTED_LAYER = "municipality-selected";
 const SELECTED_CASING_LAYER = "municipality-selected-casing";
+const REGION_SOURCE = "selected-region";
+const REGION_LAYER = "selected-region";
+const REGION_CASING_LAYER = "selected-region-casing";
 
 /** Fill by the `trend` feature-state; anything else (no class) is "dado insuficiente". */
 const trendFill = (): ExpressionSpecification => [
@@ -110,6 +114,8 @@ const PHONE_BRAZIL_BOUNDS: [[number, number], [number, number]] = [
 ];
 const FOCUS_MARGIN = 24;
 const PHONE_COUNTRY_MARGIN = 8;
+/** Leaves room for the names of the destinations around their cities. */
+const FLOW_MARGIN = 44;
 const isPhone = () => matchMedia("(max-width: 767px)").matches;
 
 /**
@@ -188,6 +194,10 @@ export async function mountMunicipalityMap(
       paint: { "line-color": themeColor("var(--selection)"), "line-width": 2 },
     });
 
+    // The region whose data the selection shows, thinner than the municipality selected in it.
+    map.addSource(REGION_SOURCE, { type: "geojson", data: NO_TERRITORY });
+    map.addLayer({ id: REGION_CASING_LAYER, type: "line", source: REGION_SOURCE, paint: { "line-color": themeColor("var(--surface)"), "line-width": 4 } });
+    map.addLayer({ id: REGION_LAYER, type: "line", source: REGION_SOURCE, paint: { "line-color": themeColor("var(--selection)"), "line-width": 1.75 } });
     // An outer border in the color of the surface keeps the outline apart from any fill and from what floats over it.
     map.addLayer({ id: SELECTED_CASING_LAYER, type: "line", source: SOURCE_ID,
       filter: codeFilter([]), paint: { "line-color": themeColor("var(--surface)"), "line-width": 6 } });
@@ -196,8 +206,8 @@ export async function mountMunicipalityMap(
     const syncTheme = () => {
       map.setPaintProperty('background', 'background-color', themeColor('var(--mesh)'));
       map.setPaintProperty(BORDER_LAYER, 'line-color', themeColor('var(--mesh-border)'));
-      map.setPaintProperty(SELECTED_CASING_LAYER, 'line-color', themeColor('var(--surface)'));
-      for (const layer of [HOVER_LAYER, SELECTED_LAYER]) {
+      for (const layer of [REGION_CASING_LAYER, SELECTED_CASING_LAYER]) map.setPaintProperty(layer, 'line-color', themeColor('var(--surface)'));
+      for (const layer of [HOVER_LAYER, REGION_LAYER, SELECTED_LAYER]) {
         map.setPaintProperty(layer, 'line-color', themeColor('var(--selection)'));
       }
     };
@@ -214,6 +224,8 @@ export interface IndicatorPaint {
   show(layer: IndicatorLayer | undefined, mode: MapMode): void;
   /** Draws the Fluxo de tratamento, with the municipality now selected; without documents there are no arrows. */
   showFlow(documents: FlowDocuments | undefined, selection?: string): void;
+  /** What the map has to show of a municipality in the flow drawn now: its origin and destinations, if it has any. */
+  flowExtent(code: string): Point[] | undefined;
 }
 
 /**
@@ -225,10 +237,14 @@ export interface IndicatorPaint {
 export function mountIndicatorPaint(
   map: MapLibreMap,
   listing: MunicipalityListing,
+  overlays: MapOverlays,
 ): IndicatorPaint {
   addInsufficientDots(map);
   addQualityHatch(map);
   const paintFlow = mountFlowPaint(map);
+  const labelDestinations = mountFlowLabels(map, () => [
+    ...presentBoxes(overlays), ...[...map.getContainer().querySelectorAll('.maplibregl-ctrl')].map(control => control.getBoundingClientRect()),
+  ]);
 
   let current: IndicatorLayer | undefined;
   let currentMode: MapMode = "status";
@@ -322,8 +338,16 @@ export function mountIndicatorPaint(
       if (!documents && !currentFlow) return;
       if (documents !== currentFlow) clearHover();
       currentFlow = documents;
-      paintFlow(documents && drawTreatmentFlow({ flow: documents.chosen, points: territories, selection }));
+      const drawing = documents && drawTreatmentFlow({ flows: documents, points: territories, selection });
+      paintFlow(drawing);
+      map.getSource<GeoJSONSource>(REGION_SOURCE)!.setData(drawing?.region ? territories.regionOutline(drawing.region) : NO_TERRITORY);
+      const destinations = documents && selection ? presentTreatmentFlow(selection, documents, names, undefined).destinations : [];
+      labelDestinations(destinations.flatMap(({ code, percent }) => {
+        const at = code && territories.municipalityPoint(code);
+        return at ? [{ at, name: `${names[code]!.name} (${names[code]!.uf})`, percent }] : [];
+      }));
     },
+    flowExtent: code => currentFlow && selectedFlow(code, currentFlow, territories)?.extent,
   };
 }
 
@@ -490,6 +514,11 @@ function overlayBoxes({ legend, note, controls, floor = [] }: MapOverlays) {
   };
 }
 
+const presentBoxes = (overlays: MapOverlays) => {
+  const { legend, note, controls, floor } = overlayBoxes(overlays);
+  return [legend, note, controls, ...floor].filter((box): box is DOMRect => !!box && box.right > box.left && box.bottom > box.top);
+};
+
 /** Fit `bounds` clear of the overlays, on the side that costs the least zoom. */
 function fitClearOfOverlays(map: MapLibreMap, bounds: LngLatBounds, overlays: MapOverlays, margin = FOCUS_MARGIN): void {
   const paddings = framingPaddings(map.getContainer().getBoundingClientRect(), overlayBoxes(overlays), margin);
@@ -506,10 +535,7 @@ function fitClearOfOverlays(map: MapLibreMap, bounds: LngLatBounds, overlays: Ma
 function overlaidPoint(map: MapLibreMap, point: LngLat, overlays: MapOverlays) {
   const mapBox = map.getContainer().getBoundingClientRect();
   const projected = map.project(point);
-  const { legend, note, controls, floor } = overlayBoxes(overlays);
-  const boxes = [legend, note, controls, ...floor].filter((box): box is DOMRect => !!box
-    && box.right > box.left && box.bottom > box.top
-    && box.left < mapBox.right && box.right > mapBox.left && box.top < mapBox.bottom && box.bottom > mapBox.top);
+  const boxes = presentBoxes(overlays).filter(box => box.left < mapBox.right && box.right > mapBox.left && box.top < mapBox.bottom && box.bottom > mapBox.top);
   const covered = (x: number, y: number) => boxes.some(box => x >= box.left - mapBox.left && x <= box.right - mapBox.left
     && y >= box.top - mapBox.top && y <= box.bottom - mapBox.top);
   return { mapBox, projected, boxes, covered };
@@ -580,8 +606,8 @@ function settleView(map: MapLibreMap, memory: ViewMemory, code: string | undefin
   memory.settle(code, canvasSize(map), { center: map.getCenter().toArray(), zoom: map.getZoom(), covered }, { restart });
 }
 
-/** Frame a municipality on arrival; canvas exploration only reveals the selected point if covered. */
-function focusMunicipality(map: MapLibreMap, memory: ViewMemory, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false): void {
+/** Frame a municipality on arrival, with its destinations if the map shows them; canvas exploration only reveals the selected point if covered. */
+function focusMunicipality(map: MapLibreMap, memory: ViewMemory, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false, flowExtent?: Point[]): void {
   const bounds = municipalityBounds(map, code);
   map.resize();
   if (!bounds.isEmpty() && map.getContainer().clientWidth) {
@@ -590,7 +616,8 @@ function focusMunicipality(map: MapLibreMap, memory: ViewMemory, code: string, o
       const { lng, lat } = map.getCenter();
       if (view && (view.zoom !== map.getZoom() || view.center[0] !== lng || view.center[1] !== lat)) map.jumpTo({ center: view.center, zoom: view.zoom });
       if (!view?.covered) revealSelection(map, selectionPoint(map, code, bounds), overlays, revealOutside);
-    } else fitClearOfOverlays(map, bounds, overlays);
+    } else if (flowExtent) fitClearOfOverlays(map, flowExtent.reduce((extent, point) => extent.extend(point), new LngLatBounds()), overlays, FLOW_MARGIN);
+    else fitClearOfOverlays(map, bounds, overlays);
     settleView(map, memory, code, overlays, !preserveCamera);
   }
   highlightMunicipality(map, code);
@@ -606,8 +633,8 @@ function clearMunicipality(map: MapLibreMap): void {
   map.resize();
 }
 
-/** The camera's view of a mounted map: overlays are measured and the clicked point remembered here. */
-export function createCameraRenderer(map: MapLibreMap, overlays: MapOverlays): CameraRenderer {
+/** The camera's view of a mounted map: overlays are measured and the clicked point remembered here; `flowExtent` as in `IndicatorPaint`. */
+export function createCameraRenderer(map: MapLibreMap, overlays: MapOverlays, flowExtent: IndicatorPaint['flowExtent']): CameraRenderer {
   let selected: string | undefined;
   const memory = createViewMemory();
   // Only what the visitor does to the map carries an original event: drags, wheel, keys and the zoom buttons.
@@ -623,8 +650,9 @@ export function createCameraRenderer(map: MapLibreMap, overlays: MapOverlays): C
     },
     focusMunicipality: (code, { preserveCamera, revealOutside }) => {
       selected = code;
-      focusMunicipality(map, memory, code, overlays, preserveCamera, revealOutside);
+      focusMunicipality(map, memory, code, overlays, preserveCamera, revealOutside, flowExtent(code));
     },
+    showsDestinations: code => !!flowExtent(code),
     highlightMunicipality: code => {
       selected = code;
       highlightMunicipality(map, code);

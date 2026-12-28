@@ -69,10 +69,13 @@
 @media (max-width: 767px) {
   .panel-result { gap: .375rem; padding-block: 0 .25rem; }
   .result-question { font-size: var(--text-12); }
-  :is(.result-notice, .result-phrase) { font-size: var(--text-14); }
+  :is(.result-notice, .result-phrase, .panel-result .flow-destinations) { font-size: var(--text-14); }
 }
 /* The collapsed sheet leaves this room to the map; opening the details shows it. */
-[data-collapsed] .result-margin { display: none; }
+[data-collapsed] .result-margin, [data-collapsed] .flow-destinations[data-long] li:nth-child(n+4) { display: none; }
+:not([data-collapsed]) > .panel-reading .result-more { display: none; }
+.panel-result .flow-destinations { margin: 0; }
+.panel-result .flow-destinations li { padding-block: .25rem; line-height: 1.35; }
 
 /* Inside the panel the surface is continuous, with hairlines between the Eixos and no card inside a card. */
 #municipality-preview {

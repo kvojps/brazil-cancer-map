@@ -26,8 +26,8 @@ const classes = {
     </ul>
   ))}
   <ul data-corner-mode="treatment_flow" hidden>
-    <li><FlowSwatch kind="arrow" />Começam em outra região</li>
-    <li><FlowSwatch kind="marker" />Começam na própria região</li>
+    <li><FlowSwatch kind="arrow" /><span data-flow-origin="region">Começam em outra região</span><span data-flow-origin="municipality" hidden>Começam em outro município</span></li>
+    <li><FlowSwatch kind="marker" /><span data-flow-origin="region">Começam na própria região</span><span data-flow-origin="municipality" hidden>Começam no próprio município</span></li>
     <li>Mais grossa ou maior: maior porcentagem dos moradores.</li>
   </ul>
   <button type="button" class="legend-corner-more" popovertarget="legend-full" aria-label="Abrir a legenda completa e as ressalvas">ⓘ</button>

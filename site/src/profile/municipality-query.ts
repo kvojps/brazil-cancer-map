@@ -88,6 +88,10 @@ export function createMunicipalityQuery(initial: MapState, options: QueryOptions
     get place() { return selection?.place; },
     get state() { return state; },
     apply,
+    /** Presents the current content again, when something outside this query changes what it says. */
+    refresh() {
+      if (selection?.content) present(selection, selection.content);
+    },
     retry() {
       if (selection && !selection.pending && !selection.content) {
         return load(selection);

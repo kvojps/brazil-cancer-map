@@ -73,7 +73,8 @@ const qualityPeriod = qualityPeriodText(period);
       <li><FlowSwatch kind="marker" />O ponto marca uma cidade da própria região. Quanto maior, maior a porcentagem.</li>
     </ul>
     <p>{FLOW_CAVEAT}</p>
-    <p>Aparecem as cidades com 10% ou mais dos casos de cada região. Regiões sem seta nem ponto têm poucos casos.</p>
+    <p>No mapa do Brasil, aparecem as cidades com 10% ou mais dos casos de cada região. Regiões sem seta nem ponto têm poucos casos.</p>
+    <p>Com um município escolhido, os destinos dele ficam em destaque, com nome e porcentagem. Se o dado é só dele, a seta sai do município e o ponto é o próprio município. Se é de toda a região, a região fica contornada.</p>
   </div>
   {
     qualityPeriod && (
