@@ -12,7 +12,7 @@ Regras vigentes: [spec, seção 6.1](../spec.md#61-denominadores).
 
 ## Evidências
 
-- A série 2000–2024 foi inteiramente regravada em 07/01/2025 pelo método Ripsa pós-Censo 2022, sem quebra interna. O arquivo de 2025 é de 29/10/2025.
+- A série 2000–2024 foi inteiramente regravada em 07/01/2025 pelo método Ripsa pós-Censo 2022, sem quebra interna. O arquivo de 2025 saiu em 29/10/2025 e foi revisto em 09/11/2026. A revisão, que muda quatro municípios, está em uso desde 28/12/2026 ([detalhes](../data-sources.md#popsvs)).
 - A estimativa antiga superestimava em cerca de 5,8%. Por isso, números oficiais publicados antes de 2025 não servem como alvo de igualdade, e a conferência usa o TabNet atual.
 - A estimativa de 2022 (210,86 milhões) é maior que a contagem do Censo 2022 (203,08 milhões), porque corrige a sub-enumeração. Os dois denominadores não são intercambiáveis.
 - A NT 16/2025-DPNI usa o Censo 2022 "para todos os anos da coorte vacinal". Em Recife/2025, os denominadores locais e os oficiais são iguais: 52.868 meninas e 55.555 meninos.

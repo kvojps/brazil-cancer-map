@@ -56,12 +56,13 @@ def test_clean_reads_both_column_cases_and_preserves_municipal_history(tmp_path)
 def test_clean_uses_the_revised_table_when_the_archive_keeps_the_previous_one(tmp_path, names):
     raw, clean = tmp_path / 'raw', tmp_path / 'clean'
     raw.mkdir()
+    previous, revised = 100, 200
     archive_tables(raw / 'POPSBR25.zip', {
-        name: table(2025, [('4108601', 2, 50, 100 if '_' in name else 200)], True) for name in names})
+        name: table(2025, [('4108601', 2, 50, previous if '_2510' in name else revised)], True) for name in names})
     PopsvsSource(raw_dir=raw, clean_dir=clean).clean()
     with duckdb.connect() as db:
         rows = db.execute('SELECT * FROM read_parquet(?)', [str(clean / 'population.parquet')]).fetchall()
-    assert rows == [('410860', 2025, 2, 50, 200)]
+    assert rows == [('410860', 2025, 2, 50, revised)]
 
 
 @pytest.mark.parametrize('names', [
