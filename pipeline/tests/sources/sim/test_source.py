@@ -87,7 +87,8 @@ def test_trend_uses_population_offset_and_decreasing_mortality_is_improving(tmp_
     with duckdb.connect() as db:
         db.execute(
             "CREATE TABLE growing AS SELECT * REPLACE "
-            "(CAST(population * pow(1.10, year-2014) AS BIGINT) AS population) FROM read_parquet(?)",
+            "(CAST(population * pow(1.10, year-2014) AS BIGINT) AS population) "
+            "FROM read_parquet(?)",
             [str(path)],
         )
         db.execute("COPY growing TO ? (FORMAT PARQUET)", [str(path)])

@@ -1,8 +1,8 @@
 """Extract harmonized Vigitel interviews and publish smoking by state capital."""
 
 import csv
-import io
 import hashlib
+import io
 import json
 import math
 import os
@@ -16,10 +16,10 @@ import duckdb
 from scipy import stats
 
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
-from pipeline.territory import CAPITALS
 from pipeline.steps.compute.status import classify_lower_is_better
 from pipeline.steps.compute.trend import weighted_prevalence_trend
+from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
+from pipeline.territory import CAPITALS
 
 CITY_UFS = (
     "SE PA MG RR MS MT PR SC CE GO PB AP AL AM RN TO RS RO PE AC RJ BA MA SP PI ES DF".split()
@@ -136,11 +136,13 @@ class VigitelSource:
                 SELECT m.year, m.city, m.p,
                     sum(pow(i.weight*(i.smoker-m.p),2))/pow(m.w,2) AS variance,
                     count(*) AS sample_size
-                FROM means m JOIN interviews i USING(year,city) GROUP BY m.year,m.city,m.p,m.w ORDER BY m.year,m.city""").fetchall()
+                FROM means m JOIN interviews i USING(year,city)
+                GROUP BY m.year,m.city,m.p,m.w ORDER BY m.year,m.city""").fetchall()
             national = {
                 str(year): value
                 for year, value in db.execute("""
-                SELECT year, 100*sum(weight*smoker)/sum(weight) FROM interviews GROUP BY year""").fetchall()
+                SELECT year, 100*sum(weight*smoker)/sum(weight)
+                FROM interviews GROUP BY year""").fetchall()
             }
         (self._clean / "validation.json").write_text(json.dumps(national, allow_nan=False))
         critical = float(stats.t.ppf(0.975, count - 1))
@@ -222,7 +224,7 @@ class VigitelSource:
             profile = (
                 json.loads(path.read_text()) if path.exists() else {"uf": uf, "indicators": {}}
             )
-            profile["indicators"]["smoking"] = {kind: entry for kind in ("all", "lung")}
+            profile["indicators"]["smoking"] = dict.fromkeys(("all", "lung"), entry)
             files[f"profiles/{uf}.json"] = profile
         extract = json.loads((self._clean / "extraction.json").read_text())
         period = next(iter(data.values()))["period"]
@@ -230,6 +232,6 @@ class VigitelSource:
             self._site,
             source=self.name,
             extract=extract,
-            indicators={"smoking": {kind: period for kind in ("all", "lung")}},
+            indicators={"smoking": dict.fromkeys(("all", "lung"), period)},
         )
         publish_together(self._site, files)

@@ -6,20 +6,20 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from pipeline.steps.compute.status import classify_status, status_note
 from pipeline.steps.compute.cascade import Origin, data_origins
 from pipeline.steps.compute.interval import wilson_interval
+from pipeline.steps.compute.status import classify_status, status_note
 from pipeline.steps.compute.trend import quasi_poisson_trend, trend_window
 
 from .models import (
     CANCER_TYPES,
+    MEASURED_CASES,
+    WITHOUT_STATUS,
     CaseCounts,
     CleanRow,
     FirstTreatment,
     FlowKey,
-    MEASURED_CASES,
     MonthKey,
-    WITHOUT_STATUS,
 )
 from .treatment_flow import treatment_flow
 
@@ -190,7 +190,8 @@ def within_60_days_profiles(
 
 
 VALUE_YEARS = 3
-"""The value pools the last 3 consolidated years, steadier than any of them alone (spec, section 9)."""
+"""The value pools the last 3 consolidated years, steadier than any of them alone
+(spec, section 9)."""
 
 QUALITY_YEARS = 5
 """The quality band looks at the last 5 consolidated years (spec, section 6.3)."""
@@ -246,7 +247,8 @@ NO_DATA = {
     "ci_high": None,
     "without_treatment_info": None,
 }
-"""An insufficient municipality exports neither a class nor shares that would reveal its few cases."""
+"""An insufficient municipality exports neither a class nor shares
+that would reveal its few cases."""
 
 
 def _trend_and_shares(
@@ -255,7 +257,8 @@ def _trend_and_shares(
     value_window: tuple[int, int],
     provisional: set[int],
 ) -> dict[str, Any]:
-    """The trend class of a municipality's or a region's series, and its shares pooled over the value's years."""
+    """The trend class of a municipality's or a region's series, and its shares
+    pooled over the value's years."""
     trend = quasi_poisson_trend(
         years,
         [series[y].chemo_radio_within_60_days if y in series else 0 for y in years],
@@ -314,7 +317,8 @@ def monthly_drops(months: Mapping[MonthKey, int], *, provisional: set[int]) -> l
             reference = statistics.median(series[i - WATCH_MONTHS : i])
             if cases < DROP_SHARE * reference:
                 alerts.append(
-                    f"{treatment.value}, {month}: {cases} cases, {cases / reference:.0%} of the median "
+                    f"{treatment.value}, {month}: {cases} cases, {cases / reference:.0%} "
+                    "of the median "
                     f"of the {WATCH_MONTHS} months before ({reference:.0f})"
                 )
     return alerts
@@ -322,7 +326,8 @@ def monthly_drops(months: Mapping[MonthKey, int], *, provisional: set[int]) -> l
 
 @dataclass
 class PainelResult:
-    """Calculated map layers, displayed profile series, treatment flows and informative monthly alerts."""
+    """Calculated map layers, displayed profile series, treatment flows
+    and informative monthly alerts."""
 
     layers: dict[str, dict[str, Any]]
     profiles: dict[str, dict[str, Any]]

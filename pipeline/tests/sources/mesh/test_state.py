@@ -1,10 +1,10 @@
 """Mesh state can travel without the original raw cache or network."""
 
 import json
-from pathlib import Path
 import shutil
 import socket
 import tarfile
+from pathlib import Path
 
 import pytest
 

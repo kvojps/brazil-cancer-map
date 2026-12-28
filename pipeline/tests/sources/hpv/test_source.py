@@ -1,12 +1,12 @@
 """HPV source behavior at the monthly-file boundary."""
 
 import csv
-from datetime import UTC, datetime
 import io
 import json
-from pathlib import Path
 import shutil
 import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
 
 import duckdb
 import pytest
@@ -20,8 +20,8 @@ from pipeline.tests.sources.hpv.helpers import prepared_source
 def test_restored_state_reproduces_the_independent_2026_contract(
     tmp_path, monkeypatch, execution_year
 ):
-    from pipeline.steps.export import pipeline_version
     from pipeline.operations.release import export_state, restore_state
+    from pipeline.steps.export import pipeline_version
 
     source, site, clean = prepared_source(tmp_path, last_year=2026)
     state = tmp_path / "state"
@@ -184,6 +184,7 @@ def test_monthly_extract_counts_people_once_and_removes_raw(tmp_path, monkeypatc
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("vaccination.csv", stream.getvalue().encode("latin1"))
     from functools import partial
+
     from pipeline.cli import main
 
     monkeypatch.setattr(
@@ -378,6 +379,7 @@ def test_official_comparison_is_required_and_divergence_blocks_publication(tmp_p
 
 def test_current_year_uses_catalog_boundary_and_rejects_internal_gaps(tmp_path):
     from datetime import UTC, datetime
+
     import pytest
 
     current = datetime.now(UTC).year
@@ -405,8 +407,9 @@ def test_current_year_uses_catalog_boundary_and_rejects_internal_gaps(tmp_path):
 
 def test_download_discovers_catalog_and_never_swallows_advertised_failures(tmp_path, monkeypatch):
     import pytest
-    from pipeline.steps.download import DownloadError, RemoteInfo
+
     from pipeline.sources.hpv.audit import CATALOG_ROOT, MONTHS, S3_ROOT
+    from pipeline.steps.download import DownloadError, RemoteInfo
 
     current = datetime.now(UTC).year
     clean = tmp_path / "clean"
@@ -550,6 +553,7 @@ def test_audit_command_reconstructs_locally_without_changing_official_publicatio
     tmp_path, monkeypatch
 ):
     from functools import partial
+
     from pipeline.cli import main
 
     source, site, clean = prepared_source(tmp_path)

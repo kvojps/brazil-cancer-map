@@ -1,8 +1,8 @@
 """Frozen pre-reorganization Painel calculation and intermediate results (#13)."""
 
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 from pipeline.cli import main
 from pipeline.sources.painel import PainelSource

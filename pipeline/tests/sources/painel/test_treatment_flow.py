@@ -100,9 +100,10 @@ FLOWS = {
     # A region whose cases do not reach the minimum either.
     (ARIQUEMES, ARIQUEMES): (10, 5, 5),
 }
+HISTORY = {PORTO_VELHO: 100}
 
 
-def published(tmp_path, flows=FLOWS, history={PORTO_VELHO: 100}, cancer_type="all"):
+def published(tmp_path, flows=FLOWS, history=HISTORY, cancer_type="all"):
     source, _, site = build_source(tmp_path, flows, history)
     source.compute()
     source.validate()
@@ -198,7 +199,8 @@ def test_the_national_map_takes_the_regional_destinations_from_exactly_10_percen
 
 
 def blocked(tmp_path, match, *, flows=FLOWS, damage=None):
-    """The publication stops and nothing reaches the site. `damage` changes the calculated document."""
+    """The publication stops and nothing reaches the site. `damage`
+    changes the calculated document."""
     source, clean, site = build_source(tmp_path, flows, {PORTO_VELHO: 100})
     source.compute()
     path = clean / "layers" / "all-treatment-flow.json"
@@ -277,7 +279,8 @@ def test_an_origin_with_data_in_the_60_days_and_no_flow_publishes_nothing(tmp_pa
 def test_a_state_from_before_the_flow_says_what_to_do_and_publishes_nothing(tmp_path, capsys, step):
     source, clean, site = build_source(tmp_path, FLOWS, {PORTO_VELHO: 100})
     source.compute()
-    # The state of data-2026-12-25 and earlier: neither the counts nor the flows calculated from them.
+    # The state of data-2026-12-25 and earlier: neither the counts nor the flows
+    # calculated from them.
     (clean / "treatment_flows.parquet").unlink()
     for path in (clean / "layers").glob("*-treatment-flow.json"):
         path.unlink()
@@ -338,7 +341,8 @@ def test_the_release_state_recalculates_the_flow_elsewhere_and_only_it_carries_c
 
     with duckdb.connect() as db:
         counts = db.execute(
-            "SELECT year, cases FROM read_parquet(?) WHERE residence = ? AND destination = ? AND cancer_type = 'all'"
+            "SELECT year, cases FROM read_parquet(?) WHERE residence = ? AND destination = ? "
+            "AND cancer_type = 'all'"
             " AND year >= 2022 ORDER BY year",
             [str(restored / "painel/treatment_flows.parquet"), PORTO_VELHO, VILHENA],
         ).fetchall()
@@ -346,7 +350,8 @@ def test_the_release_state_recalculates_the_flow_elsewhere_and_only_it_carries_c
             "SELECT path, value FROM read_parquet(?)", [str(assets / "treatment_flow.parquet")]
         ).fetchall()
     assert counts == [(2022, 3), (2023, 3), (2024, 3)]
-    # Vilhena received 9 residents: it is in the state, and nowhere in the open table as a destination.
+    # Vilhena received 9 residents: it is in the state, and nowhere
+    # in the open table as a destination.
     assert not any(VILHENA in value for _, value in table)
     numbers = {
         key

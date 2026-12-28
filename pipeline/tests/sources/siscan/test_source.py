@@ -148,7 +148,8 @@ def test_population_offset_and_above_expected_note_are_not_clamped(tmp_path):
         db.execute("CREATE TABLE population AS SELECT * FROM read_parquet(?)", [str(path)])
         # Constant examination counts with declining population must improve.
         db.execute(
-            "UPDATE population SET population = 100 - 10*(year-2016) WHERE municipality='261160' AND sex=2 AND age=50"
+            "UPDATE population SET population = 100 - 10*(year-2016) WHERE municipality='261160' "
+            "AND sex=2 AND age=50"
         )
         db.execute("COPY population TO ? (FORMAT PARQUET)", [str(path)])
     source.clean()

@@ -1,7 +1,7 @@
 """HPV state shared by the HPV tests."""
 
-from datetime import UTC, datetime
 import json
+from datetime import UTC, datetime
 
 import duckdb
 
@@ -26,7 +26,8 @@ def prepared_source(tmp_path, last_year=2021):
         # A complete age/sex census slice: 120 residents in one municipality,
         # 12 in another (uses the region), and 12 in an isolated region.
         db.execute(
-            "CREATE TABLE census (municipality VARCHAR, sex VARCHAR, age INTEGER, population INTEGER)"
+            "CREATE TABLE census (municipality VARCHAR, sex VARCHAR, age INTEGER, "
+            "population INTEGER)"
         )
         db.executemany(
             "INSERT INTO census VALUES (?,?,?,?)",
@@ -39,13 +40,15 @@ def prepared_source(tmp_path, last_year=2021):
         )
         db.execute("COPY census TO ? (FORMAT PARQUET)", [str(clean / "census.parquet")])
         db.execute(
-            "CREATE TABLE legacy (year INTEGER, municipality VARCHAR, sex VARCHAR, age INTEGER, vaccinated INTEGER)"
+            "CREATE TABLE legacy (year INTEGER, municipality VARCHAR, sex VARCHAR, age INTEGER, "
+            "vaccinated INTEGER)"
         )
         # A person vaccinated at 9 in 2019 remains eligible at 10 in 2020 and 11 in 2021.
         db.execute("INSERT INTO legacy VALUES (2019,'110001','F',9,1)")
         db.execute("COPY legacy TO ? (FORMAT PARQUET)", [str(clean / "legacy.parquet")])
         db.execute(
-            "CREATE TABLE doses (patient VARCHAR, sex VARCHAR, municipality VARCHAR, date DATE, age INTEGER)"
+            "CREATE TABLE doses (patient VARCHAR, sex VARCHAR, municipality VARCHAR, date DATE, "
+            "age INTEGER)"
         )
         db.execute("INSERT INTO doses VALUES ('one','M','110001','2020-01-02',9)")
         for year in range(2020, last_year + 1):
@@ -54,7 +57,8 @@ def prepared_source(tmp_path, last_year=2021):
                 folder.mkdir(parents=True, exist_ok=True)
                 path = folder / f"{month:02}.parquet"
                 db.execute(
-                    "COPY (SELECT * FROM doses WHERE year(date)=? AND month(date)=?) TO ? (FORMAT PARQUET)",
+                    "COPY (SELECT * FROM doses WHERE year(date)=? AND month(date)=?) TO ? "
+                    "(FORMAT PARQUET)",
                     [year, month, str(path)],
                 )
                 path.with_suffix(".json").write_text(
@@ -69,7 +73,8 @@ def prepared_source(tmp_path, last_year=2021):
         # The same person has a second dose in another month/year: still counted only once.
         path = clean / "months/2021/02.parquet"
         db.execute(
-            "COPY (SELECT 'one' AS patient, 'M' AS sex, '110001' AS municipality, DATE '2021-02-02' AS date, 10 AS age) TO ? (FORMAT PARQUET)",
+            "COPY (SELECT 'one' AS patient, 'M' AS sex, '110001' AS municipality, "
+            "DATE '2021-02-02' AS date, 10 AS age) TO ? (FORMAT PARQUET)",
             [str(path)],
         )
     (clean / "legacy.json").write_text(

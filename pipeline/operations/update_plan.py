@@ -4,11 +4,10 @@ from collections.abc import Sequence
 
 from pipeline.registry import SourceDefinition, validate_registry
 
-
 type UpdatePlan = list[list[str]]
 
 
-def plan_update(selected: Sequence[str], registry: Sequence[SourceDefinition]) -> UpdatePlan:
+def plan_update(selected: Sequence[str], registry: Sequence[SourceDefinition]) -> UpdatePlan:  # noqa: C901
     """Validate selection and expand registry relations into ordered name groups."""
     validate_registry(registry)
     names = [definition.name for definition in registry]

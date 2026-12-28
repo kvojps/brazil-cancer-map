@@ -8,7 +8,8 @@ from pipeline.steps.compute.interval import wilson_interval
 @pytest.mark.parametrize(
     ("count", "total", "low", "high"),
     [
-        # Newcombe 1998, "Two-sided confidence intervals for the single proportion", table I, method 3.
+        # Newcombe 1998, "Two-sided confidence intervals for the single proportion",
+        # table I, method 3.
         (81, 263, 25.53, 36.62),
         (15, 148, 6.24, 16.05),
         (1, 29, 0.61, 17.18),

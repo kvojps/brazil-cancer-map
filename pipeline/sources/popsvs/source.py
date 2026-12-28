@@ -10,8 +10,8 @@ from pathlib import Path
 import dbfread
 import duckdb
 
-from pipeline.steps.download import fetch, list_ftp
 from pipeline.paths import CLEAN_DIR, RAW_DIR
+from pipeline.steps.download import fetch, list_ftp
 
 FTP_ROOT = "ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/"
 # Rounded 2022 state populations, in millions. Broad bounds span 2000–2025;
@@ -126,13 +126,16 @@ class PopsvsSource:
             invalid = db.execute("""SELECT count(*) FROM population WHERE
                 NOT regexp_full_match(municipality, '[0-9]{6}') OR year NOT BETWEEN 2000 AND 2025
                 OR sex NOT IN (1,2) OR age NOT BETWEEN 0 AND 80 OR population < 0
-                OR municipality IS NULL OR year IS NULL OR sex IS NULL OR age IS NULL OR population IS NULL""").fetchone()
-            incomplete = db.execute("""SELECT municipality, year FROM population GROUP BY municipality, year
+                OR municipality IS NULL OR year IS NULL OR sex IS NULL
+                OR age IS NULL OR population IS NULL""").fetchone()
+            incomplete = db.execute("""SELECT municipality, year FROM population
+                GROUP BY municipality, year
                 HAVING count(*) != 162 OR count(DISTINCT (sex, age)) != 162""").fetchall()
             if invalid is None or invalid[0] or incomplete:
                 raise ValueError("invalid or incomplete POPSVS population cells")
             totals = db.execute(
-                "SELECT year, substr(municipality,1,2), sum(population) FROM population GROUP BY ALL"
+                "SELECT year, substr(municipality,1,2), sum(population) FROM population "
+                "GROUP BY ALL"
             ).fetchall()
         national: dict[int, int] = {}
         states: dict[int, set[str]] = {}

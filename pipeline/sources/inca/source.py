@@ -32,7 +32,7 @@ class IncaSource:
         """No statistics: these are the INCA counts, without a municipal estimate."""
         self.validate()
 
-    def validate(self) -> None:
+    def validate(self) -> None:  # noqa: C901
         data = self._read()
         if data.get("edition") != "2026–2028" or data.get("annual_year") != 2026:
             raise ValueError("expected the 2026–2028 INCA edition and annual counts")

@@ -13,12 +13,12 @@ import datasus_dbc
 import dbfread
 import duckdb
 
-from pipeline.steps.compute.cascade import Origin, data_origins
-from pipeline.steps.download import FtpTransport, Transport, fetch
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
+from pipeline.steps.compute.cascade import Origin, data_origins
 from pipeline.steps.compute.population import Population
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 from pipeline.steps.compute.trend import quasi_poisson_trend, trend_window
+from pipeline.steps.download import FtpTransport, Transport, fetch
+from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 
 YEARS = tuple(range(2014, 2026))
 WEIGHTS = dict(
@@ -60,7 +60,9 @@ SOURCE = {
     "name": "SIM (DATASUS/Ministério da Saúde)",
     "url": FTP_ROOT,
     "conditions": "Dados abertos do Ministério da Saúde; reutilização com citação da fonte.",
-    "period": f"Óbitos por residência e causa básica, {YEARS[0]}–{YEARS[-1]}, sem anos preliminares.",
+    "period": (
+        f"Óbitos por residência e causa básica, {YEARS[0]}–{YEARS[-1]}, sem anos preliminares."
+    ),
 }
 OFFICIAL_FIGURES = Path(__file__).resolve().parent / "official-figures.json"
 
@@ -124,7 +126,7 @@ class SimSource:
             name = f"DOBR{year}.dbc"
             fetch(FTP_ROOT + name, self._raw_dir / name, transport=self._transport)
 
-    def clean(self) -> None:
+    def clean(self) -> None:  # noqa: C901
         counts: dict[tuple[int, str, str, int], float] = defaultdict(float)
         uterus: dict[tuple[int, str, int], dict[str, int]] = defaultdict(lambda: defaultdict(int))
         for year in YEARS:
@@ -196,7 +198,9 @@ class SimSource:
         )
         with duckdb.connect() as db:
             db.execute(
-                "CREATE TABLE deaths(year INTEGER, municipality VARCHAR, cancer_type VARCHAR, age_group INTEGER, deaths DOUBLE, unadjusted_deaths BIGINT, adjustment_calculable BOOLEAN)"
+                "CREATE TABLE deaths(year INTEGER, municipality VARCHAR, cancer_type VARCHAR, "
+                "age_group INTEGER, deaths DOUBLE, unadjusted_deaths BIGINT, "
+                "adjustment_calculable BOOLEAN)"
             )
             if counts:
                 db.executemany(
@@ -218,7 +222,7 @@ class SimSource:
             )
         )
 
-    def compute(self) -> None:
+    def compute(self) -> None:  # noqa: C901
         listing = json.loads((self._site_data_dir / "municipalities.json").read_text())
         regions = {m["code"]: m["immediate_region"] for m in listing["municipalities"]}
         with duckdb.connect() as db:
@@ -229,7 +233,8 @@ class SimSource:
         computed: dict[str, Any] = {}
         validation: dict[str, Any] = {}
         for cancer, sex in CANCERS.items():
-            # Aggregate deaths and denominators before standardizing, including for regional fallback.
+            # Aggregate deaths and denominators before standardizing,
+            # including for regional fallback.
             deaths: dict[tuple[str, int, int], float] = defaultdict(float)
             unadjusted: dict[tuple[str, int, int], float] = defaultdict(float)
             unadjusted_totals: dict[tuple[str, int], float] = defaultdict(float)
@@ -381,7 +386,7 @@ class SimSource:
         (self._clean_dir / "computed.json").write_text(json.dumps(computed, allow_nan=False))
         (self._clean_dir / "validation.json").write_text(json.dumps(validation, allow_nan=False))
 
-    def _validate_c55(self, computed: dict[str, Any], regions: dict[str, str]) -> None:
+    def _validate_c55(self, computed: dict[str, Any], regions: dict[str, str]) -> None:  # noqa: C901
         report: dict[str, Any] = {"passed": False, "years": list(YEARS)}
         path = self._clean_dir / "c55-validation.json"
         try:

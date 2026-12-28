@@ -1,7 +1,7 @@
 """Observable update behavior before the module reorganization (#13)."""
 
-from datetime import UTC, datetime
 import json
+from datetime import UTC, datetime
 
 import pytest
 
@@ -188,6 +188,7 @@ def test_public_registry_preserves_source_order(tmp_path):
 
 def test_direct_sim_compute_uses_existing_snapshot_population(tmp_path, monkeypatch):
     import shutil
+
     from pipeline.tests.sources.sim.helpers import fixture_source
 
     source, clean, site = fixture_source(tmp_path, monkeypatch)

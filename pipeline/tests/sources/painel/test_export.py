@@ -2,10 +2,10 @@ import json
 
 import pytest
 
-from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
 from pipeline.sources.painel import PainelSource
-from pipeline.sources.painel.validation import PainelValidationError
+from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
 from pipeline.sources.painel.persistence import write_clean
+from pipeline.sources.painel.validation import PainelValidationError
 from pipeline.tests.sources.painel.helpers import tabnet_page
 
 YEARS = range(2014, 2027)
@@ -35,7 +35,8 @@ def build_source(
 ):
     """A Painel source whose clean step already ran: one municipality in Rondônia,
     with, for every cancer type, 1000 cases a year, 600 of them within 60 days and 100 without
-    treatment information; 500 treated with chemotherapy or radiotherapy, 200 of them within 60 days."""
+    treatment information; 500 treated with chemotherapy or radiotherapy, 200 of them within
+    60 days."""
     raw, clean, site = tmp_path / "raw", tmp_path / "clean", tmp_path / "site"
     counts = {
         (year, "110020", cancer_type): CaseCounts(
@@ -157,7 +158,8 @@ def test_the_published_layer_says_the_trend_and_the_value_are_measured_on_chemo_
     assert layer["period"]["value_cases"] == "chemo_radio"
     assert layer["source"]["period"] == (
         "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). "
-        "Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; "
+        "Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia "
+        "ou radioterapia; "
         "margem do valor: intervalo de 95% de Wilson; "
         "% sem informação de 2022–2024 sobre todos os casos diagnosticados; "
         "faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
@@ -201,7 +203,8 @@ def test_a_monthly_drop_alerts_the_maintainer_and_still_publishes(tmp_path, caps
 
     assert (site / "map" / "within_60_days" / "all.json").exists()
     assert capsys.readouterr().err == (
-        "painel: alert: surgery, 2024-04: 10 cases, 33% of the median of the 12 months before (30)\n"
+        "painel: alert: surgery, 2024-04: 10 cases, 33% of the median of the 12 "
+        "months before (30)\n"
     )
 
 

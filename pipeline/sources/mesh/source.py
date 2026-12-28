@@ -9,8 +9,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from pipeline.steps.download import Transport, fetch
 from pipeline.paths import CLEAN_DIR, MAPSHAPER, RAW_DIR, SITE_DATA_DIR
+from pipeline.steps.download import Transport, fetch
 from pipeline.steps.export import publish_together
 
 MESH_URL = (

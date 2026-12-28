@@ -73,7 +73,8 @@ def test_export_rechecks_uf_counts_and_preserves_previous_publication(tmp_path):
     )
     with duckdb.connect() as db:
         db.execute(
-            "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, habilitations VARCHAR[])"
+            "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, "
+            "habilitations VARCHAR[])"
         )
         db.execute("INSERT INTO facilities VALUES ('0000001', '261160', 'Hospital', ['1707'])")
         db.execute("COPY facilities TO ? (FORMAT PARQUET)", [str(clean / "facilities.parquet")])
@@ -186,7 +187,8 @@ def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_p
     (clean / "nearby.json").write_text(json.dumps(nearby))
     with duckdb.connect() as db:
         db.execute(
-            "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, habilitations VARCHAR[])"
+            "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, "
+            "habilitations VARCHAR[])"
         )
         db.executemany("INSERT INTO facilities VALUES (?, ?, ?, ?)", rows)
         db.execute("COPY facilities TO ? (FORMAT PARQUET)", [str(clean / "facilities.parquet")])

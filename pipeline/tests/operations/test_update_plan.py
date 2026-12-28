@@ -63,8 +63,8 @@ def test_mesh_includes_future_entries_in_registry_order():
 
 
 def test_expansion_is_transitive_and_acceptance_only_joins_selected_participants():
-    from pipeline.registry import SourceInput
     from pipeline.operations.update_plan import plan_update
+    from pipeline.registry import SourceInput
 
     registry = (
         definition("population"),
@@ -87,8 +87,8 @@ def test_expansion_is_transitive_and_acceptance_only_joins_selected_participants
 def test_invalid_selection_and_registry_are_rejected_without_construction():
     import pytest
 
-    from pipeline.registry import SourceInput
     from pipeline.operations.update_plan import plan_update
+    from pipeline.registry import SourceInput
 
     for selected in ([], ["missing"]):
         with pytest.raises(ValueError, match="Select known sources"):

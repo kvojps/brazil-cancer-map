@@ -139,7 +139,7 @@ def _treatment_flow_problems(
     ]
 
 
-def check(
+def check(  # noqa: C901
     rows: Sequence[CleanRow],
     layers: Mapping[str, Any],
     tables: Mapping[tuple[str, int], Mapping[str, UfShare]],
@@ -148,7 +148,8 @@ def check(
     flows: Mapping[str, Any],
     flow_counts: Mapping[FlowKey, int],
 ) -> None:
-    """Apply blocking official comparisons, layer checks and treatment flow checks to loaded data."""
+    """Apply blocking official comparisons, layer checks and treatment flow checks
+    to loaded data."""
     by_year: dict[int, dict[str, CaseCounts]] = {}
     for row in rows:
         if row.cancer_type == TABNET_CANCER_TYPE:

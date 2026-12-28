@@ -4,7 +4,7 @@ from copy import deepcopy
 from dataclasses import asdict
 from typing import Any
 
-from pipeline.sources.hpv.models import HpvResult, SOURCE
+from pipeline.sources.hpv.models import SOURCE, HpvResult
 
 
 def documents(
@@ -45,6 +45,6 @@ def documents(
             "uf_trend": None,
             "series": {key: data["series"][key] for key in sorted(keys)},
         }
-        profile["indicators"]["hpv"] = {cancer_type: published for cancer_type in ("all", "cervix")}
+        profile["indicators"]["hpv"] = dict.fromkeys(("all", "cervix"), published)
         files[name] = profile
     return files

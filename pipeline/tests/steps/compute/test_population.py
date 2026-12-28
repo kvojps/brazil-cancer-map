@@ -8,10 +8,13 @@ def population_file(tmp_path):
     path = tmp_path / "population.parquet"
     with duckdb.connect() as db:
         db.execute(
-            "CREATE TABLE population (municipality VARCHAR, year INTEGER, sex INTEGER, age INTEGER, population BIGINT)"
+            "CREATE TABLE population (municipality VARCHAR, year INTEGER, sex INTEGER, "
+            "age INTEGER, population BIGINT)"
         )
         db.execute(
-            "INSERT INTO population VALUES ('261160',2024,2,49,10), ('261160',2024,2,50,20), ('261160',2024,2,69,30), ('261160',2024,2,70,40), ('261160',2024,1,50,60), ('510183',2025,2,50,5), ('261160',2025,2,80,7)"
+            "INSERT INTO population VALUES ('261160',2024,2,49,10), ('261160',2024,2,50,20), "
+            "('261160',2024,2,69,30), ('261160',2024,2,70,40), ('261160',2024,1,50,60), "
+            "('510183',2025,2,50,5), ('261160',2025,2,80,7)"
         )
         db.execute("COPY population TO ? (FORMAT PARQUET)", [str(path)])
     return Population(path)

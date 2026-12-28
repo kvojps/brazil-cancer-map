@@ -99,7 +99,7 @@ def download_fixed_inputs(raw_dir: Path, clean_dir: Path, *, include_legacy: boo
             )
             path = raw_dir / f"tabnet-{year}-{sex}.html"
 
-            def query() -> bytes:
+            def query(request: urllib.request.Request = request) -> bytes:
                 with urllib.request.urlopen(request, timeout=180) as response:
                     return bytes(response.read())
 
@@ -109,7 +109,8 @@ def download_fixed_inputs(raw_dir: Path, clean_dir: Path, *, include_legacy: boo
     destination = clean_dir / "legacy.parquet"
     with duckdb.connect() as db:
         db.execute(
-            "CREATE TABLE legacy (year INTEGER, municipality VARCHAR, sex VARCHAR, age INTEGER, vaccinated BIGINT)"
+            "CREATE TABLE legacy (year INTEGER, municipality VARCHAR, sex VARCHAR, age INTEGER, "
+            "vaccinated BIGINT)"
         )
         db.executemany("INSERT INTO legacy VALUES (?,?,?,?,?)", records)
         db.execute("COPY legacy TO ? (FORMAT PARQUET)", [str(destination)])
@@ -182,7 +183,8 @@ def clean_census(path: Path, destination: Path) -> None:
     partial = destination.with_suffix(".parquet.part")
     with duckdb.connect() as db:
         db.execute(
-            "CREATE TABLE census (municipality VARCHAR, sex VARCHAR, age INTEGER, population BIGINT)"
+            "CREATE TABLE census (municipality VARCHAR, sex VARCHAR, age INTEGER, "
+            "population BIGINT)"
         )
         db.executemany("INSERT INTO census VALUES (?,?,?,?)", records)
         db.execute("COPY census TO ? (FORMAT PARQUET)", [str(partial)])

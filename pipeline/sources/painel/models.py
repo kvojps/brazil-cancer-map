@@ -8,7 +8,8 @@ from typing import NamedTuple
 TREATMENT_ALL_CANCERS = frozenset(
     f"C{n:02d}" for n in range(98) if n != 44 and n != 73 and not 76 <= n <= 80
 )
-"""'Todos os cânceres' in the treatment axis: C00–C97 without C44, C73 and C76–C80 (spec, section 5)."""
+"""'Todos os cânceres' in the treatment axis: C00–C97 without C44, C73 and C76–C80
+(spec, section 5)."""
 
 CANCER_TYPES: dict[str, Callable[[str], bool]] = {
     "all": TREATMENT_ALL_CANCERS.__contains__,
@@ -49,7 +50,7 @@ class CaseCounts:
     chemo_radio_within_60_days: int = 0
     """Of those, the ones treated within 60 days: value and trend numerator."""
 
-    def __add__(self, other: "CaseCounts") -> "CaseCounts":
+    def __add__(self, other: CaseCounts) -> CaseCounts:
         return CaseCounts(*(a + b for a, b in zip(astuple(self), astuple(other), strict=True)))
 
 
@@ -80,9 +81,11 @@ MonthKey = tuple[str, FirstTreatment]
 class PainelCounts:
     by_municipality: dict[CountKey, CaseCounts]
     by_month: dict[MonthKey, int]
-    """National 'Todos' cases by diagnosis month and first treatment, to watch for registry breaks."""
+    """National 'Todos' cases by diagnosis month and first treatment,
+    to watch for registry breaks."""
     by_destination: dict[FlowKey, int]
-    """Chemo/radio cases by where the treatment started: the same cases as `CaseCounts.chemo_radio`."""
+    """Chemo/radio cases by where the treatment started: the same cases as
+    `CaseCounts.chemo_radio`."""
 
 
 MEASURED_CASES = "chemo_radio"

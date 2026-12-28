@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import zipfile
 from collections.abc import Iterable, Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
 from typing import Any
@@ -16,15 +16,17 @@ import datasus_dbc
 import dbfread
 import duckdb
 
-from pipeline.steps.download import fetch, list_ftp
 from pipeline.paths import CLEAN_DIR, MAPSHAPER, RAW_DIR, SITE_DATA_DIR
+from pipeline.steps.download import fetch, list_ftp
 from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 
 FTP_ROOT = "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/"
 SOURCE = {
     "name": "Ministério da Saúde/DATASUS — CNES",
     "url": FTP_ROOT,
-    "conditions": "Dados públicos do CNES. Cite Ministério da Saúde/DATASUS, competência e extração.",
+    "conditions": (
+        "Dados públicos do CNES. Cite Ministério da Saúde/DATASUS, competência e extração."
+    ),
 }
 UF_COUNT_RANGES = {
     "AC": (1, 10),
@@ -191,7 +193,7 @@ class CnesSource:
             json.dumps(
                 {
                     "period": "20" + month,
-                    "extracted_at": datetime.now(timezone.utc).isoformat(),
+                    "extracted_at": datetime.now(UTC).isoformat(),
                     "files": [
                         f"{kind}{uf}{month}.dbc"
                         for kind in ("HB", "ST")
@@ -232,7 +234,8 @@ class CnesSource:
         self._clean_dir.mkdir(parents=True, exist_ok=True)
         with duckdb.connect() as db:
             db.execute(
-                "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, habilitations VARCHAR[])"
+                "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, "
+                "habilitations VARCHAR[])"
             )
             if facilities:
                 db.executemany(
@@ -352,7 +355,8 @@ class CnesSource:
                 "SELECT * FROM read_parquet(?) ORDER BY cnes",
                 [str(self._clean_dir / "facilities.parquet")],
             ).fetchall()
-        return [dict(zip(("cnes", "municipality", "name", "habilitations"), row)) for row in rows]
+        columns = ("cnes", "municipality", "name", "habilitations")
+        return [dict(zip(columns, row, strict=True)) for row in rows]
 
 
 def _dbc_records(path: Path) -> Iterable[dict[str, str]]:

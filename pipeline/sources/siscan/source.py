@@ -4,18 +4,19 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import duckdb
 
-from pipeline.steps.compute.cascade import Origin, data_origins
-from pipeline.steps.download import FtpTransport, Transport, fetch, with_retries
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
+from pipeline.steps.compute.cascade import Origin, data_origins
 from pipeline.steps.compute.population import Population
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 from pipeline.steps.compute.status import classify_status, status_note
 from pipeline.steps.compute.trend import quasi_poisson_trend
+from pipeline.steps.download import FtpTransport, Transport, fetch, with_retries
+from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 
 YEARS = tuple(range(2016, 2026))
 """Fixed historical window: cytopathology must never acquire a new year."""
@@ -31,7 +32,8 @@ MAXIMUM_RATIO = 10
 """Operational checks: flag ratios above two; block publication above ten (never clamp)."""
 
 type Series = dict[int, tuple[int, float]]
-"""Year → (screening examinations, eligible female population divided by the examination interval)."""
+"""Year → (screening examinations, eligible female population
+divided by the examination interval)."""
 
 
 def screening_result(series: Series, provisional: set[int]) -> dict[str, Any]:
@@ -143,7 +145,8 @@ SCREENINGS = {
         64,
         3,
         ("all", "cervix"),
-        "Citopatológicos em mulheres de 25–64 anos, 2016–2025, por residência. Série encerrada em 2025.",
+        "Citopatológicos em mulheres de 25–64 anos, 2016–2025, por residência. Série encerrada "
+        "em 2025.",
         "CO_ANO_LIBERACAO",
     ),
 }
@@ -177,7 +180,7 @@ class SiscanSource:
         for year in YEARS:
             path = self._raw_dir / f"{self._screening.file_prefix}_{year}.csv"
             url = FTP_ROOT + path.name
-            remote = with_retries(lambda: self._transport.head(url), f"inspect {path.name}")
+            remote = with_retries(partial(self._transport.head, url), f"inspect {path.name}")
             metadata_path = self._clean_dir / "exams" / f"{year}.json"
             if metadata_path.exists() and metadata_path.with_suffix(".parquet").exists():
                 previous = json.loads(metadata_path.read_text())
@@ -214,7 +217,8 @@ class SiscanSource:
                 f"""COPY (SELECT CAST({self._screening.year_column} AS INTEGER) AS year,
                 trim(CO_MUN_RESIDENCIA) AS municipality, count(*) AS exams
                 FROM read_csv(?, delim=';', header=true, all_varchar=true)
-                WHERE try_cast(CO_IDADE_PACIENTE AS INTEGER) BETWEEN {self._screening.min_age} AND {self._screening.max_age}
+                WHERE try_cast(CO_IDADE_PACIENTE AS INTEGER)
+                    BETWEEN {self._screening.min_age} AND {self._screening.max_age}
                 AND trim(SG_SEXO) = 'F' {screening_filter}
                 GROUP BY ALL) TO ? (FORMAT PARQUET)""",
                 [str(path), str(partial)],
@@ -323,9 +327,9 @@ class SiscanSource:
                 "uf_trend": computed["uf_trends"][next(iter(codes))[:2]],
                 "series": {key: computed["series"][key] for key in sorted(keys)},
             }
-            profile["indicators"][self._indicator] = {
-                cancer_type: data for cancer_type in self._screening.cancer_types
-            }
+            profile["indicators"][self._indicator] = dict.fromkeys(
+                self._screening.cancer_types, data
+            )
             files[name] = profile
         extracts = [
             json.loads((self._clean_dir / "exams" / f"{year}.json").read_text()) for year in YEARS
@@ -339,9 +343,7 @@ class SiscanSource:
                 "files": [e["file"] for e in extracts],
             },
             indicators={
-                self._indicator: {
-                    cancer_type: layer["period"] for cancer_type in self._screening.cancer_types
-                }
+                self._indicator: dict.fromkeys(self._screening.cancer_types, layer["period"])
             },
         )
         publish_together(self._site_data_dir, files)

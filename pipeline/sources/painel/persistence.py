@@ -7,6 +7,7 @@ from typing import Any
 
 import duckdb
 
+from .compute import PainelResult
 from .models import (
     CANCER_TYPES,
     CaseCounts,
@@ -17,8 +18,6 @@ from .models import (
     MonthKey,
     provisional_years,
 )
-from .compute import PainelResult
-
 
 FLOWS_FILE = "treatment_flows.parquet"
 
@@ -41,7 +40,8 @@ def write_clean(
     with duckdb.connect() as db:
         db.execute(
             "CREATE TABLE cases (year INTEGER, municipality VARCHAR, cancer_type VARCHAR,"
-            " provisional BOOLEAN, cases INTEGER, within_60_days INTEGER, without_treatment_info INTEGER,"
+            " provisional BOOLEAN, cases INTEGER, within_60_days INTEGER, "
+            "without_treatment_info INTEGER,"
             " chemo_radio INTEGER, chemo_radio_within_60_days INTEGER)"
         )
         db.executemany(
@@ -109,7 +109,8 @@ def read_flow_counts(clean_dir: Path) -> dict[FlowKey, int]:
     path = clean_dir / FLOWS_FILE
     if not path.exists():
         raise FileNotFoundError(
-            f"no {FLOWS_FILE} in {clean_dir}: this state predates the treatment flow; run the clean step again"
+            f"no {FLOWS_FILE} in {clean_dir}: this state predates the treatment flow; run the "
+            "clean step again"
         )
     with duckdb.connect() as db:
         rows = db.execute(

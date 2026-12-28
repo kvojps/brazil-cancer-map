@@ -4,16 +4,18 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pipeline.steps.download import HttpTransport, Transport, with_retries
-from pipeline.sources.hpv.historical_inputs import download_fixed_inputs
-from pipeline.sources.hpv.vaccination_data import download_official_cohorts
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
-from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 from pipeline.sources.hpv.compute import calculate
 from pipeline.sources.hpv.export import documents
-from pipeline.sources.hpv.models import HpvResult, SOURCE
+from pipeline.sources.hpv.historical_inputs import download_fixed_inputs
+from pipeline.sources.hpv.models import SOURCE, HpvResult
 from pipeline.sources.hpv.persistence import read_census, read_official, read_result, write_result
+from pipeline.sources.hpv.vaccination_data import download_official_cohorts
 from pipeline.sources.hpv.validation import check
+from pipeline.steps.download import HttpTransport, Transport, with_retries
+from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
+
+VALIDATION_PATH = Path(__file__).resolve().parent / "official-figures.json"
 
 
 class HpvSource:
@@ -26,7 +28,7 @@ class HpvSource:
         clean_dir: Path = CLEAN_DIR / "hpv",
         site_data_dir: Path = SITE_DATA_DIR,
         years: tuple[int, ...] | None = None,
-        validation_path: Path = Path(__file__).resolve().parent / "official-figures.json",
+        validation_path: Path = VALIDATION_PATH,
         transport: Transport | None = None,
     ) -> None:
         if years is None:
@@ -102,6 +104,6 @@ class HpvSource:
                 "extracted_at": official["extracted_at"],
                 "files": ["official.json", "census.parquet"],
             },
-            indicators={"hpv": {cancer_type: result.period for cancer_type in ("all", "cervix")}},
+            indicators={"hpv": dict.fromkeys(("all", "cervix"), result.period)},
         )
         publish_together(self._site_data_dir, files)

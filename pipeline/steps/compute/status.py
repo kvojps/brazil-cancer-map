@@ -11,7 +11,8 @@ ABOVE_EXPECTED_NOTE = (
 
 
 def classify_status(value: float | None, *, reference: float, whole: float = 100) -> Status | None:
-    """The class of an unrounded value; `whole` is what 100% is worth on its scale: 1 for a ratio."""
+    """The class of an unrounded value; `whole` is what 100% is worth on its scale:
+    1 for a ratio."""
     if value is None:
         return None
     if _at_least(value, reference):

@@ -1,25 +1,25 @@
 """Pipeline command line: `python -m pipeline run`."""
 
 import argparse
-import sys
 import subprocess
-from pathlib import Path
+import sys
 from collections.abc import Sequence
+from pathlib import Path
 
-from pipeline.source import STEPS, Source
-from pipeline.paths import CLEAN_DIR, REPO_DIR, SITE_DATA_DIR
 from pipeline.operations.release import (
     export_release,
+    export_state,
     publish_release,
     restore_release,
-    export_state,
     restore_state,
 )
+from pipeline.paths import CLEAN_DIR, REPO_DIR, SITE_DATA_DIR
+from pipeline.source import STEPS, Source
 
 STEP_ORDER = " → ".join(STEPS)
 
 
-def main(argv: Sequence[str], sources: Sequence[Source]) -> int:
+def main(argv: Sequence[str], sources: Sequence[Source]) -> int:  # noqa: C901
     """Run the pipeline steps over the given sources and return the exit code."""
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)

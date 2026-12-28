@@ -11,9 +11,9 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline.steps.download import HttpTransport, Transport, fetch, with_retries
-from pipeline.sources.hpv.historical_inputs import download_fixed_inputs
 from pipeline.paths import CLEAN_DIR, RAW_DIR
+from pipeline.sources.hpv.historical_inputs import download_fixed_inputs
+from pipeline.steps.download import HttpTransport, Transport, fetch, with_retries
 
 EXTRACT_VERSION = 1
 
@@ -201,7 +201,8 @@ class HpvAudit:
                     """COPY (SELECT DISTINCT patient, sex, municipality, date, age
                     FROM read_csv(?, header=true, columns={patient: 'VARCHAR', sex: 'VARCHAR',
                     municipality: 'VARCHAR', date: 'DATE', age: 'INTEGER'})
-                    QUALIFY row_number() OVER (PARTITION BY patient ORDER BY date, municipality, sex) = 1)
+                    QUALIFY row_number() OVER (PARTITION BY patient
+                        ORDER BY date, municipality, sex) = 1)
                     TO ? (FORMAT PARQUET)""",
                     [str(filtered), str(partial)],
                 )
@@ -235,11 +236,12 @@ class HpvAudit:
             filtered.unlink(missing_ok=True)
             partial.unlink(missing_ok=True)
 
-    def compute(self) -> None:
+    def compute(self) -> None:  # noqa: C901
         """Accumulate the NT 16/2025 age/year diagonals, counting each RNDS patient once."""
         if self._years != tuple(range(2020, max(self._years) + 1)):
             raise ValueError(
-                "compute requires the complete history starting in 2020; use partitions only for download/clean"
+                "compute requires the complete history starting in 2020; use partitions only for "
+                "download/clean"
             )
         today = datetime.now(UTC)
         current_months = list(range(1, today.month))
@@ -286,7 +288,8 @@ class HpvAudit:
         ):
             raise ValueError("incomplete or undocumented legacy HPV history")
         with duckdb.connect() as db:
-            # Group before joining evaluation years so each patient has a single first qualifying dose.
+            # Group before joining evaluation years so each patient has a
+            # single first qualifying dose.
             db.execute(
                 """CREATE TABLE first_doses AS SELECT patient,
                 first(sex ORDER BY date, municipality, sex) AS sex,
@@ -312,7 +315,8 @@ class HpvAudit:
                 for code, sex, total in rows:
                     count_key = (code, sex, year)
                     counts[count_key] = counts.get(count_key, 0) + total
-        # Keep the independent microdata reconstruction as an audit, never publish it as qualified coverage.
+        # Keep the independent microdata reconstruction as an audit,
+        # never publish it as qualified coverage.
         (self._clean_dir / "audit.json").write_text(
             json.dumps(
                 {

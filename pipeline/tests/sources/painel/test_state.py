@@ -1,10 +1,10 @@
 """Treatment state reproduces its contract without raw inputs or network."""
 
 import json
-from pathlib import Path
 import shutil
 import socket
 import tarfile
+from pathlib import Path
 
 import pytest
 

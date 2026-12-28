@@ -1,7 +1,7 @@
 import pytest
 
-from pipeline.sources.painel.models import CaseCounts
 from pipeline.sources.painel.compute import within_60_days_layer
+from pipeline.sources.painel.models import CaseCounts
 
 YEARS = range(2014, 2027)
 PROVISIONAL = {2025, 2026}
@@ -71,7 +71,8 @@ def test_a_municipality_carries_its_class_and_recent_consolidated_shares():
 
 
 def three_years(on_time, cases, without_info=(0, 0, 0)):
-    """Recife's 2022, 2023 and 2024, after steady years of 1000 cases, 500 of them chemo/radio and 450 on time."""
+    """Recife's 2022, 2023 and 2024, after steady years of 1000 cases, 500 of them chemo/radio and
+    450 on time."""
     counts = {(year, "261160"): CaseCounts(1000, 900, 50, 500, 450) for year in YEARS}
     for year, n, total, missing in zip(
         (2022, 2023, 2024), on_time, cases, without_info, strict=True
@@ -87,7 +88,8 @@ def three_years(on_time, cases, without_info=(0, 0, 0)):
 
 
 def test_the_value_pools_the_three_latest_consolidated_years_with_a_wilson_margin():
-    # 81 of 263 is a published example of the Wilson interval: 25.53% to 36.62% (Newcombe 1998, table I).
+    # 81 of 263 is a published example of the Wilson interval: 25.53% to 36.62%
+    # (Newcombe 1998, table I).
     # The mean of the three yearly shares would be 29.2%, and 2024 alone 40%.
     counts = three_years(on_time=(30, 11, 40), cases=(100, 63, 100), without_info=(10, 20, 30))
 
@@ -146,7 +148,8 @@ def test_the_layer_states_its_period():
 
 
 def test_shares_are_rounded_to_one_decimal_and_absent_without_cases_in_the_three_years():
-    # The window is 2021–2024; Recife's 80 chemo/radio cases, all of 2021, reach the minimum of 20 a year.
+    # The window is 2021–2024; Recife's 80 chemo/radio cases, all of 2021,
+    # reach the minimum of 20 a year.
     counts = {
         (year, "355030"): CaseCounts(
             cases=63,

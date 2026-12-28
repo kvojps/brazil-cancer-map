@@ -1,7 +1,7 @@
 """Population denominators shared by indicator compute steps."""
 
-from dataclasses import dataclass
 from collections.abc import Collection
+from dataclasses import dataclass
 from pathlib import Path
 
 import duckdb

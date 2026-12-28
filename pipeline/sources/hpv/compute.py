@@ -4,12 +4,12 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import Any
 
+from pipeline.sources.hpv.models import CensusRow, HpvResult
 from pipeline.steps.compute.cascade import Origin, data_origins
 from pipeline.steps.compute.status import classify_status, status_note
-from pipeline.sources.hpv.models import CensusRow, HpvResult
 
 
-def calculate(
+def calculate(  # noqa: C901
     official_cohorts: dict[str, Any],
     census_rows: Sequence[CensusRow],
     immediate_region_of: Mapping[str, str],
@@ -54,7 +54,8 @@ def calculate(
         (code, sex, age) for code in absent for sex in ("F", "M") for age in range(9, 15)
     }:
         raise ValueError(
-            "Census 2022 does not cover all municipality/sex/age slices; never use POPSVS as fallback"
+            "Census 2022 does not cover all municipality/sex/age slices; never use POPSVS as "
+            "fallback"
         )
     counts = {}
     for row in official_cohorts["records"]:

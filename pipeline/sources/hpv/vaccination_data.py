@@ -36,13 +36,15 @@ def download_official_cohorts(destination: Path, years: tuple[int, ...]) -> None
                 const result = {records: [], selections: {}};
                 for (const year of years) {
                     await timed(app.field('Ano Referência').selectValues([year], false, true));
-                    const selected = JSON.parse(JSON.stringify(await timed(selections.getLayout())));
+                    const selected = JSON.parse(
+                        JSON.stringify(await timed(selections.getLayout())));
                     const filters = selected.qSelectionObject.qSelections;
                     if (filters.length !== 1 || filters[0].qField !== 'Ano Referência'
                         || filters[0].qSelected !== String(year)) {
                         throw new Error('Unexpected official HPV selections');
                     }
-                    result.selections[year] = filters.map(f => ({field: f.qField, value: f.qSelected}));
+                    result.selections[year] = filters.map(
+                        f => ({field: f.qField, value: f.qSelected}));
                     const layout = await timed(table.getLayout());
                     const cube = layout.qHyperCube;
                     const labels = cube.qMeasureInfo.slice(0, 3).map(m => m.qFallbackTitle);
@@ -52,7 +54,8 @@ def download_official_cohorts(destination: Path, years: tuple[int, ...]) -> None
                     }
                     for (let top = 0; top < cube.qSize.qcy; top += 350) {
                         const pages = await timed(table.getHyperCubeData('/qHyperCubeDef', [{
-                            qTop: top, qLeft: 0, qWidth: 9, qHeight: Math.min(350, cube.qSize.qcy - top)
+                            qTop: top, qLeft: 0, qWidth: 9,
+                            qHeight: Math.min(350, cube.qSize.qcy - top)
                         }]));
                         for (const row of pages[0].qMatrix) {
                             result.records.push({year, municipality: row[4].qText.split(' - ')[0],

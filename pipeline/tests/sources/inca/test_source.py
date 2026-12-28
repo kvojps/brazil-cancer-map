@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 from pipeline.sources.inca import IncaSource
 
@@ -36,6 +35,7 @@ def test_source_exports_annual_estimates_only_in_profiles_and_preserves_other_da
 
 def test_invalid_manual_input_cannot_replace_published_profiles(tmp_path):
     import pytest
+
     from pipeline.sources.inca.source import INPUT
 
     data = json.loads(INPUT.read_text())

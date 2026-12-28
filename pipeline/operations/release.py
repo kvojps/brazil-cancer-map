@@ -15,7 +15,7 @@ CITATION = "Ao citar o Observatório do Câncer no Brasil, cite também as fonte
 MAX_ASSET_BYTES = 2 * 1024**3
 
 
-def export_release(directory: Path, output: Path) -> list[Path]:
+def export_release(directory: Path, output: Path) -> list[Path]:  # noqa: C901
     """Export every contract value, grouped by indicator or context, in CSV and Parquet.
 
     Paths are JSON arrays of object keys and integer array indexes. Values are
@@ -57,7 +57,8 @@ def export_release(directory: Path, output: Path) -> list[Path]:
                     encoded_period if first else "",
                     (
                         conditions
-                        or "Dados de terceiros; consulte as condições de cada fonte na metodologia. "
+                        or "Dados de terceiros; "
+                        "consulte as condições de cada fonte na metodologia. "
                         "A licença do código não se aplica aos dados. IBGE: citar a fonte."
                     )
                     if first
@@ -115,7 +116,11 @@ def export_release(directory: Path, output: Path) -> list[Path]:
                     {
                         "name": "IBGE e fontes dos indicadores",
                         "url": "https://github.com/kvojps/brazil-cancer-map",
-                        "conditions": "Dados públicos de terceiros, com citação das fontes originais. Condições específicas no manifesto e nas tabelas dos indicadores; a licença do código não se aplica.",
+                        "conditions": (
+                            "Dados públicos de terceiros, com citação das fontes originais. "
+                            "Condições específicas no manifesto e nas tabelas dos indicadores; "
+                            "a licença do código não se aplica."
+                        ),
                     },
                 )
                 if isinstance(document, dict)
@@ -134,7 +139,7 @@ def export_release(directory: Path, output: Path) -> list[Path]:
     return assets
 
 
-def restore_release(assets: Path, directory: Path, *, format: str = "parquet") -> None:
+def restore_release(assets: Path, directory: Path, *, format: str = "parquet") -> None:  # noqa: C901
     """Rebuild JSON from either complete set of downloaded release tables."""
     if format not in ("csv", "parquet"):
         raise ValueError("Format must be csv or parquet")
@@ -144,7 +149,8 @@ def restore_release(assets: Path, directory: Path, *, format: str = "parquet") -
         raise ValueError("No release tables found")
     with duckdb.connect() as connection:
         for file in files:
-            relation = (
+            # The query below reads this variable by its name.
+            relation = (  # noqa: F841
                 connection.read_parquet(str(file))
                 if format == "parquet"
                 else connection.read_csv(str(file), all_varchar=True, max_line_size=64 * 1024**2)
@@ -208,6 +214,7 @@ def export_state(directory: Path, output: Path) -> list[Path]:
     """Package resumable clean state, never the local HPV patient audit."""
     import tarfile
     import tempfile
+
     from pipeline.operations.update import copy_state
 
     output.mkdir(parents=True, exist_ok=True)
@@ -228,6 +235,7 @@ def export_state(directory: Path, output: Path) -> list[Path]:
 def restore_state(assets: Path, directory: Path) -> None:
     """Restore a complete state set into a new directory after checking archive paths."""
     import tarfile
+
     from pipeline.registry import create_sources
 
     files = sorted(assets.glob("state-*.tar.gz"))

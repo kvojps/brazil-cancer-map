@@ -19,7 +19,8 @@ def prepared_source(tmp_path):
     population = tmp_path / "population.parquet"
     with duckdb.connect() as db:
         db.execute(
-            "CREATE TABLE population (municipality VARCHAR, year INTEGER, sex INTEGER, age INTEGER, population BIGINT)"
+            "CREATE TABLE population (municipality VARCHAR, year INTEGER, sex INTEGER, "
+            "age INTEGER, population BIGINT)"
         )
         db.executemany(
             "INSERT INTO population VALUES (?,?,2,50,100)",

@@ -24,7 +24,7 @@ def table(year, rows, lowercase=False):
     for code, sex, age, count in rows:
         values = (code, str(year), str(sex), str(age), str(count))
         body += b" " + b"".join(
-            value.encode().ljust(width) for value, (_, width) in zip(values, fields)
+            value.encode().ljust(width) for value, (_, width) in zip(values, fields, strict=True)
         )
     return body + b"\x1a"
 
@@ -142,7 +142,8 @@ def test_validation_checks_every_state_and_brazil_and_rejects_duplicates(tmp_pat
     path = clean / "population.parquet"
     with duckdb.connect() as db:
         db.execute(
-            "CREATE TABLE population (municipality VARCHAR, year INTEGER, sex INTEGER, age INTEGER, population BIGINT)"
+            "CREATE TABLE population (municipality VARCHAR, year INTEGER, sex INTEGER, "
+            "age INTEGER, population BIGINT)"
         )
         db.executemany(
             "INSERT INTO population VALUES (?,2022,?,?,?)",
@@ -167,8 +168,8 @@ def test_validation_checks_every_state_and_brazil_and_rejects_duplicates(tmp_pat
 
 
 def test_download_uses_incremental_cache(tmp_path, monkeypatch):
-    from pipeline.steps.download import RemoteInfo, fetch
     from pipeline.sources.popsvs import source as popsvs
+    from pipeline.steps.download import RemoteInfo, fetch
 
     class Transport:
         downloads = 0

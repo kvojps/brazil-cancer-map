@@ -3,9 +3,9 @@
 from collections.abc import Mapping
 from typing import Any
 
+from .compute import PainelResult
 from .download import FTP_DIR
 from .models import CANCER_TYPES, WITHOUT_STATUS
-from .compute import PainelResult
 
 SOURCE = {
     "name": "Painel-Oncologia (DATASUS/Ministério da Saúde)",
@@ -28,7 +28,8 @@ def documents(
     listing: Mapping[str, Any],
     existing_profiles: Mapping[str, Any],
 ) -> tuple[dict[str, object], dict[str, Any]]:
-    """Assemble map, treatment flow and profile documents and manifest periods from one calculated result."""
+    """Assemble map, treatment flow and profile documents and manifest periods
+    from one calculated result."""
     files: dict[str, object] = {}
     periods: dict[str, Any] = {INDICATOR: {}, TREATMENT_FLOW: {}}
     for cancer_type in CANCER_TYPES:
@@ -78,9 +79,9 @@ def documents(
 def _flow_period_text(period: Mapping[str, Any]) -> str:
     first, last = period["value_years"]
     return (
-        f"Anos de diagnóstico {first}–{last}, somados. Casos com primeiro tratamento por quimioterapia, "
-        "radioterapia ou ambos, pelo município de residência e pelo município onde o tratamento começou; "
-        "cirurgias não entram"
+        f"Anos de diagnóstico {first}–{last}, somados. Casos com primeiro tratamento por "
+        "quimioterapia, radioterapia ou ambos, pelo município de residência e pelo "
+        "município onde o tratamento começou; cirurgias não entram"
     )
 
 
@@ -92,9 +93,10 @@ def _period_text(period: Mapping[str, Any]) -> str:
     quality_first, quality_last = period["quality_years"]
     return (
         f"Anos de diagnóstico {first}–{last} ({provisional} provisórios). "
-        f"Tendência {trend_first}–{trend_last} e valor de {value_first}–{value_last} medidos nos casos tratados "
-        "com quimioterapia ou radioterapia; "
+        f"Tendência {trend_first}–{trend_last} e valor de {value_first}–{value_last} medidos nos "
+        "casos tratados com quimioterapia ou radioterapia; "
         "margem do valor: intervalo de 95% de Wilson; "
         f"% sem informação de {value_first}–{value_last} sobre todos os casos diagnosticados; "
-        f"faixa de qualidade {quality_first}–{quality_last}, por UF, sobre todos os casos diagnosticados"
+        f"faixa de qualidade {quality_first}–{quality_last}, por UF, sobre todos os casos "
+        "diagnosticados"
     )

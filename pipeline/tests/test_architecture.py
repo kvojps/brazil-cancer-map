@@ -101,9 +101,15 @@ def test_a_source_importing_another_source_is_a_violation(tmp_path: Path) -> Non
     root = _write(
         tmp_path,
         {
-            "sources/__init__.py": "from pipeline.sources.a import A\nfrom pipeline.sources.b import B\n",
-            "sources/a/__init__.py": "from pipeline.sources.a.model import A\nfrom . import model\n",
-            "sources/a/model.py": "from pipeline.paths import X\nfrom pipeline.steps.compute import f\n",
+            "sources/__init__.py": (
+                "from pipeline.sources.a import A\nfrom pipeline.sources.b import B\n"
+            ),
+            "sources/a/__init__.py": (
+                "from pipeline.sources.a.model import A\nfrom . import model\n"
+            ),
+            "sources/a/model.py": (
+                "from pipeline.paths import X\nfrom pipeline.steps.compute import f\n"
+            ),
             "sources/b.py": "from pipeline.sources.a import A\n",
             "sources/c.py": "from pipeline.sources import b\n",
             "sources/d/__init__.py": "from ..a import model\n",

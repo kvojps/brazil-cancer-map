@@ -15,16 +15,16 @@ from pipeline.steps.download import fetch, list_ftp, with_retries
 from .models import (
     CANCER_TYPES,
     CHEMO_RADIO,
+    NO_TREATMENT_INFO,
+    SURGERY,
+    TABNET_TABLES,
+    TREATMENT_ALL_CANCERS,
     CaseCounts,
     CountKey,
     FirstTreatment,
     FlowKey,
     MonthKey,
-    NO_TREATMENT_INFO,
     PainelCounts,
-    SURGERY,
-    TABNET_TABLES,
-    TREATMENT_ALL_CANCERS,
     UfShare,
 )
 
@@ -154,7 +154,8 @@ def tabnet_query(year: int, modalities: Sequence[str] = ()) -> bytes:
         ("Linha", "UF da residência|fato.CO_UF_RESIDENCIA|1|territorio\\br_uf.cnv"),
         (
             "Coluna",
-            "Tempo Tratamento|nvl(fato.CO_TEMPO_TRATAMENTO,'     ')|1|PAINEL_ONCO/TEMPO_TRATAMENTO.CNV",
+            "Tempo Tratamento|nvl(fato.CO_TEMPO_TRATAMENTO,"
+            "'     ')|1|PAINEL_ONCO/TEMPO_TRATAMENTO.CNV",
         ),
         ("Incremento", "Casos|= count(*)"),
         ("PAno do diagnóstico", f"{year}|{year}|4"),

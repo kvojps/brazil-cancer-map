@@ -10,9 +10,10 @@ from pathlib import Path
 from pipeline.paths import CLEAN_DIR, RAW_DIR, SITE_DATA_DIR
 from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 
-from .download import FILE_NAME, FIRST_YEAR, download, parse_tabnet, read_dbc, count_cases
-from .models import TABNET_TABLES, TABNET_CANCER_TYPE, TabnetTable, CleanRow
 from .compute import calculate
+from .download import FILE_NAME, FIRST_YEAR, count_cases, download, parse_tabnet, read_dbc
+from .export import SOURCE, documents
+from .models import TABNET_CANCER_TYPE, TABNET_TABLES, CleanRow, TabnetTable
 from .persistence import (
     read_clean,
     read_flow_counts,
@@ -24,7 +25,6 @@ from .persistence import (
     write_result,
 )
 from .validation import check
-from .export import SOURCE, documents
 
 
 class PainelSource:
@@ -107,7 +107,8 @@ class PainelSource:
 
     def _check(self, rows: Sequence[CleanRow]) -> None:
         """The checks that block the publication."""
-        # First, because a state without these counts lacks the flows too, and only this read says why.
+        # First, because a state without these counts lacks the flows too,
+        # and only this read says why.
         flow_counts = read_flow_counts(self._clean_dir)
         tables = {}
         for table in TABNET_TABLES:

@@ -4,11 +4,11 @@ from collections.abc import Iterable
 from dataclasses import asdict
 from typing import Any
 
-from pipeline.steps.compute.status import classify_status
 from pipeline.sources.hpv.models import HpvResult
+from pipeline.steps.compute.status import classify_status
 
 
-def check(result: HpvResult, municipality_codes: Iterable[str], reference: dict[str, Any]) -> None:
+def check(result: HpvResult, municipality_codes: Iterable[str], reference: dict[str, Any]) -> None:  # noqa: C901
     data = asdict(result)
     if set(data["municipalities"]) != set(municipality_codes):
         raise ValueError("HPV does not cover the mesh municipalities")
@@ -41,7 +41,8 @@ def check(result: HpvResult, municipality_codes: Iterable[str], reference: dict[
         entry = data["municipalities"].get(code)
         if entry is None or entry["origin"] != "municipality":
             raise ValueError(
-                "official HPV sample requires an eligible municipality, without regional substitution"
+                "official HPV sample requires an eligible municipality, without regional "
+                "substitution"
             )
         point = next(
             (point for point in data["series"][entry["series_id"]] if point["year"] == year), None

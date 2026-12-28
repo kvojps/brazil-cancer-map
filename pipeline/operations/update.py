@@ -1,21 +1,21 @@
 """Prepare independently validated source updates for local review."""
 
-from collections.abc import Sequence
 import json
 import shutil
 import sys
 import tempfile
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pipeline.source import STEPS
+from pipeline.operations.update_plan import plan_update
 from pipeline.registry import (
     SOURCE_DEFINITIONS,
     SourceDefinition,
     create_sources,
     validate_registry,
 )
-from pipeline.operations.update_plan import plan_update
+from pipeline.source import STEPS
 
 
 def update_sources(
