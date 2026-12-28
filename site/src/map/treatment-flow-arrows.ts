@@ -24,6 +24,8 @@ export interface FlowArrow extends FlowMark {
   bearing: number;
   /** In pixels, on the whole country. */
   width: number;
+  /** Whether a marker also stands at the destination. */
+  toMarker: boolean;
 }
 
 /** A destination in the region the residents live in. */
@@ -56,9 +58,11 @@ export function drawTreatmentFlow({ flow, points, selection }: { flow: Treatment
       if (!from || !to) continue;
       const mark = { region, destination, percent, ofSelection: region === selectedRegion };
       if (points.regionOf(destination) === region) markers.push({ ...mark, at: to, radius: markerRadius(percent) });
-      else arrows.push({ ...mark, from, to, bearing: bearingOf(from, to), width: arrowWidth(percent) });
+      else arrows.push({ ...mark, from, to, bearing: bearingOf(from, to), width: arrowWidth(percent), toMarker: false });
     }
   }
+  const marked = new Set(markers.map(({ destination }) => destination));
+  for (const arrow of arrows) arrow.toMarker = marked.has(arrow.destination);
   const onTop = (a: FlowMark, b: FlowMark) => Number(a.ofSelection) - Number(b.ofSelection) || a.percent - b.percent;
   return { arrows: arrows.sort(onTop), markers: markers.sort(onTop) };
 }

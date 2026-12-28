@@ -60,11 +60,13 @@ export function mountFlowPaint(map: MapLibreMap): (drawing: FlowDrawing | undefi
   map.addLayer({ id: ARROW_LAYER, type: 'line', source: ARROW_SOURCE, layout: { 'line-cap': 'round', 'line-sort-key': order },
     paint: { 'line-color': themeColor(FLOW_COLORS.arrow), 'line-width': growing(width) } });
   map.addLayer({ id: HEAD_LAYER, type: 'symbol', source: HEAD_SOURCE,
-    layout: { 'icon-image': HEAD_IMAGE, 'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
+    // A head ends on its city or, where a marker stands, just before it.
+    layout: { 'icon-image': HEAD_IMAGE, 'icon-anchor': 'top',
+      'icon-offset': ['case', ['get', 'toMarker'], ['literal', [0, 8]], ['literal', [0, -10]]],
+      'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': order,
       'icon-size': growing(['/', ['+', 4.5, ['*', width, 2]], HEAD_SIDE]) },
     paint: { 'icon-color': themeColor(FLOW_COLORS.arrow), 'icon-halo-color': themeColor(FLOW_COLORS.edge), 'icon-halo-width': EDGE } });
-  // The markers go over the heads that point at the same city, which are larger.
   map.addLayer({ id: MARKER_LAYER, type: 'circle', source: MARKER_SOURCE, layout: { 'circle-sort-key': order },
     paint: { 'circle-color': themeColor(FLOW_COLORS.arrow), 'circle-radius': growing(['get', 'radius']),
       'circle-stroke-color': themeColor(FLOW_COLORS.edge), 'circle-stroke-width': EDGE } });
@@ -80,7 +82,7 @@ export function mountFlowPaint(map: MapLibreMap): (drawing: FlowDrawing | undefi
     const arrows = (drawing?.arrows ?? []).map((arrow, order) => ({ ...arrow, order }));
     const markers = (drawing?.markers ?? []).map((marker, order) => ({ ...marker, order }));
     draw(ARROW_SOURCE, collection(arrows, ({ from, to }) => ({ type: 'LineString', coordinates: [from, to] }), ({ width, order }) => ({ width, order })));
-    draw(HEAD_SOURCE, collection(arrows, ({ to }) => ({ type: 'Point', coordinates: to }), ({ width, bearing, order }) => ({ width, bearing, order })));
+    draw(HEAD_SOURCE, collection(arrows, ({ to }) => ({ type: 'Point', coordinates: to }), ({ width, bearing, toMarker, order }) => ({ width, bearing, toMarker, order })));
     draw(MARKER_SOURCE, collection(markers, ({ at }) => ({ type: 'Point', coordinates: at }), ({ radius, order }) => ({ radius, order })));
   };
 }

@@ -33,6 +33,11 @@ test('a destination in its own region is a marker on its city', () => {
     [{ region: 'A', destination: 'a2', percent: 80, at: [1, 0] }]);
 });
 
+test('an arrow knows whether its city also has a marker, which its head must not hide behind', () => {
+  const { arrows } = draw({ A: [to('b1', 60), to('c1', 40)], B: [to('b1', 100)] });
+  assert.deepEqual(arrows.map(({ destination, toMarker }) => [destination, toMarker]), [['c1', false], ['b1', true]]);
+});
+
 test('the larger the percentage, the thicker the arrow and the larger the marker', () => {
   const { arrows, markers } = draw({ A: [to('b1', 60), to('c1', 11), to('a1', 90), to('a2', 10)], C: [to('b1', 100)] });
   assert.deepEqual(arrows.map(({ percent }) => percent), [11, 60, 100]);

@@ -85,7 +85,7 @@ As setas do Fluxo de tratamento têm cor neutra, que não lembra classe
 nenhuma, e contorno de 1 px. A cor tem contraste de pelo menos 4,5:1 com a
 terra (`--soft`), com o fundo do mapa e com o contorno. A espessura cresce
 com a porcentagem e com a aproximação do mapa. As setas mais grossas ficam
-por cima, e os pontos, por cima das setas.
+por cima. Onde há um ponto, a seta termina antes dele, para os dois se verem.
 
 As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
