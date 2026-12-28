@@ -1,12 +1,12 @@
-# Versão de dados em preparação: data-2026-12-28
+# Versão de dados rastreável: data-2026-12-28
 
-Sustenta a próxima Versão de dados, com o Fluxo de tratamento, a mortalidade até 2025 e a população de 2025 revista ([#100](https://github.com/kvojps/brazil-cancer-map/issues/100)). A prova da versão anterior está em [`data-2026-12-25`](traceable-version-2026-12-25.md).
+Sustenta a Versão de dados `data-2026-12-28`, com o Fluxo de tratamento, a mortalidade até 2025 e a população de 2025 revista ([#100](https://github.com/kvojps/brazil-cancer-map/issues/100)). A prova da versão anterior está em [`data-2026-12-25`](traceable-version-2026-12-25.md).
 
-**Situação:** preparada e conferida localmente em 28/12/2026. **Ainda não publicada**: a Release depende da autorização do mantenedor, e o nome da tag é uma proposta. Até lá, cite `data-2026-12-25`.
+**Data:** preparada e conferida em 28/12/2026. A [Release `data-2026-12-28`](https://github.com/kvojps/brazil-cancer-map/releases/tag/data-2026-12-28) foi publicada com autorização do mantenedor em 28/12/2026, às 14:20:55 UTC. Os 29 assets baixados do endereço público têm os mesmos checksums dos preparados.
 
 ## Resultado
 
-**Os assets preparados restauram e recalculam os JSON do site: 54 arquivos, zero diferenças.**
+**Os assets publicados restauram e recalculam os JSON do site: 54 arquivos, zero diferenças.**
 
 - **Assets:** 29 arquivos, 225.877.141 bytes: 20 tabelas CSV/Parquet e nove `state-*.tar.gz`, todos abaixo de 2 GiB. O manifesto registra `pipeline_version: 0.1.0+140d07d`.
 - **Recálculo:** em um clone limpo do commit gerador, as dez `source`s passaram por `compute`, `validate` e `export` a partir de uma pasta de JSON vazia e chegaram aos JSON commitados. Nenhum arquivo do site ficou sem ser refeito.
@@ -60,6 +60,7 @@ A contagem inclui os municípios que passaram a ter classe ou deixaram de ter.
 ## Registros preservados
 
 - [`data-2026-12-28-prepared-sha256.txt`](data-2026-12-28-prepared-sha256.txt): checksums dos 29 assets preparados.
+- [`data-2026-12-28-sha256.txt`](data-2026-12-28-sha256.txt): checksums dos bytes baixados do endereço público.
 - [`data-2026-12-28-inputs-sha256.txt`](data-2026-12-28-inputs-sha256.txt): checksums dos 95 arquivos de estado iguais aos da versão anterior.
 - [`data-2026-12-28-verification.json`](data-2026-12-28-verification.json): membros dos arquivos de estado, arquivos que mudaram e resultados.
 
