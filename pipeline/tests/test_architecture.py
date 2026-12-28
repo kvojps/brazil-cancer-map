@@ -60,7 +60,6 @@ EXTRA_MODULES = {
 PENDING = {
     "hpv",
     "inca",
-    "mesh",
     "painel",
     "popsvs",
     "siscan",
