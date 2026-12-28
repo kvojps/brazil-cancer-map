@@ -21,7 +21,7 @@ class PopulationCell:
 
 
 @dataclass(frozen=True, slots=True)
-class MunicipalityYear:
+class PopulationCoverage:
     """What the cells of one municipality in one year cover, for the validation.
 
     The bounds and the total leave out missing values, and are None without any value.

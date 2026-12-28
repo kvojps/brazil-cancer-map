@@ -9,7 +9,7 @@ from pipeline.shared.statistics.cascade import (
     immediate_region_area,
     municipality_area,
 )
-from pipeline.shared.statistics.population import PopulationResult
+from pipeline.shared.statistics.population import MunicipalityYear, PopulationResult
 
 YEARS = tuple(range(2014, 2026))
 """The consolidated annual files. Preliminary years are never used."""
@@ -119,7 +119,7 @@ class AgeGroupPopulation:
     """The population of one age group, by municipality and year."""
 
     age_group: int
-    by_municipality_year: dict[tuple[str, int], PopulationResult]
+    by_municipality_year: dict[MunicipalityYear, PopulationResult]
 
 
 @dataclass(frozen=True, slots=True)

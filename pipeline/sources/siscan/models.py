@@ -1,7 +1,7 @@
 """What the SISCAN steps pass to each other: the two screenings, keys and records."""
 
 from dataclasses import asdict, dataclass
-from typing import Any, NamedTuple
+from typing import Any
 
 from pipeline.shared.statistics.cascade import Origin
 
@@ -69,11 +69,6 @@ SCREENINGS = {
     )
 }
 """The screening of each indicator."""
-
-
-class MunicipalityYear(NamedTuple):
-    municipality: str
-    year: int
 
 
 @dataclass(frozen=True, slots=True)

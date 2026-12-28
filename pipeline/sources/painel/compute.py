@@ -26,7 +26,6 @@ from .models import (
     MonthKey,
     MunicipalityProfile,
     MunicipalityTreatment,
-    MunicipalityYear,
     PainelResult,
     Period,
     Reference,
@@ -35,6 +34,7 @@ from .models import (
     TreatmentLayer,
     TreatmentProfiles,
     UfQuality,
+    YearResidence,
 )
 from .treatment_flow import treatment_flow
 
@@ -45,7 +45,7 @@ LEGAL_GUARANTEE = Reference(100, "o que a lei garante")
 
 
 def within_60_days_layer(
-    counts: Mapping[MunicipalityYear, CaseCounts],
+    counts: Mapping[YearResidence, CaseCounts],
     *,
     immediate_region_of: Mapping[str, str],
     provisional: set[int],
@@ -125,7 +125,7 @@ class GroupedSeries:
 
 
 def _group_series(
-    counts: Mapping[MunicipalityYear, CaseCounts], immediate_region_of: Mapping[str, str]
+    counts: Mapping[YearResidence, CaseCounts], immediate_region_of: Mapping[str, str]
 ) -> GroupedSeries:
     """Group known residences by municipality, immediate region and UF for both layers."""
     by_area: dict[str, YearlyCounts] = {}
@@ -163,7 +163,7 @@ def _origins(
 
 
 def within_60_days_profiles(
-    counts: Mapping[MunicipalityYear, CaseCounts],
+    counts: Mapping[YearResidence, CaseCounts],
     layer: TreatmentLayer,
     immediate_region_of: Mapping[str, str],
 ) -> TreatmentProfiles:
@@ -235,7 +235,7 @@ def quality_band(without_treatment_info: int, cases: int) -> QualityBand | None:
 
 
 def uf_quality(
-    counts: Mapping[MunicipalityYear, CaseCounts], ufs: Iterable[str], window: tuple[int, int]
+    counts: Mapping[YearResidence, CaseCounts], ufs: Iterable[str], window: tuple[int, int]
 ) -> dict[str, UfQuality]:
     """Each UF's quality band and % without treatment information, pooling all the cases
     diagnosed in the window, by UF of residence. Cases with an unknown municipality of
@@ -342,7 +342,7 @@ def calculate(
     flows = {}
     for cancer_type in CANCER_TYPES:
         counts = {
-            MunicipalityYear(row.year, row.municipality): row.counts
+            YearResidence(row.year, row.municipality): row.counts
             for row in rows
             if row.cancer_type == cancer_type
         }

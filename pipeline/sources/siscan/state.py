@@ -9,14 +9,17 @@ from typing import Any
 import duckdb
 
 from pipeline.shared.statistics.cascade import Origin
-from pipeline.shared.statistics.population import Population, PopulationResult
+from pipeline.shared.statistics.population import (
+    MunicipalityYear,
+    Population,
+    PopulationResult,
+)
 
 from .models import (
     YEARS,
     Extract,
     MapLayer,
     MunicipalityScreening,
-    MunicipalityYear,
     Period,
     ProfileData,
     Screening,
@@ -47,7 +50,7 @@ def read_exams(clean_dir: Path) -> dict[MunicipalityYear, int]:
             "SELECT municipality, year, sum(exams) FROM read_parquet(?) GROUP BY ALL",
             [[str(path) for path in files]],
         ).fetchall()
-    return {MunicipalityYear(municipality, year): exams for municipality, year, exams in rows}
+    return {MunicipalityYear(code, year): exams for code, year, exams in rows}
 
 
 def write_extract(clean_dir: Path, year: int, raw: Path) -> None:
@@ -83,7 +86,7 @@ def reduced_extract(clean_dir: Path, year: int) -> Extract | None:
 
 def read_population(
     path: Path, municipalities: Collection[str], screening: Screening
-) -> dict[tuple[str, int], PopulationResult]:
+) -> dict[MunicipalityYear, PopulationResult]:
     """The women of the screening's ages, by municipality and year."""
     return Population(path).get_many(
         municipalities, YEARS, sex=FEMALE, min_age=screening.min_age, max_age=screening.max_age

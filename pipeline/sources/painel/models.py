@@ -58,11 +58,13 @@ class CountKey(NamedTuple):
     cancer_type: str
 
 
-class MunicipalityYear(NamedTuple):
+class YearResidence(NamedTuple):
     """The key of the counts of one cancer type."""
 
     year: int
+    """Diagnosis year."""
     municipality: str
+    """Municipality of residence."""
 
 
 class FlowKey(NamedTuple):

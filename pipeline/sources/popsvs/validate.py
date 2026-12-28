@@ -5,7 +5,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import NamedTuple
 
-from .models import MAX_AGE, SEXES, MunicipalityYear
+from .models import MAX_AGE, SEXES, PopulationCoverage
 
 YEARS = range(2000, 2026)
 CELLS = len(SEXES) * (MAX_AGE + 1)
@@ -47,7 +47,7 @@ class StateYear(NamedTuple):
     uf: str
 
 
-def check_population(coverage: Iterable[MunicipalityYear]) -> None:
+def check_population(coverage: Iterable[PopulationCoverage]) -> None:
     """Every cell is checked before any total, so a broken table is reported as such."""
     totals: Counter[StateYear] = Counter()
     for area in coverage:
@@ -62,7 +62,7 @@ def check_population(coverage: Iterable[MunicipalityYear]) -> None:
     _check_totals(totals)
 
 
-def _is_complete(area: MunicipalityYear) -> bool:
+def _is_complete(area: PopulationCoverage) -> bool:
     """Whether the area has each valid cell exactly once."""
     return (
         area.incomplete_cells == 0

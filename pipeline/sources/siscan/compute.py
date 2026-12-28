@@ -9,7 +9,7 @@ from pipeline.shared.statistics.cascade import (
     municipality_area,
     shown_area,
 )
-from pipeline.shared.statistics.population import PopulationResult
+from pipeline.shared.statistics.population import MunicipalityYear, PopulationResult
 from pipeline.shared.statistics.status import classify_status, status_note
 from pipeline.shared.statistics.trend import quasi_poisson_trend
 
@@ -18,7 +18,6 @@ from .models import (
     YEARS,
     MapLayer,
     MunicipalityScreening,
-    MunicipalityYear,
     Period,
     ProfileData,
     ScreeningResults,
@@ -51,7 +50,7 @@ type Series = dict[int, Coverage]
 
 def calculate(
     exams: Mapping[MunicipalityYear, int],
-    population: Mapping[tuple[str, int], PopulationResult],
+    population: Mapping[MunicipalityYear, PopulationResult],
     immediate_region_of: Mapping[str, str],
     interval: int,
 ) -> ScreeningResults:
@@ -109,15 +108,16 @@ def calculate(
 
 def _municipal_series(
     exams: Mapping[MunicipalityYear, int],
-    population: Mapping[tuple[str, int], PopulationResult],
+    population: Mapping[MunicipalityYear, PopulationResult],
     municipalities: Iterable[str],
     interval: int,
 ) -> dict[str, Series]:
     series: dict[str, Series] = {code: {} for code in municipalities}
     for year in YEARS:
         for code, by_year in series.items():
-            count = exams.get(MunicipalityYear(code, year), 0)
-            result = population.get((code, year))
+            key = MunicipalityYear(code, year)
+            count = exams.get(key, 0)
+            result = population.get(key)
             if result is None:
                 if not count:
                     continue

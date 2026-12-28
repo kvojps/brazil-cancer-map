@@ -3,10 +3,16 @@
 from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import duckdb
 
 from pipeline.paths import CLEAN_DIR
+
+
+class MunicipalityYear(NamedTuple):
+    code: str
+    year: int
 
 
 @dataclass(frozen=True)
@@ -32,7 +38,7 @@ class Population:
         max_age: int = 80,
     ) -> PopulationResult:
         results = self.get_many([municipality], [year], sex=sex, min_age=min_age, max_age=max_age)
-        result = results.get((municipality, year))
+        result = results.get(MunicipalityYear(municipality, year))
         if result is None:
             raise ValueError(f"no population for municipality {municipality} in {year}")
         return result
@@ -45,7 +51,7 @@ class Population:
         sex: int | None = None,
         min_age: int = 0,
         max_age: int = 80,
-    ) -> dict[tuple[str, int], PopulationResult]:
+    ) -> dict[MunicipalityYear, PopulationResult]:
         """Batch the same queries as get, omitting years before a municipality's first record.
 
         Keys use the requested year; each result records the population year used.
@@ -70,7 +76,7 @@ class Population:
                 ).fetchall()
             )
             population = {
-                (code, year): total
+                MunicipalityYear(code, year): total
                 for code, year, total in db.execute(
                     """
                 SELECT municipality, year, sum(population) FROM read_parquet(?)
@@ -89,8 +95,10 @@ class Population:
                     raise ValueError(f"no population for municipality {code}")
                 if year < first_record[code]:
                     continue
-                total = population.get((code, selected))
+                total = population.get(MunicipalityYear(code, selected))
                 if total is None:
                     raise ValueError(f"no population for municipality {code} in {selected}")
-                results[code, year] = PopulationResult(int(total), selected, selected != year)
+                results[MunicipalityYear(code, year)] = PopulationResult(
+                    int(total), selected, selected != year
+                )
         return results

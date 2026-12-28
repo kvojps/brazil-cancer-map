@@ -9,7 +9,7 @@ from pathlib import Path
 
 import duckdb
 
-from .models import MunicipalityYear, PopulationCell
+from .models import PopulationCell, PopulationCoverage
 
 EXTRACT = "extract.json"
 POPULATION = "population.parquet"
@@ -58,7 +58,7 @@ def write_population(clean_dir: Path, cells: Iterable[PopulationCell]) -> None:
         staged.replace(destination)
 
 
-def read_coverage(clean_dir: Path) -> Iterator[MunicipalityYear]:
+def read_coverage(clean_dir: Path) -> Iterator[PopulationCoverage]:
     """Summarize the cells by municipality and year inside DuckDB, and stream the summaries."""
     with duckdb.connect() as db:
         db.read_parquet(str(clean_dir / POPULATION)).create_view("population")
@@ -71,4 +71,4 @@ def read_coverage(clean_dir: Path) -> Iterator[MunicipalityYear]:
         )
         while batch := rows.fetchmany(10_000):
             for row in batch:
-                yield MunicipalityYear(*row)
+                yield PopulationCoverage(*row)
