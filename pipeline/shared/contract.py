@@ -1,14 +1,74 @@
-"""Writing the data contract read by the site (spec, section 15)."""
+"""Reading and writing the data contract read by the site (spec, section 15)."""
 
 import json
 import subprocess
 import tomllib
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from pipeline.paths import REPO_DIR
 
 MANIFEST = "manifest.json"
+MUNICIPALITIES = "municipalities.json"
+
+
+class Municipality(TypedDict):
+    """One entry of the published list of municipalities."""
+
+    code: str
+    name: str
+    uf: str
+    immediate_region: str
+
+
+def read_municipalities(directory: Path) -> list[Municipality]:
+    """Every municipality of the published mesh."""
+    listing: dict[str, list[Municipality]] = json.loads((directory / MUNICIPALITIES).read_text())
+    return listing["municipalities"]
+
+
+def immediate_region_of(municipalities: Iterable[Municipality]) -> dict[str, str]:
+    """Each municipality's code → the code of its immediate region."""
+    return {m["code"]: m["immediate_region"] for m in municipalities}
+
+
+def codes_by_uf(municipalities: Iterable[Municipality]) -> dict[str, list[str]]:
+    """Each UF → the sorted codes of its municipalities."""
+    codes: dict[str, list[str]] = {}
+    for municipality in municipalities:
+        codes.setdefault(municipality["uf"], []).append(municipality["code"])
+    return {uf: sorted(members) for uf, members in codes.items()}
+
+
+def profile_name(uf: str) -> str:
+    """The path of a UF's profile, relative to the data contract's directory."""
+    return f"profiles/{uf}.json"
+
+
+def read_profile(directory: Path, uf: str) -> dict[str, Any]:
+    """The published profile of a UF, or an empty one when no source has written it yet."""
+    path = directory / profile_name(uf)
+    if not path.exists():
+        return {"uf": uf, "indicators": {}}
+    profile: dict[str, Any] = json.loads(path.read_text())
+    return profile
+
+
+def updated_profiles(
+    directory: Path, indicator: str, entries: Mapping[str, Any]
+) -> dict[str, object]:
+    """The profile files with one indicator replaced and everything else kept.
+
+    `entries` holds the indicator's new content by UF. The result is ready for
+    `publish_together`; nothing is written here.
+    """
+    files: dict[str, object] = {}
+    for uf, entry in entries.items():
+        profile = read_profile(directory, uf)
+        profile["indicators"][indicator] = entry
+        files[profile_name(uf)] = profile
+    return files
 
 
 def publish_together(directory: Path, files: dict[str, object]) -> None:
