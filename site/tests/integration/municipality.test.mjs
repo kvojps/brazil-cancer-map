@@ -227,6 +227,13 @@ test('published mortality cards render national context and the standardized ser
     const entry = data.municipalities[municipality.code];
     assert.match(cards[index], /Tendência do Brasil, apenas como contexto/);
     assert.doesNotMatch(cards[index], /<h4>Situação|<meter/);
+    if (data.series[entry.series_id]) {
+      assert.match(cards[index], new RegExp(`data-series-end[^>]*>${data.period.last_year}</text>`));
+      const positions = [...cards[index].matchAll(/<circle cx="([\d.]+)"/g)].map(match => Number(match[1]));
+      assert.ok(positions.length > 0);
+      // The time axis is drawn from 42 to 542.
+      assert.ok(positions.every(x => x >= 42 && x <= 542), `${cancerType}: point outside the time axis`);
+    }
     for (const point of data.series[entry.series_id] ?? []) {
       assert.ok(cards[index].includes(`<th scope="row">${point.year}</th>`));
       if (point.value === null) {

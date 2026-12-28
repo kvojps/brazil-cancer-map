@@ -37,14 +37,14 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 | Painel de coortes HPV | Mensal | Não documentado | Ano corrente provisório | Agregado pequeno | Agregado pequeno |
 | POPSVS | Anual | Out/nov de X, depois do DOU de agosto | Revisões ocasionais | 0,09 GB | ~5 MB |
 | SISCAN | Anual | Janeiro de X+1, regrava tudo | Janeiro de X+1, incerto se há correção depois | 24,4 GB de CSV | 24,4 GB, se a regravação se repetir |
-| SIM | Anual | Final em dezembro de X+1 | Dezembro de X+1 | 1,40 GB (2014–2024) | ~130–150 MB |
+| SIM | Anual | Final em dezembro de X+1 | Dezembro de X+1 | 1,52 GB (2014–2025) | ~130–150 MB |
 | Vigitel | Anual | Microdado ~20 meses após a coleta | Idem | 83 MB | 83 MB |
 | Estimativa INCA | A cada edição | Trienal; próxima por volta de 2029, por inferência | Não se aplica | Desprezível | Manual |
 | Malha IBGE | Só com município novo | Fev–abr de X+1 | Não se aplica | 237 MB | Manual |
 
 Conferir uma Fonte não significa publicar um período novo. As séries anuais têm períodos explícitos no código, e uma edição nova exige revisar esses períodos, as referências oficiais e as validações.
 
-**Datas próximas:** SIM 2025 deve ficar final em dezembro de 2026, pelo padrão de 2023–2025. O POPSVS de 2026 não estava no FTP em 02/11/2026.
+**Datas próximas:** SIM 2026 deve ficar final em dezembro de 2027, pelo padrão de 2023–2026. O POPSVS de 2026 saiu no FTP em 16/12/2026, junto de uma revisão do de 2025, e ainda não é usado ([`popsvs`](#popsvs)).
 
 ## Regras comuns
 
@@ -73,9 +73,10 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Insumos:** `POPSBR00.zip` a `POPSBR25.zip`, um DBF em cada, em formato longo.
 - **Colunas:** `COD_MUN` (7 dígitos, o pipeline corta para 6), `ANO`, `SEXO` (1 masculino, 2 feminino), `IDADE` (0–79 e 80 para 80+), `POP`. População em 1º de julho.
 - **Pré-requisitos:** nenhum além dos gerais. A leitura usa `dbfread`, sem DBC.
-- **Calendário:** anual. Os arquivos de 2000–2024 foram regravados juntos em 07/01/2025, na revisão pós-Censo, e o de 2025 saiu em 29/10/2025.
+- **Calendário:** anual. Os arquivos de 2000–2024 foram regravados juntos em 07/01/2025, na revisão pós-Censo, e o de 2025 saiu em 29/10/2025. Em 16/12/2026 saíram o de 2026 e uma revisão do de 2025, que o projeto ainda não usa.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/` e [TabNet](http://tabnet.datasus.gov.br/cgi/deftohtm.exe?ibge/cnv/popsvs2024br.def), que recusou HTTPS e respondeu por HTTP.
 - **Volumes:** ~3,4 MB por ano, 4,75 MB em 2025, 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
+- **Revisão de 2025, pendente:** os dados publicados usam o arquivo de 29/10/2025. O `POPSBR25.zip` de 16/12/2026 traz dois DBF, a versão anterior (`POP25_2510.dbf`) e a revista (`POP25.dbf`). Conferido em 27/12/2026: a revisão muda 648 das 902.502 células, em quatro municípios (Goioerê e Moreira Sales, no PR; Aracaju e São Cristóvão, em SE), sem mudar os totais das UFs nem do Brasil. O `clean` exige um só DBF por arquivo e recusa o novo, então rodar `popsvs` a partir do FTP falha até o código ser ajustado. Adotar a revisão também muda mamografia e citopatológico.
 - **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (lido em `pipeline/sources/popsvs/source.py`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
 - **Validações, que bloqueiam:**
   - 162 células distintas por município × ano;
@@ -179,11 +180,11 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 
 ## `sim`
 
-- **Insumos:** `DOBR2014.dbc` a `DOBR2024.dbc`, nacionais. Os preliminares (`SIM/PRELIM/DORES/`, por UF, 2025 e 2026) não entram.
+- **Insumos:** `DOBR2014.dbc` a `DOBR2025.dbc`, nacionais. Os preliminares (`SIM/PRELIM/DORES/`, hoje 2026) não entram.
 - **Pré-requisitos:** malha publicada e POPSVS limpo.
-- **Calendário:** ano X final em dezembro de X+1: 2022 em 21/12/2023, 2023 em 19/12/2024, 2024 em 23/12/2025. Anos antigos são regravados às vezes, como os `DOBR` de 1996–2018 em 24/01/2025 e o `DOBR2023` em 21/01/2025. A janela está fixa no código, em `YEARS`.
+- **Calendário:** ano X final em dezembro de X+1: 2022 em 21/12/2023, 2023 em 19/12/2024, 2024 em 23/12/2025, 2025 em 15/12/2026. Anos antigos são regravados às vezes, como os `DOBR` de 1996–2018 em 24/01/2025 e o `DOBR2023` em 21/01/2025. A janela está fixa no código, em `YEARS`.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/` e [Atlas On-line do INCA](https://mortalidade.inca.gov.br/MortalidadeWeb/).
-- **Volumes:** 1,40 GB em 2014–2024, ~130 MB por ano.
+- **Volumes:** 1,52 GB em 2014–2025, ~130 MB por ano.
 - **Validações, que bloqueiam:**
   - amostra de `pipeline/sources/sim/official-figures.json`: contagem exata e taxa com ±3% (relativo à taxa oficial);
   - série ajustada do C55: conservação de C53+C54+C55, outros tipos sem mudança, séries completas e taxas ausentes sempre sinalizadas;

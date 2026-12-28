@@ -4,7 +4,7 @@
 
 Sustenta a redistribuição do C55 no colo do útero. A decisão e as alternativas estão no [ADR 9](../adr/0009-c55-redistribution-cervix-only.md), e o método em [`/metodologia/#mortalidade`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#mortalidade). O relatório da execução está em [`c55-validation.json`](c55-validation.json).
 
-**Data:** execução de 04/11/2026, pipeline `0.1.0+ddbacb4`, anos 2014–2024, 5.571 municípios.
+**Data:** execução de 27/12/2026, pipeline `0.1.0+38d84f2`, anos 2014–2025, 5.571 municípios. As células de 2014–2024 são iguais às da execução de 04/11/2026.
 
 ## Resultado
 
@@ -12,15 +12,15 @@ Sustenta a redistribuição do C55 no colo do útero. A decisão e as alternativ
 
 | Conferência | Resultado |
 |---|---:|
-| Células município × ano × idade | 64.304 |
-| Pontos de série | 67.188 |
-| Usos do fallback nacional | 36 |
+| Células município × ano × idade | 70.930 |
+| Pontos de série | 73.297 |
+| Usos do fallback nacional | 37 |
 | Células sem proporção calculável | 5 |
 | Conferência de integridade | passou |
 | Demais tipos e indicadores sem mudança | sim |
 | Mapa e ficha concordam | sim |
 
-- **As cinco células** têm um C55 cada, sem proporção estadual nem nacional: Mossoró e São Paulo (2015), Rio de Janeiro (2020), Ubiratã (2021) e Macapá (2023). Ficam sinalizadas, sem proporção inventada, e os territórios que as incluem e o contexto nacional ficam com "ajuste não calculável", sem classe de Tendência. As fichas afetadas exibem o aviso e a nota obrigatória.
+- **As cinco células** têm um C55 cada, sem proporção estadual nem nacional: Mossoró e São Paulo (2015), Rio de Janeiro (2020), Ubiratã (2021) e Macapá (2023). Em 2025 não há nenhuma. As de 2015 saíram da janela da Tendência (2016–2025) e as outras três continuam nela. Ficam sinalizadas, sem proporção inventada, e os territórios que as incluem e o contexto nacional ficam com "ajuste não calculável", sem classe de Tendência. As fichas afetadas exibem o aviso e a nota obrigatória.
 - **Efeito na Tendência, só nas contagens nacionais do TabNet:** +2,89% ao ano só com C53, contra +1,77% com o C55 redistribuído. A diferença de ~1,1 ponto supera a faixa de "estável" (±1%), então a escolha **pode** mudar a classe, sobretudo onde o C55 pesa mais de 20% dos óbitos por câncer de útero (RJ, MG, AP, PB e SE). Não foi medida na taxa padronizada por UF.
 - **Efeito no nível,** colo do útero em 2022, taxa ajustada por 100 mil: Brasil 4,75 → 5,62 (+18%), MG 2,94 → 3,79 (+29%), RJ 4,21 → 5,59 (+33%), PA 8,92 → 9,91 (+11%), SP 3,27 → 4,01 (+22%). A correção é desigual entre as UFs, e o cartão do colo avisa que o número difere do INCA.
 - A comparação com o Atlas usa o C53 original ([`sim-atlas-check.md`](sim-atlas-check.md)), e por isso não valida a série ajustada.

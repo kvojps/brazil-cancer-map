@@ -132,7 +132,7 @@ test('a C55 adjustment keeps its number and origin in the block, without the dot
   const page = await openPanel('/municipio/160040-mazagao/?tipo=cervix&indicador=mortality', PHONE);
   try {
     const text = await blockText(page);
-    assert.match(text, /11,42 por 100 mil/);
+    assert.match(text, /11,09 por 100 mil/);
     assert.match(text, /Ajuste não calculável/);
     assert.match(text, /^Poucos óbitos no seu município\. Este dado é de toda a região de/);
     assert.doesNotMatch(text, /Dado insuficiente/);
@@ -255,7 +255,7 @@ test('closed Eixos carry their results, one opens at a time, and the Eixo of the
     assert.equal(await results('acesso').isVisible(), false, 'open, the block and the card already say it');
     assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*22% · Menos de 25%[\s\S]*Citopatológicos/);
     assert.match(await results('prevencao').innerText(), /Vacina HPV[\s\S]*69% · 50% até a meta[\s\S]*Fumantes na capital/);
-    assert.match(await results('panorama').innerText(), /Mortalidade[\s\S]*por 100 mil · Piorando[\s\S]*Casos estimados na UF[\s\S]*9\.630 por ano/);
+    assert.match(await results('panorama').innerText(), /Mortalidade[\s\S]*por 100 mil · Sem direção clara[\s\S]*Casos estimados na UF[\s\S]*9\.630 por ano/);
     assert.equal(await page.locator('#deteccao .result-swatch').first().evaluate(element => element.style.background.includes('repeating-linear-gradient')), false);
     await page.locator('#deteccao > summary').click();
     assert.deepEqual(await opened(), ['deteccao']);

@@ -11,13 +11,14 @@
     2021,
     2022,
     2023,
-    2024
+    2024,
+    2025
   ],
-  "cells": 64304,
-  "series_points": 67188,
+  "cells": 70930,
+  "series_points": 73297,
   "uncalculable_cells": 5,
   "complete_adjustment": false,
-  "national_fallback_cells": 36,
+  "national_fallback_cells": 37,
   "annual_counts": {
     "2014": {
       "c53": 5448,
@@ -84,111 +85,12 @@
       "c55": 1830,
       "c53_adjusted": 8715.540084137374,
       "c54_adjusted": 3333.4599158626265
+    },
+    "2025": {
+      "c53": 7500,
+      "c55": 1774,
+      "c53_adjusted": 8658.590052362497,
+      "c54_adjusted": 3717.409947637503
     }
-  },
-  "uncalculable_cells_details": [
-    {
-      "year": 2015,
-      "municipality": "240800",
-      "age_group": 10,
-      "c53": 0,
-      "c54": 0,
-      "c55": 1,
-      "c53_adjusted": null,
-      "c54_adjusted": null,
-      "proportion_source": null,
-      "adjustment_calculable": false
-    },
-    {
-      "year": 2015,
-      "municipality": "355030",
-      "age_group": 10,
-      "c53": 0,
-      "c54": 0,
-      "c55": 1,
-      "c53_adjusted": null,
-      "c54_adjusted": null,
-      "proportion_source": null,
-      "adjustment_calculable": false
-    },
-    {
-      "year": 2020,
-      "municipality": "330455",
-      "age_group": -1,
-      "c53": 0,
-      "c54": 0,
-      "c55": 1,
-      "c53_adjusted": null,
-      "c54_adjusted": null,
-      "proportion_source": null,
-      "adjustment_calculable": false
-    },
-    {
-      "year": 2021,
-      "municipality": "412800",
-      "age_group": 10,
-      "c53": 0,
-      "c54": 0,
-      "c55": 1,
-      "c53_adjusted": null,
-      "c54_adjusted": null,
-      "proportion_source": null,
-      "adjustment_calculable": false
-    },
-    {
-      "year": 2023,
-      "municipality": "160030",
-      "age_group": 15,
-      "c53": 0,
-      "c54": 0,
-      "c55": 1,
-      "c53_adjusted": null,
-      "c54_adjusted": null,
-      "proportion_source": null,
-      "adjustment_calculable": false
-    }
-  ],
-  "extracted_at": "2026-11-04",
-  "pipeline_commit": "ddbacb4",
-  "municipalities": 5571,
-  "other_cancer_types_unchanged": true,
-  "other_indicators_unchanged": true,
-  "map_profile_agreement": true,
-  "atlas_checks": [
-    {
-      "year": 2022,
-      "cancer_type": "cervix",
-      "area": "BR",
-      "deaths": 6983,
-      "rate": 4.79
-    },
-    {
-      "year": 2022,
-      "cancer_type": "cervix",
-      "area": "uf:31",
-      "deaths": 466,
-      "rate": 2.97
-    },
-    {
-      "year": 2022,
-      "cancer_type": "cervix",
-      "area": "uf:33",
-      "deaths": 543,
-      "rate": 4.22
-    },
-    {
-      "year": 2022,
-      "cancer_type": "cervix",
-      "area": "uf:15",
-      "deaths": 417,
-      "rate": 9.11
-    },
-    {
-      "year": 2022,
-      "cancer_type": "cervix",
-      "area": "uf:35",
-      "deaths": 1107,
-      "rate": 3.25
-    }
-  ]
+  }
 }

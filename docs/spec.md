@@ -78,7 +78,7 @@ Os endereços do FTP do DATASUS e do S3 do SI-PNI são estáveis. O portal do SI
 | Detecção precoce | Razão de citopatológicos, mulheres de 25–64. **Série encerrada em 2025** | SISCAN | Município | 2016–2025 | Colo, Todos | 1 (ficha do INCA) | Sim, sobre 2016–2025 (quasi-Poisson + offset) | Sim |
 | Prevenção | Cobertura da vacina HPV, 9–14 anos, meninas e meninos juntos (detalhe por sexo ao abrir o cartão) | Painel oficial de coortes HPV | Município | 2020 até o último ano, com marca na dose única (2024) | Colo, Todos | 90% até 2030 (Plano de Dant), para o total e para cada sexo | **Não** ("série curta, ainda sem direção") | Sim, em "como está hoje" por padrão |
 | Prevenção | % de fumantes adultos, "na capital do seu estado" | Vigitel | Capital da UF | Série do Vigitel | Pulmão, Todos | 5,9% (meta do Brasil para 2030), com a regra invertida | Sim (regressão ponderada pelos erros-padrão) | Não (só no Meu município) |
-| Panorama | Tendência da mortalidade padronizada por idade | SIM | Município, com a cascata da seção 8 | 2014–2024, sem os anos preliminares | Todos + 5 | **Nenhuma: sem Situação, só Tendência.** A Tendência do Brasil aparece como contexto, e as metas de mama (−10%) e colo (−20%, 30–69 anos) entram só como texto | Sim (quasi-Poisson + offset) | Sim, só em modo Tendência |
+| Panorama | Tendência da mortalidade padronizada por idade | SIM | Município, com a cascata da seção 8 | 2014–2025, sem os anos preliminares | Todos + 5 | **Nenhuma: sem Situação, só Tendência.** A Tendência do Brasil aparece como contexto, e as metas de mama (−10%) e colo (−20%, 30–69 anos) entram só como texto | Sim (quasi-Poisson + offset) | Sim, só em modo Tendência |
 | Panorama | Casos novos estimados (contexto, sem série). "Todos" exclui pele não melanoma, e Brasília usa os números do DF | Estimativa INCA 2026–2028 | UF e capital | Edição atual | Todos + 5 | Nenhuma (contexto) | Não | Não (só no Meu município) |
 
 **"Todos os cânceres" muda de definição por Eixo:**
@@ -133,7 +133,7 @@ Decisão e alternativas: [ADR 5](adr/0005-population-denominators.md).
 
 Escala, faixa e métodos descartados: [ADR 2](adr/0002-trend-as-relative-annual-change.md).
 
-- **Cálculo:** uma única variação anual sobre os últimos até 10 anos consolidados (hoje SIM 2015–2024, Painel 2015–2024 e SISCAN 2016–2025), com IC 95%. Não há Joinpoint nem Prais-Winsten no MVP. Uma virada recente aparece no gráfico, não na classe.
+- **Cálculo:** uma única variação anual sobre os últimos até 10 anos consolidados (hoje SIM 2016–2025, Painel 2015–2024 e SISCAN 2016–2025), com IC 95%. Não há Joinpoint nem Prais-Winsten no MVP. Uma virada recente aparece no gráfico, não na classe.
 - **Escala única:** toda Tendência é uma **variação percentual anual**, relativa ao próprio valor do indicador. Nunca se usam pontos percentuais nem razão de chances.
 - **Modelos:**
   - quasi-Poisson com offset de população (mortalidade padronizada e razões do SISCAN);
