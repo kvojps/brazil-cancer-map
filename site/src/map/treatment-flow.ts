@@ -31,6 +31,12 @@ export interface TreatmentFlow {
 
 export const TREATMENT_FLOW_QUESTION = 'Onde os moradores daqui começam o tratamento?';
 
+/** What the destinations do not say, wherever they are listed. */
+export const TREATMENT_FLOW_NOTES = [
+  'Mostra onde o tratamento começou, com quimioterapia ou radioterapia, e não o percurso inteiro. Cirurgias não entram.',
+  'Os destinos não são indicação de onde se tratar: a regulação define o serviço.',
+];
+
 /** What the ficha, the summary and the List say about where the residents of a municipality start treatment. */
 export interface TreatmentFlowPresentation {
   /** The type the destinations are of: "all" when the chosen one has no data. */

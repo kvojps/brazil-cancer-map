@@ -1,5 +1,6 @@
 ---
 // Text alternative populated independently of the optional map renderer.
+import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
 ---
 
 <section id="indicator-table" class="indicator-table" aria-labelledby="list-heading" hidden>
@@ -29,6 +30,12 @@
         {" "}<span class="reference-note"></span>
         {" "}<span class="trend-period"></span>
       </p>
+      <p class="flow-description" id="flow-description" hidden>
+        Onde começam o tratamento os moradores de cada município. Tipo de câncer: <span class="flow-cancer-type"></span>.
+        Casos tratados com quimioterapia ou radioterapia em <span class="flow-years"></span>. Com poucos casos, os
+        destinos são de toda a região ou de “Todos os cânceres”, e a origem do dado diz isso.
+        {TREATMENT_FLOW_NOTES.join(' ')}
+      </p>
     </details>
   </div>
   <div class="scroll" tabindex="0" role="region" aria-label="Tabela dos municípios">
@@ -42,11 +49,14 @@
           <th scope="col" role="columnheader" data-column="trend">Tendência</th>
           <th scope="col" role="columnheader" data-column="status">Situação</th>
           <th scope="col" role="columnheader" data-column="origin">Origem do dado</th>
+          <th scope="col" role="columnheader" data-column="destination" hidden>Principal destino</th>
           <th scope="col" role="columnheader" data-column="value" class="value-heading">Em até 60 dias</th>
           <th scope="col" role="columnheader" data-column="note">Nota do valor</th>
           <th scope="col" role="columnheader" data-column="phrase">O que o número diz</th>
           <th scope="col" role="columnheader" data-column="missing">Sem informação de tratamento</th>
           <th scope="col" role="columnheader" data-column="quality">Qualidade do registro na UF</th>
+          <th scope="col" role="columnheader" data-column="destinations" hidden>Todos os destinos</th>
+          <th scope="col" role="columnheader" data-column="basis" hidden>Período</th>
           <th scope="col" role="columnheader" data-column="more">Mais dados</th>
         </tr>
       </thead>
@@ -113,7 +123,7 @@
     list-style: revert;
     cursor: pointer;
   }
-  .table-description { max-width: 68ch; margin: 0 0 .5rem; }
+  .table-description, .flow-description { max-width: 68ch; margin: 0 0 .5rem; }
 
   /* The wide form: a real table with its header and the municipality fixed. Rows are built by the map island,
      outside Astro's scoped styles. */
@@ -157,6 +167,10 @@
   tbody :global(td[data-column="trend"]), tbody :global(td[data-column="status"]) { min-width: 9.5rem; }
   tbody :global(td[data-column="origin"]), tbody :global(td[data-column="quality"]) { min-width: 11rem; }
   tbody :global(td[data-column="phrase"]) { min-width: 14rem; }
+  tbody :global(td[data-column="destination"]) { min-width: 9rem; }
+  tbody :global(td[data-column="basis"]) { min-width: 15rem; }
+  tbody :global(td[data-column="destinations"]) { min-width: 16rem; }
+  tbody :global(td[data-column="destinations"] ul) { margin: 0; padding: 0; list-style: none; }
   table :global([data-column="more"]) { display: none; }
   tbody :global(.cell-label), tbody :global(.origin-mark) { display: none; }
   tbody :global(.row-swatch) {
@@ -182,6 +196,8 @@
   @container list (width < 640px) {
     table, tbody { display: block; min-width: 0; }
     thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* The header of the control that opens a row, which only this form has. */
+    thead th[data-column="more"] { display: table-cell; }
     tbody :global(tr) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto 44px;

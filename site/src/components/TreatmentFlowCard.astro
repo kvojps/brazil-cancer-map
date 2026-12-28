@@ -1,7 +1,7 @@
 ---
 import { travelAction as action } from '../content/actions';
 import { CANCER_TYPES, TREND_LABELS } from '../map/indicator-layer';
-import { presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
+import { presentTreatmentFlow, TREATMENT_FLOW_NOTES, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
 interface Props {
   flows: Record<string, TreatmentFlow>;
   code: string;
@@ -22,8 +22,7 @@ const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipali
     <ul class="flow-destinations">{shown.destinations.map(({ name, percent }) => <li><span>{name}</span> <strong>{percent}</strong></li>)}</ul>
     <p>{shown.basis}</p>
   </> : <p><strong>{TREND_LABELS.insufficient}.</strong> {shown.origin}</p>}
-  <p>Mostra onde o tratamento começou, com quimioterapia ou radioterapia, e não o percurso inteiro. Cirurgias não entram.</p>
-  <p>Os destinos não são indicação de onde se tratar: a regulação define o serviço.</p>
+  {TREATMENT_FLOW_NOTES.map(note => <p>{note}</p>)}
   <section class="card-action" role="group" aria-label="Ação"><h4>{action.title}</h4><p>{action.summary}</p><p>{action.disclaimer}</p></section>
   <p>Fonte: <a href={chosen.source.url}>{chosen.source.name}</a>, extração de <time datetime={updatedAt}>{updatedAt}</time>. <a href="/metodologia/#onde-comecam-o-tratamento">Como calculamos</a></p>
 </article>

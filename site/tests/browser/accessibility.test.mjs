@@ -26,6 +26,21 @@ for (const colorScheme of ['light', 'dark']) {
       assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);
     } finally { await context.close(); }
   });
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    test(`no serious accessibility violations in the List of the destinations: ${colorScheme}, ${viewport.width} px`, async () => {
+      const context = await browser.newContext({ colorScheme, viewport });
+      const page = await context.newPage();
+      try {
+        await page.goto(base + '/?tipo=cervix&modo=fluxo&visualizacao=lista');
+        await page.locator('.indicator-table tbody tr').first().waitFor();
+        await page.locator('.indicator-table select').selectOption('RR');
+        if (viewport.width < 640) for (const control of await page.locator('[data-row-toggle]').all()) await control.click();
+        await page.locator('.list-notes details').evaluate(element => { element.open = true; });
+        const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+        assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);
+      } finally { await context.close(); }
+    });
+  }
   for (const javaScriptEnabled of [false, true]) {
     test(`no serious accessibility violations: ${colorScheme}, JavaScript ${javaScriptEnabled}`, { timeout: 240000 }, async t => {
       const context = await browser.newContext({ colorScheme, javaScriptEnabled });

@@ -313,9 +313,14 @@ test('the Fluxo de tratamento loads only with its reading and its failure keeps 
     await page.locator('#municipality-results button').click();
     await page.locator('.result-value').waitFor();
 
+    await page.locator('[data-view="lista"]').click();
+    assert.equal(await page.locator('.indicator-table tbody tr').count(), 0, 'no classes in the place of the destinations');
+    assert.equal(await retry.isVisible(), true, 'the message and the retry stay over the List');
+
     failing = false;
     const url = page.url();
     await retry.click();
+    await page.locator('.indicator-table tr[data-code="261160"] [data-column="destination"]').waitFor();
     await page.waitForFunction(() => document.querySelector('#flow-status').textContent === '');
     assert.equal(await retry.isVisible(), false);
     assert.equal(page.url(), url, 'the retry creates no history');

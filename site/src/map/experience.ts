@@ -67,6 +67,8 @@ function showNotes(layer: IndicatorLayer, mode: MapState['mode'], flowNotice: st
   if (caveat) {
     caveat.textContent = mode === 'treatment_flow' ? flowNotice : !layer.has_status ? noStatusNote(layer) : layer.indicator === 'hpv' ? `${SHORT_SERIES}: o HPV tem apenas Situação.` : '';
     caveat.hidden = !caveat.textContent;
+    // The notice of the flow is about the arrows: in the List, each row says whose data it shows.
+    caveat.toggleAttribute('data-map-only', mode === 'treatment_flow');
     // With a municipality selected, the panel carries this caveat in full.
     caveat.toggleAttribute('data-in-panel', mode !== 'treatment_flow' && layer.indicator === 'within_60_days' && !layer.has_status);
   }
@@ -156,6 +158,7 @@ if (container && status) {
         drawnSelection = selection();
         paint?.showFlow(flow, drawnSelection);
       };
+      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { flow } : mapLayer && { layer: mapLayer, mode: current.mode });
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!!mapLayer && !flowPending);
       const loadFlow = async () => {
@@ -180,6 +183,7 @@ if (container && status) {
         flowStatus.textContent = message;
         retryFlow.hidden = !message;
         drawFlow();
+        showList();
         if (mapLayer) showNotes(mapLayer, mode, flowNotice());
         layerSettled();
       };
@@ -202,7 +206,8 @@ if (container && status) {
           if (caveat) { caveat.textContent = ''; caveat.hidden = true; }
         }
         layerSettled();
-        indicatorTable?.show(shown, state.mode);
+        // A loaded flow is already in the List, which does not depend on the layer.
+        if (!flow) showList();
       };
       const showAvailability = (available: boolean) => {
         dataStatus.textContent = available ? '' : 'Os dados desta seleção não estão disponíveis. Busque um município ou use o índice por UF para acessar sua ficha.';
