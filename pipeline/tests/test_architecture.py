@@ -62,7 +62,6 @@ PENDING = {
     "hpv",
     "inca",
     "mesh",
-    "painel",
     "popsvs",
     "siscan",
     "vigitel",

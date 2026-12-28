@@ -1,9 +1,12 @@
-"""Painel count records, cancer types and comparison tables."""
+"""What the Painel steps pass to each other: cancer types, counts, results and comparisons."""
 
-from collections.abc import Callable, Iterable
-from dataclasses import astuple, dataclass
+from collections.abc import Callable
+from dataclasses import asdict, astuple, dataclass
 from enum import StrEnum
-from typing import NamedTuple
+from pathlib import Path
+from typing import Any, NamedTuple
+
+from pipeline.shared.statistics.cascade import Origin
 
 TREATMENT_ALL_CANCERS = frozenset(
     f"C{n:02d}" for n in range(98) if n != 44 and n != 73 and not 76 <= n <= 80
@@ -29,17 +32,10 @@ active surveillance is correct care, so a late start is not a failure of access
 (spec, sections 5 and 6.3)."""
 
 
-NO_TREATMENT_INFO = "5"
-"""`TRATAMENTO` code for "sem informação de tratamento"."""
-
-CHEMO_RADIO = frozenset({"2", "3", "4"})
-"""`TRATAMENTO` codes of a first treatment by chemotherapy, radiotherapy or both.
-Their registry (APAC) did not change in the Painel's 2018, 2019 and 2024 breaks,
-so the trend is measured on these cases only (spec, section 7)."""
-
-
-@dataclass
+@dataclass(slots=True)
 class CaseCounts:
+    """The cases of one place and period. Not frozen: `clean` adds to it row by row."""
+
     cases: int = 0
     """Cases diagnosed: the denominator of the % without information."""
     within_60_days: int = 0
@@ -54,12 +50,27 @@ class CaseCounts:
         return CaseCounts(*(a + b for a, b in zip(astuple(self), astuple(other), strict=True)))
 
 
-CountKey = tuple[int, str, str]
-"""(diagnosis year, municipality of residence, cancer type)."""
+class CountKey(NamedTuple):
+    year: int
+    """Diagnosis year."""
+    municipality: str
+    """Municipality of residence."""
+    cancer_type: str
 
 
-FlowKey = tuple[int, str, str, str]
-"""(diagnosis year, municipality of residence, municipality of treatment, cancer type)."""
+class MunicipalityYear(NamedTuple):
+    """The key of the counts of one cancer type."""
+
+    year: int
+    municipality: str
+
+
+class FlowKey(NamedTuple):
+    year: int
+    residence: str
+    destination: str
+    """Municipality of treatment."""
+    cancer_type: str
 
 
 class FirstTreatment(StrEnum):
@@ -70,15 +81,16 @@ class FirstTreatment(StrEnum):
     WITHOUT_INFO = "without_treatment_info"
 
 
-SURGERY = "1"
-"""`TRATAMENTO` code for a first treatment by surgery."""
+class MonthKey(NamedTuple):
+    month: str
+    """Diagnosis month as "YYYY-MM"."""
+    treatment: FirstTreatment
 
-MonthKey = tuple[str, FirstTreatment]
-"""(diagnosis month as "YYYY-MM", first treatment)."""
 
-
-@dataclass
+@dataclass(frozen=True, slots=True)
 class PainelCounts:
+    """Everything `clean` counts in one pass over the rows."""
+
     by_municipality: dict[CountKey, CaseCounts]
     by_month: dict[MonthKey, int]
     """National 'Todos' cases by diagnosis month and first treatment,
@@ -88,20 +100,9 @@ class PainelCounts:
     `CaseCounts.chemo_radio`."""
 
 
-MEASURED_CASES = "chemo_radio"
-"""The cases the trend and the value are measured on, stated in the layer's period."""
-
-PROVISIONAL_YEARS = 2
-"""The latest diagnosis years are still filling in treatment records (spec, section 6.4)."""
-
-
-def provisional_years(years: Iterable[int]) -> set[int]:
-    """The 2 latest diagnosis years in the data, which stay provisional."""
-    return set(sorted(set(years))[-PROVISIONAL_YEARS:])
-
-
-class CleanRow(NamedTuple):
-    """One row of the standardized Painel table."""
+@dataclass(frozen=True, slots=True)
+class CleanRow:
+    """One row of `cases.parquet`."""
 
     year: int
     municipality: str
@@ -124,7 +125,7 @@ class CleanRow(NamedTuple):
         )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class UfShare:
     """Cases, those treated within 60 days and those without treatment information, in one UF:
     TabNet's or ours."""
@@ -156,3 +157,240 @@ all the cases check the % without treatment information and the case counts."""
 
 TABNET_CANCER_TYPE = "all"
 """The TabNet query reproduces 'Todos' for treatment, so it checks that cancer type."""
+
+
+class TabnetYear(NamedTuple):
+    """One official table: a `TabnetTable` in one diagnosis year."""
+
+    directory: str
+    year: int
+
+    @property
+    def path(self) -> Path:
+        """Where the page is, both in the raw files and in the local state."""
+        return Path("tabnet") / self.directory / f"{self.year}.html"
+
+
+@dataclass(frozen=True, slots=True)
+class Period:
+    """The diagnosis years behind each part of a layer. Pairs are the first and last year."""
+
+    first_year: int
+    last_year: int
+    provisional: list[int]
+    latest: int
+    """The last consolidated year."""
+    trend: tuple[int, int]
+    trend_cases: str
+    """The cases that the trend is measured on."""
+    value_cases: str
+    value_years: tuple[int, int]
+    quality_years: tuple[int, int]
+
+    def document(self) -> dict[str, Any]:
+        return {
+            **asdict(self),
+            "trend": list(self.trend),
+            "value_years": list(self.value_years),
+            "quality_years": list(self.quality_years),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class TreatmentFigures:
+    """The trend and the recent shares of a municipality or a region, all None without data."""
+
+    status: str | None = None
+    status_note: str | None = None
+    trend: str | None = None
+    value: float | None = None
+    ci_low: float | None = None
+    ci_high: float | None = None
+    without_treatment_info: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MunicipalityTreatment:
+    """What one municipality shows on the map, from its own cases or its immediate region's."""
+
+    origin: Origin
+    figures: TreatmentFigures
+    quality_band: str | None
+    """Its UF's band."""
+
+    def document(self) -> dict[str, Any]:
+        return {
+            "origin": self.origin.value,
+            **asdict(self.figures),
+            "quality_band": self.quality_band,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class UfQuality:
+    band: str | None
+    without_treatment_info: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class Reference:
+    value: float
+    label: str
+
+
+@dataclass(frozen=True, slots=True)
+class TreatmentLayer:
+    """The map layer of one cancer type."""
+
+    period: Period
+    quality: dict[str, UfQuality]
+    """By UF code."""
+    municipalities: dict[str, MunicipalityTreatment]
+    reference: Reference | None
+
+    def document(self) -> dict[str, Any]:
+        """The layer in the shape shared by the local state and the data contract."""
+        return {
+            "period": self.period.document(),
+            "quality": {uf: asdict(quality) for uf, quality in self.quality.items()},
+            "municipalities": {
+                code: shown.document() for code, shown in self.municipalities.items()
+            },
+            "reference": asdict(self.reference) if self.reference else None,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class SeriesPoint:
+    year: int
+    provisional: bool
+    value: float | None
+    without_treatment_info: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class MunicipalityProfile:
+    """What the map shows of a municipality, and which series its profile draws."""
+
+    shown: MunicipalityTreatment
+    series_id: str | None
+
+    def document(self) -> dict[str, Any]:
+        return {**self.shown.document(), "series_id": self.series_id}
+
+
+@dataclass(frozen=True, slots=True)
+class TreatmentProfiles:
+    """The profiles of one cancer type."""
+
+    municipalities: dict[str, MunicipalityProfile]
+    series: dict[str, list[SeriesPoint]]
+    """By `series_id`, only the ones that some municipality shows."""
+    uf_trends: dict[str, str | None]
+    """By UF code: context only."""
+
+    def document(self) -> dict[str, Any]:
+        return {
+            "municipalities": {
+                code: profile.document() for code, profile in self.municipalities.items()
+            },
+            "series": {
+                series_id: [asdict(point) for point in points]
+                for series_id, points in self.series.items()
+            },
+            "uf_trends": self.uf_trends,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Destination:
+    """A municipality of treatment named in a flow."""
+
+    municipality: str
+    percent: int
+    on_national_map: bool | None = None
+    """Only decided for the destinations of an immediate region."""
+
+    def document(self) -> dict[str, Any]:
+        return _without_none(asdict(self))
+
+
+@dataclass(frozen=True, slots=True)
+class OtherDestinations:
+    """The destinations with too few cases to be named, pooled: their percentage, or
+    only the whole percentage that they stay below."""
+
+    percent: int | None = None
+    less_than: int | None = None
+
+    def document(self) -> dict[str, int]:
+        return _without_none(asdict(self))
+
+
+@dataclass(frozen=True, slots=True)
+class DestinationShares:
+    destinations: list[Destination]
+    others: OtherDestinations | None
+
+    def document(self) -> dict[str, Any]:
+        return {
+            "destinations": [destination.document() for destination in self.destinations],
+            "others": self.others.document() if self.others else None,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class MunicipalityFlow:
+    """The destinations of a municipality, or the immediate region that it shows instead."""
+
+    origin: Origin
+    shares: DestinationShares | None = None
+    immediate_region: str | None = None
+
+    def document(self) -> dict[str, Any]:
+        return {
+            "origin": self.origin.value,
+            **(self.shares.document() if self.shares else {}),
+            **({"immediate_region": self.immediate_region} if self.immediate_region else {}),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class FlowPeriod:
+    value_years: tuple[int, int]
+    value_cases: str
+
+    def document(self) -> dict[str, Any]:
+        return {"value_years": list(self.value_years), "value_cases": self.value_cases}
+
+
+@dataclass(frozen=True, slots=True)
+class TreatmentFlow:
+    """The Fluxo de tratamento of one cancer type."""
+
+    period: FlowPeriod
+    municipalities: dict[str, MunicipalityFlow]
+    immediate_regions: dict[str, DestinationShares]
+
+    def document(self) -> dict[str, Any]:
+        return {
+            "period": self.period.document(),
+            "municipalities": {code: flow.document() for code, flow in self.municipalities.items()},
+            "immediate_regions": {
+                region: shares.document() for region, shares in self.immediate_regions.items()
+            },
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class PainelResult:
+    """What `compute` calculates, by cancer type, and the informative monthly alerts."""
+
+    layers: dict[str, TreatmentLayer]
+    profiles: dict[str, TreatmentProfiles]
+    flows: dict[str, TreatmentFlow]
+    monthly_alerts: list[str]
+
+
+def _without_none(fields: dict[str, Any]) -> dict[str, Any]:
+    return {name: value for name, value in fields.items() if value is not None}

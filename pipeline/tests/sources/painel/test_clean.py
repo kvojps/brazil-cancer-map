@@ -1,5 +1,5 @@
-from pipeline.sources.painel.download import count_cases
-from pipeline.sources.painel.models import CaseCounts, FirstTreatment, provisional_years
+from pipeline.sources.painel.clean import count_cases, provisional_years
+from pipeline.sources.painel.models import CaseCounts, CountKey, FirstTreatment
 from pipeline.tests.sources.painel.helpers import record
 
 
@@ -9,7 +9,7 @@ def test_all_cancers_for_treatment_leaves_out_c44_c73_and_c76_to_c80():
 
     counts = count_cases(record(cid=cid) for cid in kept + dropped).by_municipality
 
-    assert counts[(2020, "261160", "all")].cases == len(kept)
+    assert counts[CountKey(2020, "261160", "all")].cases == len(kept)
 
 
 def test_buckets_follow_the_tabnet_edges():
@@ -23,7 +23,7 @@ def test_buckets_follow_the_tabnet_edges():
         record(treatment="5", days=""),
     ]
 
-    counts = count_cases(rows).by_municipality[(2020, "261160", "all")]
+    counts = count_cases(rows).by_municipality[CountKey(2020, "261160", "all")]
 
     assert counts == CaseCounts(
         cases=7,
@@ -66,7 +66,7 @@ def test_chemo_radio_cases_are_counted_apart_with_the_same_60_day_rule():
         record(treatment="5", days=""),  # no treatment information
     ]
 
-    counts = count_cases(rows).by_municipality[(2020, "261160", "all")]
+    counts = count_cases(rows).by_municipality[CountKey(2020, "261160", "all")]
 
     assert counts == CaseCounts(
         cases=5,

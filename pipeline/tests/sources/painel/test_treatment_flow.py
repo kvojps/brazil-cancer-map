@@ -11,11 +11,10 @@ import pytest
 from pipeline.cli import main
 from pipeline.sources.painel import PainelSource
 from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
-from pipeline.sources.painel.persistence import write_clean
-from pipeline.sources.painel.validation import PainelValidationError
+from pipeline.sources.painel.validate import PainelValidationError
 from pipeline.sources.registry import create_sources
 from pipeline.tests.helpers import documents
-from pipeline.tests.sources.painel.helpers import YEARS, tabnet_page
+from pipeline.tests.sources.painel.helpers import YEARS, tabnet_page, write_clean
 
 VALUE_YEARS = (2022, 2023, 2024)
 PORTO_VELHO, ARIQUEMES, CACOAL, VILHENA, GUAJARA, BURITIS, CEREJEIRAS = (

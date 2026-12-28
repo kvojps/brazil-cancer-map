@@ -1,6 +1,6 @@
 from pipeline.sources.painel.download import parse_tabnet
 from pipeline.sources.painel.models import UfShare
-from pipeline.sources.painel.validation import compare_with_tabnet
+from pipeline.sources.painel.validate import compare_with_tabnet
 from pipeline.tests.sources.painel.helpers import tabnet_page
 
 

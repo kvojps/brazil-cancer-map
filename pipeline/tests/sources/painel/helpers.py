@@ -4,7 +4,8 @@ import json
 import os
 
 from pipeline.cli import main
-from pipeline.sources.painel import PainelSource
+from pipeline.sources.painel import PainelSource, state
+from pipeline.sources.painel.clean import clean_rows
 
 YEARS = range(2014, 2027)
 
@@ -51,6 +52,15 @@ def tabnet_page(rows):
 </script></html>"""
 
 
+def write_clean(clean, counts, months, flows, *, extracted_at):
+    """The counts that the clean step leaves in the local state, without the TabNet pages."""
+    clean.mkdir(parents=True, exist_ok=True)
+    state.write_cases(clean, clean_rows(counts))
+    state.write_months(clean, months)
+    state.write_flow_counts(clean, flows)
+    state.write_extract(clean, extracted_at)
+
+
 def prepare(tmp_path, monkeypatch):
     raw = tmp_path / "original/raw/painel"
     clean = tmp_path / "original/clean"
@@ -90,7 +100,7 @@ def prepare(tmp_path, monkeypatch):
                         cid=cid, year=year, municipality="110020", treatment=treatment, days=days
                     )
 
-    monkeypatch.setattr("pipeline.sources.painel.source.read_dbc", decode)
+    monkeypatch.setattr("pipeline.sources.painel.clean.read_dbc", decode)
     source = PainelSource(raw_dir=raw, clean_dir=clean / "painel", site_data_dir=site)
     for step in ("clean", "compute", "validate", "export"):
         assert main(["run", "--source", "painel", "--step", step], [source]) == 0

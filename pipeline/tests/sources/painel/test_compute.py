@@ -1,11 +1,16 @@
 import pytest
 
-from pipeline.sources.painel.compute import within_60_days_layer
+from pipeline.sources.painel import compute
 from pipeline.sources.painel.models import CaseCounts
 
 YEARS = range(2014, 2027)
 PROVISIONAL = {2025, 2026}
 RECIFE = {"261160": "260001"}
+
+
+def within_60_days_layer(counts, **options):
+    """The calculated layer in the shape of the data contract."""
+    return compute.within_60_days_layer(counts, **options).document()
 
 
 def rising(municipality, cases=1000, start=0.30, step=0.03):

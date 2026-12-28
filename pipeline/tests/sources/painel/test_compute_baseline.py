@@ -30,10 +30,10 @@ def test_painel_calculation_intermediates_and_new_instances_match_frozen_baselin
 
 def test_painel_calculates_in_memory_without_the_original_state(tmp_path, monkeypatch):
     from pipeline.sources.painel.compute import calculate
-    from pipeline.sources.painel.persistence import read_clean, read_flow_counts, read_months
+    from pipeline.sources.painel.state import read_cases, read_flow_counts, read_months
 
     _, clean, site = prepare(tmp_path, monkeypatch)
-    rows = read_clean(clean / "painel")
+    rows = read_cases(clean / "painel")
     monthly_counts = read_months(clean / "painel")
     flow_counts = read_flow_counts(clean / "painel")
     listing = json.loads((site / "municipalities.json").read_text())
@@ -52,9 +52,9 @@ def test_painel_calculates_in_memory_without_the_original_state(tmp_path, monkey
 
     actual: dict[str, object] = {"monthly_alerts.json": result.monthly_alerts}
     for cancer_type, layer in result.layers.items():
-        actual[f"layers/{cancer_type}.json"] = layer
-        actual[f"layers/{cancer_type}-profiles.json"] = result.profiles[cancer_type]
-        actual[f"layers/{cancer_type}-treatment-flow.json"] = result.flows[cancer_type]
+        actual[f"layers/{cancer_type}.json"] = layer.document()
+        actual[f"layers/{cancer_type}-profiles.json"] = result.profiles[cancer_type].document()
+        actual[f"layers/{cancer_type}-treatment-flow.json"] = result.flows[cancer_type].document()
     expected = {
         name: value
         for name, value in expected.items()
