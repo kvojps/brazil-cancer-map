@@ -98,15 +98,15 @@ Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
   validação é gravado pela classe, também quando a validação falha.
 - Uma tabela que não cabe na memória passa entre as funções como iterador.
 - Os dados que passam entre etapas são `dataclass`, e as chaves compostas são
-  `NamedTuple`. Só o Contrato de dados é montado como dicionário.
+  `NamedTuple`. Um JSON usado como foi lido, por exemplo o insumo de `inca`, é
+  descrito por um `TypedDict`. Só o Contrato de dados é montado como dicionário.
 - A leitura da lista de municípios, o mapa de município para Região imediata e
   a atualização das fichas por UF vêm de
   [`contract`](../pipeline/shared/contract.py).
 - Um módulo além desses leva o nome de um assunto do domínio, como
   `treatment_flow` em `painel`, e entra em `EXTRA_MODULES` no
   [teste de arquitetura](../pipeline/tests/test_architecture.py), que recusa
-  qualquer outro nome. As `source`s ainda não convertidas a este formato estão
-  na lista `PENDING` do mesmo teste.
+  qualquer outro nome.
 
 ### Organização dos testes
 
@@ -133,8 +133,8 @@ Da raiz do repositório:
 Para corrigir em vez de só verificar, use `uv run ruff format` e
 `uv run ruff check --fix`. As regras ficam em `pyproject.toml`: linha de 100
 colunas, aspas duplas, imports ordenados e complexidade máxima de 10 por
-função. Uma função acima do limite é dividida. A exceção `# noqa: C901` é
-temporária: o `ruff check` falha quando ela deixa de ser necessária.
+função. Uma função acima do limite é dividida: não há exceção de complexidade
+no pipeline. O `ruff check` também falha quando um `# noqa` deixa de ser necessário.
 
 Use `uv run pytest pipeline/tests/<caminho>` para testar uma parte do
 pipeline, por exemplo `pipeline/tests/sources/painel/` ou

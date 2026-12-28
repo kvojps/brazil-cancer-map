@@ -57,9 +57,6 @@ EXTRA_MODULES = {
 }
 """Modules named after a subject of the domain, by source."""
 
-PENDING: set[str] = set()
-"""Sources not converted to the format yet: converting one deletes its line."""
-
 
 def _module_name(path: Path, root: Path) -> str:
     parts = list(path.relative_to(root).with_suffix("").parts)
@@ -143,12 +140,12 @@ def misplaced(root: Path) -> list[str]:
 
 
 def unexpected_modules(root: Path) -> list[str]:
-    """Modules of the converted sources whose names are neither allowed nor declared."""
+    """Modules of the sources whose names are neither allowed nor declared."""
     found = []
     for path in (root / "sources").glob("*/**/*.py"):
         source, *module = path.relative_to(root / "sources").with_suffix("").parts
         name = ".".join(module)
-        if source not in PENDING and name not in SOURCE_MODULES | EXTRA_MODULES.get(source, set()):
+        if name not in SOURCE_MODULES | EXTRA_MODULES.get(source, set()):
             found.append(f"{source}.{name}")
     return sorted(found)
 
@@ -169,14 +166,13 @@ def test_every_module_belongs_to_a_known_part() -> None:
     assert misplaced(PIPELINE_DIR) == []
 
 
-def test_every_converted_source_has_only_the_modules_of_the_format() -> None:
+def test_every_source_has_only_the_modules_of_the_format() -> None:
     assert unexpected_modules(PIPELINE_DIR) == []
 
 
-def test_the_lists_of_modules_name_what_exists() -> None:
+def test_every_declared_extra_module_exists() -> None:
     sources = PIPELINE_DIR / "sources"
 
-    assert [name for name in PENDING if not (sources / name / "source.py").exists()] == []
     assert [
         f"{name}.{module}"
         for name, modules in EXTRA_MODULES.items()
