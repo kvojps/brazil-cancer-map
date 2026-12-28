@@ -162,7 +162,7 @@ for (const [name, path, notice] of [['own data', '355030-sao-paulo/?modo=fluxo',
       assert.ok(sheet.height < 844 / 2, `${sheet.height}px`);
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
       assert.equal(await result.locator('.flow-destinations li:visible').count(), await result.locator('.flow-destinations li').count(), 'the details list them all');
-      assert.equal(await result.locator('.result-more').count() && await result.locator('.result-more').isVisible(), false);
+      assert.equal(await result.locator('.result-more:visible').count(), 0);
     } finally { await page.close(); }
   });
 }

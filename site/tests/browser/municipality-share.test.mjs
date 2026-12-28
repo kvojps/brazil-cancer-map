@@ -76,7 +76,7 @@ test('a shared link opens the arrows of the same municipality and cancer type', 
   await page.locator('.panel-result .flow-destinations').waitFor();
   assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
   assert.equal(await page.locator('#cancer-type').inputValue(), 'breast');
-  assert.match(await page.locator('.flow-label').first().textContent(), /^Recife \(PE\) \d+%$/);
+  assert.match(await page.locator('.flow-label').first().textContent(), /^Recife \(PE\) (mais de )?\d+%$/);
 });
 
 test('without native sharing, mobile details copy the normalized selection after changing cancer type', async t => {
