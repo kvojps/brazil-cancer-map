@@ -13,13 +13,27 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["mypy>=1.13", "pytest>=8"]
+dev = ["mypy>=1.13", "pytest>=8", "ruff>=0.17.8"]
 
 [tool.uv]
 package = false
 
 [tool.pytest.ini_options]
 testpaths = ["pipeline/tests"]
+
+[tool.ruff]
+include = ["pipeline/**/*.py"]
+line-length = 100
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint]
+# RUF100 rejects any noqa that no longer suppresses something, so exceptions can't linger.
+select = ["E", "F", "W", "I", "C90", "B", "UP", "C4", "RUF100"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.mypy]
 files = ["pipeline"]

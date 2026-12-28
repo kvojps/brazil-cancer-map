@@ -87,10 +87,18 @@ Da raiz do repositório:
 
 | Comando | Cobertura |
 | --- | --- |
+| `uv run ruff check` | Lint, ordem dos imports e complexidade do pipeline Python. |
+| `uv run ruff format --check` | Formatação do pipeline Python. |
 | `uv run mypy` | Tipos do pipeline Python. |
 | `uv run pytest` | Pipeline com fixtures e serviços simulados. |
 | `npm run check --prefix site` | Tipos e diagnósticos de Astro e TypeScript. |
 | `npm test --prefix site` | Testes Node, dados publicados, build e servidor de desenvolvimento. |
+
+Para corrigir em vez de só verificar, use `uv run ruff format` e
+`uv run ruff check --fix`. As regras ficam em `pyproject.toml`: linha de 100
+colunas, aspas duplas, imports ordenados e complexidade máxima de 10 por
+função. Uma função acima do limite é dividida. A exceção `# noqa: C901` é
+temporária: o `ruff check` falha quando ela deixa de ser necessária.
 
 Use `uv run pytest pipeline/tests/<caminho>` para testar uma parte do
 pipeline, por exemplo `pipeline/tests/sources/painel/` ou
