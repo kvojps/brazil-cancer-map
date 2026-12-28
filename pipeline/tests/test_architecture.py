@@ -58,9 +58,7 @@ EXTRA_MODULES = {
 """Modules named after a subject of the domain, by source."""
 
 PENDING = {
-    "inca",
     "painel",
-    "vigitel",
 }
 """Sources not converted to the format yet: converting one deletes its line."""
 
