@@ -59,7 +59,6 @@ EXTRA_MODULES = {
 
 PENDING = {
     "inca",
-    "mesh",
     "painel",
     "vigitel",
 }
