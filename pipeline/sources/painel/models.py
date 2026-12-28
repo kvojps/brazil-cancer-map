@@ -56,6 +56,10 @@ CountKey = tuple[int, str, str]
 """(diagnosis year, municipality of residence, cancer type)."""
 
 
+FlowKey = tuple[int, str, str, str]
+"""(diagnosis year, municipality of residence, municipality of treatment, cancer type)."""
+
+
 class FirstTreatment(StrEnum):
     """How the case was first treated, as the monthly watch groups `TRATAMENTO`."""
 
@@ -76,6 +80,8 @@ class PainelCounts:
     by_municipality: dict[CountKey, CaseCounts]
     by_month: dict[MonthKey, int]
     """National 'Todos' cases by diagnosis month and first treatment, to watch for registry breaks."""
+    by_destination: dict[FlowKey, int]
+    """Chemo/radio cases by where the treatment started: the same cases as `CaseCounts.chemo_radio`."""
 
 MEASURED_CASES = "chemo_radio"
 """The cases the trend and the value are measured on, stated in the layer's period."""

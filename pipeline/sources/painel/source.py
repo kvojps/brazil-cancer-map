@@ -13,9 +13,11 @@ from pipeline.steps.export import MANIFEST, publish_together, updated_manifest
 from .download import FILE_NAME, FIRST_YEAR, download, parse_tabnet, read_dbc, count_cases
 from .models import TABNET_TABLES, TABNET_CANCER_TYPE, TabnetTable, CleanRow
 from .compute import calculate
-from .persistence import read_clean, read_months, read_layers, read_result, write_clean, write_result
+from .persistence import (
+    read_clean, read_flows, read_layers, read_months, read_result, read_treatment_flows, write_clean, write_result,
+)
 from .validation import check
-from .export import SOURCE, INDICATOR, documents
+from .export import SOURCE, documents
 
 
 class PainelSource:
@@ -57,7 +59,10 @@ class PainelSource:
         }
         for page in pages.values():
             parse_tabnet(page.decode("latin-1"))
-        write_clean(self._clean_dir, counts.by_municipality, counts.by_month, extracted_at=extracted_at)
+        write_clean(
+            self._clean_dir, counts.by_municipality, counts.by_month, counts.by_destination,
+            extracted_at=extracted_at,
+        )
         references = self._clean_dir / "tabnet"
         if references.exists():
             shutil.rmtree(references)
@@ -68,7 +73,8 @@ class PainelSource:
 
     def compute(self) -> None:
         result = calculate(
-            read_clean(self._clean_dir), read_months(self._clean_dir), self._immediate_region_of(),
+            read_clean(self._clean_dir), read_months(self._clean_dir), read_flows(self._clean_dir),
+            self._immediate_region_of(),
         )
         write_result(self._clean_dir, result)
 
@@ -76,7 +82,8 @@ class PainelSource:
         """Compare the cases by UF with TabNet, year by year, over all cases (counts, % within
         60 days and % without information) and over the chemo/radio cases (counts and % within
         60 days, the value), and check the layers: every municipality of the mesh,
-        and shares between 0 and 100%.
+        and shares between 0 and 100%. The treatment flows must agree with the cases by
+        municipality of treatment and with the origins of the layers.
 
         A monthly drop in the cases of a first treatment only alerts the maintainer, on
         stderr: it does not block the publication (spec, section 14)."""
@@ -93,7 +100,10 @@ class PainelSource:
                 page = self._clean_dir / "tabnet" / table.directory / f"{year}.html"
                 if page.exists():
                     tables[(table.directory, year)] = parse_tabnet(page.read_text("latin-1"))
-        check(rows, read_layers(self._clean_dir), tables, self._immediate_region_of().keys())
+        check(
+            rows, read_layers(self._clean_dir), tables, self._immediate_region_of(),
+            flows=read_treatment_flows(self._clean_dir), flow_counts=read_flows(self._clean_dir),
+        )
 
     def export(self) -> None:
         """Publish the map layers and the manifest, only if the blocking checks pass."""
@@ -110,7 +120,7 @@ class PainelSource:
             self._site_data_dir,
             source=self.name,
             extract={"name": SOURCE["name"], **extract},
-            indicators={INDICATOR: periods},
+            indicators=periods,
         )
         publish_together(self._site_data_dir, files)
 

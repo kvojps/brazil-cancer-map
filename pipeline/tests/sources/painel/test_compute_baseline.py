@@ -28,27 +28,31 @@ def test_painel_calculation_intermediates_and_new_instances_match_frozen_baselin
 
 def test_painel_calculates_in_memory_without_the_original_state(tmp_path, monkeypatch):
     from pipeline.sources.painel.compute import calculate
-    from pipeline.sources.painel.persistence import read_clean, read_months
+    from pipeline.sources.painel.persistence import read_clean, read_flows, read_months
 
     _, clean, site = prepare(tmp_path, monkeypatch)
     rows = read_clean(clean / 'painel')
     monthly_counts = read_months(clean / 'painel')
+    flow_counts = read_flows(clean / 'painel')
     listing = json.loads((site / 'municipalities.json').read_text())
     regions = {m['code']: m['immediate_region'] for m in listing['municipalities']}
     original_rows, original_months, original_regions = list(rows), dict(monthly_counts), dict(regions)
+    original_flows = dict(flow_counts)
     expected = json.loads((FIXTURES / 'compute-baseline.json').read_text())['json']
     shutil.rmtree(clean)
     shutil.rmtree(site)
 
-    result = calculate(rows, monthly_counts, regions)
+    result = calculate(rows, monthly_counts, flow_counts, regions)
 
     actual: dict[str, object] = {'monthly_alerts.json': result.monthly_alerts}
     for cancer_type, layer in result.layers.items():
         actual[f'layers/{cancer_type}.json'] = layer
         actual[f'layers/{cancer_type}-profiles.json'] = result.profiles[cancer_type]
+        actual[f'layers/{cancer_type}-treatment-flow.json'] = result.flows[cancer_type]
     expected = {name: value for name, value in expected.items()
                 if name == 'monthly_alerts.json' or name.startswith('layers/')}
     assert json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True)
     assert (rows, monthly_counts, regions) == (original_rows, original_months, original_regions)
+    assert flow_counts == original_flows
     assert not clean.exists()
     assert not site.exists()

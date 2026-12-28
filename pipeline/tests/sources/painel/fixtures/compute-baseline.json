@@ -894,6 +894,204 @@
         "value": 100,
         "label": "o que a lei garante"
       }
+    },
+    "layers/lung-treatment-flow.json": {
+      "period": {
+        "value_years": [
+          2022,
+          2024
+        ],
+        "value_cases": "chemo_radio"
+      },
+      "municipalities": {
+        "110020": {
+          "origin": "municipality",
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100
+            }
+          ],
+          "others": null
+        }
+      },
+      "immediate_regions": {
+        "110001": {
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100,
+              "on_national_map": true
+            }
+          ],
+          "others": null
+        }
+      }
+    },
+    "layers/colorectal-treatment-flow.json": {
+      "period": {
+        "value_years": [
+          2022,
+          2024
+        ],
+        "value_cases": "chemo_radio"
+      },
+      "municipalities": {
+        "110020": {
+          "origin": "municipality",
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100
+            }
+          ],
+          "others": null
+        }
+      },
+      "immediate_regions": {
+        "110001": {
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100,
+              "on_national_map": true
+            }
+          ],
+          "others": null
+        }
+      }
+    },
+    "layers/prostate-treatment-flow.json": {
+      "period": {
+        "value_years": [
+          2022,
+          2024
+        ],
+        "value_cases": "chemo_radio"
+      },
+      "municipalities": {
+        "110020": {
+          "origin": "municipality",
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100
+            }
+          ],
+          "others": null
+        }
+      },
+      "immediate_regions": {
+        "110001": {
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100,
+              "on_national_map": true
+            }
+          ],
+          "others": null
+        }
+      }
+    },
+    "layers/cervix-treatment-flow.json": {
+      "period": {
+        "value_years": [
+          2022,
+          2024
+        ],
+        "value_cases": "chemo_radio"
+      },
+      "municipalities": {
+        "110020": {
+          "origin": "municipality",
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100
+            }
+          ],
+          "others": null
+        }
+      },
+      "immediate_regions": {
+        "110001": {
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100,
+              "on_national_map": true
+            }
+          ],
+          "others": null
+        }
+      }
+    },
+    "layers/breast-treatment-flow.json": {
+      "period": {
+        "value_years": [
+          2022,
+          2024
+        ],
+        "value_cases": "chemo_radio"
+      },
+      "municipalities": {
+        "110020": {
+          "origin": "municipality",
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100
+            }
+          ],
+          "others": null
+        }
+      },
+      "immediate_regions": {
+        "110001": {
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100,
+              "on_national_map": true
+            }
+          ],
+          "others": null
+        }
+      }
+    },
+    "layers/all-treatment-flow.json": {
+      "period": {
+        "value_years": [
+          2022,
+          2024
+        ],
+        "value_cases": "chemo_radio"
+      },
+      "municipalities": {
+        "110020": {
+          "origin": "municipality",
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100
+            }
+          ],
+          "others": null
+        }
+      },
+      "immediate_regions": {
+        "110001": {
+          "destinations": [
+            {
+              "municipality": "110020",
+              "percent": 100,
+              "on_national_map": true
+            }
+          ],
+          "others": null
+        }
+      }
     }
   },
   "parquet": {
@@ -1970,6 +2168,563 @@
         [
           "2026-03",
           "without_treatment_info",
+          100
+        ]
+      ]
+    },
+    "treatment_flows.parquet": {
+      "columns": [
+        "year",
+        "residence",
+        "destination",
+        "cancer_type",
+        "cases"
+      ],
+      "rows": [
+        [
+          2014,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2014,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2014,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2014,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2014,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2014,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2015,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2015,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2015,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2015,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2015,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2015,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2016,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2016,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2016,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2016,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2016,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2016,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2017,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2017,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2017,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2017,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2017,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2017,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2018,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2018,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2018,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2018,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2018,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2018,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2019,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2019,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2019,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2019,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2019,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2019,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2020,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2020,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2020,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2020,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2020,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2020,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2021,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2021,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2021,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2021,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2021,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2021,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2022,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2022,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2022,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2022,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2022,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2022,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2023,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2023,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2023,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2023,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2023,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2023,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2024,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2024,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2024,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2024,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2024,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2024,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2025,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2025,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2025,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2025,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2025,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2025,
+          "110020",
+          "110020",
+          "prostate",
+          100
+        ],
+        [
+          2026,
+          "110020",
+          "110020",
+          "all",
+          500
+        ],
+        [
+          2026,
+          "110020",
+          "110020",
+          "breast",
+          100
+        ],
+        [
+          2026,
+          "110020",
+          "110020",
+          "cervix",
+          100
+        ],
+        [
+          2026,
+          "110020",
+          "110020",
+          "colorectal",
+          100
+        ],
+        [
+          2026,
+          "110020",
+          "110020",
+          "lung",
+          100
+        ],
+        [
+          2026,
+          "110020",
+          "110020",
+          "prostate",
           100
         ]
       ]

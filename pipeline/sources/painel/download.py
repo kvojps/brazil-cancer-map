@@ -18,6 +18,7 @@ from .models import (
     CaseCounts,
     CountKey,
     FirstTreatment,
+    FlowKey,
     MonthKey,
     NO_TREATMENT_INFO,
     PainelCounts,
@@ -56,10 +57,12 @@ _YEAR_MONTH = re.compile(r"^(\d{4})(0[1-9]|1[0-2])$")
 
 
 def count_cases(records: Iterable[Mapping[str, str]]) -> PainelCounts:
-    """Count Painel rows by diagnosis year, municipality of residence and cancer type, and,
-    nationally for 'Todos', by diagnosis month and first treatment: one pass over the rows."""
+    """Count Painel rows by diagnosis year, municipality of residence and cancer type; the
+    chemo/radio ones also by municipality of treatment; and, nationally for 'Todos', by
+    diagnosis month and first treatment: one pass over the rows."""
     counts: dict[CountKey, CaseCounts] = {}
     months: dict[MonthKey, int] = {}
+    flows: dict[FlowKey, int] = {}
     for row in records:
         for cancer_type, includes in CANCER_TYPES.items():
             if not includes(row["DIAG_DETH"]):
@@ -73,13 +76,15 @@ def count_cases(records: Iterable[Mapping[str, str]]) -> PainelCounts:
             if row["TRATAMENTO"] in CHEMO_RADIO:
                 entry.chemo_radio += 1
                 entry.chemo_radio_within_60_days += within_60_days
+                flow = (int(row["ANO_DIAGN"]), row["MUN_RESID"], row["MUN_TRATAM"], cancer_type)
+                flows[flow] = flows.get(flow, 0) + 1
         if row["DIAG_DETH"] in TREATMENT_ALL_CANCERS:
             month = _YEAR_MONTH.match(row["ANOMES_DIA"])
             treatment = first_treatment(row["TRATAMENTO"])
             if month and treatment:
                 month_key = (f"{month[1]}-{month[2]}", treatment)
                 months[month_key] = months.get(month_key, 0) + 1
-    return PainelCounts(counts, months)
+    return PainelCounts(counts, months, flows)
 
 ON_TIME_COLUMNS = ("30 dias", "31 - 60 dias")
 """Endings of TabNet's "Até 30 dias" and "31 - 60 dias" labels: ASCII, because
@@ -124,7 +129,7 @@ FIRST_YEAR = 2014
 
 TABNET_URL = "http://tabnet.datasus.gov.br/cgi/webtabx.exe?PAINEL_ONCO/PAINEL_ONCOLOGIABR.def"
 
-FIELDS = ("ANO_DIAGN", "ANOMES_DIA", "MUN_RESID", "DIAG_DETH", "TRATAMENTO", "TEMPO_TRAT")
+FIELDS = ("ANO_DIAGN", "ANOMES_DIA", "MUN_RESID", "MUN_TRATAM", "DIAG_DETH", "TRATAMENTO", "TEMPO_TRAT")
 
 
 def tabnet_query(year: int, modalities: Sequence[str] = ()) -> bytes:
