@@ -44,7 +44,7 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 
 Conferir uma Fonte não significa publicar um período novo. As séries anuais têm períodos explícitos no código, e uma edição nova exige revisar esses períodos, as referências oficiais e as validações.
 
-**Datas próximas:** SIM 2026 deve ficar final em dezembro de 2027, pelo padrão de 2023–2026. O POPSVS de 2026 saiu no FTP em 16/12/2026, junto de uma revisão do de 2025, e ainda não é usado ([`popsvs`](#popsvs)).
+**Datas próximas:** SIM 2026 deve ficar final em dezembro de 2027, pelo padrão de 2023–2026. O POPSVS de 2026 saiu no FTP em 16/12/2026 e ainda não é usado ([`popsvs`](#popsvs)).
 
 ## Regras comuns
 
@@ -73,10 +73,10 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Insumos:** `POPSBR00.zip` a `POPSBR25.zip`, em formato longo. Cada ZIP traz um DBF, exceto o de 2025. Quando há mais de um, o `clean` usa `POP<aa>.dbf` e aceita ao lado dele só versões anteriores datadas, `POP<aa>_<aamm>.dbf`. Qualquer outra combinação bloqueia.
 - **Colunas:** `COD_MUN` (7 dígitos, o pipeline corta para 6), `ANO`, `SEXO` (1 masculino, 2 feminino), `IDADE` (0–79 e 80 para 80+), `POP`. População em 1º de julho.
 - **Pré-requisitos:** nenhum além dos gerais. A leitura usa `dbfread`, sem DBC.
-- **Calendário:** anual. Os arquivos de 2000–2024 foram regravados juntos em 07/01/2025, na revisão pós-Censo, e o de 2025 saiu em 29/10/2025. Em 16/12/2026 saíram o de 2026 e uma revisão do de 2025, que o projeto ainda não usa.
+- **Calendário:** anual. Os arquivos de 2000–2024 foram regravados juntos em 07/01/2025, na revisão pós-Censo, e o de 2025 saiu em 29/10/2025. Em 16/12/2026 saíram a revisão do de 2025, já usada, e o de 2026, que o projeto ainda não usa.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/` e [TabNet](http://tabnet.datasus.gov.br/cgi/deftohtm.exe?ibge/cnv/popsvs2024br.def), que recusou HTTPS e respondeu por HTTP.
-- **Volumes:** ~3,4 MB por ano, 4,75 MB em 2025, 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
-- **Revisão de 2025, pendente:** os dados publicados usam o arquivo de 29/10/2025. O `POPSBR25.zip` de 16/12/2026 traz dois DBF, a versão anterior (`POP25_2510.dbf`) e a revista (`POP25.dbf`). Conferido em 27/12/2026: a revisão muda 648 das 902.502 células, em quatro municípios (Goioerê e Moreira Sales, no PR; Aracaju e São Cristóvão, em SE), sem mudar os totais das UFs nem do Brasil. Adotar a revisão também muda mamografia e citopatológico.
+- **Volumes:** ~3,4 MB por ano, 8,33 MB em 2025 (duas versões), 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
+- **Revisão de 2025:** os dados publicados usam o `POP25.dbf` de 09/11/2026, do `POPSBR25.zip` publicado em 16/12/2026. O mesmo ZIP guarda a versão anterior, `POP25_2510.dbf`, idêntica ao arquivo de 29/10/2025 usado até a Versão de dados `data-2026-12-25`. A revisão muda 648 das 902.502 células, em quatro municípios: Goioerê e Moreira Sales (PR), Aracaju e São Cristóvão (SE). Ela só redistribui a população dentro de cada par, da mesma Região imediata, então os totais das regiões, das UFs e do Brasil não mudam.
 - **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (lido em `pipeline/sources/popsvs/source.py`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
 - **Validações, que bloqueiam:**
   - 162 células distintas por município × ano;
