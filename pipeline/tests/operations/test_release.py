@@ -36,6 +36,42 @@ def test_release_rebuilds_every_contract_file_with_source_and_period(tmp_path, f
     assert {str(p.relative_to(restored)): json.loads(p.read_text()) for p in restored.rglob('*') if p.is_file()} == documents
 
 
+@pytest.mark.parametrize('format', ['csv', 'parquet'])
+def test_treatment_flow_has_its_own_table_with_source_period_and_conditions(tmp_path, format):
+    original = tmp_path / 'original'
+    (original / 'treatment_flow').mkdir(parents=True)
+    period = {'value_years': [2022, 2024], 'value_cases': 'chemo_radio'}
+    destination = {'municipality': '120040', 'percent': 91}
+    flow = {'cancer_type': 'all', 'period': period,
+            'source': {'name': 'Painel-Oncologia', 'url': 'https://example.org', 'conditions': 'Cite DATASUS'},
+            'municipalities': {'120040': {'origin': 'municipality', 'destinations': [destination], 'others': None},
+                               '120001': {'origin': 'immediate_region', 'immediate_region': '120001'},
+                               '120005': {'origin': 'insufficient'}},
+            'immediate_regions': {'120001': {'destinations': [{**destination, 'on_national_map': True}],
+                                             'others': {'less_than': 4}}}}
+    documents = {'manifest.json': {'indicators': {'treatment_flow': {'all': period, 'lung': period}}},
+                 'treatment_flow/all.json': flow,
+                 'treatment_flow/lung.json': {**flow, 'cancer_type': 'lung'}}
+    for name, document in documents.items():
+        (original / name).write_text(json.dumps(document))
+
+    assets = export_release(original, tmp_path / 'release')
+
+    assert {p.name for p in assets} == {'contract.csv', 'contract.parquet',
+                                       'treatment_flow.csv', 'treatment_flow.parquet'}
+    with (tmp_path / 'release/treatment_flow.csv').open() as stream:
+        rows = list(csv.DictReader(stream))
+    assert {row['file'] for row in rows} == {'treatment_flow/all.json', 'treatment_flow/lung.json'}
+    assert json.loads(rows[0]['source'])['name'] == 'Painel-Oncologia'
+    assert json.loads(rows[0]['period']) == period
+    assert rows[0]['conditions'] == 'Cite DATASUS'
+    assert 'fontes originais' in rows[0]['citation']
+    restored = tmp_path / 'restored'
+    restore_release(tmp_path / 'release', restored, format=format)
+    assert {str(p.relative_to(restored)): json.loads(p.read_text())
+            for p in restored.rglob('*') if p.is_file()} == documents
+
+
 def test_cli_publishes_versioned_assets_and_rejects_oversized_files(tmp_path, monkeypatch):
     from pipeline.cli import main
     from pipeline.operations.release import publish_release
