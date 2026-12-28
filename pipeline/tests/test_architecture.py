@@ -62,7 +62,6 @@ PENDING = {
     "mesh",
     "painel",
     "popsvs",
-    "siscan",
     "vigitel",
 }
 """Sources not converted to the format yet: converting one deletes its line."""
