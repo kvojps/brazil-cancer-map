@@ -86,6 +86,12 @@ nenhuma, e contorno de 1 px. A cor tem contraste de pelo menos 4,5:1 com a
 terra (`--soft`), com o fundo do mapa e com o contorno. A espessura cresce
 com a porcentagem e com a aproximação do mapa. As setas mais grossas ficam
 por cima. Onde há um ponto, a seta termina antes dele, para os dois se verem.
+Com um município selecionado, as setas dos outros ficam com 16% de opacidade.
+Cada destino dele tem uma etiqueta de 12 px na cor da superfície, com nome e
+porcentagem, fora da legenda, do painel e dos controles. As etiquetas não se
+sobrepõem: sem espaço, saem as de menor porcentagem, que continuam no painel
+e voltam ao aproximar o mapa. A região do dado regional tem contorno mais
+fino que o do município.
 
 As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
@@ -158,7 +164,9 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
   cabem em uma linha a 390 px, e o que não couber na altura rola dentro dele. Dado insuficiente
   substitui o valor por texto e pontos. Nesse caso, a Faixa C passa para o
-  Eixo aberto, junto da Tendência da UF e da Ação. Mortalidade traz taxa e
+  Eixo aberto, junto da Tendência da UF e da Ação. Em “Onde começam o
+  tratamento”, a lista de destinos ocupa o lugar da frase, da Situação e da
+  Tendência. Mortalidade traz taxa e
   Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
   tem Situação e explica a série curta. A ressalva integral da próstata
   aparece no resumo e nos detalhes. No celular, a margem aparece só com os
@@ -182,7 +190,12 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   sem divisa entre si, sem falhas no preenchimento nem na hachura. As
   demais divisas permanecem, conforme a [spec](spec.md#111-mapa-inicial).
   O mouse contorna o território inteiro, ou só o município com dado
-  próprio ou Dado insuficiente. A seleção contorna só o município.
+  próprio ou Dado insuficiente. A seleção contorna só o município e, em
+  “Onde começam o tratamento”, também a região do dado regional.
+- **Enquadramento:** escolher um município no mapa conserva o zoom. Só em
+  “Onde começam o tratamento” a escolha ajusta o mapa à origem e a todos os
+  destinos publicados, com 44 px de margem para as etiquetas, descontando
+  painel e controles. As condições estão na [spec](spec.md#111-mapa-inicial).
 - “Compartilhar” é secundário e fica junto de “Ver detalhes” no resumo,
   abaixo do nome nos detalhes móveis e junto ao nome no desktop.
   Compartilhamento e cópia seguem a [spec](spec.md#112-meu-município-consulta-integrada).

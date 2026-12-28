@@ -140,3 +140,29 @@ for (const composition of ['floating details', 'short screen']) {
     } finally { await page.close(); }
   });
 }
+
+for (const [name, path, notice] of [['own data', '355030-sao-paulo/?modo=fluxo', null], ['regional data', '520540-ceres/?modo=fluxo', /toda a região de/], ['Todos os cânceres', '520540-ceres/?modo=fluxo&tipo=lung', /“Todos os cânceres”/]]) {
+  test(`the summary of the treatment flow fits the phone and leaves the map its room: ${name}`, async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    try {
+      await page.goto(`${base}/municipio/${path}`);
+      const result = page.locator('[data-profile-result]');
+      await result.locator('.flow-destinations').waitFor();
+      const text = await result.innerText();
+      assert.match(text, /Onde os moradores daqui começam o tratamento\?/);
+      assert.match(text, /2022–2024/);
+      if (notice) assert.match(text, notice);
+      else assert.match(text, /Dado do próprio município/);
+      assert.ok(await result.locator('.flow-destinations li').first().isVisible());
+      const shown = await result.locator('.flow-destinations li:visible').count();
+      assert.ok(shown <= 4, `${shown} destinations in the summary`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), true, 'no scroll outside');
+      const sheet = await page.locator('#municipality-preview').evaluate(node => ({ height: node.getBoundingClientRect().height, scroll: node.scrollHeight - node.clientHeight }));
+      assert.ok(sheet.scroll <= 1, 'nothing to scroll inside either');
+      assert.ok(sheet.height < 844 / 2, `${sheet.height}px`);
+      await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
+      assert.equal(await result.locator('.flow-destinations li:visible').count(), await result.locator('.flow-destinations li').count(), 'the details list them all');
+      assert.equal(await result.locator('.result-more').count() && await result.locator('.result-more').isVisible(), false);
+    } finally { await page.close(); }
+  });
+}

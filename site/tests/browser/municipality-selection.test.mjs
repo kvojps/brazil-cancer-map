@@ -186,3 +186,107 @@ for (const colorScheme of ['light', 'dark']) {
     } finally { await page.close(); }
   });
 }
+
+/** The reading of the arrows, with the map and its documents settled. */
+async function openFlow(path, options = {}) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
+  page.setDefaultTimeout(30000);
+  await page.goto(base + path);
+  await page.locator('.map-status').waitFor({ state: 'hidden' });
+  await flowSettled(page);
+  return page;
+}
+const flowSettled = page => page.waitForFunction(() => ['#data-status', '#flow-status'].every(id => document.querySelector(id).textContent === ''));
+const selectOnMap = (page, code) => page.evaluate(code => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: code })), code);
+/** The names of the destinations over the map, with the box of each one that has room. */
+const flowLabels = page => page.locator('.flow-label').evaluateAll(labels => labels.map(label => {
+  const { left, top, right, bottom } = label.getBoundingClientRect();
+  return { text: label.textContent, shown: getComputedStyle(label).visibility === 'visible', left, top, right, bottom };
+}));
+/** The largest distance between two labels: it grows as the map gets closer to them. */
+const spread = labels => Math.max(...labels.flatMap(a => labels.map(b => Math.hypot(a.left - b.left, a.top - b.top))));
+const apart = (a, b) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test(`in the treatment flow a selection on the map frames and names every destination, at ${viewport.width}px`, async () => {
+    const page = await openFlow('/?modo=fluxo', viewport.width < 768 ? { viewport, isMobile: true, hasTouch: true } : { viewport });
+    try {
+      assert.deepEqual(await flowLabels(page), [], 'Brazil has no names');
+      // Balsas (MA): its own data, with two destinations in other cities.
+      await selectOnMap(page, '210140');
+      await page.locator('.panel-result .flow-destinations').waitFor();
+      await page.waitForTimeout(300);
+      const labels = await flowLabels(page);
+      const published = await page.locator('.panel-result .flow-destinations li').evaluateAll(rows => rows.map(row => row.innerText.replace(/\s+/g, ' ').trim()));
+      assert.deepEqual(labels.map(({ text }) => text), published.filter(row => !row.startsWith('Outros municípios')), 'the same names and percentages as the panel');
+      assert.equal(labels.length, 2);
+      const map = await page.locator('.map').boundingBox();
+      const floating = await page.locator('#municipality-preview, .legend-corner, .filters-toggle, .view-controls').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()).filter(({ width }) => width));
+      for (const label of labels) {
+        assert.ok(label.shown, label.text);
+        assert.ok(label.left >= map.x && label.right <= map.x + map.width && label.top >= map.y && label.bottom <= map.y + map.height, `${label.text} on the map`);
+        for (const box of floating) assert.ok(apart(label, box), `${label.text} clear of the panel and the controls`);
+      }
+      assert.ok(spread(labels) > 100, `the map came closer to the destinations: ${spread(labels)}`);
+
+      await page.locator('[data-clear-profile]').click();
+      assert.deepEqual(await flowLabels(page), []);
+      assert.equal(new URL(page.url()).searchParams.get('modo'), 'fluxo');
+      await page.goBack();
+      await page.locator('.panel-result .flow-destinations').waitFor();
+      assert.deepEqual((await flowLabels(page)).map(({ text }) => text), labels.map(({ text }) => text), 'Back recovers the selection');
+    } finally { await page.close(); }
+  });
+}
+
+test('the selection says when its destinations are of the region, of "Todos os cânceres", or none', async () => {
+  const page = await openFlow('/municipio/520540-ceres/?modo=fluxo');
+  try {
+    const result = page.locator('[data-profile-result]');
+    await result.locator('.flow-destinations').waitFor();
+    assert.match(await result.innerText(), /^Poucos casos no seu município\. Este dado é de toda a região de /);
+    assert.equal(await page.locator('.treatment-flow:visible .in-result:visible').count(), 0, 'the card below does not repeat the destinations');
+    await page.locator('#cancer-type').selectOption('lung');
+    await page.waitForURL(/tipo=lung/);
+    await result.getByText('Estes destinos são de “Todos os cânceres”').waitFor();
+    assert.ok((await flowLabels(page)).length > 0);
+    await page.goto(`${base}/municipio/140040-normandia/?modo=fluxo`);
+    await result.getByText('Dado insuficiente', { exact: true }).waitFor();
+    assert.match(await result.innerText(), /não é um problema do seu município/);
+    assert.deepEqual(await flowLabels(page), []);
+  } finally { await page.close(); }
+});
+
+for (const gesture of [false, true]) {
+  test(`destinations that arrive late ${gesture ? 'never move a map the visitor took over' : 'are framed'}`, async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.setDefaultTimeout(30000);
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    try {
+      await page.route('**/dados/treatment_flow/*.json', async route => { await pending; await route.continue(); });
+      await page.goto(`${base}/?modo=fluxo`);
+      await page.locator('.map-status').waitFor({ state: 'hidden' });
+      await selectOnMap(page, '210140');
+      await page.locator('#municipality-content .profile').waitFor();
+      assert.match(await page.locator('[data-profile-result]').innerText(), /Carregando os destinos/);
+      if (gesture) await page.keyboard.press('Shift');
+      release();
+      await flowSettled(page);
+      await page.locator('.panel-result .flow-destinations').waitFor();
+      await page.waitForTimeout(300);
+      const distance = spread(await flowLabels(page));
+      assert.ok(gesture ? distance < 100 : distance > 100, `${distance}px between the names`);
+    } finally { release(); await page.close(); }
+  });
+}
+
+test('the other readings keep the zoom of a click on the map', async () => {
+  const page = await openMap('/?modo=tendencia', { '--selection': '#ff00ff' });
+  try {
+    await selectOnMap(page, '210140');
+    await page.locator('.result-value').waitFor();
+    const { pixels } = await settledMagenta(page, ({ pixels }) => pixels > 0, 'the municipality is outlined');
+    assert.ok(pixels < 2000, `${pixels} pixels of outline: still the whole country`);
+  } finally { await page.close(); }
+});

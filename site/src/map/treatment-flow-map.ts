@@ -20,7 +20,7 @@ const SDF_RADIUS = 8;
 const EDGE = 1;
 
 /** What the arrows of the country keep of their strength behind those of a selection. */
-const FADED_OPACITY = .22;
+const FADED_OPACITY = .16;
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
