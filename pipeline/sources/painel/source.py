@@ -14,7 +14,7 @@ from .download import FILE_NAME, FIRST_YEAR, download, parse_tabnet, read_dbc, c
 from .models import TABNET_TABLES, TABNET_CANCER_TYPE, TabnetTable, CleanRow
 from .compute import calculate
 from .persistence import (
-    read_clean, read_flows, read_layers, read_months, read_result, read_treatment_flows, write_clean, write_result,
+    read_clean, read_flow_counts, read_layers, read_months, read_result, read_treatment_flows, write_clean, write_result,
 )
 from .validation import check
 from .export import SOURCE, documents
@@ -73,7 +73,7 @@ class PainelSource:
 
     def compute(self) -> None:
         result = calculate(
-            read_clean(self._clean_dir), read_months(self._clean_dir), read_flows(self._clean_dir),
+            read_clean(self._clean_dir), read_months(self._clean_dir), read_flow_counts(self._clean_dir),
             self._immediate_region_of(),
         )
         write_result(self._clean_dir, result)
@@ -95,7 +95,7 @@ class PainelSource:
     def _check(self, rows: Sequence[CleanRow]) -> None:
         """The checks that block the publication."""
         # First, because a state without these counts lacks the flows too, and only this read says why.
-        flow_counts = read_flows(self._clean_dir)
+        flow_counts = read_flow_counts(self._clean_dir)
         tables = {}
         for table in TABNET_TABLES:
             for year in sorted({row.year for row in rows if row.cancer_type == TABNET_CANCER_TYPE}):

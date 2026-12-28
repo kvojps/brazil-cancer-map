@@ -91,7 +91,7 @@ def read_months(clean_dir: Path) -> dict[MonthKey, int]:
     return {(month, FirstTreatment(treatment)): n for month, treatment, n in rows}
 
 
-def read_flows(clean_dir: Path) -> dict[FlowKey, int]:
+def read_flow_counts(clean_dir: Path) -> dict[FlowKey, int]:
     path = clean_dir / FLOWS_FILE
     if not path.exists():
         raise FileNotFoundError(
