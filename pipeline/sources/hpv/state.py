@@ -38,6 +38,12 @@ def read_official(clean_dir: Path) -> OfficialCohorts:
     )
 
 
+def read_extraction_date(clean_dir: Path) -> str:
+    """When the cohorts were extracted, for the manifest, which is never published without it."""
+    extracted_at: str = json.loads((clean_dir / OFFICIAL).read_text())["extracted_at"]
+    return extracted_at
+
+
 def write_census(clean_dir: Path, rows: Iterable[CensusRow]) -> None:
     """Replace the file only when it is complete: `download` doesn't fetch it again."""
     destination = clean_dir / CENSUS

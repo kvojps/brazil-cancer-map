@@ -72,6 +72,7 @@ def test_restored_state_reproduces_the_independent_2026_contract(
         "municipality",
         "sex",
         "date",
+        "undated",
         "future_year",
     ],
 )
@@ -94,11 +95,27 @@ def test_incomplete_or_undated_state_never_replaces_valid_publication(tmp_path, 
         official["records"] = [r for r in official["records"] if r["sex"] != "Masculino"]
     elif damage == "date":
         official["extracted_at"] = "unknown"
+    elif damage == "undated":
+        del official["extracted_at"]
     else:
         official["extracted_at"] = "2020-11-05"
     path.write_text(json.dumps(official))
     with pytest.raises(ValueError, match="official HPV"):
         source.compute()
+    assert {p.relative_to(site): p.read_bytes() for p in site.rglob("*.json")} == previous
+
+
+def test_export_refuses_cohorts_that_lost_their_extraction_date(tmp_path):
+    source, site, clean = prepared_source(tmp_path)
+    source.compute()
+    source.export()
+    previous = {p.relative_to(site): p.read_bytes() for p in site.rglob("*.json")}
+    path = clean / "official.json"
+    official = json.loads(path.read_text())
+    del official["extracted_at"]
+    path.write_text(json.dumps(official))
+    with pytest.raises(KeyError, match="extracted_at"):
+        source.export()
     assert {p.relative_to(site): p.read_bytes() for p in site.rglob("*.json")} == previous
 
 

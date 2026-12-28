@@ -68,7 +68,7 @@ class HpvSource:
             source=self.name,
             extract={
                 "name": SOURCE["name"],
-                "extracted_at": state.read_official(self._clean_dir).extracted_at,
+                "extracted_at": state.read_extraction_date(self._clean_dir),
                 "files": [state.OFFICIAL, state.CENSUS],
             },
             indicators={INDICATOR: dict.fromkeys(CANCER_TYPES, asdict(result.period))},
