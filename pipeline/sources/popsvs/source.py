@@ -59,11 +59,8 @@ class PopsvsSource:
                 for name in names:
                     year = 2000 + int(name[6:8])
                     with zipfile.ZipFile(self._raw_dir / name) as archive:
-                        members = [member for member in archive.namelist() if member.lower().endswith('.dbf')]
-                        if len(members) != 1:
-                            raise ValueError(f'{name}: expected one DBF')
                         dbf_path = directory / 'population.dbf'
-                        dbf_path.write_bytes(archive.read(members[0]))
+                        dbf_path.write_bytes(archive.read(_current_table(name, archive.namelist())))
                     for record in dbfread.DBF(str(dbf_path), encoding='latin-1'):
                         row = {key.lower(): value for key, value in record.items()}
                         code = str(row['cod_mun']).strip()
@@ -109,3 +106,16 @@ class PopsvsSource:
     def export(self) -> None:
         """No site indicator for population alone; guard direct export runs too."""
         self.validate()
+
+
+def _current_table(archive_name: str, members: list[str]) -> str:
+    """Pick the DBF in force: the only one, or POP<yy> beside dated versions (POP<yy>_<yymm>)."""
+    tables = [member for member in members if member.lower().endswith('.dbf')]
+    if len(tables) == 1:
+        return tables[0]
+    stem = f'pop{archive_name[6:8]}'
+    current = [table for table in tables if table.lower() == f'{stem}.dbf']
+    previous = [table for table in tables if re.fullmatch(rf'{stem}_\d{{4}}\.dbf', table.lower())]
+    if len(current) != 1 or len(current) + len(previous) != len(tables):
+        raise ValueError(f'{archive_name}: cannot identify the current DBF among {tables}')
+    return current[0]

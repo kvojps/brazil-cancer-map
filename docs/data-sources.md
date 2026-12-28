@@ -70,13 +70,13 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 
 ## `popsvs`
 
-- **Insumos:** `POPSBR00.zip` a `POPSBR25.zip`, um DBF em cada, em formato longo.
+- **Insumos:** `POPSBR00.zip` a `POPSBR25.zip`, em formato longo. Cada ZIP traz um DBF, exceto o de 2025. Quando há mais de um, o `clean` usa `POP<aa>.dbf` e aceita ao lado dele só versões anteriores datadas, `POP<aa>_<aamm>.dbf`. Qualquer outra combinação bloqueia.
 - **Colunas:** `COD_MUN` (7 dígitos, o pipeline corta para 6), `ANO`, `SEXO` (1 masculino, 2 feminino), `IDADE` (0–79 e 80 para 80+), `POP`. População em 1º de julho.
 - **Pré-requisitos:** nenhum além dos gerais. A leitura usa `dbfread`, sem DBC.
 - **Calendário:** anual. Os arquivos de 2000–2024 foram regravados juntos em 07/01/2025, na revisão pós-Censo, e o de 2025 saiu em 29/10/2025. Em 16/12/2026 saíram o de 2026 e uma revisão do de 2025, que o projeto ainda não usa.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/` e [TabNet](http://tabnet.datasus.gov.br/cgi/deftohtm.exe?ibge/cnv/popsvs2024br.def), que recusou HTTPS e respondeu por HTTP.
 - **Volumes:** ~3,4 MB por ano, 4,75 MB em 2025, 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
-- **Revisão de 2025, pendente:** os dados publicados usam o arquivo de 29/10/2025. O `POPSBR25.zip` de 16/12/2026 traz dois DBF, a versão anterior (`POP25_2510.dbf`) e a revista (`POP25.dbf`). Conferido em 27/12/2026: a revisão muda 648 das 902.502 células, em quatro municípios (Goioerê e Moreira Sales, no PR; Aracaju e São Cristóvão, em SE), sem mudar os totais das UFs nem do Brasil. O `clean` exige um só DBF por arquivo e recusa o novo, então rodar `popsvs` a partir do FTP falha até o código ser ajustado. Adotar a revisão também muda mamografia e citopatológico.
+- **Revisão de 2025, pendente:** os dados publicados usam o arquivo de 29/10/2025. O `POPSBR25.zip` de 16/12/2026 traz dois DBF, a versão anterior (`POP25_2510.dbf`) e a revista (`POP25.dbf`). Conferido em 27/12/2026: a revisão muda 648 das 902.502 células, em quatro municípios (Goioerê e Moreira Sales, no PR; Aracaju e São Cristóvão, em SE), sem mudar os totais das UFs nem do Brasil. Adotar a revisão também muda mamografia e citopatológico.
 - **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (lido em `pipeline/sources/popsvs/source.py`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
 - **Validações, que bloqueiam:**
   - 162 células distintas por município × ano;

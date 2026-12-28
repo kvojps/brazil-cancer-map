@@ -7,7 +7,7 @@ import pytest
 from pipeline.sources.popsvs import PopsvsSource
 
 
-def archive(path, year, rows, lowercase=False):
+def table(year, rows, lowercase=False):
     fields = [('COD_MUN', 7), ('ANO', 4), ('SEXO', 1), ('IDADE', 5), ('POP', 12)]
     header = bytearray(32)
     header[0] = 3
@@ -24,8 +24,17 @@ def archive(path, year, rows, lowercase=False):
     for code, sex, age, count in rows:
         values = (code, str(year), str(sex), str(age), str(count))
         body += b' ' + b''.join(value.encode().ljust(width) for value, (_, width) in zip(values, fields))
+    return body + b'\x1a'
+
+
+def archive(path, year, rows, lowercase=False):
+    archive_tables(path, {'population.dbf': table(year, rows, lowercase)})
+
+
+def archive_tables(path, tables):
     with zipfile.ZipFile(path, 'w') as zipped:
-        zipped.writestr('population.dbf', body + b'\x1a')
+        for name, content in tables.items():
+            zipped.writestr(name, content)
 
 
 def test_clean_reads_both_column_cases_and_preserves_municipal_history(tmp_path):
@@ -37,6 +46,39 @@ def test_clean_reads_both_column_cases_and_preserves_municipal_history(tmp_path)
     with duckdb.connect() as db:
         rows = db.execute('SELECT * FROM read_parquet(?) ORDER BY year, municipality', [str(clean / 'population.parquet')]).fetchall()
     assert rows == [('510624', 2024, 2, 50, 12108), ('510183', 2025, 2, 80, 5877), ('510624', 2025, 2, 50, 9760)]
+
+
+@pytest.mark.parametrize('names', [
+    ('POP25_2510.dbf', 'POP25.dbf'),
+    ('POP25.dbf', 'POP25_2510.dbf'),
+    ('pop25_2510.DBF', 'pop25.DBF'),
+])
+def test_clean_uses_the_revised_table_when_the_archive_keeps_the_previous_one(tmp_path, names):
+    raw, clean = tmp_path / 'raw', tmp_path / 'clean'
+    raw.mkdir()
+    archive_tables(raw / 'POPSBR25.zip', {
+        name: table(2025, [('4108601', 2, 50, 100 if '_' in name else 200)], True) for name in names})
+    PopsvsSource(raw_dir=raw, clean_dir=clean).clean()
+    with duckdb.connect() as db:
+        rows = db.execute('SELECT * FROM read_parquet(?)', [str(clean / 'population.parquet')]).fetchall()
+    assert rows == [('410860', 2025, 2, 50, 200)]
+
+
+@pytest.mark.parametrize('names', [
+    (),
+    ('POP25_2510.dbf', 'POP25_2511.dbf'),
+    ('POP25.dbf', 'population.dbf'),
+    ('POP25.dbf', 'POP24.dbf'),
+    ('POP25.dbf', 'pop25.dbf'),
+    ('POP24.dbf', 'POP24_2510.dbf'),
+])
+def test_clean_blocks_an_archive_whose_current_table_is_ambiguous(tmp_path, names):
+    raw, clean = tmp_path / 'raw', tmp_path / 'clean'
+    raw.mkdir()
+    archive_tables(raw / 'POPSBR25.zip', {name: table(2025, [('4108601', 2, 50, 100)]) for name in names})
+    with pytest.raises(ValueError, match=r'POPSBR25\.zip: cannot identify the current DBF'):
+        PopsvsSource(raw_dir=raw, clean_dir=clean).clean()
+    assert not (clean / 'population.parquet').exists()
 
 
 def test_validation_checks_every_state_and_brazil_and_rejects_duplicates(tmp_path):
