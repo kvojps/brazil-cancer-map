@@ -45,8 +45,8 @@ def fixture_source(tmp_path, monkeypatch, *, annual_deaths=None):
     with duckdb.connect() as db:
         db.execute('''COPY (SELECT municipality, year, sex, age, 1000 AS population
             FROM (VALUES ('261160'), ('260005'), ('260020')) m(municipality),
-            range(2014,2026) y(year), range(1,3) s(sex), range(0,81) a(age))
-            TO ? (FORMAT PARQUET)''', [str(population)])
+            range(?,?) y(year), range(1,3) s(sex), range(0,81) a(age))
+            TO ? (FORMAT PARQUET)''', [YEARS.start, YEARS.stop, str(population)])
     def records(year):
         for _ in range(100 if annual_deaths is None else annual_deaths[year]):
             yield {'CODMUNRES': '261160', 'CODMUNOCOR': '355030', 'CAUSABAS': 'C509',

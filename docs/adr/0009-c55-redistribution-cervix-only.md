@@ -28,7 +28,7 @@ Regras vigentes: [spec, seção 6.2](../spec.md#62-mortalidade).
 - De 2014 a 2024, as contagens crescem +2,89% ao ano só com C53 e +1,77% ao ano com o C55 redistribuído. **Esse efeito vale só para as contagens nacionais: o efeito sobre a classe da Tendência não está comprovado.**
 - A literatura brasileira reparte o C55 dessa forma (Gamarra et al., 2010; Azevedo e Silva et al., 2010 e 2011). Em 1981–2006, a série nacional era levemente crescente sem correção (β = 0,012) e passou a decrescente corrigida (β = −0,054).
 - Na taxa padronizada de 2022, o Brasil vai de 4,75 para 5,62 por 100 mil (+18%), MG +29% e RJ +33%. Sem o ajuste, o pipeline reproduz o INCA: 6.983 óbitos, exatamente o C53 do SIM, e 4,75 contra 4,79, diferença que vem da população revista.
-- A validação da série ajustada cobre 64.304 células e 67.188 pontos de série, com 36 fallbacks para a proporção nacional e 5 células sem proporção calculável, cada uma com um C55. A amostra de C53 de 2022 manteve contagens exatas e taxas dentro de ±3% do Atlas.
+- Na execução de 04/11/2026, com a série 2014–2024, a validação da série ajustada cobria 64.304 células e 67.188 pontos de série, com 36 fallbacks para a proporção nacional e 5 células sem proporção calculável, cada uma com um C55. A amostra de C53 de 2022 manteve contagens exatas e taxas dentro de ±3% do Atlas.
 
 ## Consequências
 

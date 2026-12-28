@@ -92,5 +92,110 @@
       "c53_adjusted": 8658.590052362497,
       "c54_adjusted": 3717.409947637503
     }
-  }
+  },
+  "uncalculable_cells_details": [
+    {
+      "year": 2015,
+      "municipality": "240800",
+      "age_group": 10,
+      "c53": 0,
+      "c54": 0,
+      "c55": 1,
+      "c53_adjusted": null,
+      "c54_adjusted": null,
+      "proportion_source": null,
+      "adjustment_calculable": false
+    },
+    {
+      "year": 2015,
+      "municipality": "355030",
+      "age_group": 10,
+      "c53": 0,
+      "c54": 0,
+      "c55": 1,
+      "c53_adjusted": null,
+      "c54_adjusted": null,
+      "proportion_source": null,
+      "adjustment_calculable": false
+    },
+    {
+      "year": 2020,
+      "municipality": "330455",
+      "age_group": -1,
+      "c53": 0,
+      "c54": 0,
+      "c55": 1,
+      "c53_adjusted": null,
+      "c54_adjusted": null,
+      "proportion_source": null,
+      "adjustment_calculable": false
+    },
+    {
+      "year": 2021,
+      "municipality": "412800",
+      "age_group": 10,
+      "c53": 0,
+      "c54": 0,
+      "c55": 1,
+      "c53_adjusted": null,
+      "c54_adjusted": null,
+      "proportion_source": null,
+      "adjustment_calculable": false
+    },
+    {
+      "year": 2023,
+      "municipality": "160030",
+      "age_group": 15,
+      "c53": 0,
+      "c54": 0,
+      "c55": 1,
+      "c53_adjusted": null,
+      "c54_adjusted": null,
+      "proportion_source": null,
+      "adjustment_calculable": false
+    }
+  ],
+  "extracted_at": "2026-12-28",
+  "pipeline_commit": "38d84f2",
+  "municipalities": 5571,
+  "other_cancer_types_unchanged": true,
+  "other_indicators_unchanged": true,
+  "map_profile_agreement": true,
+  "atlas_checks": [
+    {
+      "year": 2022,
+      "cancer_type": "cervix",
+      "area": "BR",
+      "deaths": 6983,
+      "rate": 4.79
+    },
+    {
+      "year": 2022,
+      "cancer_type": "cervix",
+      "area": "uf:31",
+      "deaths": 466,
+      "rate": 2.97
+    },
+    {
+      "year": 2022,
+      "cancer_type": "cervix",
+      "area": "uf:33",
+      "deaths": 543,
+      "rate": 4.22
+    },
+    {
+      "year": 2022,
+      "cancer_type": "cervix",
+      "area": "uf:15",
+      "deaths": 417,
+      "rate": 9.11
+    },
+    {
+      "year": 2022,
+      "cancer_type": "cervix",
+      "area": "uf:35",
+      "deaths": 1107,
+      "rate": 3.25
+    }
+  ]
 }
