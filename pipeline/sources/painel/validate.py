@@ -66,7 +66,7 @@ class PainelValidationError(Exception):
     pass
 
 
-def check(
+def check_treatment_results(
     rows: Sequence[CleanRow],
     layers: Mapping[str, TreatmentLayer],
     tables: Mapping[TabnetYear, Mapping[str, UfShare]],

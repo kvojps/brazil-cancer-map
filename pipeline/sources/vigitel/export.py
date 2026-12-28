@@ -17,7 +17,7 @@ def profile_entries(results: Mapping[str, CapitalSmoking]) -> dict[str, dict[str
     return {uf: dict.fromkeys(CANCER_TYPES, result.document()) for uf, result in results.items()}
 
 
-def manifest_indicators(results: Mapping[str, CapitalSmoking]) -> dict[str, Any]:
+def manifest_periods(results: Mapping[str, CapitalSmoking]) -> dict[str, Any]:
     """The published period, which validation requires to be the same in every capital."""
     period = asdict(next(iter(results.values())).period)
     return {INDICATOR: dict.fromkeys(CANCER_TYPES, period)}

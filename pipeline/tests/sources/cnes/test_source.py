@@ -15,7 +15,6 @@ from pipeline.sources.cnes.models import (
     Facility,
 )
 
-
 EXTRACT = {
     "period": "202609",
     "extracted_at": "2026-11-03",

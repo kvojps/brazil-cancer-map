@@ -17,7 +17,7 @@ from . import state
 from .clean import read_interviews
 from .compute import calculate, national_prevalence
 from .download import check_input
-from .export import INDICATOR, manifest_indicators, profile_entries
+from .export import INDICATOR, manifest_periods, profile_entries
 from .models import CapitalSmoking
 from .validate import check_capitals, check_report
 
@@ -67,7 +67,7 @@ class VigitelSource:
             self._site_data_dir,
             source=self.name,
             extract=asdict(state.read_extract(self._clean_dir)),
-            indicators=manifest_indicators(results),
+            indicators=manifest_periods(results),
         )
         publish_together(self._site_data_dir, files)
 

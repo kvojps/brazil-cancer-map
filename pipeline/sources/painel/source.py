@@ -36,7 +36,7 @@ from .export import (
     treatment_flow_files,
 )
 from .models import TABNET_CANCER_TYPE, CleanRow, FlowKey, TreatmentFlow, TreatmentLayer
-from .validate import check
+from .validate import check_treatment_results
 
 
 class PainelSource:
@@ -121,7 +121,7 @@ class PainelSource:
     ) -> None:
         """The checks that block the publication."""
         years = {row.year for row in rows if row.cancer_type == TABNET_CANCER_TYPE}
-        check(
+        check_treatment_results(
             rows,
             layers,
             state.read_tabnet_tables(self._clean_dir, years),

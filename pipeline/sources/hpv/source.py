@@ -34,10 +34,10 @@ class HpvSource:
         raw_dir: Path = RAW_DIR / "hpv",
         clean_dir: Path = CLEAN_DIR / "hpv",
         site_data_dir: Path = SITE_DATA_DIR,
-        validation_path: Path = OFFICIAL_FIGURES,
+        reference_path: Path = OFFICIAL_FIGURES,
     ) -> None:
         self._raw_dir, self._clean_dir, self._site_data_dir = raw_dir, clean_dir, site_data_dir
-        self._validation_path = validation_path
+        self._reference_path = reference_path
 
     def download(self) -> None:
         download_inputs(self._raw_dir, self._clean_dir)
@@ -77,9 +77,9 @@ class HpvSource:
 
     def _check(self, result: HpvResult) -> None:
         """The checks that block the publication."""
-        if not self._validation_path.exists():
+        if not self._reference_path.exists():
             raise ValueError("official HPV coverage references are required before publication")
-        reference = json.loads(self._validation_path.read_text())
+        reference = json.loads(self._reference_path.read_text())
         check_coverage(result, self._immediate_region_of().keys())
         check_official_sample(result, reference)
 

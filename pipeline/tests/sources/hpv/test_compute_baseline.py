@@ -20,7 +20,7 @@ def test_hpv_official_calculation_intermediates_and_new_instances_match_frozen_b
         shutil.copyfile(clean / name, official / name)
     for step in ("compute", "validate", "export"):
         source = HpvSource(
-            clean_dir=official, site_data_dir=site, validation_path=tmp_path / "references.json"
+            clean_dir=official, site_data_dir=site, reference_path=tmp_path / "references.json"
         )
         assert main(["run", "--source", "hpv", "--step", step], [source]) == 0
     assert_baseline(FIXTURES / "compute-baseline.json", intermediate_state(official))

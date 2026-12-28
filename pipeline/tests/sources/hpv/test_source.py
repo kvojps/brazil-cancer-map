@@ -49,7 +49,7 @@ def test_restored_state_reproduces_the_independent_2026_contract(
         "pipeline.sources.hpv.download.download_official_cohorts", unexpected_download
     )
     source = HpvSource(
-        clean_dir=restored / "hpv", site_data_dir=site, validation_path=tmp_path / "references.json"
+        clean_dir=restored / "hpv", site_data_dir=site, reference_path=tmp_path / "references.json"
     )
     source.compute()
     source.validate()
