@@ -2,7 +2,7 @@
 import TrendLegend from './TrendLegend.astro';
 import {
   HATCH_CSS, INDICATORS, STATUS_STATES,
-  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, valuePeriodText, type Period,
+  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, valuePeriodText, type MapMode, type Period,
 } from '../map/indicator-layer';
 import { CORNER_CAVEAT } from '../map/legend';
 
@@ -11,7 +11,7 @@ const { indicator, period } = Astro.props;
 const classes = {
   trend: TREND_STATES.map(state => ({ state, label: TREND_LABELS[state], swatch: trendSwatch(state) })),
   status: STATUS_STATES.map(state => ({ state, label: statusLabels(indicator)[state], swatch: statusSwatch(state) })),
-};
+} satisfies Record<MapMode, { state: string; label: string; swatch: string }[]>;
 ---
 <!-- The map shows this summary and the full legend opens from ⓘ. -->
 <section class="legend-corner" aria-label="Legenda do mapa">

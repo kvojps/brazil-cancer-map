@@ -1,7 +1,7 @@
 import {
   CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, marginText, NO_STATUS_NOTE, QUALITY_WARNING,
   SMOKING_STATUS_LABELS, statusSwatch, TREND_LABELS, trendSwatch, valuePeriodText,
-  type MunicipalityIndicator, type MunicipalityListing,
+  type MapMode, type MunicipalityIndicator, type MunicipalityListing,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
 import { ADJUSTMENT_LABEL, figureText, NO_CLASS_SWATCH, present, REGIONAL_MARK, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
@@ -115,13 +115,17 @@ function indicatorLine(place: Place, profile: UfProfile, state: MapState, indica
 function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {
   const data = profile.indicators.smoking?.[state.cancerType];
   if (!data) return [];
-  const status = state.mode === 'status';
   const trend = data.trend?.trend_class ?? 'insufficient';
+  const classes: Record<MapMode, { text: string; swatch: string }> = {
+    // Above the goal is none of the percentage classes, so it takes none of their colors.
+    status: { text: SMOKING_STATUS_LABELS[data.status], swatch: data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH },
+    trend: { text: TREND_LABELS[trend], swatch: trendSwatch(trend) },
+  };
+  const { text, swatch } = classes[state.mode];
   return [{
     label: 'Fumantes na capital',
-    text: `${formatPercent(data.value)} · ${status ? SMOKING_STATUS_LABELS[data.status] : TREND_LABELS[trend]}`,
-    // Above the goal is none of the percentage classes, so it takes none of their colors.
-    swatch: !status ? trendSwatch(trend) : data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH,
+    text: `${formatPercent(data.value)} · ${text}`,
+    swatch,
     current: false,
   }];
 }
