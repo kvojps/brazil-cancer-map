@@ -1,10 +1,19 @@
 import json
+from dataclasses import asdict
 
 import duckdb
 import pytest
 
 from pipeline.sources.cnes import CnesSource
-from pipeline.sources.cnes.source import CnesValidationError, clean_facilities, nearby_facilities
+from pipeline.sources.cnes import download as cnes_download
+from pipeline.sources.cnes.clean import clean_facilities
+from pipeline.sources.cnes.compute import nearby_facilities
+from pipeline.sources.cnes.models import (
+    UF_COUNT_RANGES,
+    CnesValidationError,
+    Coordinates,
+    Facility,
+)
 
 
 def habilitation(code="1707", start="202001", end="999999"):
@@ -28,7 +37,7 @@ def test_current_oncology_habilitations_are_joined_and_deduplicated():
         habilitation("1715", start="202610"),
     ]
     facilities = clean_facilities(rows, {"0000001": "Hospital de teste"}, "202609")
-    assert facilities == [
+    assert [asdict(facility) for facility in facilities] == [
         {
             "cnes": "0000001",
             "municipality": "261160",
@@ -40,14 +49,15 @@ def test_current_oncology_habilitations_are_joined_and_deduplicated():
 
 def test_nearest_services_cross_state_borders_and_keep_radiotherapy_visible():
     facilities = [
-        {"cnes": "1", "municipality": "a", "name": "Local", "habilitations": ["1706"]},
-        {"cnes": "2", "municipality": "b", "name": "Vizinho", "habilitations": ["1712"]},
-        {"cnes": "3", "municipality": "c", "name": "Outro", "habilitations": ["1706"]},
-        {"cnes": "4", "municipality": "d", "name": "Radio", "habilitations": ["1715"]},
+        Facility("1", "a", "Local", ["1706"]),
+        Facility("2", "b", "Vizinho", ["1712"]),
+        Facility("3", "c", "Outro", ["1706"]),
+        Facility("4", "d", "Radio", ["1715"]),
     ]
     # One degree at the equator is about 111.2 km; there is no state filter.
-    result = nearby_facilities(facilities, {"a": (0, 0), "b": (1, 0), "c": (2, 0), "d": (3, 0)})
-    assert result["a"] == [
+    centers = {code: Coordinates(longitude, 0) for longitude, code in enumerate("abcd")}
+    result = nearby_facilities(facilities, centers)
+    assert [asdict(service) for service in result["a"]] == [
         {"cnes": "1", "distance_km": 0.0},
         {"cnes": "2", "distance_km": 111.2},
         {"cnes": "3", "distance_km": 222.4},
@@ -98,14 +108,10 @@ def test_export_rechecks_uf_counts_and_preserves_previous_publication(tmp_path):
 def test_download_selects_the_latest_month_complete_for_both_files_and_all_states(
     tmp_path, monkeypatch
 ):
-    from pipeline.sources.cnes import source as cnes
-
     def listing(url):
         kind = "HB" if "/HB/" in url else "ST"
-        names = [f"{kind}{uf}2609.dbc" for uf in cnes.UF_COUNT_RANGES]
-        names += [
-            f"{kind}{uf}2610.dbc" for uf in cnes.UF_COUNT_RANGES if uf != "RR" or kind == "HB"
-        ]
+        names = [f"{kind}{uf}2609.dbc" for uf in UF_COUNT_RANGES]
+        names += [f"{kind}{uf}2610.dbc" for uf in UF_COUNT_RANGES if uf != "RR" or kind == "HB"]
         return names + [f"{kind}ufAAmm.dbc"]
 
     downloaded = []
@@ -113,8 +119,8 @@ def test_download_selects_the_latest_month_complete_for_both_files_and_all_state
     def download(url, destination):
         downloaded.append(url)
 
-    monkeypatch.setattr(cnes, "list_ftp", listing)
-    monkeypatch.setattr(cnes, "fetch", download)
+    monkeypatch.setattr(cnes_download, "list_ftp", listing)
+    monkeypatch.setattr(cnes_download, "fetch", download)
     source = CnesSource(
         raw_dir=tmp_path, clean_dir=tmp_path / "clean", site_data_dir=tmp_path / "site"
     )
