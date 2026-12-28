@@ -1,5 +1,5 @@
 import {
-  formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusSwatch, TREND_LABELS,
+  formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusState, statusSwatch, TREND_LABELS,
   trendPeriodText, trendState, trendSwatch, valueBasisText,
   type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
 } from './indicator-layer.ts';
@@ -47,13 +47,19 @@ export const NO_CLASS_SWATCH = 'var(--soft)';
 
 /** The question the map answers in this mode, as its title; null where the name of the indicator says it. */
 export function mapQuestion(indicator: string, mode: MapMode): string | null {
-  return mode === 'status' ? INDICATORS[indicator]!.question ?? null : null;
+  switch (mode) {
+    case 'status': return INDICATORS[indicator]!.question ?? null;
+    case 'trend': return null;
+  }
 }
 
 /** The reading a result is shown in: HPV has only Situação, whatever the map's mode, and mortality only Tendência. */
 export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): MapMode {
   if (INDICATORS[indicator]!.withoutTrend) return 'status';
-  return mode === 'status' && data.has_status ? 'status' : 'trend';
+  switch (mode) {
+    case 'status': return data.has_status ? 'status' : 'trend';
+    case 'trend': return 'trend';
+  }
 }
 
 /** Whether a result carries the band C of the map, which only the treatment indicator has (spec, section 11.1). */
@@ -123,17 +129,25 @@ function phraseOf(indicator: string, data: IndicatorData, entry: MunicipalityInd
 }
 
 function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, mode: MapMode): Reading {
-  const name = mode === 'status' ? 'Situação' : `Tendência ${trendPeriodText(data.period)}`.trim();
-  const { withoutTrend } = INDICATORS[indicator]!;
-  if (mode === 'trend' && withoutTrend) return { mode, name, label: withoutTrend, swatch: null };
-  if (mode === 'trend' && entry?.adjustment_note && !entry.trend) return { mode, name, label: ADJUSTMENT_LABEL, swatch: NO_CLASS_SWATCH };
-  const status = entry?.status ?? 'insufficient';
-  const trend = trendState(entry);
-  const { label, swatch } = mode === 'status'
-    ? { label: statusLabels(indicator)[status], swatch: statusSwatch(status) }
-    : { label: TREND_LABELS[trend], swatch: trendSwatch(trend) };
-  return { mode, name, label, swatch: showsBandC(indicator, entry, mode) ? hatchCss(swatch) : swatch };
+  const hatched = (swatch: string) => showsBandC(indicator, entry, mode) ? hatchCss(swatch) : swatch;
+  switch (mode) {
+    case 'status': {
+      const status = statusState(entry);
+      return { mode, name: 'Situação', label: statusLabels(indicator)[status], swatch: hatched(statusSwatch(status)) };
+    }
+    case 'trend': {
+      const name = `Tendência ${trendPeriodText(data.period)}`.trim();
+      const { withoutTrend } = INDICATORS[indicator]!;
+      if (withoutTrend) return { mode, name, label: withoutTrend, swatch: null };
+      if (entry?.adjustment_note && !entry.trend) return { mode, name, label: ADJUSTMENT_LABEL, swatch: NO_CLASS_SWATCH };
+      const trend = trendState(entry);
+      return { mode, name, label: TREND_LABELS[trend], swatch: hatched(trendSwatch(trend)) };
+    }
+  }
 }
+
+/** The classes shown together where there is a Situação, by the one that comes first. */
+const READING_ORDER: Record<MapMode, readonly MapMode[]> = { status: ['status', 'trend'], trend: ['trend', 'status'] };
 
 /** Dado insuficiente, which a C55 adjustment that cannot be calculated is not. */
 function lacksData(entry: MunicipalityIndicator | undefined): boolean {
@@ -153,8 +167,7 @@ function originOf(indicator: string, entry: MunicipalityIndicator | undefined, r
  * of the map, which only decides which of the two classes comes first.
  */
 export function present(indicator: string, data: IndicatorData, entry: MunicipalityIndicator | undefined, region: string | undefined, mode: MapMode): Presentation {
-  const first = readingMode(indicator, mode, data);
-  const modes: MapMode[] = !data.has_status ? ['trend'] : first === 'status' ? ['status', 'trend'] : ['trend', 'status'];
+  const modes = data.has_status ? READING_ORDER[readingMode(indicator, mode, data)] : ['trend'] as const;
   return {
     question: INDICATORS[indicator]!.question ?? null,
     phrase: entry && entry.value !== null ? phraseOf(indicator, data, entry) : null,

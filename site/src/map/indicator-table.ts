@@ -6,6 +6,7 @@ import {
   CANCER_TYPES,
   INDICATORS,
   INSUFFICIENT_CSS,
+  MODE_LABELS,
   noStatusNote,
   QUALITY_WARNING,
   immediateRegionName,
@@ -27,7 +28,7 @@ export function listReading(
   layer: Pick<IndicatorLayer, "indicator" | "has_status" | "period" | "reference">,
   entry: MunicipalityIndicator | undefined,
   mode: MapMode,
-): { column: "trend" | "status"; swatch: string; bandC: boolean } {
+): { column: MapMode; swatch: string; bandC: boolean } {
   const reading = readingMode(layer.indicator, mode, layer);
   return {
     column: reading,
@@ -42,10 +43,12 @@ export function listLede(
   mode: MapMode,
 ): string {
   const valuePeriod = valuePeriodText(layer.period);
-  const reading = readingMode(layer.indicator, mode, layer);
-  if (reading === "trend" && layer.period.trend.length) return `Tendência de ${trendPeriodText(layer.period)} · valor de ${valuePeriod}`;
-  if (reading === "status" && layer.reference) return `Referência: ${referenceText(layer.indicator, layer.reference)} · valor de ${valuePeriod}`;
-  return `Valor de ${valuePeriod}`;
+  const leads: Record<MapMode, string | null> = {
+    trend: layer.period.trend.length ? `Tendência de ${trendPeriodText(layer.period)}` : null,
+    status: layer.reference && `Referência: ${referenceText(layer.indicator, layer.reference)}`,
+  };
+  const lead = leads[readingMode(layer.indicator, mode, layer)];
+  return lead ? `${lead} · valor de ${valuePeriod}` : `Valor de ${valuePeriod}`;
 }
 
 const TREATMENT_COLUMNS = new Set(["missing", "quality"]);
@@ -155,9 +158,11 @@ export function mountIndicatorTable(
         link.textContent = m.name;
         addCell("name", link);
         addCell("uf", ...labelled("uf", m.uf));
-        const trend = addCell("trend", ...labelled("trend", classText("trend")));
-        const status = addCell("status", ...labelled("status", classText("status")));
-        (rowClass.column === "trend" ? trend : status)!.toggleAttribute("data-reading", true);
+        const classCells: Record<MapMode, HTMLElement | undefined> = {
+          trend: addCell("trend", ...labelled("trend", classText("trend"))),
+          status: addCell("status", ...labelled("status", classText("status"))),
+        };
+        classCells[rowClass.column]!.toggleAttribute("data-reading", true);
         addCell("origin", ...originContent(labelled("origin", [shown.adjustment, shown.origin].filter(Boolean).join(" ")), shown.regional));
         addCell("value", ...valueContent(entry ? figureText(layer.indicator, entry, layer.reference) : "—"));
         addCell("note", ...labelled("note", note || "—"))!.toggleAttribute("data-empty", !note);
@@ -205,7 +210,7 @@ export function mountIndicatorTable(
     root.querySelector('.trend-period')!.textContent = trendPeriod ? `Período da Tendência: ${trendPeriod}.` : '';
     root.querySelector('.reference-note')!.textContent = layer.has_status && layer.reference
       ? `Referência: ${referenceText(layer.indicator, layer.reference)} — ${layer.reference.label}. ` : '';
-    root.querySelector('.table-mode')!.textContent = mode === 'trend' ? 'Tendência' : 'Como está hoje';
+    root.querySelector('.table-mode')!.textContent = MODE_LABELS[mode];
     const indicatorTexts = INDICATORS[layer.indicator]!;
     root.querySelector('.indicator-name')!.textContent = indicatorTexts.name;
     for (const header of headers) header.hidden = !indicatorTexts.hasTreatmentQuality && TREATMENT_COLUMNS.has(header.dataset.column!);

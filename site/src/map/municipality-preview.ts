@@ -1,4 +1,4 @@
-import { CANCER_TYPES, INDICATORS, formatPercent, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
+import { CANCER_TYPES, INDICATORS, MODE_LABELS, formatPercent, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
 import { phraseText, present, referenceText } from './presentation.ts';
 import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction } from '../content/actions.ts';
 import { TREATMENT_SCOPE, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';
@@ -16,7 +16,7 @@ export function renderMunicipalityPreview(place: Place, region: string, layer: I
   const hpv = indicator === 'hpv';
   const mortality = indicator === 'mortality';
   const entry = layer?.municipalities[place.code];
-  const lines = [p(`${place.name} (${place.uf})`), `<h3>${escape(indicatorTexts.name)}</h3>`, p(`${CANCER_TYPES[cancerType]} · ${mode === 'trend' ? 'Tendência' : 'Como está hoje'}`)];
+  const lines = [p(`${place.name} (${place.uf})`), `<h3>${escape(indicatorTexts.name)}</h3>`, p(`${CANCER_TYPES[cancerType]} · ${MODE_LABELS[mode]}`)];
   if (!layer || !entry) lines.push(p('Os dados desta seleção ainda não estão disponíveis. Você pode consultar os demais indicadores em Meu município.'));
   else {
     const { period } = layer;

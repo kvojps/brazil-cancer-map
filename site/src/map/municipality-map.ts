@@ -29,6 +29,8 @@ import {
   isHatched,
   qualityPeriodText,
   qualityText,
+  stateIn,
+  statusState,
   trendState,
   ufQuality,
   type IndicatorLayer,
@@ -86,6 +88,9 @@ const statusFill = (): ExpressionSpecification => [
   "reached", themeColor(STATUS_COLORS.reached),
   themeColor(STATUS_COLORS.insufficient),
 ];
+
+/** The fill of the municipalities in each mode. */
+const MODE_FILLS: Record<MapMode, () => ExpressionSpecification> = { trend: trendFill, status: statusFill };
 
 /** Run `handler` whenever the theme in force changes: by the URL or by the system preference. */
 function onThemeChange(map: MapLibreMap, handler: () => void): void {
@@ -280,7 +285,7 @@ export function mountIndicatorPaint(
 
   // Without a layer the mesh stays neutral: no tone may suggest a class.
   const paintFill = () => map.setPaintProperty(FILL_LAYER, "fill-color",
-    current ? (currentMode === "status" ? statusFill() : trendFill()) : themeColor("var(--soft)"));
+    current ? MODE_FILLS[currentMode]() : themeColor("var(--soft)"));
   onThemeChange(map, () => {
     paintFill();
     map.updateImage(DOTS_IMAGE, insufficientDotsImage());
@@ -301,9 +306,8 @@ export function mountIndicatorPaint(
     const insufficient: string[] = [];
     const hatched: string[] = [];
     for (const [code, entry] of Object.entries(layer?.municipalities ?? {})) {
-      const state = mode === "status" ? entry.status ?? "insufficient" : trendState(entry);
-      map.setFeatureState({ source: SOURCE_ID, id: code }, { trend: trendState(entry), status: entry.status ?? "insufficient" });
-      if (state === "insufficient") insufficient.push(code);
+      map.setFeatureState({ source: SOURCE_ID, id: code }, { trend: trendState(entry), status: statusState(entry) });
+      if (stateIn(entry, mode) === "insufficient") insufficient.push(code);
       if (isHatched(entry, mode)) hatched.push(code);
     }
     map.setFilter(DOTS_LAYER, codeFilter(insufficient));

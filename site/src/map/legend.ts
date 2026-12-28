@@ -11,8 +11,17 @@ export const CORNER_CAVEAT: Record<MapMode, string> = {
 };
 
 function legendTitle(layer: IndicatorLayer, mode: MapMode): string {
-  return mode === 'trend' ? `Tendência ${trendPeriodText(layer.period)}`.trim() : `Situação em ${valuePeriodText(layer.period)}`;
+  switch (mode) {
+    case 'trend': return `Tendência ${trendPeriodText(layer.period)}`.trim();
+    case 'status': return `Situação em ${valuePeriodText(layer.period)}`;
+  }
 }
+
+/** The part of the full legend that explains each reading, and the name the legend takes in it. */
+const FULL_LEGEND: Record<MapMode, { part: string; name: string }> = {
+  trend: { part: '.trend-legend', name: 'Legenda da Tendência' },
+  status: { part: '.status-legend', name: 'Legenda da Situação' },
+};
 
 /** The always-visible summary of the full legend: the question the color answers, period, classes and the reading of the color. */
 export function updateLegendCorner(corner: HTMLElement, layer: IndicatorLayer, mode: MapMode): void {
@@ -29,11 +38,12 @@ export function updateLegendCorner(corner: HTMLElement, layer: IndicatorLayer, m
 
 /** Keep periods, units and meaning in sync when the indicator changes. */
 export function updateLegend(root: HTMLElement, layer: IndicatorLayer, mode: MapMode): void {
-  root.querySelector<HTMLElement>('.trend-legend')!.hidden = mode !== 'trend';
-  root.querySelector<HTMLElement>('.status-legend')!.hidden = mode !== 'status';
-  root.setAttribute('aria-label', mode === 'trend' ? 'Legenda da Tendência' : 'Legenda da Situação');
-  root.querySelector('.trend-legend h2')!.textContent = legendTitle(layer, 'trend');
-  root.querySelector('.status-legend h2')!.textContent = legendTitle(layer, 'status');
+  for (const [reading, { part }] of Object.entries(FULL_LEGEND) as [MapMode, { part: string }][]) {
+    const section = root.querySelector<HTMLElement>(part)!;
+    section.hidden = reading !== mode;
+    section.querySelector('h2')!.textContent = legendTitle(layer, reading);
+  }
+  root.setAttribute('aria-label', FULL_LEGEND[mode].name);
   const reference = layer.reference;
   root.querySelector('.legend-reference')!.textContent = reference
     ? `Referência: ${referenceText(layer.indicator, reference)} — ${reference.label}.` : '';

@@ -133,6 +133,18 @@ export function trendState(entry: MunicipalityIndicator | undefined): TrendState
   return entry?.trend ?? "insufficient";
 }
 
+export function statusState(entry: MunicipalityIndicator | undefined): StatusState {
+  return entry?.status ?? "insufficient";
+}
+
+/** What the map shows for a municipality in the selected mode. */
+export function stateIn(entry: MunicipalityIndicator | undefined, mode: MapMode): TrendState | StatusState {
+  switch (mode) {
+    case "status": return statusState(entry);
+    case "trend": return trendState(entry);
+  }
+}
+
 /** Legend order. */
 export const TREND_STATES: TrendState[] = [
   "improving",
@@ -201,9 +213,8 @@ export const QUALITY_WARNING =
  * municipality with "dado insuficiente" keeps only its dots, so the two
  * textures never overlap.
  */
-export function isHatched(entry: MunicipalityIndicator | undefined, mode: MapMode = "trend"): boolean {
-  const state = mode === "status" ? entry?.status ?? "insufficient" : trendState(entry);
-  return entry?.quality_band === "C" && state !== "insufficient";
+export function isHatched(entry: MunicipalityIndicator | undefined, mode: MapMode): boolean {
+  return entry?.quality_band === "C" && stateIn(entry, mode) !== "insufficient";
 }
 
 export function qualityPeriodText(period: Period): string | null {
@@ -331,7 +342,7 @@ export function mapOption(indicator: string, cancerType: string, mode: MapMode, 
   const modes = text.modes[cancerType];
   const disabled = !modes?.includes(mode);
   const reason = !modes ? "não se aplica a este tipo de câncer" : "modo indisponível para este indicador e tipo";
-  const label = `${text.name} · ${mode === "trend" ? "Tendência" : "Como está hoje"}${disabled ? ` — ${reason}` : ""}`;
+  const label = `${text.name} · ${MODE_LABELS[mode]}${disabled ? ` — ${reason}` : ""}`;
   return { label: label + (pending ? ' — dados ainda não disponíveis' : ''), disabled: disabled || pending };
 }
 
@@ -426,7 +437,10 @@ export function trendPeriodText(period: Period): string {
 }
 
 
+/** The Leituras of the map. Code that depends on one covers them all, so the type check reports a new one it does not treat. */
 export type MapMode = "trend" | "status";
+/** The name of each Leitura, in the order of its selector. */
+export const MODE_LABELS: Record<MapMode, string> = { status: "Como está hoje", trend: "Tendência" };
 /** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (spec, section 9). */
 export type StatusClass = "below_25" | "from_25_to_50" | "from_50_to_reference" | "reached";
 export type StatusState = StatusClass | "insufficient";
