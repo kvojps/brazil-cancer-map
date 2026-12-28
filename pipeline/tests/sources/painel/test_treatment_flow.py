@@ -9,11 +9,11 @@ import duckdb
 import pytest
 
 from pipeline.cli import main
-from pipeline.registry import create_sources
 from pipeline.sources.painel import PainelSource
 from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
 from pipeline.sources.painel.persistence import write_clean
 from pipeline.sources.painel.validation import PainelValidationError
+from pipeline.sources.registry import create_sources
 from pipeline.tests.helpers import documents
 from pipeline.tests.sources.painel.helpers import YEARS, tabnet_page
 

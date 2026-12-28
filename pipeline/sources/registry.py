@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pipeline.paths import CLEAN_DIR, SITE_DATA_DIR
-from pipeline.source import Source
+from pipeline.sources.base import Source
 from pipeline.sources.cnes import CnesSource
 from pipeline.sources.hpv import HpvSource
 from pipeline.sources.inca import IncaSource

@@ -15,6 +15,14 @@ CITATION = "Ao citar o Observatório do Câncer no Brasil, cite também as fonte
 MAX_ASSET_BYTES = 2 * 1024**3
 
 
+def export_assets(directory: Path, state_dir: Path | None, output: Path) -> list[Path]:
+    """Export the open data and, when given, the resumable state that goes along."""
+    assets = export_release(directory, output)
+    if state_dir is not None:
+        assets.extend(export_state(state_dir, output))
+    return assets
+
+
 def export_release(directory: Path, output: Path) -> list[Path]:  # noqa: C901
     """Export every contract value, grouped by indicator or context, in CSV and Parquet.
 
@@ -215,7 +223,7 @@ def export_state(directory: Path, output: Path) -> list[Path]:
     import tarfile
     import tempfile
 
-    from pipeline.operations.update import copy_state
+    from pipeline.commands.update import copy_state
 
     output.mkdir(parents=True, exist_ok=True)
     assets = []
@@ -236,7 +244,7 @@ def restore_state(assets: Path, directory: Path) -> None:
     """Restore a complete state set into a new directory after checking archive paths."""
     import tarfile
 
-    from pipeline.registry import create_sources
+    from pipeline.sources.registry import create_sources
 
     files = sorted(assets.glob("state-*.tar.gz"))
     if not files or directory.exists():

@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from pipeline.registry import SourceDefinition, validate_registry
+from pipeline.sources.registry import SourceDefinition, validate_registry
 
 type UpdatePlan = list[list[str]]
 

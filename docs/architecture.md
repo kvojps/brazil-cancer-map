@@ -10,9 +10,16 @@ Na raiz do repositório, execute a pipeline completa com
 mostra os pré-requisitos e como listar ou selecionar `source`s e etapas.
 
 A entrada [`python -m pipeline`](../pipeline/__main__.py)
-passa o [registro de `source`s](../pipeline/registry.py) ao
-[CLI](../pipeline/cli.py), que executa as etapas do
-[protocolo `Source`](../pipeline/source.py).
+passa o [registro de `source`s](../pipeline/sources/registry.py) ao
+[CLI](../pipeline/cli.py), que só interpreta os argumentos e chama o fluxo do
+comando em [`pipeline/commands/`](../pipeline/commands/):
+
+| Comando | Fluxo |
+| --- | --- |
+| `run` | [`run.py`](../pipeline/commands/run.py) executa as etapas do [protocolo `Source`](../pipeline/sources/base.py). |
+| `update` | [`update.py`](../pipeline/commands/update.py), com os grupos definidos em [`update_plan.py`](../pipeline/commands/update_plan.py). |
+| `export-release`, `release`, `restore-release` e `restore-state` | [`release.py`](../pipeline/commands/release.py) |
+| `hpv-audit` | [`hpv_audit.py`](../pipeline/commands/hpv_audit.py), que chama a auditoria guardada no pacote `hpv`. |
 
 O apoio que várias `source`s usam fica em [`pipeline/shared/`](../pipeline/shared/):
 [`download`](../pipeline/shared/download.py) (transportes FTP e HTTP, cache
@@ -23,11 +30,14 @@ territorial, intervalo e denominadores de população),
 dados, `manifest.json` e versão do pipeline) e
 [`territory`](../pipeline/shared/territory.py) (tabela territorial). `shared/`
 importa só os caminhos da raiz e os próprios módulos, e nenhuma `source`
-importa outra; o teste de arquitetura verifica as duas regras.
+importa outra. O teste de arquitetura verifica a [direção de todos os
+imports](development.md#organização-do-pacote).
 
 Cada `source` é um pacote em [`pipeline/sources/<nome>/`](../pipeline/sources/), com a
 classe em `source.py`, reexportada pelo pacote, e os arquivos de dados versionados
 que só ela lê. `siscan` e `siscan_cytopathology` compartilham o pacote `siscan`.
+O [README do pacote](../pipeline/README.md) traz o nome por extenso de cada
+`source` e o que ela gera.
 
 ## Da Fonte ao Contrato de dados
 

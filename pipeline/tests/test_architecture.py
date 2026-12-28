@@ -1,16 +1,38 @@
 """Dependency rules between the parts of the pipeline package (spec #112).
 
-No source imports another source, and ``shared`` imports nothing of the
-package but ``pipeline.paths`` and its own modules.
+``ALLOWED`` states what each part may import from the package. A source may
+also import itself, and nothing else in ``sources/`` but the base. The HPV audit
+command is the only one that reaches into a source.
 """
 
 import ast
 from pathlib import Path
 
+import pytest
+
 from pipeline.paths import PIPELINE_DIR
 
 PACKAGE = "pipeline"
-SHARED = f"{PACKAGE}.shared"
+BASE = "sources.base"
+REGISTRY = "sources.registry"
+ANY_SOURCE = "sources.*"
+
+ALLOWED: dict[str, set[str]] = {
+    "__init__": set(),
+    "__main__": {"cli", REGISTRY},
+    "cli": {"paths", BASE, REGISTRY, "commands"},
+    "paths": set(),
+    "shared": {"paths", "shared"},
+    "commands": {"paths", "shared", BASE, REGISTRY, "commands"},
+    "sources": set(),
+    BASE: set(),
+    REGISTRY: {"paths", BASE, ANY_SOURCE},
+    ANY_SOURCE: {"paths", "shared", BASE},
+}
+"""Every part of the package, with the other parts it may import."""
+
+EXCEPTIONS = {("pipeline.commands.hpv_audit", "sources.hpv")}
+"""Single modules allowed to import a part that the rest of their part may not."""
 
 
 def _module_name(path: Path, root: Path) -> str:
@@ -38,21 +60,33 @@ def _imports(path: Path, root: Path) -> set[str]:
     return found
 
 
-def _source_of(module: str) -> str | None:
-    """The source a module belongs to, or None outside a source."""
-    parts = module.split(".")
-    if parts[:2] == [PACKAGE, "sources"] and len(parts) > 2:
-        return parts[2]
-    return None
+def _part_of(module: str) -> str:
+    """The part a module belongs to: a root module or folder, or a direct child of `sources`."""
+    parts = module.split(".")[1:]
+    if not parts:
+        return "__init__"
+    return ".".join(parts[:2]) if parts[0] == "sources" else parts[0]
 
 
-def _is_under(module: str, package: str) -> bool:
-    return module == package or module.startswith(package + ".")
+def _allowed_to(part: str) -> set[str]:
+    if part in ALLOWED:
+        return ALLOWED[part]
+    return ALLOWED[ANY_SOURCE] | {part}
 
 
-def _is_forbidden_to_shared(imported: str) -> bool:
-    return imported.startswith(f"{PACKAGE}.") and not (
-        _is_under(imported, f"{PACKAGE}.paths") or _is_under(imported, SHARED)
+def _is_source(part: str) -> bool:
+    return part.startswith("sources.") and part not in ALLOWED
+
+
+def _may_import(module: str, imported: str) -> bool:
+    allowed = _allowed_to(_part_of(module))
+    part = _part_of(imported)
+    return (
+        part in allowed
+        or (_is_source(part) and ANY_SOURCE in allowed)
+        or (module, part) in EXCEPTIONS
+        # `from pipeline.sources import base` names the package itself, which holds nothing.
+        or (part == "sources" and BASE in allowed)
     )
 
 
@@ -70,14 +104,16 @@ def violations(root: Path) -> list[str]:
     broken: set[str] = set()
     for path in _checked_files(root):
         module = _module_name(path, root)
-        source = _source_of(module)
         for imported in _imports(path, root):
-            other = _source_of(imported)
-            if source is not None and other is not None and other != source:
-                broken.add(f"{module} imports source {other}")
-            if _is_under(module, SHARED) and _is_forbidden_to_shared(imported):
-                broken.add(f"{module} imports {imported.split('.')[1]}")
+            if imported.startswith(f"{PACKAGE}.") and not _may_import(module, imported):
+                broken.add(f"{module} imports {_part_of(imported)}")
     return sorted(broken)
+
+
+def misplaced(root: Path) -> list[str]:
+    """Modules outside every known part, so that no rule was decided for them."""
+    parts = {_part_of(_module_name(path, root)) for path in _checked_files(root)}
+    return sorted(part for part in parts if part not in ALLOWED and not _is_source(part))
 
 
 def _write(root: Path, files: dict[str, str]) -> Path:
@@ -92,74 +128,107 @@ def test_pipeline_follows_the_dependency_rules() -> None:
     assert violations(PIPELINE_DIR) == []
 
 
-def test_the_dependency_rules_reach_every_shared_module() -> None:
-    checked = {_module_name(path, PIPELINE_DIR) for path in _checked_files(PIPELINE_DIR)}
-
-    assert {
-        f"{SHARED}.download",
-        f"{SHARED}.statistics",
-        f"{SHARED}.contract",
-        f"{SHARED}.territory",
-    } <= checked
+def test_every_module_belongs_to_a_known_part() -> None:
+    assert misplaced(PIPELINE_DIR) == []
 
 
-def test_a_source_importing_another_source_is_a_violation(tmp_path: Path) -> None:
+def test_the_dependency_rules_reach_every_part() -> None:
+    checked = {_part_of(_module_name(path, PIPELINE_DIR)) for path in _checked_files(PIPELINE_DIR)}
+
+    assert ALLOWED.keys() - {ANY_SOURCE} <= checked
+    assert {"sources.hpv", "sources.sim"} <= checked
+
+
+def test_a_module_outside_the_known_parts_is_misplaced(tmp_path: Path) -> None:
     root = _write(
         tmp_path,
         {
-            "sources/__init__.py": (
-                "from pipeline.sources.a import A\nfrom pipeline.sources.b import B\n"
-            ),
-            "sources/a/__init__.py": (
-                "from pipeline.sources.a.model import A\nfrom . import model\n"
-            ),
-            "sources/a/model.py": (
-                "from pipeline.paths import X\nfrom pipeline.shared.statistics import f\n"
-            ),
-            "sources/b.py": "from pipeline.sources.a import A\n",
-            "sources/c.py": "from pipeline.sources import b\n",
-            "sources/d/__init__.py": "from ..a import model\n",
+            "cli.py": "",
+            "operations/update.py": "",
+            "registry.py": "",
+            "sources/a/source.py": "",
+            "tests/test_a.py": "",
         },
     )
 
-    assert violations(root) == [
-        "pipeline.sources.b imports source a",
-        "pipeline.sources.c imports source b",
-        "pipeline.sources.d imports source a",
-    ]
+    assert misplaced(root) == ["operations", "registry"]
 
 
-def test_shared_importing_anything_but_paths_and_shared_is_a_violation(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "module,imported",
+    [
+        ("shared/contract.py", "sources"),
+        ("shared/contract.py", "sources.base"),
+        ("shared/contract.py", "sources.sim"),
+        ("shared/statistics/trend.py", "commands"),
+        ("shared/statistics/trend.py", "cli"),
+        ("sources/sim/source.py", "sources.cnes"),
+        ("sources/sim/source.py", "sources.registry"),
+        ("sources/sim/source.py", "commands"),
+        ("sources/sim/source.py", "cli"),
+        ("sources/base.py", "sources.registry"),
+        ("sources/base.py", "sources.sim"),
+        ("sources/__init__.py", "sources.registry"),
+        ("sources/__init__.py", "sources.sim"),
+        ("sources/registry.py", "shared"),
+        ("sources/registry.py", "commands"),
+        ("sources/registry.py", "cli"),
+        ("commands/run.py", "sources.hpv"),
+        ("commands/release.py", "sources.sim"),
+        ("commands/update.py", "cli"),
+        ("commands/hpv_audit.py", "sources.sim"),
+        ("cli.py", "shared"),
+        ("cli.py", "sources.hpv"),
+        ("paths.py", "shared"),
+    ],
+)
+def test_an_import_against_the_direction_is_a_violation(
+    tmp_path: Path, module: str, imported: str
+) -> None:
+    root = _write(tmp_path, {module: f"import pipeline.{imported}\n"})
+
+    assert violations(root) == [f"{_module_name(root / module, root)} imports {imported}"]
+
+
+@pytest.mark.parametrize(
+    "module,imported",
+    [
+        ("__main__.py", ["cli", "sources.registry"]),
+        ("cli.py", ["paths", "sources.base", "sources.registry", "commands.run"]),
+        ("commands/release.py", ["paths", "shared.contract", "sources.base", "commands.update"]),
+        ("commands/update.py", ["sources.registry"]),
+        ("commands/hpv_audit.py", ["sources.hpv.audit"]),
+        ("sources/registry.py", ["paths", "sources.base", "sources.sim", "sources.hpv"]),
+        ("sources/sim/source.py", ["paths", "shared.contract", "sources.base", "sources.sim.x"]),
+        ("shared/contract.py", ["paths", "shared.territory"]),
+    ],
+)
+def test_an_import_along_the_direction_is_accepted(
+    tmp_path: Path, module: str, imported: list[str]
+) -> None:
+    text = "import json\n" + "".join(f"from pipeline.{name} import X\n" for name in imported)
+
+    assert violations(_write(tmp_path, {module: text})) == []
+
+
+def test_every_import_form_is_checked(tmp_path: Path) -> None:
     root = _write(
         tmp_path,
         {
-            "shared/contract.py": "from pipeline.sources import SOURCES\n",
             "shared/download.py": "from pipeline import cli\n",
-            "shared/statistics/__init__.py": "import pipeline.operations.update\n",
-            "shared/statistics/trend.py": "from ... import registry\n",
-            "shared/territory.py": "from pipeline.source import STEPS\n",
+            "shared/statistics/trend.py": "from ... import commands\n",
+            "sources/a/__init__.py": "from . import model\nfrom .model import A\n",
+            "sources/a/model.py": "from pipeline.sources import base\n",
+            "sources/b.py": "from pipeline.sources import a\n",
+            "sources/c/__init__.py": "from ..a import model\n",
+            "sources/d/source.py": "def late():\n    from ..registry import SOURCES\n",
         },
     )
 
     assert violations(root) == [
-        "pipeline.shared.contract imports sources",
         "pipeline.shared.download imports cli",
-        "pipeline.shared.statistics imports operations",
-        "pipeline.shared.statistics.trend imports registry",
-        "pipeline.shared.territory imports source",
+        "pipeline.shared.statistics.trend imports commands",
+        "pipeline.sources.b imports sources.a",
+        "pipeline.sources.c imports sources.a",
+        "pipeline.sources.d.source imports sources.registry",
     ]
-
-
-def test_shared_may_import_paths_shared_and_libraries(tmp_path: Path) -> None:
-    root = _write(
-        tmp_path,
-        {
-            "shared/contract.py": (
-                "import json\nimport duckdb\nfrom pipeline import paths\n"
-                "from pipeline.paths import X\nfrom pipeline.shared.territory import CAPITALS\n"
-            ),
-            "shared/statistics/trend.py": "from ..download import fetch\nfrom . import status\n",
-        },
-    )
-
-    assert violations(root) == []

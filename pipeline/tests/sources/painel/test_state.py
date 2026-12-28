@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.cli import main
-from pipeline.registry import create_sources
+from pipeline.sources.registry import create_sources
 from pipeline.tests.helpers import documents
 from pipeline.tests.sources.painel.helpers import YEARS, prepare, tabnet_page
 
@@ -165,7 +165,7 @@ def test_update_snapshot_isolates_treatment_pages_and_failure_preserves_previous
 
 def test_treatment_state_asset_respects_size_limit(tmp_path, monkeypatch):
     _, clean, site = prepare(tmp_path, monkeypatch)
-    monkeypatch.setattr("pipeline.operations.release.MAX_ASSET_BYTES", 1)
+    monkeypatch.setattr("pipeline.commands.release.MAX_ASSET_BYTES", 1)
     assert (
         main(
             [

@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from pipeline.cli import main
-from pipeline.registry import create_sources
 from pipeline.sources.mesh import MeshSource
+from pipeline.sources.registry import create_sources
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -151,7 +151,7 @@ def test_update_snapshot_retains_mesh_reference_and_isolates_it_from_input(tmp_p
 
 def test_mesh_state_asset_respects_size_limit(tmp_path, monkeypatch):
     _, clean, site = prepare(tmp_path)
-    monkeypatch.setattr("pipeline.operations.release.MAX_ASSET_BYTES", 1)
+    monkeypatch.setattr("pipeline.commands.release.MAX_ASSET_BYTES", 1)
     assert (
         main(
             [

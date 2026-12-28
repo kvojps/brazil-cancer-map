@@ -20,7 +20,7 @@ from pipeline.tests.sources.hpv.helpers import prepared_source
 def test_restored_state_reproduces_the_independent_2026_contract(
     tmp_path, monkeypatch, execution_year
 ):
-    from pipeline.operations.release import export_state, restore_state
+    from pipeline.commands.release import export_state, restore_state
     from pipeline.shared.contract import pipeline_version
 
     source, site, clean = prepared_source(tmp_path, last_year=2026)
@@ -121,7 +121,7 @@ def test_refresh_collects_new_years_instead_of_reusing_restored_period(tmp_path,
 
 
 def test_hpv_validation_failure_discards_snapshot_and_preserves_input_state(tmp_path, monkeypatch):
-    from pipeline.operations.update import update_sources
+    from pipeline.commands.update import update_sources
 
     source, site, clean = prepared_source(tmp_path)
     source.compute()
@@ -188,7 +188,7 @@ def test_monthly_extract_counts_people_once_and_removes_raw(tmp_path, monkeypatc
     from pipeline.cli import main
 
     monkeypatch.setattr(
-        "pipeline.sources.hpv.audit.HpvAudit",
+        "pipeline.commands.hpv_audit.HpvAudit",
         partial(HpvAudit, raw_dir=raw, clean_dir=tmp_path / "clean"),
     )
     assert main(["hpv-audit", "--step", "clean", "--year", "2020"], []) == 0
@@ -562,7 +562,7 @@ def test_audit_command_reconstructs_locally_without_changing_official_publicatio
     previous = {p.relative_to(site): p.read_bytes() for p in site.rglob("*.json")}
     computed = (clean / "computed.json").read_bytes()
     monkeypatch.setattr(
-        "pipeline.sources.hpv.audit.HpvAudit",
+        "pipeline.commands.hpv_audit.HpvAudit",
         partial(HpvAudit, clean_dir=clean, years=(2020, 2021)),
     )
 

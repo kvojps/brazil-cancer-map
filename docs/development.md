@@ -56,18 +56,25 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 
 | Lugar | O que guarda |
 | --- | --- |
-| Raiz | O núcleo e o que mais de um módulo usa: entrada e CLI, protocolo `Source` com `STEPS`, registro de `source`s e caminhos. |
+| Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
+| `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado e `hpv-audit`. |
+| `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
 | `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (escrita do Contrato de dados) e `territory` (tabela territorial). |
-| `sources/` | Uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. |
-| `operations/` | Os fluxos sobre várias `source`s: atualização, plano de atualização e Release. |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
-As dependências seguem uma direção só. `sources` importa do núcleo e de
-`shared`. `shared` importa só os caminhos da raiz e os próprios módulos.
-`operations` importa do núcleo e do registro. O CLI importa do núcleo, do
-registro e de `operations`. Nenhuma `source` importa outra. O teste de
-arquitetura falha quando uma `source` importa outra ou quando `shared/`
-importa qualquer outra parte do pacote.
+As dependências seguem uma direção só:
+
+| Parte | Pode importar do pacote |
+| --- | --- |
+| `shared/` | Os caminhos e outros módulos de `shared/`. |
+| Cada `source` | Os caminhos, `shared/`, a base e o próprio pacote. Nunca outra `source`, o registro ou `commands/`. |
+| Registro | Os caminhos, a base e as `source`s. |
+| `commands/` | Os caminhos, `shared/`, a base, o registro e outros módulos de `commands/`. Só `hpv_audit.py` importa diretamente o pacote de uma `source`, o `hpv`. |
+| CLI | Os caminhos, a base, o registro e `commands/`. |
+
+Os caminhos, a base e o `__init__.py` de `sources/` não importam nada do
+pacote. O [teste de arquitetura](../pipeline/tests/test_architecture.py) falha
+quando um import foge dessa direção ou quando surge um módulo fora dessas partes.
 
 Uma `source` nova entra como pacote em `pipeline/sources/<nome>/` e no
 registro, como descrito em [Contribuir](#contribuir). Divida a `source` em
@@ -75,8 +82,9 @@ módulos com os nomes das etapas (`download`, `compute`, `export`) só quando
 ela crescer. Se uma regra servir a mais de uma `source`, mova-a para
 o módulo de `shared/` que trata do assunto. Os testes dela ficam em `pipeline/tests/sources/<nome>/`.
 
-Em `tests/`, os testes do núcleo ficam na raiz, e os de `shared`,
-`operations` e de cada `source` ficam na pasta correspondente. Nenhum teste
+Em `tests/`, os testes do CLI e da arquitetura ficam na raiz, e os de
+`shared`, de `commands`, do registro e de cada `source` ficam na pasta
+correspondente. Nenhum teste
 importa de outro arquivo de teste: o que vários testes usam fica em um
 módulo `helpers.py`, na raiz de `tests/` quando serve a mais de uma parte
 ou na pasta da `source` quando serve só a ela.
@@ -137,7 +145,7 @@ português nos documentos e nos textos públicos.
 Para trabalhar em uma `source`, comece pela [arquitetura da pipeline](architecture.md).
 Crie a unidade como pacote em `pipeline/sources/<nome>/`, com a classe em
 `source.py` reexportada pelo `__init__.py` e os dados versionados que só ela lê.
-Registre-a em [`pipeline/registry.py`](../pipeline/registry.py),
+Registre-a em [`pipeline/sources/registry.py`](../pipeline/sources/registry.py),
 com caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<nome>/`, o Contrato de dados e a preservação da
 saída vigente em caso de falha. Veja os exemplos de registro, validação e
 fixtures na [verificação da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).

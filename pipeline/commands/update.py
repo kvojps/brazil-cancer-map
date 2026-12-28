@@ -8,14 +8,14 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pipeline.operations.update_plan import plan_update
-from pipeline.registry import (
+from pipeline.commands.update_plan import plan_update
+from pipeline.sources.base import STEPS
+from pipeline.sources.registry import (
     SOURCE_DEFINITIONS,
     SourceDefinition,
     create_sources,
     validate_registry,
 )
-from pipeline.source import STEPS
 
 
 def update_sources(

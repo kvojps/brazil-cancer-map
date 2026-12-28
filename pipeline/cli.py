@@ -1,4 +1,4 @@
-"""Pipeline command line: `python -m pipeline run`."""
+"""Pipeline command line: parse the arguments and call the flow of the command."""
 
 import argparse
 import subprocess
@@ -6,21 +6,74 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from pipeline.operations.release import (
-    export_release,
-    export_state,
+from pipeline.commands.hpv_audit import run_hpv_audit
+from pipeline.commands.release import (
+    export_assets,
     publish_release,
     restore_release,
     restore_state,
 )
+from pipeline.commands.run import run_sources
+from pipeline.commands.update import update_sources
 from pipeline.paths import CLEAN_DIR, REPO_DIR, SITE_DATA_DIR
-from pipeline.source import STEPS, Source
+from pipeline.sources.base import STEPS, Source
 
 STEP_ORDER = " → ".join(STEPS)
 
 
-def main(argv: Sequence[str], sources: Sequence[Source]) -> int:  # noqa: C901
-    """Run the pipeline steps over the given sources and return the exit code."""
+def main(argv: Sequence[str], sources: Sequence[Source]) -> int:
+    """Run the chosen command and return the exit code. `run` uses the given sources."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "run":
+        return _run(parser, args, sources)
+    try:
+        return 0 if _execute(args) else 1
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"{args.command} failed: {error}", file=sys.stderr)
+        return 1
+
+
+def _run(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, sources: Sequence[Source]
+) -> int:
+    if args.year is not None:
+        parser.error("Use hpv-audit --step download or clean --year for patient microdata")
+    names = [source.name for source in sources]
+    if args.list:
+        print(f"Steps: {STEP_ORDER}")
+        print("Sources: " + (", ".join(names) or "none registered"))
+        return 0
+    if args.source is not None:
+        if args.source not in names:
+            parser.error(
+                f"unknown source: {args.source!r} (available: {', '.join(names) or 'none'})"
+            )
+        sources = [source for source in sources if source.name == args.source]
+    steps = list(STEPS) if args.step is None else [args.step]
+    return 0 if run_sources(sources, steps) else 1
+
+
+def _execute(args: argparse.Namespace) -> bool:
+    """Call the flow of any command but `run`; return whether everything passed."""
+    match args.command:
+        case "update":
+            return update_sources(args.source, args.data_dir, args.clean_dir, args.output)
+        case "hpv-audit":
+            run_hpv_audit(args.step, args.year)
+        case "export-release":
+            export_assets(args.data_dir, args.state_dir, args.output)
+        case "release":
+            assets = export_assets(args.data_dir, args.state_dir, args.output)
+            publish_release(assets, args.version, repository=args.repository)
+        case "restore-release":
+            restore_release(args.assets, args.output, format=args.format)
+        case "restore-state":
+            restore_state(args.assets, args.output)
+    return True
+
+
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser(
@@ -68,71 +121,4 @@ def main(argv: Sequence[str], sources: Sequence[Source]) -> int:  # noqa: C901
     )
     state.add_argument("--assets", type=Path, required=True)
     state.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args(argv)
-    if args.command != "run":
-        try:
-            if args.command == "update":
-                from pipeline.operations.update import update_sources
-
-                return (
-                    0
-                    if update_sources(args.source, args.data_dir, args.clean_dir, args.output)
-                    else 1
-                )
-            if args.command == "hpv-audit":
-                from pipeline.sources.hpv.audit import HpvAudit
-
-                if args.year is not None and args.step == "compute":
-                    raise ValueError("Audit compute requires the full history; omit --year")
-                audit_source = HpvAudit(years=(args.year,)) if args.year is not None else HpvAudit()
-                if args.step == "download":
-                    audit_source.download()
-                elif args.step == "clean":
-                    audit_source.clean()
-                else:
-                    audit_source.compute()
-            elif args.command == "restore-state":
-                restore_state(args.assets, args.output)
-            elif args.command == "restore-release":
-                restore_release(args.assets, args.output, format=args.format)
-            else:
-                assets = export_release(args.data_dir, args.output)
-                if args.state_dir is not None:
-                    assets.extend(export_state(args.state_dir, args.output))
-                if args.command == "release":
-                    publish_release(assets, args.version, repository=args.repository)
-            return 0
-        except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            print(f"{args.command} failed: {error}", file=sys.stderr)
-            return 1
-    if args.year is not None:
-        parser.error("Use hpv-audit --step download or clean --year for patient microdata")
-
-    names = [s.name for s in sources]
-
-    if args.list:
-        print(f"Steps: {STEP_ORDER}")
-        print("Sources: " + (", ".join(names) or "none registered"))
-        return 0
-
-    if args.source is not None:
-        if args.source not in names:
-            parser.error(
-                f"unknown source: {args.source!r} (available: {', '.join(names) or 'none'})"
-            )
-        sources = [s for s in sources if s.name == args.source]
-
-    steps = list(STEPS) if args.step is None else [args.step]
-
-    failed = False
-    for source in sources:
-        for step in steps:
-            print(f"{source.name}: {step}")
-            try:
-                STEPS[step](source)
-            except Exception as error:
-                # A failed step stops that source; nothing from it moves on (spec, section 14).
-                print(f"{source.name}: {step} failed: {error}", file=sys.stderr)
-                failed = True
-                break
-    return 1 if failed else 0
+    return parser
