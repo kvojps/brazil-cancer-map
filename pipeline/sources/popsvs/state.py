@@ -61,13 +61,13 @@ def write_population(clean_dir: Path, cells: Iterable[PopulationCell]) -> None:
 def read_coverage(clean_dir: Path) -> Iterator[MunicipalityYear]:
     """Summarize the cells by municipality and year inside DuckDB, and stream the summaries."""
     with duckdb.connect() as db:
+        db.read_parquet(str(clean_dir / POPULATION)).create_view("population")
         rows = db.execute(
             """SELECT municipality, year, count(*), count(DISTINCT (sex, age)),
             count(*) FILTER (municipality IS NULL OR year IS NULL OR sex IS NULL
                 OR age IS NULL OR population IS NULL),
             min(sex), max(sex), min(age), max(age), min(population), sum(population)
-            FROM read_parquet(?) GROUP BY municipality, year""",
-            [str(clean_dir / POPULATION)],
+            FROM population GROUP BY municipality, year"""
         )
         while batch := rows.fetchmany(10_000):
             for row in batch:
