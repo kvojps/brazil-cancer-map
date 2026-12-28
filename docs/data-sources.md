@@ -17,7 +17,7 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 |---|---|---|---|
 | `mesh` | IBGE, Malha Municipal Digital 2025 | `municipalities.topojson`, `municipalities.json` | **Nenhum Indicador.** Geometria e Região imediata. Fora do `manifest.json` |
 | `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
-| `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, fichas | Até 60 dias; % sem informação; faixa A/B/C |
+| `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, `treatment_flow/`, fichas | Até 60 dias; % sem informação; faixa A/B/C; Fluxo de tratamento |
 | `cnes` | CNES (DATASUS) | Fichas, `where_to_treat` | Onde se tratar |
 | `siscan` | SISCAN (DATASUS) | `map/mammography/`, fichas | Mamografia |
 | `siscan_cytopathology` | SISCAN (DATASUS), **a mesma Fonte** | `map/cytopathology/`, fichas | Citopatológico, série encerrada em 2025 |
@@ -110,11 +110,24 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
   - por UF e ano, inclusive os três somados no valor, contra as duas tabelas do TabNet: contagem de casos e % em até 60 dias; na de todos os casos, também a % sem informação;
   - camadas cobrem os municípios da malha;
   - porcentagens entre 0 e 100, e o valor dentro da sua margem;
-  - toda UF com faixa de qualidade.
+  - toda UF com faixa de qualidade;
+  - no Fluxo de tratamento: destinos dentro da malha, com 10 casos ou mais e somando o total de casos da origem; porcentagens entre 0 e 100; fluxo para toda origem com dado no até 60 dias.
+- **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/painel/treatment_flows.parquet`.
+- **Cobertura do Fluxo de tratamento** (extração de 17/10/2026, 2022–2024): 538.629 casos de "Todos os cânceres" e 204 municípios de destino, todos na malha. O Fluxo segue a cascata do até 60 dias, que exige média de 20 casos por ano na janela da Tendência (200 em 2015–2024). O protótipo da [issue #100](https://github.com/kvojps/brazil-cancer-map/issues/100) usava 60 casos em 2022–2024. Aplicada às mesmas contagens, a regra do protótipo reproduz os números dele, então a diferença vem só do mínimo: como os casos registrados cresceram, parte das regiões passa de 60 nos três anos sem chegar a 200 nos dez.
+
+  | Tipo | Regiões com dado | Regra do protótipo | Municípios com dado próprio | Dado da região | Dado insuficiente |
+  |---|---|---|---|---|---|
+  | Todos | 494 | 499 | 1.225 | 4.273 | 73 |
+  | Mama | 317 | 367 | 275 | 3.860 | 1.436 |
+  | Próstata | 273 | 327 | 197 | 3.498 | 1.876 |
+  | Colorretal | 185 | 227 | 144 | 2.646 | 2.781 |
+  | Colo do útero | 91 | 105 | 64 | 1.501 | 4.006 |
+  | Pulmão | 89 | 94 | 63 | 1.518 | 3.990 |
+- **Abandono do tratamento não é medido:** `TRATAMENTO` 5, sem informação, pode ser falta de registro, rede privada ou óbito. Na APAC de Pernambuco (janeiro a junho de 2026), o motivo de saída 16, a confirmar como evasão na tabela oficial, aparece em 2 de 124.622 registros, e a chave anônima do paciente falta em 43% dos de quimioterapia e em 71% dos de radioterapia.
 - **Limiares operacionais:** 1% de diferença nos casos e 0,5 p.p. nas porcentagens por UF, porque o TabNet e o FTP se atualizam em dias diferentes.
 - **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`data/painel-series-breaks.md`](data/painel-series-breaks.md#resultado-depois-das-decisões).
 - **Resultado:** extração de 17/10/2026, contagens **exatas** nas 351 combinações UF × ano (27 UFs, 2014–2026), nas duas tabelas.
-- **Método e evidência:** [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias), [`data/painel-series-breaks.md`](data/painel-series-breaks.md), [`data/quality-by-state.md`](data/quality-by-state.md).
+- **Método e evidência:** [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias) e [`#onde-comecam-o-tratamento`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#onde-comecam-o-tratamento), [`data/painel-series-breaks.md`](data/painel-series-breaks.md), [`data/quality-by-state.md`](data/quality-by-state.md).
 
 ## `cnes`
 

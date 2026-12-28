@@ -76,7 +76,7 @@ function casesText(cases: string): string {
 }
 
 /** The period of the value and, where it is not over all of them, its cases. */
-export function valueBasisText(period: Period): string {
+export function valueBasisText(period: Pick<Period, "latest" | "value_years" | "value_cases">): string {
   if (!period.value_cases) return `Período: ${valuePeriodText(period)}.`;
   const cases = casesText(period.value_cases);
   return `${cases[0]!.toUpperCase()}${cases.slice(1)} em ${valuePeriodText(period)}.`;

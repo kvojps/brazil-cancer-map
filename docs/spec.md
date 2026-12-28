@@ -41,9 +41,10 @@ Os detalhes operacionais, as evidências e as decisões de apresentação ficam 
 - **Sem números nacionais somados:** o front não traz cartões numéricos nacionais nem médias de municípios. Somar a cascata repetiria os dados regionais.
 - **Fora do MVP (v2):**
   - estômago: não se sustenta no Acesso ao tratamento (56% dos casos do país sem informação de tratamento e 10 UFs na faixa C), e um tipo com só um Eixo preenchido pareceria quebrado;
-  - % tratada fora do município: ambígua, porque em município pequeno tratar fora é o esperado;
+  - % tratada fora do município: ambígua, porque em município pequeno tratar fora é o esperado. O Fluxo de tratamento entra só como contexto: mostra para onde os moradores vão, sem Situação, Tendência nem julgamento sobre tratar-se fora;
   - série antiga do HPV (2014–2019): tem quebra de método;
   - estadiamento do Painel: o estádio só é registrado para quem fez quimioterapia ou radioterapia, então o indicador fica enviesado e não mede detecção precoce;
+  - abandono do tratamento: os dados abertos não permitem medi-lo com confiança. "Sem informação de tratamento" pode ser falta de registro, rede privada ou óbito, e quem some dos registros pode ter terminado, morrido ou mudado de serviço;
   - tempo mediano até o tratamento; PNS; excesso de peso, álcool e hepatite B; produção SIA-SUS/APAC; RHC; o indicador que substituirá a razão de citopatológicos; abertura do site por perfil de quem visita.
 - **Fora deste projeto:** dados individuais (só agregados públicos), orientação médica personalizada, infraestrutura paga, backend ou banco de dados.
 
@@ -73,6 +74,7 @@ Os endereços do FTP do DATASUS e do S3 do SI-PNI são estáveis. O portal do SI
 | Eixo | Indicador | Fonte | Granularidade | Período | Tipos | Referência | Tendência | No mapa? |
 |---|---|---|---|---|---|---|---|---|
 | Acesso ao tratamento | % de casos com 1º tratamento em até 60 dias, **medida nos casos tratados com quimio ou radio** ([ADR 3](adr/0003-within-60-days-on-chemo-and-radio-cases.md)), sempre com a % sem informação de tratamento de todos os casos ao lado | Painel-Oncologia | Município de residência | 2014 até o último ano consolidado; os 2 últimos anos ficam provisórios. O valor soma os 3 últimos consolidados | Todos + 5 | 100% (Lei 12.732/2012); **próstata sem Situação** | Sim, **só sobre os casos tratados com quimio ou radio** (quasi-Poisson com offset `log(casos)`) | Sim |
+| Acesso ao tratamento | Fluxo de tratamento: municípios onde os moradores começam o tratamento, em %, **nos mesmos casos do valor do até 60 dias** | Painel-Oncologia | Município de residência × município de tratamento, com a origem (município ou Região imediata) já decidida no até 60 dias | Soma dos 3 últimos anos consolidados | Todos + 5, inclusive próstata | Nenhuma (contexto) | Não | Não (só no Meu município, junto de Onde se tratar) |
 | Acesso ao tratamento | Onde se tratar: CACON/UNACON e radioterapia habilitados mais próximos | CNES | Estabelecimento | Situação atual | Todos | Nenhuma (contexto) | Não | Não (só no Meu município, junto do 60 dias) |
 | Detecção precoce | Razão de mamografias de rastreamento, mulheres de 50–69 | SISCAN | Município | 2016–2025 | Mama, Todos | 1 (ficha do INCA) | Sim (quasi-Poisson + offset) | Sim |
 | Detecção precoce | Razão de citopatológicos, mulheres de 25–64. **Série encerrada em 2025** | SISCAN | Município | 2016–2025 | Colo, Todos | 1 (ficha do INCA) | Sim, sobre 2016–2025 (quasi-Poisson + offset) | Sim |
@@ -84,6 +86,8 @@ Os endereços do FTP do DATASUS e do S3 do SI-PNI são estáveis. O portal do SI
 **"Todos os cânceres" muda de definição por Eixo:**
 - tratamento: C00–C97 sem C44, C73 e C76–C80. Quase 90% dos casos de C76–C80 vêm sem informação de tratamento: excluídos, o Ceará cai de 41% para 20%;
 - mortalidade: C00–C97 sem C44.
+
+**Fluxo de tratamento.** A região soma todos os seus municípios, inclusive os que têm dado próprio. Têm nome os destinos com 10 casos ou mais, inclusive o próprio município; os demais viram "outros municípios". Quando estes somam menos de 10 casos, publica-se só o primeiro inteiro acima da porcentagem deles, exibido como "menos de X%". O limite não usa o mínimo de 10 casos, porque revelaria o total da origem. São marcados para o mapa do Brasil os destinos regionais com 10% ou mais dos casos, comparados sem arredondamento.
 
 Códigos por tipo na mortalidade: mama C50 (mulheres); colo C53, com a redistribuição do C55 da seção 6.2; próstata C61; pulmão C33–C34; colorretal C18–C21.
 
@@ -207,6 +211,7 @@ Decisão e alternativas: [ADR 8](adr/0008-territorial-cascade.md).
 |---|---|
 | Tratamento em até 60 dias | **Conheça seus direitos e acompanhe seu encaminhamento.** Se estiver esperando para começar o tratamento, veja os prazos e os canais de ajuda. |
 | Onde se tratar | **Saiba como chegar ao atendimento especializado.** Pergunte à equipe que acompanha você sobre o encaminhamento e o serviço de referência. |
+| Fluxo de tratamento | **Vai se tratar em outra cidade?** Pergunte sobre o Tratamento Fora de Domicílio (TFD). |
 | Mamografia | **Converse na UBS sobre quando fazer a mamografia.** Informe sua idade, seu histórico e qualquer alteração nas mamas. |
 | Exame do colo do útero | **Confira na UBS se seu exame está em dia.** Pergunte sobre o exame indicado e a disponibilidade do teste de HPV ou do Papanicolau. |
 | Vacinação HPV | **Confira sua vacinação contra o HPV.** Leve sua caderneta à UBS para verificar se há dose indicada para você. |
@@ -214,7 +219,7 @@ Decisão e alternativas: [ADR 8](adr/0008-territorial-cascade.md).
 | Tendência de mortalidade | **Veja os caminhos de prevenção e cuidado.** Este dado descreve o território e não determina seu risco individual. |
 | Casos estimados | **Explore as orientações de prevenção e detecção precoce.** A estimativa do estado não prevê quem terá câncer. |
 
-O "Saiba mais" do 60 dias traz os direitos e canais: Lei 12.732/2012 (60 dias), Lei 13.896/2019 (30 dias para os exames de diagnóstico), secretaria de saúde, Ouvidoria do SUS 136, Defensoria Pública e Ministério Público. O de Onde se tratar explica que a regulação define o hospital e que o paciente não escolhe.
+O "Saiba mais" do 60 dias traz os direitos e canais: Lei 12.732/2012 (60 dias), Lei 13.896/2019 (30 dias para os exames de diagnóstico), secretaria de saúde, Ouvidoria do SUS 136, Defensoria Pública e Ministério Público. O de Onde se tratar explica que a regulação define o hospital e que o paciente não escolhe. A do Fluxo de tratamento é direito e acesso, não conduta clínica, e não espera o revisor. Ela não tem "Saiba mais": critérios e detalhes do TFD ficam ocultos até a conferência das fontes oficiais.
 
 ### 10.3 Eixos sem indicador e diferenças por tipo
 
@@ -300,6 +305,7 @@ A tabela permanece disponível.
 - **Dado da região:** o painel começa com "Poucos casos no seu município. Este dado é de toda a região de X." Nos exames, "Poucos exames"; na mortalidade, "Poucos óbitos". No HPV, "O Censo 2022 não tem população suficiente de 9 a 14 anos no seu município.", que também vale para o município criado depois do Censo. A série e as classes são as da região. Onde o aviso inteiro não cabe, na linha fechada da Lista em telas estreitas e no título fechado do Eixo, aparece "Dado da região", também antes do valor.
 - **Dado insuficiente:** "Poucos casos aqui para mostrar um resultado confiável. Isso é comum em municípios pequenos e não é um problema do seu município." O cartão mostra a Tendência da UF como contexto ("no seu estado") e mantém a Ação.
 - **Cartão do 60 dias** ([ADR 3](adr/0003-within-60-days-on-chemo-and-radio-cases.md)): a barra da Situação e o gráfico mostram a mesma série, a dos casos tratados com quimio ou radio, com o título "Casos tratados com quimioterapia ou radioterapia: % que começou em até 60 dias", para que o número, a linha e a cor nunca se contradigam. A % sem informação de todos os casos fica ao lado. O número traz o período somado ("em 2022–2024") e a margem: "O valor provável está entre X% e Y%. A margem considera só a variação do acaso, não os problemas de registro." O gráfico continua anual. Nota, em "O que é este número?": "Os números deste cartão vêm dos casos tratados com quimioterapia ou radioterapia, cujo registro não mudou desde 2014. Os demais casos tiveram mudanças de registro em 2018 e em 2024, quando muitas cirurgias deixaram de aparecer no painel do Ministério da Saúde." Esse texto ainda precisa de aprovação (seção 17).
+- **Onde os moradores daqui começam o tratamento?** Cartão do Fluxo de tratamento no Acesso ao tratamento, entre o cartão do 60 dias e Onde se tratar, em qualquer Leitura, em todos os Tipos de câncer e sem JavaScript. Lista os destinos publicados, do maior para o menor, com "Outros municípios" no fim e o próprio município identificado como "seu município". O dado regional traz o aviso "toda a região de X". Quando o tipo escolhido dá Dado insuficiente, mostra os destinos de "Todos os cânceres" e diz isso antes deles; se também não houver, vale o texto de Dado insuficiente. Notas fixas: o dado mostra o início do tratamento, cirurgias não entram e os destinos não são indicação de onde se tratar. A Ação do TFD aparece sempre.
 - **Ressalvas no cartão:** a faixa C abre com aviso e mostra a % sem informação de tratamento; próstata tem a ressalva fixa; HPV marca a dose única e a nota do Censo 2022; mamografia explica 50–69 vs 50–74; citopatológico diz "Série encerrada em 2025 pela mudança no rastreamento", com a ressalva do DNA-HPV; colo do útero leva a nota do ajuste do C55.
 - **Nota de "Todos os cânceres"** junto ao seletor: "Cada eixo usa os registros adequados ao seu indicador. No tratamento, excluímos alguns tipos com informação incompleta. Por isso, 'Todos os cânceres' não reúne exatamente os mesmos tipos em todos os eixos."
 - A página de cada município funciona sem JavaScript para a leitura básica.
@@ -340,7 +346,7 @@ A validação confere cobertura e plausibilidade e usa referências oficiais qua
 | `source` | Conferência |
 |---|---|
 | `mesh` | Lista municipal oficial do IBGE, com contagem variável |
-| `painel` | Contagens, % em até 60 dias e % sem informação contra o TabNet, ano a ano, conforme a tabela. Valor dentro da margem. Quedas de patamar na série nacional por mês e modalidade geram alerta sem bloquear. [Evidência das quebras](data/painel-series-breaks.md). |
+| `painel` | Contagens, % em até 60 dias e % sem informação contra o TabNet, ano a ano, conforme a tabela. Valor dentro da margem. Fluxo de tratamento: destinos na malha, com 10 casos ou mais e somando o total da origem; porcentagens entre 0 e 100; e fluxo para toda origem com dado no até 60 dias. Quedas de patamar na série nacional por mês e modalidade geram alerta sem bloquear. [Evidência das quebras](data/painel-series-breaks.md). |
 | `sim` | Contagens exatas e taxas com tolerância de ±3% contra o Atlas do INCA, considerando POPSVS revisto. [Conferência do Atlas](data/sim-atlas-check.md). |
 | `hpv` | Denominadores do Censo 2022 e coberturas contra o painel oficial. [Insumos e conferências](data/hpv-official-inputs.md). |
 | `vigitel` | Total ponderado das capitais e DF com tolerância de ±3%. [Referência](data-sources.md#vigitel). |
@@ -357,6 +363,7 @@ O Contrato de dados é a única fronteira entre `pipeline/` e `site/`. O Astro �
 
 - **Mapa** (`map/<indicador>/<tipo>.json`). Um JSON por Indicador × Tipo de câncer cobre os 5.571 municípios com classe da Tendência, valor, classe da Situação (`status`: `below_25`, `from_25_to_50`, `from_50_to_reference` ou `reached`; nulo sem Situação ou com Dado insuficiente), `origin` (`"municipality"`, `"immediate_region"` ou `"insufficient"`) e `quality_band`. Conforme o Indicador, inclui `quality`, `has_status`, `status_note` e `adjustment_note`, com `quality_years`, `value_cases` e `trend_cases` no período. No 60 dias, `value_years` traz o primeiro e o último ano somados no valor e na % sem informação, e `ci_low` e `ci_high`, os limites da margem, nulos com Dado insuficiente. Sem `value_years`, o valor é o de `latest`, o último ano consolidado. A variação numérica (`trend_estimate`) fica fora da publicação.
 - **Perfil** (`profiles/<UF>.json`). Série completa dos Indicadores e Tipos de câncer dos municípios da UF, carregada ao selecionar um município. No tabagismo, `status` é `reached` ou `above_reference`.
+- **Fluxo de tratamento** (`treatment_flow/<tipo>.json`). Um documento por Tipo de câncer, separado da camada do mapa para não aumentar a primeira carga, com `source` e `period`. Em `municipalities`, cada município traz `origin` e, conforme ela, seus destinos ou só o código em `immediate_region`. Os destinos regionais ficam uma vez em `immediate_regions`, também das regiões em que todos os municípios têm dado próprio. Cada destino tem `municipality` e `percent` inteiro; o regional tem ainda `on_national_map`. `others` é `{"percent": n}`, `{"less_than": n}` ou nulo. Não há contagem, total de casos nem estabelecimento. As contagens por ano, residência, destino e tipo, inclusive as pequenas, ficam só no estado, em `painel/treatment_flows.parquet`.
 - **Metadados e geografia**. `manifest.json` reúne versão do pipeline, extrações e períodos publicados. `municipalities.json` indexa os municípios e `municipalities.topojson` traz a malha.
 
 A Versão de dados é identificada por uma tag datada como `data-2026-12-25`. A Release leva o Contrato de dados completo em Parquet e CSV, com Fonte, período e condições de reutilização, e permite restaurar os JSON do site sem recalcular os Indicadores. Veja o [guia do pesquisador](reproducibility.md).

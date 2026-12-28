@@ -37,6 +37,17 @@ export const referralAction = {
   reviewer: null,
 };
 
+/** Rights and access, not clinical conduct. Criteria and details wait for the check of the official sources, so they are not here. */
+export const travelAction = {
+  title: 'Vai se tratar em outra cidade?',
+  summary: 'Pergunte sobre o Tratamento Fora de Domicílio (TFD).',
+  disclaimer: 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.',
+  version: '1',
+  checkedAt: null,
+  verificationNote: 'Texto curto aprovado na spec, seção 10.2. Critérios e detalhes aguardam a conferência das fontes oficiais.',
+  reviewedVersion: null, reviewedAt: null, reviewer: null,
+};
+
 export const treatmentAction = {
   title: 'Conheça seus direitos e acompanhe seu encaminhamento.',
   summary: 'Se estiver esperando para começar o tratamento, veja os prazos e os canais de ajuda.',

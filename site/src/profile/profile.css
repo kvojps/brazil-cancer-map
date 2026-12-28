@@ -38,6 +38,12 @@
 .card-action h4 { margin-top: 0; }
 [data-in-result] .in-result { display: none; }
 
+/* The percentage stays beside the city it is of. */
+.flow-destinations { margin: .5rem 0; padding: 0; list-style: none; }
+.flow-destinations li { display: flex; justify-content: space-between; gap: 1rem; padding-block: .375rem; border-bottom: 1px solid var(--border); }
+.profile .flow-destinations li + li { margin-top: 0; }
+.flow-destinations strong { flex: none; font-variant-numeric: tabular-nums; }
+
 /* The result block, the same collapsed or open. */
 .panel-result { display: grid; gap: .5rem; padding-block: .25rem .75rem; }
 .panel-result:empty { display: none; }
@@ -78,7 +84,7 @@
   [data-cancer-type] { margin-block: 0 1rem; }
   h3 { font-size: var(--text-16); }
   h4 { margin: 1rem 0 .25rem; font-size: var(--text-14); }
-  .treatment-card p { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
+  :is(.treatment-card, .treatment-flow) p { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
   .card-action h4 { margin-top: 0; font-size: var(--text-16); }
   details:not([data-profile-axis]) > summary { display: flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-14); color: var(--link); }
   meter { height: .5rem; }

@@ -135,12 +135,15 @@ function readingOf(indicator: string, data: IndicatorData, entry: MunicipalityIn
   return { mode, name, label, swatch: showsBandC(indicator, entry, mode) ? hatchCss(swatch) : swatch };
 }
 
+type OriginEntry = Pick<MunicipalityIndicator, 'origin' | 'adjustment_note'>;
+
 /** Dado insuficiente, which a C55 adjustment that cannot be calculated is not. */
-function lacksData(entry: MunicipalityIndicator | undefined): boolean {
+function lacksData(entry: OriginEntry | undefined): boolean {
   return (entry?.origin ?? 'insufficient') === 'insufficient' && !entry?.adjustment_note;
 }
 
-function originOf(indicator: string, entry: MunicipalityIndicator | undefined, region: string | undefined): string | null {
+/** Whose data a municipality shows, or why there is none. */
+export function originOf(indicator: string, entry: OriginEntry | undefined, region: string | undefined): string | null {
   if (entry?.origin === 'municipality') return 'Dado do próprio município.';
   if (entry?.origin === 'immediate_region') {
     return `${INDICATORS[indicator]!.regionReason} Este dado é de toda a ${region ? `região de ${region}` : 'sua região'}.`;

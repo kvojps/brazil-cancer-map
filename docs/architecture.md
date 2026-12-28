@@ -95,10 +95,10 @@ Os caminhos abaixo são relativos à raiz do repositório.
 | Etapa | Onde seguir o Indicador |
 | --- | --- |
 | `download` | O [download](../pipeline/sources/painel/download.py) baixa `POBR<ano>.dbc` do FTP do DATASUS, de 2014 em diante, e duas tabelas anuais do TabNet em HTML. Os arquivos ficam em `data/raw/painel/`. |
-| `clean` | Os DBC são lidos e agregados. A [persistência](../pipeline/sources/painel/persistence.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento e `extract.json` com a data da extração. A etapa também copia as tabelas do TabNet para `data/clean/painel/tabnet/`. |
-| `compute` | A etapa lê os Parquet e a relação entre municípios e Regiões imediatas de [`municipalities.json`](../site/public/dados/municipalities.json). Passa os dados a [`calculate`](../pipeline/sources/painel/compute.py) e grava `layers/<tipo>.json`, `layers/<tipo>-profiles.json` e `monthly_alerts.json` em `data/clean/painel/`. |
-| `validate` | A [validação](../pipeline/sources/painel/validation.py) compara agregados do recorte Todos os cânceres por UF e ano com as duas tabelas do TabNet. Também verifica cobertura da malha, percentuais plausíveis e presença de faixa nas UFs. Quedas mensais por modalidade geram alertas informativos. |
-| `export` | A [montagem dos documentos](../pipeline/sources/painel/export.py) usa os resultados calculados para gerar as camadas do mapa e incorporar o Indicador aos perfis por UF. `PainelSource.export` repete as verificações que bloqueiam a exportação, inclusive quando acionada isoladamente, e atualiza o manifesto. |
+| `clean` | Os DBC são lidos e agregados. A [persistência](../pipeline/sources/painel/persistence.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento, `treatment_flows.parquet` por ano, residência, município de tratamento e tipo (só quimio e radio) e `extract.json` com a data da extração. A etapa também copia as tabelas do TabNet para `data/clean/painel/tabnet/`. |
+| `compute` | A etapa lê os Parquet e a relação entre municípios e Regiões imediatas de [`municipalities.json`](../site/public/dados/municipalities.json). Passa os dados a [`calculate`](../pipeline/sources/painel/compute.py) e grava `layers/<tipo>.json`, `layers/<tipo>-profiles.json`, `layers/<tipo>-treatment-flow.json` e `monthly_alerts.json` em `data/clean/painel/`. |
+| `validate` | A [validação](../pipeline/sources/painel/validation.py) compara agregados do recorte Todos os cânceres por UF e ano com as duas tabelas do TabNet. Também verifica cobertura da malha, percentuais plausíveis e presença de faixa nas UFs. Confere o Fluxo de tratamento com as contagens e com a origem das camadas. Quedas mensais por modalidade geram alertas informativos. |
+| `export` | A [montagem dos documentos](../pipeline/sources/painel/export.py) usa os resultados calculados para gerar as camadas do mapa e os documentos do Fluxo de tratamento e incorporar o Indicador aos perfis por UF. `PainelSource.export` repete as verificações que bloqueiam a exportação, inclusive quando acionada isoladamente, e atualiza o manifesto. |
 
 **Valor, Situação e Tendência** usam casos cujo primeiro tratamento foi
 quimioterapia, radioterapia ou ambos (`TRATAMENTO` 2, 3 ou 4). O valor é a
@@ -117,11 +117,17 @@ Veja os filtros, as tolerâncias e a evidência da [comparação com o
 TabNet](data-sources.md#painel), além da [decisão sobre os
 recortes](adr/0003-within-60-days-on-chemo-and-radio-cases.md).
 
-Os três destinos em `site/public/dados/` podem ser conferidos no repositório.
+**Fluxo de tratamento** usa os casos e a origem do valor. O cálculo fica em
+[`treatment_flow.py`](../pipeline/sources/painel/treatment_flow.py), que lê a
+origem já decidida na camada e não tem outra regra de mínimo.
+
+Os quatro destinos em `site/public/dados/` podem ser conferidos no repositório.
 
 - [`map/within_60_days/all.json`](../site/public/dados/map/within_60_days/all.json)
   é a camada do mapa para Todos os cânceres. Em `municipalities`, cada código
   aponta para o valor, a margem e as classes usados no mapa.
+- [`treatment_flow/all.json`](../site/public/dados/treatment_flow/all.json)
+  traz os destinos de cada município e Região imediata.
 - [`profiles/PE.json`](../site/public/dados/profiles/PE.json)
   é o perfil de Pernambuco. Em `indicators.within_60_days.all` ficam os
   municípios e as séries usadas nas fichas, com a mesma origem do mapa.

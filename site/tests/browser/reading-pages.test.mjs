@@ -193,7 +193,7 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-const SECTIONS = ['60-dias', 'onde-se-tratar', 'mamografia', 'citopatologico', 'mortalidade', 'hpv', 'tabagismo', 'casos-estimados', 'dados-e-fontes', 'versoes-e-reproducao', 'reutilizacao-e-citacao'];
+const SECTIONS = ['60-dias', 'onde-comecam-o-tratamento', 'onde-se-tratar', 'mamografia', 'citopatologico', 'mortalidade', 'hpv', 'tabagismo', 'casos-estimados', 'dados-e-fontes', 'versoes-e-reproducao', 'reutilizacao-e-citacao'];
 const indexToggle = page => page.locator('.methodology-index').getByRole('button', { name: /Nesta página/ });
 const indexLinks = page => page.getByRole('navigation', { name: 'Nesta página' }).getByRole('link');
 
@@ -228,7 +228,7 @@ for (const width of [320, 390, 880]) {
       assert.ok((await toggle.boundingBox()).height >= 44);
       assert.equal(await fitsWidth(page), true);
       await page.locator('#mortalidade').evaluate(element => element.scrollIntoView());
-      await page.waitForFunction(() => document.querySelector('[data-index-current]').textContent === '05 Mortalidade');
+      await page.waitForFunction(() => document.querySelector('[data-index-current]').textContent === '06 Mortalidade');
       const line = await page.locator('.methodology-index').boundingBox();
       const notice = await page.locator('.construction-notice').boundingBox();
       assert.ok(Math.abs(line.y - (notice.y + notice.height)) <= 1, `line at ${line.y}, notice ends at ${notice.y + notice.height}`);
@@ -268,7 +268,7 @@ test('the open index covers the text, and closes on a choice, with Esc and on le
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'a choice closes it');
     await page.waitForFunction(() => document.activeElement === document.querySelector('#mortalidade'));
     assert.equal(await page.locator('#mortalidade h2').evaluate(element => getComputedStyle(element).outlineStyle), 'solid', 'visible focus');
-    assert.equal(await page.locator('[data-index-current]').textContent(), '05 Mortalidade');
+    assert.equal(await page.locator('[data-index-current]').textContent(), '06 Mortalidade');
 
     await page.keyboard.press('Shift+Tab');
     await toggle.click();
