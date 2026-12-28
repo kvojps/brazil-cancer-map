@@ -14,7 +14,7 @@ const { flows, code, cancerType, municipalities, regionName, updatedAt } = Astro
 const chosen = flows[cancerType]!;
 const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipalities, regionName);
 ---
-<article class="indicator-card treatment-flow" aria-label={`${TREATMENT_FLOW_QUESTION} — ${CANCER_TYPES[cancerType]}`}>
+<article class="treatment-flow" aria-label={`${TREATMENT_FLOW_QUESTION} — ${CANCER_TYPES[cancerType]}`}>
   <h3>{TREATMENT_FLOW_QUESTION}</h3>
   {shown.substitution && <p><strong>{shown.substitution}</strong></p>}
   {shown.destinations.length ? <>

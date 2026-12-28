@@ -77,7 +77,7 @@
 /* Inside the panel the surface is continuous, with hairlines between the Eixos and no card inside a card. */
 #municipality-preview {
   .profile { max-width: none; }
-  .treatment-card, .indicator-card, .treatment-locations { padding: 0; background: none; border-radius: 0; }
+  .treatment-card, .indicator-card, .treatment-flow, .treatment-locations { padding: 0; background: none; border-radius: 0; }
   [data-profile-axis] { margin: 0; border-top: 1px solid var(--border); }
   [data-profile-axis] > summary { min-height: 44px; padding: .75rem 0; font-size: var(--text-16); font-weight: 600; scroll-margin-block: 3.5rem 1rem; }
   [data-profile-axis][open] .axis-results { display: none; }

@@ -248,7 +248,7 @@ test('the open index covers the text, and closes on a choice, with Esc and on le
     await toggle.focus();
     await page.keyboard.press('Enter');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    assert.equal(await indexLinks(page).count(), 11);
+    assert.equal(await indexLinks(page).count(), 12);
     assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollHeight, scrollY]), before, 'over the text');
     const list = await page.locator('.methodology-index ol').boundingBox();
     assert.ok(list.y + list.height <= 844, 'the list fits the window');

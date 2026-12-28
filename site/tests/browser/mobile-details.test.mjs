@@ -433,7 +433,7 @@ for (const [width, height] of [[390, 568], [390, 664], [390, 740], [390, 844], [
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       const toggle = page.getByRole('button', { name: 'Ver detalhes', exact: true });
       await toggle.press('Enter');
-      await page.locator('#acesso [data-cancer-type="all"] .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="all"] .treatment-card .card-action').scrollIntoViewIfNeeded();
       await page.setViewportSize({ width: 390, height: 360 });
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), true);
@@ -488,7 +488,7 @@ for (const height of [568, 844]) {
       await page.locator('.result-value').waitFor();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-      await page.locator('#acesso [data-cancer-type="breast"] .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="breast"] .treatment-card .card-action').scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
       await page.waitForFunction(position => document.querySelector('#municipality-preview').hasAttribute('data-collapsed') && Math.abs(document.querySelector('.indicator-table .scroll').scrollTop - position) < 3, position);
       assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
