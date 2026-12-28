@@ -409,6 +409,25 @@ def test_adjusted_series_validates_against_unadjusted_atlas_and_records_full_che
     assert json.loads((clean / "c55-validation.json").read_text())["passed"] is False
 
 
+@pytest.mark.parametrize("field", ["year", "value"])
+@pytest.mark.parametrize("step", ["validate", "export"])
+def test_series_point_without_a_field_replaces_the_c55_report_that_passed(
+    tmp_path, monkeypatch, step, field
+):
+    source, clean, site = fixture_source(tmp_path, monkeypatch)
+    source.clean()
+    source.compute()
+    source.validate()
+    computed = json.loads((clean / "computed.json").read_text())
+    del computed["cervix"]["series"]["BR"][0][field]
+    (clean / "computed.json").write_text(json.dumps(computed))
+    with pytest.raises(ValueError, match=f"C55 validation failed: '{field}'"):
+        getattr(source, step)()
+    report = json.loads((clean / "c55-validation.json").read_text())
+    assert report == {"passed": False, "years": list(YEARS), "error": f"'{field}'"}
+    assert not (site / "manifest.json").exists()
+
+
 @pytest.mark.parametrize("unavailable_year", [2014, 2015, 2025])
 def test_uncalculable_year_outside_fitting_window_keeps_valid_trend(
     tmp_path, monkeypatch, unavailable_year

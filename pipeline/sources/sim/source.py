@@ -71,12 +71,11 @@ class SimSource:
         state.write_unadjusted(self._clean_dir, unadjusted)
 
     def validate(self) -> None:
-        self._check(state.read_results(self._clean_dir))
+        self._checked_results()
 
     def export(self) -> None:
         """Validate again even for `--step export`, and publish every file together."""
-        results = state.read_results(self._clean_dir)
-        self._check(results)
+        results = self._checked_results()
         codes = codes_by_uf(read_municipalities(self._site_data_dir))
         files = map_layers(results)
         files |= updated_profiles(self._site_data_dir, INDICATOR, profile_entries(results, codes))
@@ -90,32 +89,38 @@ class SimSource:
         )
         publish_together(self._site_data_dir, files)
 
-    def _check(self, results: dict[str, CancerMortality]) -> None:
-        """The checks that block the publication."""
+    def _checked_results(self) -> dict[str, CancerMortality]:
+        """Read the results, making the checks that block the publication."""
         reference = json.loads(self._reference_path.read_text())
         check_atlas(reference, state.read_unadjusted(self._clean_dir))
+        try:
+            results = state.read_results(self._clean_dir)
+        except KeyError as error:  # A series point without a field, for example.
+            raise self._c55_failure(error) from error
         region_of = self._immediate_region_of()
         check_cancer_types(results)
         self._check_c55(results, region_of)
         check_results(results, region_of.keys())
+        return results
 
     def _check_c55(self, results: dict[str, CancerMortality], region_of: dict[str, str]) -> None:
         """Check the C55 redistribution, leaving a report whether it passes or fails."""
-        report = C55Report()
+        state.write_c55_report(self._clean_dir, C55Report())  # Failed until it passes.
         try:
-            report = C55Report(
-                check_c55(
-                    state.read_allocations(self._clean_dir),
-                    state.read_deaths(self._clean_dir),
-                    results,
-                    region_of,
-                )
+            summary = check_c55(
+                state.read_allocations(self._clean_dir),
+                state.read_deaths(self._clean_dir),
+                results,
+                region_of,
             )
         except (ValueError, KeyError) as error:
-            report = C55Report(error=str(error))
-            raise ValueError(f"C55 validation failed: {error}") from error
-        finally:
-            state.write_c55_report(self._clean_dir, report)
+            raise self._c55_failure(error) from error
+        state.write_c55_report(self._clean_dir, C55Report(summary))
+
+    def _c55_failure(self, error: Exception) -> ValueError:
+        """Report the failure, replacing a report that passed, and return the error to raise."""
+        state.write_c55_report(self._clean_dir, C55Report(error=str(error)))
+        return ValueError(f"C55 validation failed: {error}")
 
     def _immediate_region_of(self) -> dict[str, str]:
         return immediate_region_of(read_municipalities(self._site_data_dir))
