@@ -250,7 +250,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 
 ## Como calculamos
 
-- `/metodologia/` preserva as 11 âncoras e usa o cabeçalho das páginas de
+- `/metodologia/` preserva as 12 âncoras e usa o cabeçalho das páginas de
   leitura. A partir de 881 px, sumário lateral fixo com seção atual
   marcada e leitura de 44 rem. Filetes separam as seções. Abaixo de 881 px,
   “Nesta página” abre o sumário sobre o texto e mostra a seção atual.

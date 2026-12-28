@@ -1,5 +1,7 @@
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
-import { CANCER_TYPES, DEFAULT_CANCER_TYPE, valueBasisText, type Origin } from './indicator-layer.ts';
+import {
+  CANCER_TYPES, DEFAULT_CANCER_TYPE, placeName, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
+} from './indicator-layer.ts';
 import { originOf } from './presentation.ts';
 
 /** The Fluxo de tratamento shares the cases and the origins of this indicator. */
@@ -29,6 +31,9 @@ export interface TreatmentFlow {
   immediate_regions: Record<string, RegionalFlow>;
 }
 
+/** The documents that answer for a cancer type: its own and the one of "Todos os cânceres", for where the first has no data. */
+export interface FlowDocuments { chosen: TreatmentFlow; all: TreatmentFlow }
+
 export const TREATMENT_FLOW_QUESTION = 'Onde os moradores daqui começam o tratamento?';
 
 /** What the destinations do not say, wherever they are listed. */
@@ -52,6 +57,12 @@ export interface TreatmentFlowPresentation {
   basis: string;
 }
 
+/** The period of a flow, as the texts shared with the layers take it. */
+const valuePeriod = ({ period }: Pick<TreatmentFlow, 'period'>) => ({ ...period, latest: period.value_years[1] });
+
+/** The years the percentages are of. */
+export const flowYears = (flow: Pick<TreatmentFlow, 'period'>) => valuePeriodText(valuePeriod(flow));
+
 function percentText(percent: number, alone: boolean): string {
   if (percent === 0) return 'menos de 1%';
   return percent === 100 && !alone ? 'mais de 99%' : `${percent}%`;
@@ -64,26 +75,23 @@ function sharesOf(flow: TreatmentFlow, code: string): FlowShares | undefined {
 }
 
 /** The flow that answers for a municipality: of the chosen type or, when it has no data there, of "Todos os cânceres". */
-export function publishedFlow(code: string, { chosen, all }: { chosen: TreatmentFlow; all: TreatmentFlow }) {
+export function publishedFlow(code: string, { chosen, all }: FlowDocuments) {
   const substituted = !sharesOf(chosen, code) && sharesOf(all, code) !== undefined;
   const flow = substituted ? all : chosen;
   return { flow, substituted, entry: flow.municipalities[code]!, shares: sharesOf(flow, code) };
 }
 
 /**
- * The one presentation of a published flow. `chosen` is the document of the chosen type and `all`, the one of "Todos
- * os cânceres", shown when the chosen one is insufficient. `region` is the name of the municipality's immediate region.
+ * The one presentation of a published flow. `region` is the name of the municipality's immediate region.
  */
 export function presentTreatmentFlow(
-  code: string, flows: { chosen: TreatmentFlow; all: TreatmentFlow },
-  municipalities: Record<string, { name: string; uf: string }>, region: string | undefined,
+  code: string, flows: FlowDocuments, municipalities: MunicipalityNames, region: string | undefined,
 ): TreatmentFlowPresentation {
   const { chosen } = flows;
   const { flow, substituted, entry, shares } = publishedFlow(code, flows);
   const destinations: TreatmentFlowPresentation['destinations'] = (shares?.destinations ?? []).map(({ municipality, percent }) => {
-    const { name, uf } = municipalities[municipality]!;
     const alone = shares!.destinations.length === 1 && !shares!.others;
-    return { code: municipality, name: `${name} (${uf})${municipality === code ? ', seu município' : ''}`, percent: percentText(percent, alone) };
+    return { code: municipality, name: placeName(municipalities[municipality]!) + (municipality === code ? ', seu município' : ''), percent: percentText(percent, alone) };
   });
   const others = shares?.others;
   if (others) destinations.push({
@@ -97,7 +105,7 @@ export function presentTreatmentFlow(
     regional: entry.origin === 'immediate_region',
     origin: shares ? origin : `${origin} ${INSUFFICIENT[INDICATOR]!.reassurance}`,
     destinations,
-    basis: valueBasisText({ ...flow.period, latest: flow.period.value_years[1] }),
+    basis: valueBasisText(valuePeriod(flow)),
   };
 }
 

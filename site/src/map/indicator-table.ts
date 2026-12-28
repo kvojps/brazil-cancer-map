@@ -2,8 +2,7 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
-import type { FlowDocuments } from "./treatment-flow-documents.ts";
+import { flowYears, presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type FlowDocuments, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
   CANCER_TYPES,
   INDICATORS,
@@ -64,10 +63,6 @@ export function listDestination(shown: TreatmentFlowPresentation): { name: strin
 /** The line kept in view above the rows of the Fluxo de tratamento. */
 export function flowLede(flow: Pick<TreatmentFlow, "period">): string {
   return `Principal destino · casos de ${flowYears(flow)}`;
-}
-
-function flowYears({ period }: Pick<TreatmentFlow, "period">): string {
-  return valuePeriodText({ ...period, latest: period.value_years[1] });
 }
 
 /** The columns in the order of the header; each kind of content shows its own. */

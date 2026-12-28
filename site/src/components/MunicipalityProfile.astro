@@ -11,7 +11,7 @@ import TreatmentFlowCard from './TreatmentFlowCard.astro';
 import WhereToTreat from './WhereToTreat.astro';
 import listing from '../../public/dados/municipalities.json';
 import manifest from '../../public/dados/manifest.json';
-import { ALL_CANCERS_NOTE, CANCER_TYPES } from '../map/indicator-layer';
+import { ALL_CANCERS_NOTE, CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
 import type { TreatmentFlow } from '../map/treatment-flow';
 import { type UfProfile } from '../profile/profile';
 
@@ -21,7 +21,7 @@ interface Props {
   /** The Fluxo de tratamento of each cancer type. */
   flows: Record<string, TreatmentFlow>;
   /** Every municipality by code, to name the destinations. */
-  municipalities: Record<string, { name: string; uf: string }>;
+  municipalities: MunicipalityNames;
 }
 const { municipality, profile, flows, municipalities } = Astro.props;
 const regions: Record<string, string> = listing.immediate_regions;

@@ -1,12 +1,12 @@
 ---
 import { travelAction as action } from '../content/actions';
-import { CANCER_TYPES, TREND_LABELS } from '../map/indicator-layer';
+import { CANCER_TYPES, TREND_LABELS, type MunicipalityNames } from '../map/indicator-layer';
 import { presentTreatmentFlow, TREATMENT_FLOW_NOTES, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
 interface Props {
   flows: Record<string, TreatmentFlow>;
   code: string;
   cancerType: string;
-  municipalities: Record<string, { name: string; uf: string }>;
+  municipalities: MunicipalityNames;
   regionName: string;
   updatedAt: string;
 }

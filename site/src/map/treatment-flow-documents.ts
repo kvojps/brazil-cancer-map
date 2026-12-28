@@ -1,8 +1,5 @@
 import { ALL_CANCERS } from './indicator-layer.ts';
-import type { TreatmentFlow } from './treatment-flow.ts';
-
-/** The documents that answer for a cancer type, as `presentTreatmentFlow` takes them. */
-export interface FlowDocuments { chosen: TreatmentFlow; all: TreatmentFlow }
+import type { FlowDocuments, TreatmentFlow } from './treatment-flow.ts';
 
 export interface FlowDocumentLoader {
   /** Rejects when a document fails; asking again requests it again. */

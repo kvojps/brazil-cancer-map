@@ -28,6 +28,7 @@ import {
   formatPercent,
   immediateRegionName,
   isHatched,
+  placeName,
   qualityPeriodText,
   qualityText,
   stateIn,
@@ -42,10 +43,9 @@ import { phraseText, present } from "./presentation";
 import { framingPaddings, type Padding } from "./framing";
 import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
 import { createTerritories, type MeshTopology, type Point, type Territories } from "./territories";
-import { presentTreatmentFlow, TREATMENT_FLOW_QUESTION } from "./treatment-flow";
+import { presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type FlowDocuments } from "./treatment-flow";
 import { drawTreatmentFlow, selectedFlow } from "./treatment-flow-arrows";
 import { mountFlowLabels } from "./flow-labels-view";
-import type { FlowDocuments } from "./treatment-flow-documents";
 import { mountFlowPaint } from "./treatment-flow-map";
 
 const meshes = new WeakMap<MapLibreMap, GeoJSON.FeatureCollection>();
@@ -344,7 +344,7 @@ export function mountIndicatorPaint(
       const destinations = documents && selection ? presentTreatmentFlow(selection, documents, names, undefined).destinations : [];
       labelDestinations(destinations.flatMap(({ code, percent }) => {
         const at = code && territories.municipalityPoint(code);
-        return at ? [{ at, name: `${names[code]!.name} (${names[code]!.uf})`, percent }] : [];
+        return at ? [{ at, name: placeName(names[code]!), percent }] : [];
       }));
     },
     flowExtent: code => currentFlow && selectedFlow(code, currentFlow, territories)?.extent,
@@ -367,7 +367,7 @@ function tooltip(
   const place = places.get(code);
   const indicator = INDICATORS[layer.indicator]?.name ?? layer.indicator;
   const lines: [string, string][] = [
-    ["strong", place ? `${place.name} (${place.uf})` : code],
+    ["strong", place ? placeName(place) : code],
     ["span", `${indicator} · ${CANCER_TYPES[layer.cancer_type] ?? layer.cancer_type}`],
   ];
   const shown = present(layer.indicator, layer, entry, immediateRegionName(place, listing), mode);
@@ -397,7 +397,7 @@ function tooltip(
 /** The destinations of a municipality, as the ficha says them; only its name while the flow is not there. */
 function flowTooltip(documents: FlowDocuments | undefined, code: string, places: Record<string, MunicipalityListing["municipalities"][number]>, listing: MunicipalityListing): HTMLElement {
   const place = places[code];
-  const lines: [string, string][] = [["strong", place ? `${place.name} (${place.uf})` : code]];
+  const lines: [string, string][] = [["strong", place ? placeName(place) : code]];
   if (documents) {
     const shown = presentTreatmentFlow(code, documents, places, immediateRegionName(place, listing));
     lines.push(["span", CANCER_TYPES[shown.cancerType]!]);
@@ -607,7 +607,8 @@ function settleView(map: MapLibreMap, memory: ViewMemory, code: string | undefin
 }
 
 /** Frame a municipality on arrival, with its destinations if the map shows them; canvas exploration only reveals the selected point if covered. */
-function focusMunicipality(map: MapLibreMap, memory: ViewMemory, code: string, overlays: MapOverlays, preserveCamera = false, revealOutside = false, flowExtent?: Point[]): void {
+function focusMunicipality(map: MapLibreMap, memory: ViewMemory, code: string, overlays: MapOverlays,
+  { preserveCamera, revealOutside, flowExtent }: { preserveCamera: boolean; revealOutside: boolean; flowExtent: Point[] | undefined }): void {
   const bounds = municipalityBounds(map, code);
   map.resize();
   if (!bounds.isEmpty() && map.getContainer().clientWidth) {
@@ -648,9 +649,9 @@ export function createCameraRenderer(map: MapLibreMap, overlays: MapOverlays, fl
       memory.forget();
       resetCountry(map, overlays);
     },
-    focusMunicipality: (code, { preserveCamera, revealOutside }) => {
+    focusMunicipality: (code, options) => {
       selected = code;
-      focusMunicipality(map, memory, code, overlays, preserveCamera, revealOutside, flowExtent(code));
+      focusMunicipality(map, memory, code, overlays, { ...options, flowExtent: flowExtent(code) });
     },
     showsDestinations: code => !!flowExtent(code),
     highlightMunicipality: code => {

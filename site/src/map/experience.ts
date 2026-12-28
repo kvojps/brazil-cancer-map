@@ -8,8 +8,8 @@ import { mountIndicatorTable, type ListContext } from "../map/indicator-table";
 import { updateFlowLegend, updateLegend, updateLegendCorner } from '../map/legend';
 import { createMapCamera } from './camera';
 import { mapQuestion } from './presentation';
-import { coverageNotice, publishedFlow, type TreatmentFlow } from './treatment-flow';
-import { createFlowDocuments, type FlowDocuments } from './treatment-flow-documents';
+import { coverageNotice, publishedFlow, type FlowDocuments, type TreatmentFlow } from './treatment-flow';
+import { createFlowDocuments } from './treatment-flow-documents';
 import { municipalityFromUrl } from './navigation';
 import { SHORT_SERIES } from '../content/indicator-notes';
 import {

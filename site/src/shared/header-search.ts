@@ -1,4 +1,4 @@
-import type { MunicipalityListing } from '../map/indicator-layer';
+import { placeName, type MunicipalityListing } from '../map/indicator-layer';
 import { searchMunicipalities, searchStatusText } from '../map/navigation';
 import { municipalityPath } from '../profile/profile';
 
@@ -62,7 +62,7 @@ export function mountHeaderSearch(listingUrl: string): void {
     const matches = searchMunicipalities(all, query);
     status.textContent = searchStatusText(matches.length);
     results.replaceChildren(...(matches.length
-      ? matches.map(place => item(link(`${place.name} (${place.uf})`, municipalityPath(place))))
+      ? matches.map(place => item(link(placeName(place), municipalityPath(place))))
       : [item(status.textContent)]));
   };
   input.addEventListener('focus', () => { load().catch(() => {}); });

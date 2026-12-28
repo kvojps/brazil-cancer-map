@@ -1,5 +1,5 @@
 import type { Address, Navigation } from './address';
-import type { MunicipalityListing } from './indicator-layer';
+import { placeName, type MunicipalityListing } from './indicator-layer';
 import { writeMapState, type MapState } from './map-state';
 import type { UfProfile } from '../profile/profile';
 import { municipalityPath } from '../profile/profile';
@@ -8,8 +8,7 @@ import { createMunicipalityQuery } from '../profile/municipality-query';
 import { mountPanelReading, type MunicipalityReading } from '../profile/panel-reading';
 import { axisResults, FLOW_LOADING, flowResult, panelResult, spokenResult } from '../profile/panel-result';
 import { renderAxisResults, renderResult } from '../profile/panel-view';
-import { presentTreatmentFlow } from './treatment-flow';
-import type { FlowDocuments } from './treatment-flow-documents';
+import { presentTreatmentFlow, type FlowDocuments } from './treatment-flow';
 import { mountMunicipalityShare } from './municipality-share';
 import type { MapCamera } from './camera';
 
@@ -117,7 +116,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     const lines = axisResults(selected, profile, state);
     for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) renderAxisResults(axis, lines[axis.id] ?? []);
     // The message of the loading destinations has a status of its own.
-    if (result.kind !== 'loading') status.textContent = spokenResult(`${selected.name} (${selected.uf})`, result);
+    if (result.kind !== 'loading') status.textContent = spokenResult(placeName(selected), result);
   };
   const contentReady = () => {
     reading.contentReady();
@@ -139,7 +138,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
       syncSheetMetrics();
       return;
     }
-    heading.textContent = `${place.name} (${place.uf})`;
+    heading.textContent = placeName(place);
     clear.hidden = false;
     panelLegend.hidden = false;
     panel.hidden = false;
@@ -148,7 +147,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     resultBlock.textContent = 'Carregando o resultado…';
     panelType.hidden = true;
     reading.showSelection();
-    status.textContent = `${place.name} (${place.uf}) selecionado.`;
+    status.textContent = `${placeName(place)} selecionado.`;
   };
   const failed = (error: unknown) => {
     reading.contentFailed();
@@ -245,10 +244,10 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = `${place.name} (${place.uf})`;
+      button.textContent = placeName(place);
       button.addEventListener('click', () => selectFromSearch(place));
       const link = document.createElement('a');
-      link.textContent = `Abrir consulta: ${place.name} (${place.uf})`;
+      link.textContent = `Abrir consulta: ${placeName(place)}`;
       link.href = municipalityPath(place);
       item.append(button, ' ', link);
       return item;

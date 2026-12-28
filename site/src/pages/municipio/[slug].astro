@@ -7,7 +7,7 @@ import MapExperience from '../../components/MapExperience.astro';
 import MunicipalityProfile from '../../components/MunicipalityProfile.astro';
 import MunicipalitySearch from '../../components/MunicipalitySearch.astro';
 import listing from '../../../public/dados/municipalities.json';
-import { CANCER_TYPES } from '../../map/indicator-layer';
+import { CANCER_TYPES, placeName, type MunicipalityNames } from '../../map/indicator-layer';
 import type { TreatmentFlow } from '../../map/treatment-flow';
 import { municipalityPath, type UfProfile } from '../../profile/profile';
 
@@ -31,11 +31,11 @@ interface Props {
   municipality: typeof listing.municipalities[number];
   profile: UfProfile;
   flows: Record<string, TreatmentFlow>;
-  municipalities: Record<string, { name: string; uf: string }>;
+  municipalities: MunicipalityNames;
 }
 const { municipality, profile, flows, municipalities } = Astro.props;
 ---
-<Base title={`${municipality.name} (${municipality.uf}) — Meu município`}>
+<Base title={`${placeName(municipality)} — Meu município`}>
   <MunicipalitySearch slot="header-tools" />
-  <MapExperience selected heading={`${municipality.name} (${municipality.uf})`}><MunicipalityProfile municipality={municipality} profile={profile} flows={flows} municipalities={municipalities} /></MapExperience>
+  <MapExperience selected heading={placeName(municipality)}><MunicipalityProfile municipality={municipality} profile={profile} flows={flows} municipalities={municipalities} /></MapExperience>
 </Base>

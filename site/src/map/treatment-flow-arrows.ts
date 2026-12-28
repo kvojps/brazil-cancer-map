@@ -4,8 +4,7 @@
  * destinations on the map of Brazil arrive ready from the pipeline.
  */
 import type { Point, Territories } from './territories.ts';
-import type { FlowDocuments } from './treatment-flow-documents.ts';
-import { publishedFlow } from './treatment-flow.ts';
+import { publishedFlow, type FlowDocuments } from './treatment-flow.ts';
 
 export type FlowPoints = Pick<Territories, 'regionOf' | 'municipalityPoint' | 'regionPoint' | 'municipalityLand' | 'regionLand'>;
 

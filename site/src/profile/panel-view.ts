@@ -15,7 +15,7 @@ function swatch(background: string): HTMLElement {
   return mark;
 }
 
-/** How many destinations the collapsed summary of a phone lists, the main ones; repeated in the CSS that hides the others. */
+/** How many destinations the collapsed summary of a phone lists, the main ones. One more left out would take the line that says so. */
 const SUMMARY_DESTINATIONS = 3;
 
 /** Fill the result block of the panel. */
@@ -32,17 +32,14 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
   }
   if (result.destinations.length) {
     const list = element('ul', 'flow-destinations');
-    for (const { name, percent } of result.destinations) {
-      const item = document.createElement('li');
+    const hidden = result.destinations.length - SUMMARY_DESTINATIONS;
+    for (const [i, { name, percent }] of result.destinations.entries()) {
+      const item = element('li', hidden > 1 && i >= SUMMARY_DESTINATIONS ? 'destination-extra' : '');
       item.append(element('span', '', name), ' ', element('strong', '', percent));
       list.append(item);
     }
     children.push(list);
-    const hidden = result.destinations.length - SUMMARY_DESTINATIONS;
-    if (hidden > 1) {
-      list.dataset.long = '';
-      children.push(element('p', 'result-note result-more', `Mais ${hidden} em “Ver detalhes”.`));
-    }
+    if (hidden > 1) children.push(element('p', 'result-note result-more', `Mais ${hidden} em “Ver detalhes”.`));
   }
   if (result.headline) {
     const headline = element('p', 'result-headline');

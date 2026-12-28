@@ -133,6 +133,17 @@ test('every published destination marked for the map of Brazil is drawn, and onl
   }
 });
 
+test('the percentage the legend gives for the map of Brazil is the one the pipeline marks from', () => {
+  const legend = readFileSync(new URL('../../src/components/TrendLegend.astro', import.meta.url), 'utf8');
+  const cut = Number(legend.match(/No mapa do Brasil, aparecem as cidades com (\d+)% ou mais/)[1]);
+  const destinations = ['all', 'breast', 'cervix', 'prostate', 'colorectal', 'lung']
+    .flatMap(type => Object.values(read(`treatment_flow/${type}.json`).immediate_regions).flatMap(region => region.destinations));
+  const percents = marked => destinations.filter(entry => entry.on_national_map === marked).map(({ percent }) => percent);
+  // The cut is exact and the published percentages are rounded, so one just below it reads the same.
+  assert.equal(Math.min(...percents(true)), cut);
+  assert.ok(Math.max(...percents(false)) <= cut);
+});
+
 test('every municipality with data has all its published destinations highlighted', () => {
   const territories = createTerritories(read('municipalities.topojson'));
   const all = read('treatment_flow/all.json');

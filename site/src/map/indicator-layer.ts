@@ -124,6 +124,15 @@ export interface IndicatorLayer {
   municipalities: Record<string, MunicipalityIndicator>;
 }
 
+/** A municipality as the public reads it. */
+export interface MunicipalityName { name: string; uf: string }
+
+/** Municipalities by code, to name the destinations of the Fluxo de tratamento. */
+export type MunicipalityNames = Record<string, MunicipalityName>;
+
+/** "Recife (PE)": many municipalities share a name. */
+export const placeName = ({ name, uf }: MunicipalityName) => `${name} (${uf})`;
+
 export interface MunicipalityListing {
   municipalities: { code: string; name: string; uf: string; immediate_region: string }[];
   immediate_regions: Record<string, string>;
@@ -348,8 +357,9 @@ export function mapOption(indicator: string, cancerType: string, mode: MapMode, 
 
 /** A Leitura in its selector. The Fluxo de tratamento names the only indicator that has it, wherever it is disabled. */
 export function readingOptionLabel(indicator: string, mode: MapMode): string {
-  const elsewhere = mode === "treatment_flow" && indicator !== "within_60_days";
-  return MODE_LABELS[mode] + (elsewhere ? " — Disponível no indicador Até 60 dias." : "");
+  const has = ({ modes }: IndicatorText) => Object.values(modes).flat().includes(mode);
+  if (mode !== "treatment_flow" || has(INDICATORS[indicator]!)) return MODE_LABELS[mode];
+  return `${MODE_LABELS[mode]} — Disponível no indicador ${Object.values(INDICATORS).find(has)!.shortName}.`;
 }
 
 /** The cancer types of the selector, in its order; "all" is the default view (spec, section 3). */
