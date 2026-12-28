@@ -144,3 +144,21 @@ function contains({ coordinates }, [x, y]) {
   }
   return inside;
 }
+
+test('a whole immediate region is outlined whatever data its municipalities use', () => {
+  const { territories } = row(['A', 'immediate_region'], ['A', 'municipality'], ['B', 'insufficient']);
+  assert.deepEqual(stretches(territories.regionOutline('A')), [[0, 2]]);
+});
+
+test('the land of a place leaves its islands out', () => {
+  const { territories } = row(['A', 'municipality'], ['B', 'municipality'], ['A', 'municipality'], ['A', 'municipality']);
+  assert.deepEqual(territories.municipalityLand('1'), [[1, 0], [2, 1]]);
+  assert.deepEqual(territories.regionLand('A'), [[2, 0], [4, 1]], 'the largest of its two lands');
+  assert.equal(territories.regionLand('C'), undefined);
+});
+
+test('the oceanic islands of Vitória do not stretch its land', () => {
+  const territories = createTerritories(JSON.parse(readFileSync(new URL('../../public/dados/municipalities.topojson', import.meta.url), 'utf8')));
+  const [[west], [east]] = territories.municipalityLand('320530');
+  assert.ok(west > -41 && east < -40, `${west} to ${east}`);
+});

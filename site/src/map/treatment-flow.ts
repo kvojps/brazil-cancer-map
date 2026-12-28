@@ -57,18 +57,23 @@ function sharesOf(flow: TreatmentFlow, code: string): FlowShares | undefined {
   return entry.origin === 'immediate_region' ? flow.immediate_regions[entry.immediate_region] : undefined;
 }
 
+/** The flow that answers for a municipality: of the chosen type or, when it has no data there, of "Todos os cânceres". */
+export function publishedFlow(code: string, { chosen, all }: { chosen: TreatmentFlow; all: TreatmentFlow }) {
+  const substituted = !sharesOf(chosen, code) && sharesOf(all, code) !== undefined;
+  const flow = substituted ? all : chosen;
+  return { flow, substituted, entry: flow.municipalities[code]!, shares: sharesOf(flow, code) };
+}
+
 /**
  * The one presentation of a published flow. `chosen` is the document of the chosen type and `all`, the one of "Todos
  * os cânceres", shown when the chosen one is insufficient. `region` is the name of the municipality's immediate region.
  */
 export function presentTreatmentFlow(
-  code: string, { chosen, all }: { chosen: TreatmentFlow; all: TreatmentFlow },
+  code: string, flows: { chosen: TreatmentFlow; all: TreatmentFlow },
   municipalities: Record<string, { name: string; uf: string }>, region: string | undefined,
 ): TreatmentFlowPresentation {
-  const substituted = !sharesOf(chosen, code) && sharesOf(all, code) !== undefined;
-  const flow = substituted ? all : chosen;
-  const entry = flow.municipalities[code]!;
-  const shares = sharesOf(flow, code);
+  const { chosen } = flows;
+  const { flow, substituted, entry, shares } = publishedFlow(code, flows);
   const destinations: TreatmentFlowPresentation['destinations'] = (shares?.destinations ?? []).map(({ municipality, percent }) => {
     const { name, uf } = municipalities[municipality]!;
     const alone = shares!.destinations.length === 1 && !shares!.others;

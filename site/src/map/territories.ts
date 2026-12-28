@@ -35,6 +35,12 @@ export interface Territories {
   municipalityPoint(code: string): Point | undefined;
   /** The center of an immediate region, on the largest of its lands. */
   regionPoint(region: string): Point | undefined;
+  /** The southwest and northeast corners of the largest land of a municipality, without the islands far from it. */
+  municipalityLand(code: string): [Point, Point] | undefined;
+  /** The same of an immediate region. */
+  regionLand(region: string): [Point, Point] | undefined;
+  /** The whole area of an immediate region, whatever data each of its municipalities uses. */
+  regionOutline(region: string): GeoJSON.MultiPolygon;
 }
 
 export type Point = [longitude: number, latitude: number];
@@ -55,14 +61,29 @@ function measure(ring: GeoJSON.Position[]): { area: number; centroid: Point } {
   return { area, centroid: [originX + x / (3 * area), originY + y / (3 * area)] };
 }
 
-/** The centroid of the largest polygon or, where it falls outside, the middle of the widest land at its latitude. */
-function pointInside({ coordinates }: GeoJSON.MultiPolygon): Point | undefined {
-  let largest: { area: number; centroid: Point; rings: GeoJSON.Position[][] } | undefined;
+interface Land { area: number; centroid: Point; rings: GeoJSON.Position[][] }
+
+function largestLand({ coordinates }: GeoJSON.MultiPolygon): Land | undefined {
+  let largest: Land | undefined;
   for (const rings of coordinates) {
     const { area, centroid } = measure(rings[0]!);
     if (area && Math.abs(area) > Math.abs(largest?.area ?? 0)) largest = { area, centroid, rings };
   }
-  if (!largest) return undefined;
+  return largest;
+}
+
+/** The corners of a land. */
+function boxOf({ rings }: Land): [Point, Point] {
+  const box: [Point, Point] = [[Infinity, Infinity], [-Infinity, -Infinity]];
+  for (const [x, y] of rings[0]! as Point[]) {
+    box[0] = [Math.min(box[0][0], x), Math.min(box[0][1], y)];
+    box[1] = [Math.max(box[1][0], x), Math.max(box[1][1], y)];
+  }
+  return box;
+}
+
+/** The centroid of a land or, where it falls outside, the middle of its widest stretch at that latitude. */
+function pointInside(largest: Land): Point | undefined {
   const [x, y] = largest.centroid;
   const crossings = largest.rings.flatMap(ring => ring.slice(1).flatMap(([bx, by], i) => {
     const [ax, ay] = ring[i]!;
@@ -95,21 +116,30 @@ export function createTerritories(topology: MeshTopology): Territories {
     for (const arc of (arcs as unknown[]).flat(2) as number[]) sides[arc < 0 ? ~arc : arc]!.push(properties!.CD_MUN);
   }
 
-  // Each point is asked for again on every redraw and never changes.
-  const remember = (find: (key: string) => Point | undefined) => {
-    const points = new Map<string, Point | undefined>();
+  // Each place is asked for again on every redraw and never changes.
+  const remember = <T>(find: (key: string) => T) => {
+    const found = new Map<string, T>();
     return (key: string) => {
-      if (!points.has(key)) points.set(key, find(key));
-      return points.get(key);
+      if (!found.has(key)) found.set(key, find(key));
+      return found.get(key)!;
     };
   };
-  const pointOf = (property: keyof MunicipalityProperties) => remember(key =>
-    pointInside(merge(topology, shapes.filter(({ properties }) => properties![property] === key))));
+  const areaOf = (property: keyof MunicipalityProperties, key: string) =>
+    merge(topology, shapes.filter(({ properties }) => properties![property] === key));
+  const placeOf = (property: keyof MunicipalityProperties) => remember(key => {
+    const land = largestLand(areaOf(property, key));
+    return { point: land && pointInside(land), land: land && boxOf(land) };
+  });
+  const municipalityPlace = placeOf("CD_MUN");
+  const regionPlace = placeOf("CD_RGI");
 
   return {
     regionOf: code => regions.get(code),
-    municipalityPoint: pointOf("CD_MUN"),
-    regionPoint: pointOf("CD_RGI"),
+    municipalityPoint: code => municipalityPlace(code).point,
+    regionPoint: region => regionPlace(region).point,
+    municipalityLand: code => municipalityPlace(code).land,
+    regionLand: region => regionPlace(region).land,
+    regionOutline: region => areaOf("CD_RGI", region),
     boundaries(layer) {
       const kept = sides.flatMap(([a, b], arc) => {
         const region = a !== undefined && b !== undefined ? sharedRegion(a, layer) : undefined;
