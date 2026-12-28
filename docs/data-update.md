@@ -89,7 +89,7 @@ git add site/public/dados
 git commit -m "data: publish data-AAAA-MM-DD"
 ```
 
-Envie a branch e abra o PR para `hml`. A publicação do site segue a promoção de `hml` para `main`, descrita no [guia de contribuição](development.md#contribuir). Registre o commit gerador do manifesto e o commit de incorporação. A [prova da Versão de dados](data/traceable-version-2026-12-25.md) registra os checksums, a restauração e o recálculo da Release `data-2026-12-25`.
+Envie a branch e abra o PR para `hml`. A publicação do site segue a promoção de `hml` para `main`, descrita no [guia de contribuição](development.md#contribuir). Registre o commit gerador do manifesto e o commit de incorporação. A [prova da Versão de dados](data/traceable-version-2026-12-28.md) registra os checksums, a restauração e o recálculo da Release `data-2026-12-28`.
 
 ## Auditoria HPV opcional
 
