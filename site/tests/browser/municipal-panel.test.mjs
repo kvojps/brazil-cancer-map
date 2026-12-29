@@ -228,7 +228,7 @@ test('the open row of the Indicador on the map leaves the phrase and the classes
     await page.goto(`${base}${BALSAS}?modo=fluxo`);
     await page.locator('.panel-result .flow-destinations').waitFor();
     await toggle(page).click();
-    assert.deepEqual(await openSubjects(page, 'acesso'), ['treatment_flow'], 'the reading of the arrows opens its row');
+    assert.deepEqual(await openSubjects(page, 'acesso'), ['treatment_flow'], 'the Deslocamento opens its row');
     assert.equal(await page.locator('[data-profile-row="treatment_flow"] .flow-destinations:visible').count(), 0);
     await row(page, 'within_60_days').locator('summary').first().click();
     assertOrder(await row(page, 'within_60_days').innerText(), [/47% dos casos começaram/, /Dado do próprio município\. .* em 2022–2024\. 24,4% dos casos estão sem informação de tratamento\./, /Situação:\s+25% a 50%/, /Referência: 100%/, /Tendência 2015–2024:\s/, /Muitos casos estão sem informação/, /Conheça seus direitos/, /Ver a evolução/, /Entenda este número/], '60 dias');

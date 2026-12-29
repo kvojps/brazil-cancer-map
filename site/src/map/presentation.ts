@@ -47,16 +47,19 @@ const ADJUSTMENT_TEXT = `${ADJUSTMENT_LABEL}: faltam registros para estimar a re
 /** Neither a class nor Dado insuficiente, whose dots mean something else (spec, section 11.1). */
 export const NO_CLASS_SWATCH = 'var(--soft)';
 
+/** What the map and the List answer in the Deslocamento para tratamento. */
+export const DISPLACEMENT_QUESTION = 'Quanto os moradores se deslocam para começar o tratamento?';
+
 /** The question the map answers in this mode, as its title; null where the name of the indicator says it. */
 export function mapQuestion(indicator: string, mode: MapMode): string | null {
   switch (mode) {
     case 'status': return INDICATORS[indicator]!.question ?? null;
     case 'trend': return null;
-    case 'treatment_flow': return 'Onde os moradores de cada região começam o tratamento?';
+    case 'treatment_flow': return DISPLACEMENT_QUESTION;
   }
 }
 
-/** The class a result is shown by: HPV has only Situação, whatever the map's mode, and mortality only Tendência. The arrows leave it at the default one. */
+/** The class a result is shown by: HPV has only Situação, whatever the map's mode, and mortality only Tendência. The Deslocamento leaves it at the default one. */
 export function readingMode(indicator: string, mode: MapMode, data: Pick<IndicatorData, 'has_status'>): ClassMode {
   if (INDICATORS[indicator]!.withoutTrend) return 'status';
   switch (mode) {

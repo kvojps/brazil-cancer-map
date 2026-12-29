@@ -1,11 +1,11 @@
 import {
   CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, NO_STATUS_NOTE, QUALITY_WARNING,
   TREND_LABELS, valuePeriodText,
-  type MunicipalityIndicator, type MunicipalityListing,
+  type MunicipalityIndicator, type MunicipalityListing, type QualityBand,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
 import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
-import { awayText, TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
+import { awayText, DISTANCE_BAND_NAME, TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import { smokingReadings } from './prevention-rows.ts';
 import type { UfProfile } from './profile.ts';
 
@@ -18,6 +18,8 @@ export interface PanelResult {
   notice: string | null;
   question: string | null;
   phrase: Phrase | null;
+  /** The band of the typical distance, with its color on the map, in the reading of the Deslocamento. */
+  band: { label: string; swatch: string } | null;
   /** Where the residents start treatment, under the typical distance, in the reading of the Fluxo de tratamento. */
   destinations: { name: string; distance: string | null; percent: string }[];
   /** Where those distances start, when it is not the municipality. */
@@ -49,8 +51,9 @@ interface IndicatorData extends SharedData { municipalities: Record<string, Muni
 type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 
 const TREATMENT = 'within_60_days';
+const BAND_C_WARNING = `Faixa C. ${QUALITY_WARNING}`;
 const EMPTY = {
-  notice: null, question: null, phrase: null, destinations: [], distanceNote: null, headline: null, readings: [], explanation: null, note: null,
+  notice: null, question: null, phrase: null, band: null, destinations: [], distanceNote: null, headline: null, readings: [], explanation: null, note: null,
   basis: null, withoutInformation: null, warning: null, caveat: null,
 } satisfies Omit<PanelResult, 'kind'>;
 
@@ -88,6 +91,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     notice: shown.regional ? shown.origin : null,
     question: shown.question,
     phrase: shown.phrase,
+    band: null,
     destinations: [],
     distanceNote: null,
     headline: null,
@@ -96,7 +100,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     note: entry.status_note,
     basis: sentences(shown.regional ? null : shown.origin, shown.basis),
     withoutInformation: treatment ? missingTreatmentText(entry) : null,
-    warning: treatment && entry.quality_band === 'C' ? `Faixa C. ${QUALITY_WARNING}` : null,
+    warning: treatment && entry.quality_band === 'C' ? BAND_C_WARNING : null,
     caveat,
   };
 }
@@ -104,8 +108,13 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
 /** Shown while the documents of the Fluxo de tratamento load. */
 export const FLOW_LOADING: PanelResult = { ...EMPTY, kind: 'loading', explanation: 'Carregando os destinos do tratamento…' };
 
-/** The result in the reading of the Fluxo de tratamento, with the texts of the ficha. */
-export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
+/** The quality of the treatment records behind a published flow, which shares the cases of the 60 dias. */
+export function flowQuality(place: Place, profile: UfProfile, { cancerType }: Pick<TreatmentFlowPresentation, 'cancerType'>): QualityBand | null {
+  return indicatorData(profile, TREATMENT, cancerType)?.municipalities[place.code]?.quality_band ?? null;
+}
+
+/** The result in the reading of the Deslocamento, with the texts of the ficha and the caveat of the band C, which the map does not hatch. */
+export function flowResult(shown: TreatmentFlowPresentation, quality: QualityBand | null = null): PanelResult {
   const result = { ...EMPTY, question: TREATMENT_FLOW_QUESTION };
   if (!shown.destinations.length) return {
     ...result, kind: 'insufficient', headline: { label: TREND_LABELS.insufficient, swatch: INSUFFICIENT_CSS },
@@ -115,6 +124,8 @@ export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
     ...result, kind: 'value',
     notice: sentences(shown.substitution, shown.regional ? shown.origin : null),
     phrase: shown.distance,
+    band: shown.band,
+    warning: quality === 'C' ? BAND_C_WARNING : null,
     destinations: shown.destinations.map(({ name, distance, percent }) => ({ name, distance, percent })),
     distanceNote: shown.distanceNote,
     basis: sentences(shown.regional ? null : shown.origin, shown.basis),
@@ -124,7 +135,7 @@ export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
 /** What a screen reader hears when the result arrives. */
 export function spokenResult(name: string, result: PanelResult): string {
   const parts = [
-    result.notice, result.phrase && phraseText(result.phrase), ...result.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`), result.distanceNote, result.headline?.label, result.note,
+    result.notice, result.phrase && phraseText(result.phrase), result.band && `${DISTANCE_BAND_NAME}: ${result.band.label}`, ...result.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`), result.distanceNote, result.headline?.label, result.note,
     ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, (result.phrase || result.destinations.length) ? result.basis : null, result.warning,
   ];
   return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;

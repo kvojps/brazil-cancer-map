@@ -187,7 +187,7 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-/** The reading of the arrows, with the map and its documents settled. */
+/** The Deslocamento, with the map and its documents settled. */
 async function openFlow(path, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
   page.setDefaultTimeout(30000);
@@ -227,7 +227,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         assert.ok(label.left >= map.x && label.right <= map.x + map.width && label.top >= map.y && label.bottom <= map.y + map.height, `${label.text} on the map`);
         for (const box of floating) assert.ok(apart(label, box), `${label.text} clear of the panel and the controls`);
       }
-      // Framing the whole country they are some 40 px apart on a phone, where the summary with the typical distance takes a line.
+      // Framing the whole country they are some 40 px apart on a phone. The cities are farther apart than their names, which stand on facing sides.
       assert.ok(spread(labels) > 80, `the map came closer to the destinations: ${spread(labels)}`);
 
       await page.locator('[data-clear-profile]').click();

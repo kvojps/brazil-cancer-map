@@ -8,7 +8,7 @@
 
 **Tendência de mortalidade**: A variação da taxa de mortalidade ao longo do tempo. Só ela pinta o mapa; o painel do Meu município também mostra a taxa de mortalidade, sem contagem de óbitos e sem Situação.
 
-**Mapa inicial**: O panorama do Brasil por município, com a Situação como leitura padrão, a Tendência como leitura alternativa, o Fluxo de tratamento como terceira leitura no até 60 dias e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios.
+**Mapa inicial**: O panorama do Brasil por município, com a Situação como leitura padrão, a Tendência como leitura alternativa, o Deslocamento para tratamento como terceira leitura no até 60 dias e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios.
 
 **Meu município**: A consulta de um município no próprio Mapa inicial, reunindo os quatro Eixos e os indicadores disponíveis para o município ou, quando pertinente, para sua região, UF ou capital. É a visão local completa do cuidado com o câncer, para entender e agir.
 
@@ -30,7 +30,7 @@
 
 **Dado insuficiente**: O estado de um indicador quando nem o município nem a sua Região imediata têm casos suficientes para calcular a Situação e a Tendência. Não é uma classe de Tendência, e a Ação continua aparecendo.
 
-**Fluxo de tratamento**: Os municípios onde os moradores de um lugar começam o tratamento do câncer. É contexto do Acesso ao tratamento e uma das leituras do Mapa inicial, em setas, sem Situação nem Tendência: tratar-se fora do próprio município não é, por si, bom nem ruim. O peso está na distância, que é o Deslocamento. Descreve onde o tratamento começou, não o percurso inteiro nem o abandono. _Evitar_: "navegação do paciente", que é o acompanhamento individual previsto em lei.
+**Fluxo de tratamento**: Os municípios onde os moradores de um lugar começam o tratamento do câncer. É contexto do Acesso ao tratamento e aparece no Mapa inicial em setas, só com um município selecionado, sem Situação nem Tendência: tratar-se fora do próprio município não é, por si, bom nem ruim. O peso está na distância, que é o Deslocamento. Descreve onde o tratamento começou, não o percurso inteiro nem o abandono. _Evitar_: "navegação do paciente", que é o acompanhamento individual previsto em lei.
 
 **Deslocamento**: A distância em linha reta entre o município onde os moradores de um lugar vivem e aquele onde começam o tratamento do câncer, resumida pela distância típica (a mediana dos casos). Quanto maior, maior o peso para quem se trata. Não tem Referência nem Situação, porque não há meta oficial de distância, e não conta quantas viagens foram feitas. _Evitar_: "trajeto" ou "distância percorrida", que supõem a estrada.
 

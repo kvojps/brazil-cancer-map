@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { phraseText } from '../../src/map/presentation.ts';
-import { awayText, coverageNotice, presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
+import { awayText, coverageNotice, DISTANCE_LABELS, distanceState, presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
 
 const NAMES = {
   '260005': { name: 'Abreu e Lima', uf: 'PE' }, '261160': { name: 'Recife', uf: 'PE' },
@@ -109,7 +109,21 @@ test('rounding never reads as none of the cases, nor as all of them when there a
 test('a type with data in few regions says how many, and that the others are not filled in; "Todos os cânceres" needs no notice', () => {
   const regions = count => ({ ...flow('cervix', OWN), immediate_regions: Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i), REGION])) });
   assert.equal(coverageNotice(regions(91), 510),
-    'Neste tipo de câncer, só 91 das 510 regiões do Brasil têm casos suficientes para mostrar. As outras ficam sem seta nem ponto.');
+    'Neste tipo de câncer, só 91 das 510 regiões do Brasil têm casos suficientes para mostrar. Nas outras há Dado insuficiente, que não quer dizer distância curta.');
   assert.equal(coverageNotice(regions(510), 510), null);
   assert.equal(coverageNotice({ ...regions(494), cancer_type: 'all' }, 510), null);
+});
+
+test('a result names its band in words, of the type its data is of', () => {
+  assert.equal(present(flow('all', REGIONAL, REGION)).band.label, '100 a 200 km');
+  assert.equal(present(flow('all', { origin: 'insufficient' })).band, null);
+  assert.deepEqual(Object.values(DISTANCE_LABELS), ['Até 50 km', '50 a 100 km', '100 a 200 km', 'Mais de 200 km', 'Dado insuficiente']);
+});
+
+test('the map paints a municipality by its own band, by the one of its region, or as Dado insuficiente', () => {
+  const code = '261160';
+  const own = { origin: 'municipality', typical_distance_km: 0, distance_band: 'up_to_50', destinations: [], others: null };
+  assert.equal(distanceState({ ...flow('all', own, REGION), municipalities: { [code]: own } }, code), 'up_to_50');
+  assert.equal(distanceState({ ...flow('all', own, REGION), municipalities: { [code]: REGIONAL } }, code), 'from_100_to_200');
+  assert.equal(distanceState({ ...flow('lung', own, REGION), municipalities: { [code]: { origin: 'insufficient' } } }, code), 'insufficient');
 });

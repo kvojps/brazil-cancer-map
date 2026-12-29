@@ -1,8 +1,8 @@
 import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
-import { figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { awayText, flowYears, presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type FlowDocuments, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
+import { DISPLACEMENT_QUESTION, figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
+import { awayText, flowYears, presentTreatmentFlow, type FlowDocuments, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
   CANCER_TYPES,
   INDICATORS,
@@ -215,7 +215,7 @@ export function mountIndicatorTable(
     }
     const ofFlow = 'flow' in content;
     const question = root.querySelector<HTMLElement>('.list-question')!;
-    question.textContent = ofFlow ? TREATMENT_FLOW_QUESTION : mapQuestion(content.layer.indicator, content.mode);
+    question.textContent = 'flow' in content ? DISPLACEMENT_QUESTION : mapQuestion(content.layer.indicator, content.mode);
     question.hidden = !question.textContent;
     const description = root.querySelector<HTMLElement>('.table-description')!;
     const flowDescription = root.querySelector<HTMLElement>('.flow-description')!;

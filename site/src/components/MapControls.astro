@@ -95,6 +95,8 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
     font-size: var(--text-14);
   }
   .map-notes p { margin: 0; }
+  /* The notice of a type with data in few regions stands out: the empty places must not read as short distances. */
+  .map-notes #indicator-caveat[data-map-only] { padding-left: .5rem; font-weight: 500; color: var(--text); border-left: 4px solid var(--text); }
   .note p {
     margin: 0;
   }
@@ -142,7 +144,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
     label, .cancer-type { flex: 0 1 auto; flex-direction: row; align-items: center; gap: .5rem; white-space: nowrap; }
     .cancer-type-heading { flex: none; }
     #map-indicator { width: 19rem; }
-    #map-reading { width: 15.5rem; }
+    #map-reading { width: 17rem; }
     #cancer-type { width: 11rem; }
     .view-controls { margin-left: auto; align-self: center; }
     /* Caveats hang under the bar, over the map's empty corner, so they never change the map's height.

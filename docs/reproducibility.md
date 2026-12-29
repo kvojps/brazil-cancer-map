@@ -171,7 +171,7 @@ As Versões de dados posteriores a `data-2026-12-25` trazem os municípios onde 
 |---|---|
 | `["municipalities", "<código>", "destinations"]` | Destinos do município com dado próprio, do maior para o menor: código em `municipality`, porcentagem inteira em `percent` e quilômetros em linha reta em `distance_km`. A linha com final `"origin"` traz `"municipality"`, e a com final `"others"`, os demais municípios. |
 | `["municipalities", "<código>"]` | Município sem dado próprio: `origin` é `"immediate_region"`, com o código da região em `immediate_region`, ou `"insufficient"`. |
-| `["immediate_regions", "<código>", "destinations"]` | Destinos da Região imediata, com `distance_km` a partir do centro da região. `on_national_map` indica os que entram no mapa do Brasil. A linha com final `"others"` traz os demais. |
+| `["immediate_regions", "<código>", "destinations"]` | Destinos da Região imediata, com `distance_km` a partir do centro da região. `on_national_map` indica os que têm 10% ou mais dos casos da região. A linha com final `"others"` traz os demais. |
 
 As versões posteriores a `data-2026-12-28` trazem o Deslocamento de cada município com dado próprio e de cada região, em linhas com final `"typical_distance_km"` (distância típica, a mediana dos casos em linha reta) e `"distance_band"`:
 

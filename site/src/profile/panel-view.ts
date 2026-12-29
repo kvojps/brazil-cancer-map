@@ -1,6 +1,6 @@
 import { hatchCss } from '../map/indicator-layer';
 import type { AxisResultLine, PanelResult } from './panel-result';
-import { awayText } from '../map/treatment-flow';
+import { awayText, DISTANCE_BAND_NAME, mainDestinations } from '../map/treatment-flow';
 
 function element(tag: string, className: string, text?: string): HTMLElement {
   const node = document.createElement(tag);
@@ -16,9 +16,6 @@ function swatch(background: string): HTMLElement {
   return mark;
 }
 
-/** How many destinations the collapsed summary of a phone lists, the main ones. One more left out would take the line that says so. */
-const SUMMARY_DESTINATIONS = 3;
-
 /** Fill the result block of the panel. */
 export function renderResult(block: HTMLElement, result: PanelResult): void {
   block.dataset.kind = result.kind;
@@ -30,20 +27,28 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
     const phrase = element('p', 'result-phrase');
     phrase.append(result.phrase.before, element('span', 'result-value', result.phrase.figure), result.phrase.after);
     if (result.phrase.detail) phrase.append(element('span', 'result-extra', result.phrase.detail));
-    children.push(phrase);
+    if (result.band) {
+      const band = element('p', 'result-band');
+      band.append(element('span', 'result-extra', `${DISTANCE_BAND_NAME}: `), swatch(result.band.swatch), element('strong', '', result.band.label));
+      const distance = element('div', 'result-distance');
+      distance.append(phrase, band);
+      children.push(distance);
+    } else children.push(phrase);
   }
   if (result.destinations.length) {
     const list = element('ul', 'flow-destinations');
-    const hidden = result.destinations.length - SUMMARY_DESTINATIONS;
+    // The collapsed summary of a phone lists only the main ones.
+    const main = mainDestinations(result.destinations.length);
+    const hidden = result.destinations.length - main;
     for (const [i, { name, distance, percent }] of result.destinations.entries()) {
-      const item = element('li', hidden > 1 && i >= SUMMARY_DESTINATIONS ? 'result-extra' : '');
+      const item = element('li', i >= main ? 'result-extra' : '');
       const place = element('span', '', name);
       if (distance) place.append(element('span', 'result-extra', awayText({ distance })));
       item.append(place, ' ', element('strong', '', percent));
       list.append(item);
     }
     children.push(list);
-    if (hidden > 1) children.push(element('p', 'result-note result-more', `Mais ${hidden} em “Ver detalhes”.`));
+    if (hidden) children.push(element('p', 'result-note result-more', `Mais ${hidden} em “Ver detalhes”.`));
     note(result.distanceNote, 'result-note result-extra');
   }
   if (result.headline) {
@@ -70,7 +75,9 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
   note([result.basis, result.withoutInformation].filter(Boolean).join(' '));
   if (result.warning) {
     const warning = element('p', 'result-warning');
-    warning.append(swatch(hatchCss('transparent')), element('span', '', result.warning));
+    // Only the readings with classes hatch the map.
+    if (result.readings.length) warning.append(swatch(hatchCss('transparent')));
+    warning.append(element('span', '', result.warning));
     children.push(warning);
   }
   note(result.caveat, 'result-caveat');

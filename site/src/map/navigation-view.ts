@@ -6,7 +6,7 @@ import { municipalityPath } from '../profile/profile';
 import { municipalityFromUrl, searchMunicipalities, searchStatusText } from './navigation';
 import { createMunicipalityQuery } from '../profile/municipality-query';
 import { mountPanelReading, type MunicipalityReading } from '../profile/panel-reading';
-import { axisResults, FLOW_LOADING, flowResult, panelResult, spokenResult } from '../profile/panel-result';
+import { axisResults, FLOW_LOADING, flowQuality, flowResult, panelResult, spokenResult } from '../profile/panel-result';
 import { renderAxisResults, renderResult } from '../profile/panel-view';
 import { presentTreatmentFlow, type FlowDocuments } from './treatment-flow';
 import { mountMunicipalityShare } from './municipality-share';
@@ -86,7 +86,8 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     if (state.mode !== 'treatment_flow' || flow === 'failed') return panelResult(selected, profile, state, region);
     // The documents may still be of the type shown before.
     if (flow === 'loading' || flow.chosen.cancer_type !== state.cancerType) return FLOW_LOADING;
-    return flowResult(presentTreatmentFlow(selected.code, flow, names, region));
+    const shown = presentTreatmentFlow(selected.code, flow, names, region);
+    return flowResult(shown, flowQuality(selected, profile, shown));
   };
   const render = (selected: Municipality, { html, profile }: { html: string; profile: UfProfile }, state: MapState) => {
     const region = listing.immediate_regions[selected.immediate_region];

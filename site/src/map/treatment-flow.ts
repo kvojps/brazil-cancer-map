@@ -1,6 +1,6 @@
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
 import {
-  CANCER_TYPES, DEFAULT_CANCER_TYPE, placeName, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
+  CANCER_TYPES, DEFAULT_CANCER_TYPE, INSUFFICIENT_CSS, placeName, TREND_COLORS, TREND_LABELS, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
 } from './indicator-layer.ts';
 import { originOf, type Phrase } from './presentation.ts';
 
@@ -13,6 +13,30 @@ export interface FlowDestination { municipality: string; percent: number; distan
 /** The bands of the typical distance, decided by the pipeline. */
 export type DistanceBand = 'up_to_50' | 'from_50_to_100' | 'from_100_to_200' | 'over_200';
 
+/** What the map shows for a municipality in the Deslocamento: its band, or not enough data. */
+export type DistanceState = DistanceBand | 'insufficient';
+
+/** Legend order. */
+export const DISTANCE_STATES: DistanceState[] = ['up_to_50', 'from_50_to_100', 'from_100_to_200', 'over_200', 'insufficient'];
+
+export const DISTANCE_LABELS: Record<DistanceState, string> = {
+  up_to_50: 'Até 50 km', from_50_to_100: '50 a 100 km', from_100_to_200: '100 a 200 km', over_200: 'Mais de 200 km',
+  insufficient: TREND_LABELS.insufficient,
+};
+
+/** What precedes the band of a place, never to be read as the Faixa A, B or C of the records. */
+export const DISTANCE_BAND_NAME = 'Faixa de distância';
+
+/** A scale of a single hue, apart from the colors of the Situação and the Tendência. */
+export const DISTANCE_COLORS: Record<DistanceState, string> = {
+  up_to_50: 'var(--distance-up-to-50)', from_50_to_100: 'var(--distance-from-50-to-100)',
+  from_100_to_200: 'var(--distance-from-100-to-200)', over_200: 'var(--distance-over-200)',
+  insufficient: TREND_COLORS.insufficient,
+};
+
+/** The swatch of a band in the legend and beside a result. */
+export const distanceSwatch = (state: DistanceState) => state === 'insufficient' ? INSUFFICIENT_CSS : DISTANCE_COLORS[state];
+
 /** The Deslocamento of an origin. The band comes from the distance before it was rounded. */
 export interface Displacement { typical_distance_km: number; distance_band: DistanceBand }
 
@@ -21,7 +45,7 @@ export type FlowOthers = { percent: number } | { less_than: number } | null;
 
 export interface FlowShares<Destination = FlowDestination> extends Displacement { destinations: Destination[]; others: FlowOthers }
 
-/** Destinations of a whole immediate region, marked when the map of Brazil draws them. */
+/** Destinations of a whole immediate region. The mark of the main ones comes from the time the map of Brazil drew arrows, and stays in the contract. */
 export type RegionalFlow = FlowShares<FlowDestination & { on_national_map: boolean }>;
 
 export type MunicipalFlow =
@@ -41,6 +65,7 @@ export interface TreatmentFlow {
 /** The documents that answer for a cancer type: its own and the one of "Todos os cânceres", for where the first has no data. */
 export interface FlowDocuments { chosen: TreatmentFlow; all: TreatmentFlow }
 
+/** The question of the destinations, in the ficha and in the panel; the reading has `DISPLACEMENT_QUESTION`. */
 export const TREATMENT_FLOW_QUESTION = 'Onde os moradores daqui começam o tratamento?';
 
 /** What the destinations do not say, wherever they are listed. */
@@ -58,6 +83,12 @@ export interface PresentedDestination { code: string | null; name: string; dista
 /** What the distance of a destination adds to its name. */
 export const awayText = ({ distance }: Pick<PresentedDestination, 'distance'>) => distance === null ? '' : `, a ${distance}`;
 
+/** How many destinations a short list shows, the main ones. One more left out would take the line that says so. */
+const MAIN_DESTINATIONS = 3;
+
+/** How many destinations fit where only the main ones do, as in the tooltip and the collapsed summary of a phone. */
+export const mainDestinations = (total: number) => total - MAIN_DESTINATIONS > 1 ? MAIN_DESTINATIONS : total;
+
 /** What the ficha, the summary and the List say about where the residents of a municipality start treatment. */
 export interface TreatmentFlowPresentation {
   /** The type the destinations are of: "all" when the chosen one has no data. */
@@ -69,6 +100,8 @@ export interface TreatmentFlowPresentation {
   origin: string;
   /** The typical distance as a sentence; null with Dado insuficiente. */
   distance: Phrase | null;
+  /** The band of the typical distance in words, with its color on the map; null with Dado insuficiente. */
+  band: { label: string; swatch: string } | null;
   /** The same in a closed row: the figure and what it is. */
   distanceLine: { figure: string; label: string } | null;
   /** Where the distances of the destinations start, when it is not the municipality. */
@@ -125,6 +158,9 @@ function sharesOf(flow: TreatmentFlow, code: string): FlowShares | undefined {
   return entry.origin === 'immediate_region' ? flow.immediate_regions[entry.immediate_region] : undefined;
 }
 
+/** The band the map paints a municipality with. The chosen type alone decides: "Todos os cânceres" never fills in for it on the map. */
+export const distanceState = (flow: TreatmentFlow, code: string): DistanceState => sharesOf(flow, code)?.distance_band ?? 'insufficient';
+
 /** The flow that answers for a municipality: of the chosen type or, when it has no data there, of "Todos os cânceres". */
 export function publishedFlow(code: string, { chosen, all }: FlowDocuments) {
   const substituted = !sharesOf(chosen, code) && sharesOf(all, code) !== undefined;
@@ -160,15 +196,16 @@ export function presentTreatmentFlow(
     regional,
     origin: shares ? origin : `${origin} ${INSUFFICIENT[INDICATOR]!.reassurance}`,
     ...(shares ? typicalDistance(shares) : { distance: null, distanceLine: null }),
+    band: shares ? { label: DISTANCE_LABELS[shares.distance_band], swatch: distanceSwatch(shares.distance_band) } : null,
     distanceNote: regional && shares?.destinations.length ? 'As distâncias dos destinos são medidas do centro da região, e não do seu município.' : null,
     destinations,
     basis: valueBasisText(valuePeriod(flow)),
   };
 }
 
-/** Says that a type has data in only some immediate regions, so that the empty ones are not read as places without treatment. */
+/** Says that a type has data in only some immediate regions, so that the others are not read as places where nobody travels. */
 export function coverageNotice(flow: TreatmentFlow, regions: number): string | null {
   const shown = Object.keys(flow.immediate_regions).length;
   if (flow.cancer_type === DEFAULT_CANCER_TYPE || shown >= regions) return null;
-  return `Neste tipo de câncer, só ${shown} das ${regions} regiões do Brasil têm casos suficientes para mostrar. As outras ficam sem seta nem ponto.`;
+  return `Neste tipo de câncer, só ${shown} das ${regions} regiões do Brasil têm casos suficientes para mostrar. Nas outras há Dado insuficiente, que não quer dizer distância curta.`;
 }

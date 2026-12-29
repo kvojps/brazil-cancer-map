@@ -502,7 +502,7 @@ test('native 200% zoom keeps scripted controls reachable and preserves normal sc
 });
 
 for (const [width, height] of [[390, 844], [320, 568]]) {
-  test(`the arrows and their notice fit the screen at ${width} × ${height}, chosen from Filtros`, async () => {
+  test(`the bands and their notice fit the screen at ${width} × ${height}, chosen from Filtros`, async () => {
     const page = await open({ viewport: { width, height } }, '/?tipo=cervix');
     try {
       await filtersReady(page);
@@ -511,7 +511,7 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       await page.waitForURL(/modo=fluxo/);
       await page.locator('.filters-close').click();
       await page.locator('#indicator-caveat', { hasText: 'só 91 das 510 regiões' }).waitFor();
-      assert.match(await page.locator('[data-filter-summary]').textContent(), /Onde começam o tratamento$/);
+      assert.match(await page.locator('[data-filter-summary]').textContent(), /Deslocamento para tratamento$/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height);
       assert.equal(await noHorizontalScroll(page), true);
       const legend = await box(page, '.legend-corner');

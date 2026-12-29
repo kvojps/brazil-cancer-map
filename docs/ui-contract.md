@@ -9,8 +9,8 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 
 - O Mapa inicial abre com o Brasil inteiro, até 60 dias × Todos os cânceres ×
   “Como está hoje”, sem seleção ou painel vazio. No seletor Leitura e na
-  legenda sem JavaScript, “Como está hoje” também vem primeiro. “Onde começam
-  o tratamento” vem por último e, fora do até 60 dias, fica desabilitada com o
+  legenda sem JavaScript, “Como está hoje” também vem primeiro. “Deslocamento
+  para tratamento” vem por último e, fora do até 60 dias, fica desabilitada com o
   motivo na própria opção. A busca fica no cabeçalho de todas
   as páginas. A navegação principal reúne Mapa, Municípios por UF e Como
   calculamos. O índice fica em `/municipios/`.
@@ -59,6 +59,10 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Hachura da faixa C: linha escura e linha clara | `rgba(0,0,0,.6)` e `rgba(255,255,255,.4)` | iguais |
 | Fundo do mapa | `#f6f7f9` | `#12171d` |
 | Divisas dos municípios e territórios | `#fff` | `#12171d` |
+| Deslocamento: Até 50 km | `#f9cdb4` | `#4d2a14` |
+| Deslocamento: 50 a 100 km | `#f79f6c` | `#8b4b24` |
+| Deslocamento: 100 a 200 km | `#bd5700` | `#db804a` |
+| Deslocamento: Mais de 200 km | `#5f2901` | `#ffd8c3` |
 | Setas e pontos do Fluxo de tratamento | `#374151` | `#dfe3e8` |
 | Contorno das setas e dos pontos | `#fff` | `#12171d` |
 | Situação: Menos de 25% | `#f7de72` | `#ecd660` |
@@ -81,13 +85,21 @@ exagera a diferença entre tons muito escuros, a linha que mais se destaca
 também precisa de contraste de 2:1 com a classe. Dado insuficiente fica
 fora da regra: só tem pontos.
 
-As setas do Fluxo de tratamento têm cor neutra, que não lembra classe
-nenhuma, e contorno de 1 px. A cor tem contraste de pelo menos 4,5:1 com a
-terra (`--soft`), com o fundo do mapa e com o contorno. A espessura cresce
+As faixas do Deslocamento são quatro tons de um só matiz, perto de 50° em
+OKLCH. Ficam a pelo menos 8 entre si, do âmbar de “piorando” e do amarelo de
+“menos de 25%”, e a pelo menos 6 de Dado insuficiente, que tem pontos. O azul
+fica livre para os serviços habilitados. Esta leitura não tem hachura: a
+ressalva da Faixa C vem em texto.
+
+As setas do Fluxo de tratamento só aparecem com um município selecionado, e
+só as dele. Têm cor neutra, que não lembra classe nem faixa, e contorno de
+1,5 px. A cor tem contraste de pelo menos 4,5:1 com a terra sem dado
+(`--soft`), com o fundo do mapa e com o contorno. Nenhuma cor sozinha se
+destaca das quatro faixas: em cada uma, a seta ou o seu contorno, o que mais
+se destaca, tem pelo menos 4,5:1. A espessura cresce
 com a porcentagem e com a aproximação do mapa. As setas mais grossas ficam
-por cima. Onde há um ponto, a seta termina antes dele, para os dois se verem.
-Com um município selecionado, as setas dos outros ficam com 16% de opacidade.
-Cada destino dele tem uma etiqueta de 12 px na cor da superfície, com nome e
+por cima. O contorno do mouse e o da seleção têm borda na cor da superfície.
+Cada destino tem uma etiqueta de 12 px na cor da superfície, com nome e
 porcentagem, fora da legenda, do painel e dos controles. As etiquetas não se
 sobrepõem: sem espaço, saem as de menor porcentagem, que continuam no painel
 e voltam ao aproximar o mapa. A região do dado regional tem contorno mais
@@ -117,7 +129,7 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 - Filtros mostra o recorte vigente e abre uma folha não modal de até 50% da
   altura, com `popover="manual"`, seletores nativos de 44 px e atualização
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
-  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Onde começam o tratamento”, mostra a seta, o ponto e o que a espessura diz, sem classes nem Faixa C, e a frase da linha reta fica no ⓘ. Mapa/Lista
+  a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Deslocamento para tratamento”, mostra a pergunta, o período, as quatro faixas e Dado insuficiente, sem Faixa C, e a frase da linha reta fica no ⓘ, que com seleção explica também as setas. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
@@ -142,8 +154,9 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   sem JavaScript. Selecionar um município reduz apenas a largura do mapa.
 - Legenda no canto inferior esquerdo, com período, classes, acesso à
   explicação completa e, sem seleção, a pergunta do Indicador em “Como está
-  hoje” e em “Onde começam o tratamento”, e a frase correspondente à Leitura.
-  O seletor Leitura tem 248 px, para caber “Onde começam o tratamento”. A ressalva de 18 rem fica sob os filtros sem redimensionar
+  hoje” e em “Deslocamento para tratamento”, e a frase correspondente à Leitura.
+  Nessa última, a frase da linha reta continua com seleção, e a legenda ganha a seta e o ponto. O aviso de tipo com dado em poucas regiões tem texto na cor principal, peso 500 e barra lateral.
+  O seletor Leitura tem 272 px, para caber “Deslocamento para tratamento”. A ressalva de 18 rem fica sob os filtros sem redimensionar
   o mapa e entra no fluxo da Lista. O enquadramento reserva legenda e
   ressalva com a menor perda de zoom. A legenda usa ajuda de 24 px no
   desktop e 44 px no celular.
@@ -171,9 +184,11 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
   cabem em uma linha a 390 px, e o que não couber na altura rola dentro dele. Dado insuficiente
   substitui o valor por texto e pontos. Nesse caso, a Faixa C passa para o
-  Eixo aberto, junto da Tendência da UF e da Ação. Em “Onde começam o
-  tratamento”, a lista de destinos ocupa o lugar da frase, da Situação e da
-  Tendência. Mortalidade traz taxa e
+  Eixo aberto, junto da Tendência da UF e da Ação. Em “Deslocamento para
+  tratamento”, a frase é a da distância típica, seguida da faixa com a sua cor, e a
+  lista de destinos ocupa o lugar da Situação e da Tendência. No resumo recolhido,
+  a faixa fica na linha da distância, o número tem 24 px e a ressalva da Faixa C,
+  12 px, para sobrar mapa. O aviso da Faixa C não tem amostra de hachura. Mortalidade traz taxa e
   Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
   tem Situação e explica a série curta. A ressalva integral da próstata
   aparece no resumo e nos detalhes. O bloco é igual com os detalhes abertos,
@@ -229,9 +244,9 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   demais divisas permanecem, conforme a [spec](spec.md#111-mapa-inicial).
   O mouse contorna o território inteiro, ou só o município com dado
   próprio ou Dado insuficiente. A seleção contorna só o município e, em
-  “Onde começam o tratamento”, também a região do dado regional.
+  “Deslocamento para tratamento”, também a região do dado regional.
 - **Enquadramento:** escolher um município no mapa conserva o zoom. Só em
-  “Onde começam o tratamento” a escolha ajusta o mapa à origem e a todos os
+  “Deslocamento para tratamento” a escolha ajusta o mapa à origem e a todos os
   destinos publicados, com 44 px de margem para as etiquetas, descontando
   painel e controles. As condições estão na [spec](spec.md#111-mapa-inicial).
 - “Compartilhar” é secundário e fica junto de “Ver detalhes” no resumo,
@@ -263,13 +278,13 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   `aria-expanded` no controle da linha. “Dados em lista” e a legenda da
   tabela ficam disponíveis a leitores de tela.
 - Em “Como está hoje”, a pergunta do Indicador fica visível acima do período.
-- Em “Onde começam o tratamento”, as colunas são origem do dado, principal
-  destino, % dos casos, todos os destinos e período, com a pergunta “Onde os
-  moradores daqui começam o tratamento?”. A linha estreita fechada exibe nome,
+- Em “Deslocamento para tratamento”, as colunas são origem do dado, principal
+  destino, % dos casos, todos os destinos e período, com a pergunta “Quanto
+  os moradores se deslocam para começar o tratamento?”. A linha estreita fechada exibe nome,
   principal destino e porcentagem em 20 px, sem cor de classe; “Todos os
   cânceres” e “Dado da região” vêm antes do destino quando se aplicam. O ⌄
   expande os demais campos. Sem dado, exibe “Dado insuficiente” e “—”.
-  O aviso de regiões sem seta aparece só no Mapa.
+  O aviso de poucas regiões com dado aparece só no Mapa.
 - A barra mantém UF e contagem, com período da Tendência ou Referência e
   ano do valor à vista. “Como ler esta lista” reúne as notas e a Faixa C.
   No celular, a rolagem é interna e permite alcançar a última linha e

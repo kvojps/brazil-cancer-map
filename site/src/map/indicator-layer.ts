@@ -396,7 +396,7 @@ export function noStatusNote(layer: Pick<IndicatorLayer, 'has_status'> & { indic
   return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação: “Como está hoje” não está disponível, para não comparar taxas entre municípios. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
 }
 
-/** The notes shown beside the cancer type selector for a layer. The arrows have no classes to explain. */
+/** The notes shown beside the cancer type selector for a layer. The Deslocamento has no classes to explain. */
 export function cancerTypeNotes(layer: Pick<IndicatorLayer, "cancer_type" | "has_status"> & { indicator?: string }, mode?: MapMode): string[] {
   const notes: string[] = [];
   if (layer.cancer_type === ALL_CANCERS) notes.push(ALL_CANCERS_NOTE);
@@ -455,10 +455,10 @@ export function trendPeriodText(period: Period): string {
 
 /** The Leituras of the map. Code that depends on one covers them all, so the type check reports a new one it does not treat. */
 export type MapMode = ClassMode | "treatment_flow";
-/** The Leituras that give each municipality a class; the Fluxo de tratamento, in arrows, gives none. */
+/** The Leituras that give each municipality a class; the Deslocamento gives it a band of distance, from its own documents. */
 export type ClassMode = "trend" | "status";
 /** The name of each Leitura, in the order of its selector. */
-export const MODE_LABELS: Record<MapMode, string> = { status: "Como está hoje", trend: "Tendência", treatment_flow: "Onde começam o tratamento" };
+export const MODE_LABELS: Record<MapMode, string> = { status: "Como está hoje", trend: "Tendência", treatment_flow: "Deslocamento para tratamento" };
 /** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (spec, section 9). */
 export type StatusClass = "below_25" | "from_25_to_50" | "from_50_to_reference" | "reached";
 export type StatusState = StatusClass | "insufficient";

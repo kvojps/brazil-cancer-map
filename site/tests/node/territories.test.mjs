@@ -108,6 +108,14 @@ const listing = JSON.parse(readFileSync(new URL('../../public/dados/municipaliti
 const places = createTerritories(topology);
 const codeOf = (name, uf) => listing.municipalities.find(place => place.name === name && place.uf === uf).code;
 
+test('the documents of the Deslocamento join the same territories as the layer they share the origins with', () => {
+  const read = path => JSON.parse(readFileSync(new URL(`../../public/dados/${path}`, import.meta.url), 'utf8'));
+  const territories = createTerritories(read('municipalities.topojson'));
+  for (const type of ['all', 'lung']) {
+    assert.deepEqual(territories.boundaries(read(`treatment_flow/${type}.json`)), territories.boundaries(read(`map/within_60_days/${type}.json`)), type);
+  }
+});
+
 test('the point of a municipality falls on its mainland, not between it and its islands', () => {
   // Vitória includes Trindade, 1,100 km into the ocean: the middle of its box is at sea.
   const [longitude, latitude] = places.municipalityPoint(codeOf('Vitória', 'ES'));

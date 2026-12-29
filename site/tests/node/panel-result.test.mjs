@@ -230,7 +230,9 @@ test('the Fluxo de tratamento takes the place of the number: question, typical d
   assert.equal(result.basis, 'Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
   assert.equal(phraseText(result.phrase), TYPICAL, 'nothing of the 60 dias');
   assert.deepEqual(result.readings, []);
-  assert.equal(spokenResult('Balsas (MA)', result), `Balsas (MA): ${TYPICAL} Imperatriz (MA), a 300 km: 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.`);
+  assert.equal(result.band.label, 'Mais de 200 km');
+  assert.equal(result.warning, null);
+  assert.equal(spokenResult('Balsas (MA)', result), `Balsas (MA): ${TYPICAL} Faixa de distância: Mais de 200 km. Imperatriz (MA), a 300 km: 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.`);
 });
 
 test('a regional flow and one of "Todos os cânceres" say so before the destinations', () => {
@@ -241,6 +243,15 @@ test('a regional flow and one of "Todos os cânceres" say so before the destinat
   assert.equal(result.distanceNote, 'As distâncias dos destinos são medidas do centro da região, e não do seu município.');
   assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA)', distance: '280 km', percent: '80%' });
   assert.equal(result.basis, 'Casos tratados com quimioterapia ou radioterapia em 2022–2024.', 'the origin is not said twice');
+});
+
+test('the caveat of the band C, which the Deslocamento does not hatch, is said in text and only over a result', () => {
+  const names = { 210140: { name: 'Balsas', uf: 'MA' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  const document = entry => ({ cancer_type: 'all', period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 210140: entry }, immediate_regions: { 1: REGION } });
+  const shown = entry => presentTreatmentFlow('210140', { chosen: document(entry), all: document(entry) }, names, 'Balsas');
+  assert.match(flowResult(shown(REGIONAL), 'C').warning, /^Faixa C\. Muitos casos estão sem informação de tratamento/);
+  assert.equal(flowResult(shown(REGIONAL), 'B').warning, null);
+  assert.equal(flowResult(shown({ origin: 'insufficient' }), 'C').warning, null);
 });
 
 test('a flow without data in either type shows Dado insuficiente and explains it', () => {

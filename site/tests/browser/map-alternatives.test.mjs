@@ -305,10 +305,11 @@ test('the Fluxo de tratamento loads only with its reading and its failure keeps 
     await page.waitForURL(/modo=fluxo/);
     const retry = page.locator('#retry-flow');
     await retry.waitFor();
-    assert.match(await page.locator('#flow-status').textContent(), /Não foi possível carregar os destinos do tratamento/);
+    assert.match(await page.locator('#flow-status').textContent(), /Não foi possível carregar as distâncias e os destinos do tratamento/);
     assert.equal(await page.locator('#data-status').textContent(), '', 'the layer did not fail');
     assert.equal(await page.locator('#retry-data').isVisible(), false);
     assert.equal(await page.locator('.map canvas').isVisible(), true);
+    assert.equal(await page.locator('.legend-corner').isVisible(), false, 'a neutral map has no colors to explain');
     await page.locator('#municipality-search').fill('Recife PE');
     await page.locator('#municipality-results button').click();
     await page.locator('.result-value').waitFor();
@@ -329,7 +330,9 @@ test('the Fluxo de tratamento loads only with its reading and its failure keeps 
   } finally { await page.close(); }
 });
 
-test('the reading of the arrows has its own legend, belongs to the 60 dias and follows the history', async () => {
+const BANDS = ['Até 50 km', '50 a 100 km', '100 a 200 km', 'Mais de 200 km', 'Dado insuficiente'];
+
+test('the Deslocamento has its own legend, belongs to the 60 dias and follows the history', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     await page.goto(`${base}/`);
@@ -342,9 +345,9 @@ test('the reading of the arrows has its own legend, belongs to the 60 dias and f
     const corner = page.locator('.legend-corner');
     await corner.waitFor();
     const text = await corner.innerText();
-    for (const part of ['Primeiro tratamento em 2022–2024', 'Começam em outra região', 'Começam na própria região',
-      'As setas ligam os municípios em linha reta; não mostram o trajeto.']) assert.ok(text.includes(part), part);
-    assert.doesNotMatch(text, /Faixa C|Dado insuficiente|Menos de 25%/);
+    for (const part of ['Quanto os moradores se deslocam para começar o tratamento?', 'Distância típica 2022–2024', ...BANDS,
+      'Distância em linha reta; não mostra o trajeto.']) assert.ok(text.includes(part), part);
+    assert.doesNotMatch(text, /Faixa C|Começam|Menos de 25%/, 'neither hatching nor arrows without a selection');
     await page.locator('.legend-corner-more').click();
     assert.equal(await page.locator('#legend-full .flow-legend').isVisible(), true);
     for (const part of ['.status-legend', '.trend-legend', '.quality', '.legend-method']) assert.equal(await page.locator(`#legend-full ${part}`).isVisible(), false, part);
@@ -355,7 +358,7 @@ test('the reading of the arrows has its own legend, belongs to the 60 dias and f
     assert.equal(await page.locator('#map-reading').inputValue(), 'trend');
     const option = page.locator('#map-reading option[value="treatment_flow"]');
     assert.equal(await option.evaluate(element => element.disabled), true);
-    assert.equal(await option.textContent(), 'Onde começam o tratamento — Disponível no indicador Até 60 dias.');
+    assert.equal(await option.textContent(), 'Deslocamento para tratamento — Disponível no indicador Até 60 dias.');
     await page.goBack();
     await page.waitForURL(`${base}/?modo=fluxo`);
     assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
@@ -366,20 +369,21 @@ test('the reading of the arrows has its own legend, belongs to the 60 dias and f
   } finally { await page.close(); }
 });
 
-test('the arrows keep their legend and their notice when the layer of the 60 dias fails', async () => {
+test('the bands keep their colors, their legend and their notice when the layer of the 60 dias fails', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     let failing = true;
     await page.route('**/map/within_60_days/lung.json', route => failing ? route.fulfill({ status: 503, body: '' }) : route.continue());
-    await page.goto(`${base}/?tipo=lung&modo=fluxo`);
+    await page.goto(`${base}/?tipo=lung&modo=fluxo&theme=light`);
     const retry = page.locator('#retry-data');
     await retry.waitFor();
     const corner = page.locator('.legend-corner');
     const explained = async when => {
       await corner.waitFor();
       const text = await corner.innerText();
-      for (const part of ['Primeiro tratamento em 2022–2024', 'Começam em outra região', 'Começam na própria região']) assert.ok(text.includes(part), `${when}: ${part}`);
-      assert.doesNotMatch(text, /Faixa C|Dado insuficiente|Menos de 25%/, when);
+      for (const part of ['Distância típica 2022–2024', ...BANDS]) assert.ok(text.includes(part), `${when}: ${part}`);
+      assert.doesNotMatch(text, /Faixa C|Menos de 25%/, when);
+      assert.ok(await painted(page, [0xf9, 0xcd, 0xb4], count => count > 1000), `${when}: the first band is on the map`);
       assert.match(await page.locator('#indicator-caveat').textContent(), /só \d+ das 510 regiões/, when);
       await page.locator('.legend-corner-more').click();
       assert.equal(await page.locator('#legend-full .flow-legend').isVisible(), true, when);
@@ -410,12 +414,11 @@ test('the arrows keep their legend and their notice when the layer of the 60 dia
   } finally { await page.close(); }
 });
 
-test('the arrows are drawn on the map in both themes and leave with their reading', async () => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  // Pixels of the arrow color over the country, clear of the legend and the controls.
-  const arrowPixels = async color => {
-    const image = (await page.screenshot({ clip: { x: 300, y: 160, width: 620, height: 620 } })).toString('base64');
-    return page.evaluate(async ([image, color]) => {
+/** Whether enough pixels of a color are over the country, clear of the legend and the controls. */
+async function painted(page, color, enough) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const image = (await page.screenshot({ clip: { x: 300, y: 160, width: 560, height: 620 } })).toString('base64');
+    const pixels = await page.evaluate(async ([image, color]) => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
       const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
       context.drawImage(bitmap, 0, 0);
@@ -424,24 +427,39 @@ test('the arrows are drawn on the map in both themes and leave with their readin
       for (let i = 0; i < data.length; i += 4) if (color.every((channel, c) => Math.abs(data[i + c] - channel) <= 6)) count++;
       return count;
     }, [image, color]);
-  };
-  const drawn = async (color, enough) => {
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (enough(await arrowPixels(color))) return true;
-      await page.waitForTimeout(250);
-    }
-    return false;
-  };
-  const LIGHT = [0x37, 0x41, 0x51];
-  const DARK = [0xdf, 0xe3, 0xe8];
+    if (enough(pixels)) return true;
+    await page.waitForTimeout(250);
+  }
+  return false;
+}
+
+test('the bands paint the map in both themes, and the arrows are only those of a selection', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const LIGHT = { bands: [[0xf9, 0xcd, 0xb4], [0xf7, 0x9f, 0x6c], [0xbd, 0x57, 0x00], [0x5f, 0x29, 0x01]], arrow: [0x37, 0x41, 0x51] };
+  const DARK = { bands: [[0x4d, 0x2a, 0x14], [0x8b, 0x4b, 0x24], [0xdb, 0x80, 0x4a], [0xff, 0xd8, 0xc3]], arrow: [0xdf, 0xe3, 0xe8] };
+  const everyBand = async ({ bands }) => { for (const color of bands) assert.ok(await painted(page, color, count => count > 1000), String(color)); };
   try {
     await page.goto(`${base}/?modo=fluxo&theme=light`);
     await waitForData(page);
-    assert.ok(await drawn(LIGHT, count => count > 2000), 'light');
+    await everyBand(LIGHT);
+    assert.ok(await painted(page, LIGHT.arrow, count => count < 100), 'no arrows on the map of Brazil');
+    const corner = page.locator('.legend-corner');
+    // Balsas (MA), with destinations in other cities.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '210140' })));
+    await page.locator('.panel-result .flow-destinations').waitFor();
+    assert.ok(await painted(page, LIGHT.arrow, count => count > 500), 'its arrows');
+    for (const part of [...BANDS, 'Começam em outro município', 'Distância em linha reta; não mostra o trajeto.']) assert.ok((await corner.innerText()).includes(part), part);
     await page.locator('.theme-switcher').click();
-    assert.ok(await drawn(DARK, count => count > 2000), 'dark, without reloading');
+    assert.ok(await painted(page, DARK.arrow, count => count > 500), 'dark, without reloading');
+    await page.locator('[data-clear-profile]').click();
+    assert.ok(await painted(page, DARK.arrow, count => count < 100), 'gone with the selection');
+    assert.doesNotMatch(await corner.innerText(), /Começam/);
+    await page.locator('.identity').click();
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await waitForData(page);
+    await everyBand(DARK);
     await page.locator('#map-reading').selectOption('trend');
     await waitForData(page);
-    assert.ok(await drawn(DARK, count => count < 200), 'no arrows on the Tendência');
+    assert.ok(await painted(page, DARK.bands[2], count => count < 100), 'no bands on the Tendência');
   } finally { await page.close(); }
 });

@@ -13,6 +13,8 @@ const TEXTURED_FLOOR = 6;
 
 const TREND_TOKENS = ['--trend-improving', '--trend-worsening', '--trend-stable', '--trend-no-clear-direction', '--insufficient'];
 const STATUS_TOKENS = ['--status-below-25', '--status-from-25-to-50', '--status-from-50-to-reference', '--status-reached', '--insufficient'];
+/** The bands of the Deslocamento: a scale that also keeps apart from the amber and the yellow of the other readings, its neighbours in hue. */
+const DISTANCE_TOKENS = ['--distance-up-to-50', '--distance-from-50-to-100', '--distance-from-100-to-200', '--distance-over-200'];
 /** The two readings share a page over time: "menos de 25%" must not read as "piorando" after a mode change. */
 const ACROSS_READINGS = ['--status-below-25', '--trend-worsening'];
 /** Insufficient data always carries its dots, so it may sit on the floor. */
@@ -26,6 +28,10 @@ const TEXTURED_TOKEN = '--insufficient';
 const HATCH_TOKEN = '--quality-hatch';
 const HATCH_EDGE_TOKEN = '--quality-hatch-edge';
 const HATCH_CONTRAST = 2;
+
+/** The arrows cross every band. Whichever stands out more, the arrow or its outline, must reach this contrast ratio. */
+const ARROW_TOKENS = ['--flow-arrow', '--flow-arrow-edge'];
+const ARROW_CONTRAST = 4.5;
 
 /** Machado, Oliveira and Fernandes (2009), severity 1, applied to linear RGB. */
 const VISION_MATRICES = {
@@ -132,13 +138,23 @@ function checkHatch(tokens) {
   return failures;
 }
 
+/** The bands where neither the arrow nor its outline stands out. */
+function checkArrows(tokens) {
+  return DISTANCE_TOKENS.flatMap(token => {
+    const contrast = Math.max(...ARROW_TOKENS.map(line => contrastRatio(tokens[line], tokens[token])));
+    return contrast < ARROW_CONTRAST ? [`${ARROW_TOKENS[0]} over ${token} (contrast): ${contrast.toFixed(2)} < ${ARROW_CONTRAST}`] : [];
+  });
+}
+
 /**
  * Every tone that falls short of the decision: classes shown together, the yellow against
- * the amber, and the hatch over each class. Empty when all pass.
+ * the amber, each band against both, the hatch over each class and the arrows over each band. Empty when all pass.
  */
 export function checkMapTones(tokens) {
-  const failures = checkHatch(tokens);
-  for (const group of [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS]) {
+  const failures = [...checkHatch(tokens), ...checkArrows(tokens)];
+  const groups = [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS, [...DISTANCE_TOKENS, TEXTURED_TOKEN],
+    ...DISTANCE_TOKENS.map(token => [token, '--status-below-25']), ...DISTANCE_TOKENS.map(token => [token, '--trend-worsening'])];
+  for (const group of groups) {
     group.forEach((first, index) => {
       for (const second of group.slice(index + 1)) {
         const minimum = first === TEXTURED_TOKEN || second === TEXTURED_TOKEN ? TEXTURED_FLOOR : TARGET_DISTANCE;

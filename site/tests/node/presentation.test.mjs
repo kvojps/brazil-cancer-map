@@ -121,5 +121,6 @@ test('only a lack of data is reassured, never a result or an adjustment', () => 
 test('the map asks its question only in Como está hoje, and only where there is a Situação', () => {
   assert.equal(mapQuestion('within_60_days', 'status'), 'Dos casos tratados, quantos começaram em até 60 dias?');
   assert.equal(mapQuestion('within_60_days', 'trend'), null);
+  assert.equal(mapQuestion('within_60_days', 'treatment_flow'), 'Quanto os moradores se deslocam para começar o tratamento?');
   assert.equal(mapQuestion('mortality', 'trend'), null);
 });

@@ -527,7 +527,7 @@ test('the arrows as a list, narrow: the main destination closed, and all of them
   try {
     const { municipalities } = await flowOf(page, 'all');
     const { destinations } = municipalities['260010'];
-    assert.equal(await page.locator('.list-question').innerText(), 'Onde os moradores daqui começam o tratamento?');
+    assert.equal(await page.locator('.list-question').innerText(), 'Quanto os moradores se deslocam para começar o tratamento?');
     assert.equal(await page.locator('.table-lede').innerText(), 'Principal destino · casos de 2022–2024');
     const city = 'Afogados da Ingazeira';
     assert.deepEqual(await visibleCells(page, city), ['name', 'destination', 'value', 'more']);

@@ -31,6 +31,8 @@
   --flow-arrow: #374151; --flow-arrow-edge: #fff;
   --status-below-25: #f7de72; --status-from-25-to-50: #e09bb5;
   --status-from-50-to-reference: #1f6fb5; --status-reached: #2a0d4f;
+  --distance-up-to-50: #f9cdb4; --distance-from-50-to-100: #f79f6c;
+  --distance-from-100-to-200: #bd5700; --distance-over-200: #5f2901;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -45,6 +47,8 @@
     --insufficient-dots: #8a9099; --flow-arrow: #dfe3e8; --flow-arrow-edge: #12171d;
     --status-below-25: #ecd660; --status-from-25-to-50: #e09bb5;
     --status-from-50-to-reference: #3f86d6; --status-reached: #e6d6ff;
+    --distance-up-to-50: #4d2a14; --distance-from-50-to-100: #8b4b24;
+    --distance-from-100-to-200: #db804a; --distance-over-200: #ffd8c3;
   }
 }
 :root[data-theme="dark"] {
@@ -59,6 +63,8 @@
   --insufficient-dots: #8a9099; --flow-arrow: #dfe3e8; --flow-arrow-edge: #12171d;
   --status-below-25: #ecd660; --status-from-25-to-50: #e09bb5;
   --status-from-50-to-reference: #3f86d6; --status-reached: #e6d6ff;
+  --distance-up-to-50: #4d2a14; --distance-from-50-to-100: #8b4b24;
+  --distance-from-100-to-200: #db804a; --distance-over-200: #ffd8c3;
 }
 @media (max-width: 767px) {
   :root { --control-height: 44px; --control-text: var(--text-16); --notice-clearance: 4rem; }

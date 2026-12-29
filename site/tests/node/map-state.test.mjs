@@ -154,7 +154,7 @@ test('the Fluxo de tratamento is a reading of the 60 dias for every cancer type,
     assert.equal(mapOption('within_60_days', cancerType, 'treatment_flow').disabled, false);
     assert.notEqual(readMapState(new URLSearchParams({ tipo: cancerType })).mode, 'treatment_flow');
   }
-  assert.equal(filterSummary({ indicator: 'within_60_days', cancerType: 'prostate', mode: 'treatment_flow' }), 'Até 60 dias · Próstata · Onde começam o tratamento');
+  assert.equal(filterSummary({ indicator: 'within_60_days', cancerType: 'prostate', mode: 'treatment_flow' }), 'Até 60 dias · Próstata · Deslocamento para tratamento');
 });
 
 test('another indicator has no Fluxo de tratamento: its default reading takes over and the option says why', () => {
@@ -163,9 +163,9 @@ test('another indicator has no Fluxo de tratamento: its default reading takes ov
     assert.deepEqual(state, { indicator, cancerType: 'all', mode });
     assert.equal(writeMapState(state).has('modo'), false);
     assert.equal(mapOption(indicator, 'all', 'treatment_flow').disabled, true);
-    assert.equal(readingOptionLabel(indicator, 'treatment_flow'), 'Onde começam o tratamento — Disponível no indicador Até 60 dias.');
+    assert.equal(readingOptionLabel(indicator, 'treatment_flow'), 'Deslocamento para tratamento — Disponível no indicador Até 60 dias.');
   }
-  assert.equal(readingOptionLabel('within_60_days', 'treatment_flow'), 'Onde começam o tratamento');
+  assert.equal(readingOptionLabel('within_60_days', 'treatment_flow'), 'Deslocamento para tratamento');
   assert.equal(readingOptionLabel('mortality', 'status'), 'Como está hoje');
 });
 

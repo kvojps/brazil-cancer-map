@@ -67,7 +67,7 @@ function showNotes(layer: IndicatorLayer | undefined, mode: MapState['mode'], fl
   if (caveat) {
     caveat.textContent = mode === 'treatment_flow' ? flowNotice : !layer ? '' : !layer.has_status ? noStatusNote(layer) : layer.indicator === 'hpv' ? `${SHORT_SERIES}: o HPV tem apenas Situação.` : '';
     caveat.hidden = !caveat.textContent;
-    // The notice of the flow is about the arrows: in the List, each row says whose data it shows.
+    // The notice of the flow is about the colors: in the List, each row says whose data it shows.
     caveat.toggleAttribute('data-map-only', mode === 'treatment_flow');
     // With a municipality selected, the panel carries this caveat in full.
     caveat.toggleAttribute('data-in-panel', mode !== 'treatment_flow' && layer?.indicator === 'within_60_days' && !layer.has_status);
@@ -153,19 +153,22 @@ if (container && status) {
       let flowPending = false;
       const flowNotice = () => flow ? coverageNotice(flow.chosen, Object.keys(listing.immediate_regions).length) : null;
       const selection = () => municipalityFromUrl(listing.municipalities, new URL(location.href))?.code;
+      const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
       let drawnSelection: string | undefined;
       const drawFlow = () => {
         drawnSelection = selection();
         paint?.showFlow(flow, drawnSelection);
-        updateFlowLegend(legendCorner!, !!flow && !!drawnSelection && publishedFlow(drawnSelection, flow).entry.origin === 'municipality');
+        const drawn = flow && drawnSelection ? publishedFlow(drawnSelection, flow) : undefined;
+        updateFlowLegend(legend, drawn?.shares && drawn.entry.origin);
       };
       const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { flow } : mapLayer && { layer: mapLayer, mode: current.mode });
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
       let layerPending = false;
-      const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
       const showLegend = () => {
-        legend.full.hidden = legend.corner.hidden = !mapLayer && !flow;
+        legend.full.hidden = !mapLayer && !flow;
+        // A neutral map has no colors to explain.
+        legend.corner.hidden = current.mode === 'treatment_flow' ? !flow : !mapLayer;
         if (mapLayer) updateLegend(legend, mapLayer, current.mode);
         else if (flow) showFlowLegend(legend, current.indicator, flow.chosen);
       };
@@ -180,7 +183,7 @@ if (container && status) {
         municipality.showFlow('loading');
         camera.flowChanged(mode === 'treatment_flow' ? 'loading' : 'none');
         if (mode !== 'treatment_flow') return;
-        flowStatus.textContent = 'Carregando os destinos do tratamento…';
+        flowStatus.textContent = 'Carregando as distâncias e os destinos do tratamento…';
         let message = '';
         try {
           const loaded = await flowDocuments.load(cancerType);
@@ -189,7 +192,7 @@ if (container && status) {
         } catch (error) {
           if (pending !== request) return;
           console.error(error);
-          message = 'Não foi possível carregar os destinos do tratamento. O mapa, a busca e a consulta continuam funcionando.';
+          message = 'Não foi possível carregar as distâncias e os destinos do tratamento. O mapa, a busca e a consulta continuam funcionando.';
         }
         flowPending = false;
         flowStatus.textContent = message;
