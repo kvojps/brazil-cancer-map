@@ -3,6 +3,7 @@
 import csv
 import json
 
+import duckdb
 import pytest
 
 from pipeline.commands.release import export_release, restore_release
@@ -28,7 +29,9 @@ def test_release_rebuilds_every_contract_file_with_source_and_period(tmp_path, f
         "manifest.json": {"indicators": {"example": {"all": block["period"]}}},
         "profiles/AC.json": {"uf": "AC", "indicators": {"example": {"all": block}}},
         "municipalities.topojson": {"type": "Topology", "arcs": [[[0, 1], [-1, 2]]]},
-        "municipalities.json": [{"code": "120001", "name": "Acrelândia"}],
+        "municipalities.json": {
+            "municipalities": [{"code": "120001", "uf": "AC", "immediate_region": "120001"}]
+        },
     }
     for name, document in documents.items():
         (original / name).write_text(json.dumps(document))
@@ -135,6 +138,100 @@ def test_the_nearest_services_have_their_own_table_with_a_row_for_each_municipal
     values = {row["path"]: json.loads(row["value"]) for row in rows}
     assert values['["municipalities", "261570"]'] == nearest
     assert values['["municipalities_with_service"]'] == ["261160"]
+
+
+@pytest.mark.parametrize("format", ["csv", "parquet"])
+def test_the_tables_alone_repeat_the_filters_by_distance_uf_and_missing_service(tmp_path, format):
+    original = tmp_path / "original"
+    (original / "treatment_flow").mkdir(parents=True)
+    # Recife has data of its own; Triunfo and Princesa Isabel show their regions. The region of
+    # Triunfo has the code of a municipality of another UF.
+    listing = [
+        {"code": "261160", "name": "Recife", "uf": "PE", "immediate_region": "260001"},
+        {"code": "261570", "name": "Triunfo", "uf": "PE", "immediate_region": "250010"},
+        {"code": "251230", "name": "Princesa Isabel", "uf": "PB", "immediate_region": "250007"},
+        {"code": "250010", "name": "Água Branca", "uf": "PB", "immediate_region": "250007"},
+    ]
+    far = {"typical_distance_km": 130.5, "distance_band": "from_100_to_200"}
+    documents = {
+        "manifest.json": {},
+        "municipalities.json": {"municipalities": listing},
+        "treatment_flow/all.json": {
+            "municipalities": {
+                "261160": {"typical_distance_km": 0, "distance_band": "up_to_50", "others": {}},
+                "261570": {"origin": "immediate_region", "immediate_region": "250010"},
+                "251230": {"origin": "immediate_region", "immediate_region": "250007"},
+                "250010": {"origin": "insufficient"},
+            },
+            "immediate_regions": {"250010": {**far, "others": {}}, "250007": {**far, "others": {}}},
+        },
+        "nearest_services.json": {
+            "municipalities": {
+                "261160": {"distance_km": 0, "up_to_50_km": True},
+                "261570": {"distance_km": 50.004, "up_to_50_km": False},
+                "251230": {"distance_km": 70.1, "up_to_50_km": False},
+                "250010": {"distance_km": 80.2, "up_to_50_km": False},
+            }
+        },
+    }
+    for name, document in documents.items():
+        (original / name).write_text(json.dumps(document))
+    assets = tmp_path / "release"
+    export_release(original, assets)
+
+    query = f"""
+        WITH flow AS (
+            SELECT uf, path->>0 AS level, path->>1 AS code, path->>2 AS field, value
+            FROM '{assets}/treatment_flow.{format}'
+            WHERE file = 'treatment_flow/all.json'
+        ), bands AS (
+            SELECT level, code, value->>'$' AS band FROM flow WHERE field = 'distance_band'
+        ), shown AS (
+            SELECT code, band FROM bands WHERE level = 'municipalities'
+            UNION ALL
+            SELECT flow.code, band FROM flow JOIN bands
+            ON bands.level = 'immediate_regions' AND bands.code = value->>'immediate_region'
+            WHERE flow.level = 'municipalities' AND field IS NULL
+        )
+        SELECT code FROM shown JOIN '{assets}/nearest_services.{format}' AS nearest
+        ON nearest.path->>0 = 'municipalities' AND nearest.path->>1 = code
+        WHERE uf = 'PE' AND band = 'from_100_to_200' AND value->>'up_to_50_km' = 'false'
+    """
+    with duckdb.connect() as db:
+        assert db.execute(query).fetchall() == [("261570",)]
+        regions = db.execute(
+            f"SELECT DISTINCT path->>1, uf FROM '{assets}/treatment_flow.{format}'"
+            " WHERE path->>0 = 'immediate_regions' ORDER BY ALL"
+        ).fetchall()
+    assert regions == [("250007", "PB"), ("250010", "PE")]
+
+
+def test_the_open_displacement_has_percentages_distances_and_bands_and_no_count(tmp_path):
+    from pipeline.paths import SITE_DATA_DIR
+
+    export_release(SITE_DATA_DIR, tmp_path)
+
+    with duckdb.connect() as db:
+        rows = db.execute(
+            f"""SELECT path->>-1, value FROM '{tmp_path}/treatment_flow.parquet'
+                WHERE path->>0 IN ('municipalities', 'immediate_regions')
+                UNION ALL SELECT 'service', value FROM '{tmp_path}/nearest_services.parquet'
+                WHERE path->>0 = 'municipalities'"""
+        ).fetchall()
+    numbers = set()
+    for field, text in rows:
+        value = json.loads(text)
+        records = value if isinstance(value, list) else [value]
+        for record in records:
+            fields = record if isinstance(record, dict) else {field: record}
+            numbers |= {k for k, v in fields.items() if type(v) in (int, float)}
+    assert numbers == {
+        "percent",
+        "less_than",
+        "distance_km",
+        "typical_distance_km",
+        "radiotherapy_distance_km",
+    }
 
 
 def test_cli_publishes_versioned_assets_and_rejects_oversized_files(tmp_path, monkeypatch):
