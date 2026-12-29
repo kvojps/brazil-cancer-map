@@ -228,6 +228,67 @@ test('away from the Indicador on the map, the rows of Acesso keep every caveat i
   }
 });
 
+test('Garanhuns: the Panorama shows two rows, one at a time, within half its former height', async () => {
+  const page = await openPanel('/municipio/260600-garanhuns/', PHONE);
+  try {
+    await toggle(page).click();
+    await page.locator('#panorama > summary').click();
+    assert.deepEqual(await rows(page, 'panorama').evaluateAll(all => all.map(({ dataset }) => dataset.profileRow)), ['mortality', 'estimated_cases']);
+    const line = subject => row(page, subject).locator('summary').first().innerText();
+    assert.match(await line('estimated_cases'), /^Casos novos estimados\s+19\.790 por ano\s+Na sua UF \(PE\)$/);
+    for (const [subject, action] of Object.entries({ mortality: 'Veja os caminhos de prevenção', estimated_cases: 'Explore as orientações' })) {
+      if (subject !== 'mortality') await row(page, subject).locator('summary').first().click();
+      assert.deepEqual(await openSubjects(page, 'panorama'), [subject]);
+      const text = await page.locator('#panorama').innerText();
+      assert.ok(text.includes(action), subject);
+      assert.equal(text.split(NOTICE).length, 2, 'the notice appears once');
+      const { height } = await box(page, '#panorama');
+      assert.ok(height <= 747, `${subject}: ${height}px`);
+    }
+    assert.match(await line('mortality'), /^Mortalidade\s+[\d,]+ por 100 mil\s+\S/);
+  } finally { await page.close(); }
+});
+
+test('the open mortality row leaves the rate and the Tendência to the block, and keeps the C55 in sight', async () => {
+  const cases = [
+    ['/municipio/160040-mazagao/', /11,09 por 100 mil\s+Dado da região ·\s+Ajuste não calculável$/],
+    ['/municipio/412800-ubirata/', /^Mortalidade\s+Ajuste não calculável$/],
+  ];
+  for (const [path, closed] of cases) {
+    const page = await openPanel(`${path}?tipo=cervix&indicador=mortality`, PHONE);
+    try {
+      await toggle(page).click();
+      assert.deepEqual(await openSubjects(page, 'panorama'), ['mortality']);
+      const onMap = await row(page, 'mortality').innerText();
+      assert.doesNotMatch(onMap, /por 100 mil|Dado insuficiente|Tendência \d{4}/);
+      assert.match(onMap, /A Tendência não foi calculada/);
+      assert.match(onMap, /Estimativa ajustada para registros sem localização definida/);
+      await page.goto(`${base}${path}?tipo=cervix`);
+      await page.locator('.panel-result [class^="result-"]').first().waitFor();
+      await toggle(page).click();
+      await page.locator('#panorama > summary').click();
+      const title = row(page, 'mortality').locator('summary').first();
+      assert.match(await row(page, 'mortality').innerText(), /Ajuste não calculável: faltam registros/);
+      await title.click();
+      assert.match((await title.innerText()).trim(), closed);
+    } finally { await page.close(); }
+  }
+});
+
+test('Back from an Eixo reached by an Ação of the Panorama restores the row that was open', async () => {
+  const page = await openPanel(RECIFE, { width: 1280, height: 800 });
+  try {
+    await page.locator('#panorama > summary').click();
+    await row(page, 'estimated_cases').locator('summary').first().click();
+    await row(page, 'estimated_cases').getByText('Saiba mais', { exact: true }).click();
+    await row(page, 'estimated_cases').getByRole('link', { name: 'Detecção precoce', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#deteccao').open);
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelector('#panorama').open);
+    assert.deepEqual(await openSubjects(page, 'panorama'), ['estimated_cases']);
+  } finally { await page.close(); }
+});
+
 test('the number keeps its 32 px on an ordinary phone and on the low screen of the compact form', async () => {
   for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
     const page = await openPanel(ALCANTARA, viewport);
@@ -364,9 +425,10 @@ test('every card follows the order of the decision: result, Action, series, then
     assertOrder(await card('[data-profile-row="treatment_flow"]'), [/Onde os moradores daqui começam o tratamento\?/, /\([A-Z]{2}\)/, /Outros municípios/, /2022–2024/, /sem contar cirurgias\. Não é indicação de onde se tratar/, /Vai se tratar em outra cidade\?/, /Entenda este número/], 'treatment flow');
     for (const indicator of ['mammography', 'cytopathology']) assertOrder(await card(`[data-indicator="${indicator}"]`), [/Situação em/, /Referência/, /Tendência \d{4}/, /Saiba mais/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], indicator);
     assertOrder(await card('[data-indicator="hpv"]'), [/Cobertura da vacina HPV/, /Situação em/, /Referência/, /Tendência: Série curta/, /Saiba mais/, /Série \d{4}/, /Como calculamos/], 'HPV');
-    assertOrder(await card('[data-indicator="mortality"]'), [/Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], 'mortality');
+    assertOrder(await card('[data-indicator="mortality"]'), [/Mortalidade/, /por 100 mil/, /Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Ver a evolução/, /Entenda este número/], 'mortality');
     assertOrder(await card('article[aria-label="Tabagismo na capital"]'), [/capital do seu estado/, /Situação em/, /Referência/, /Tendência/, /Saiba mais/, /Série \d{4}/, /O que é este número/, /Como calculamos/], 'smoking');
-    assertOrder(await card('article[aria-label="Casos novos estimados"]'), [/Na sua UF/, /Explore as orientações/, /O que é este número/, /Como calculamos/], 'estimated cases');
+    await page.locator('[data-profile-row="estimated_cases"] > summary').first().click();
+    assertOrder(await card('[data-profile-row="estimated_cases"]'), [/Casos novos estimados/, /Na sua UF/, /Na capital do seu estado/, /Explore as orientações/, /Entenda este número/], 'estimated cases');
     assertOrder(await card('article.indicator-card'), [/Este eixo não tem indicador/, /Saiba mais/], 'alternative action');
   } finally { await page.close(); }
 });
