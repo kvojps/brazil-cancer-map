@@ -10,6 +10,13 @@ const readable = html => html.replace(/<[^>]+>/g, '');
 const page = (m) => readFileSync(new URL(`../../dist${municipalityPath(m)}index.html`, import.meta.url), 'utf8');
 before(() => execFileSync('npm', ['run', 'build'], { cwd: new URL('../..', import.meta.url), stdio: 'pipe', maxBuffer: 10 * 1024 * 1024 }));
 
+test('the home page describes itself with the positioning phrase, and a municipal page does not', () => {
+  const description = /<meta name="description" content="([^"]*)"/;
+  const home = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
+  assert.equal(home.match(description)?.[1], 'Veja como está o cuidado com o câncer em cada município do Brasil, e o que pode melhorar.');
+  assert.doesNotMatch(page(listing.municipalities.find(m => m.code === '261160')), description);
+});
+
 const manifest = JSON.parse(readFileSync(new URL('../../public/dados/manifest.json', import.meta.url)));
 test('mammography is rendered from the published profile with its ratio, reference and approved action', {
   skip: !manifest.indicators.mammography && 'Initial SISCAN data load is pending; see docs/spec.md, section 4.',

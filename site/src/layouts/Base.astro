@@ -3,9 +3,11 @@ import "../shared/theme.css";
 import BrandMark from "../components/BrandMark.astro";
 interface Props {
   title: string;
+  /** How search engines and shared links present the page; never shown on screen. */
+  description?: string;
 }
 
-const { title } = Astro.props;
+const { title, description } = Astro.props;
 const SOURCE_CODE_URL = "https://github.com/kvojps/brazil-cancer-map";
 const MAINTAINER_GITHUB_URL = "https://github.com/kvojps";
 const MAINTAINER_LINKEDIN_URL = "https://www.linkedin.com/in/jos%C3%A9-ferreira-43a8071a1/";
@@ -19,6 +21,7 @@ const MAINTAINER_LINKEDIN_URL = "https://www.linkedin.com/in/jos%C3%A9-ferreira-
     <meta name="color-scheme" content="light dark" />
     <link rel="preload" href="/fonts/InterVariable-subset.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
+    {description && <meta name="description" content={description} />}
     <script is:inline>
       // Before the first paint: what JavaScript will compact must not push an anchor out of place.
       document.documentElement.dataset.js = '';

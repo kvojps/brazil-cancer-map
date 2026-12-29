@@ -10,16 +10,16 @@ Os detalhes operacionais, as evidências e as decisões de apresentação ficam 
 
 - **Go.** A lacuna está aberta: não existe mapa municipal, voltado ao cidadão, que junte os quatro Eixos e ligue o dado a uma Ação. Os quatro Eixos têm dado aberto. O que mais se aproxima é o Radar do Câncer (Oncoguia), mas ele só vai até a UF.
 - **Condição do go:** a única coisa que reabriria a decisão é a qualidade do dado, se o dado municipal não se sustentasse em nenhuma UF. A medição confirmou o go: o dado se sustenta em parte das UFs, e o gargalo está no Painel-Oncologia, não no SIM (seção 6.3).
-- **Posicionamento:** "Veja como está o cuidado com o câncer no seu município, e o que você pode fazer."
+- **Posicionamento:** "Veja como está o cuidado com o câncer em cada município do Brasil, e o que pode melhorar."
 - **Diferenciais obrigatórios:** (1) granularidade municipal; (2) todo dado ligado a uma Ação; (3) Tendência no lugar de contagem de óbitos; (4) dados abertos para download e código aberto; (5) os quatro Eixos num lugar só. Sem os dois primeiros, o projeto seria só mais um Radar do Câncer.
 - **Critério para um indicador entrar:** ter uma Ação associada ou justificar por que não tem. Indicadores sem Ação perdem prioridade.
-- **Público:** o site equilibra o cidadão e o público técnico, sem entradas separadas por perfil.
+- **Público:** o site serve ao cidadão, que consulta o próprio município, e também a quem decide, divulga ou pesquisa: gestores, jornalistas e pesquisadores. Todos usam o mesmo mapa e as mesmas consultas, sem entradas separadas por perfil. Os textos municipais continuam falando com o morador.
 - **Tom:** esperança com honestidade. Não se promete melhora onde o dado mostra piora, e não há ranking entre municípios, porque ele é punitivo e instável em municípios pequenos.
 - **Oncoguia:** o site cita e linka o Radar do Câncer como fonte complementar. Uma parceria ativa fica para depois.
 
 ## 2. Identidade, licenças e requisitos de lançamento
 
-- **Nome:** Observatório do Câncer no Brasil. **Subtítulo:** "Dados sobre o câncer no seu município, para entender e agir". O nome abrange os quatro Eixos, sem restringir o projeto ao acesso ao tratamento.
+- **Nome:** Observatório do Câncer no Brasil. **Subtítulo:** a frase do posicionamento (seção 1), usada no README e na descrição da página inicial para buscadores e links compartilhados. Ela não aparece na tela. O nome abrange os quatro Eixos, sem restringir o projeto ao acesso ao tratamento.
 - **Endereço:** o subdomínio gratuito da hospedagem, hoje <https://brazil-cancer-map.kvojps.workers.dev>. Domínio próprio pago não entra no MVP.
 - **Custo zero:** hospedagem, endereço e execução do pipeline não podem gerar custo, e o acesso é gratuito.
 - **Código:** `AGPL-3.0-or-later`. O repositório tem um arquivo `LICENSE` com o texto da AGPL-3.0, a declaração da licença no README e um link para o código-fonte no rodapé do site. Motivo e custo: [ADR 7](adr/0007-licenses.md).
