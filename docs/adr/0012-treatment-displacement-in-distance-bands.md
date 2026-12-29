@@ -20,7 +20,7 @@ Tratar-se fora do próprio município continua neutro. O peso está na distânci
 
 ## Alternativas consideradas
 
-As três formas de mapa foram comparadas num protótipo no mapa real, que não foi versionado.
+As três formas de mapa foram comparadas num protótipo descartável no mapa real.
 
 - **Faixas com as setas do Brasil por cima:** descartada. As setas cobrem as cores no Sul, no Sudeste e no litoral do Nordeste.
 - **Só os lugares acima de 50 km, em duas cores, com e sem serviço perto:** descartada como mapa, porque 60 km e 400 km ficam iguais. A separação ficou no filtro.
