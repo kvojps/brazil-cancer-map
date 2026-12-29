@@ -69,6 +69,8 @@ export interface TreatmentFlowPresentation {
   origin: string;
   /** The typical distance as a sentence; null with Dado insuficiente. */
   distance: Phrase | null;
+  /** The band of the typical distance; null with Dado insuficiente. */
+  band: DistanceBand | null;
   /** The same in a closed row: the figure and what it is. */
   distanceLine: { figure: string; label: string } | null;
   /** Where the distances of the destinations start, when it is not the municipality. */
@@ -160,6 +162,7 @@ export function presentTreatmentFlow(
     regional,
     origin: shares ? origin : `${origin} ${INSUFFICIENT[INDICATOR]!.reassurance}`,
     ...(shares ? typicalDistance(shares) : { distance: null, distanceLine: null }),
+    band: shares?.distance_band ?? null,
     distanceNote: regional && shares?.destinations.length ? 'As distâncias dos destinos são medidas do centro da região, e não do seu município.' : null,
     destinations,
     basis: valueBasisText(valuePeriod(flow)),

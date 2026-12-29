@@ -263,6 +263,17 @@ sys.exit(bool(differences))
 FLOW
 ```
 
+## Serviço mais próximo
+
+As versões posteriores a `data-2026-12-28` trazem `nearest_services.csv` e `nearest_services.parquet`, do CNES. Não dependem do Tipo de câncer.
+
+| `path` | `value` |
+|---|---|
+| `["municipalities", "<código>"]` | `distance_km`: quilômetros em linha reta até o serviço habilitado mais próximo, inclusive os só de radioterapia, com três casas. `up_to_50_km`: se ele fica a até 50 km, conforme a distância sem arredondar. `radiotherapy_distance_km`: distância da radioterapia mais próxima. |
+| `["municipalities_with_service"]` | Códigos dos municípios com serviço habilitado. |
+
+O valor é sempre do próprio município, mesmo quando a distância típica é da região. Para refazer, use o estado de `cnes`: `facilities.parquet` traz os serviços e `centers.geojson`, os centros dos municípios.
+
 ## Nível 3 — Refazer a partir das Fontes
 
 Em um clone separado, prepare Python 3.14+, `uv`, Node 24, espaço para os insumos e os pré-requisitos de [cada Fonte](data-sources.md). Instale Chromium (`uv run playwright install chromium` ou `CHROMIUM_PATH`) para baixar os agregados oficiais do HPV, obtenha o arquivo local do Vigitel com `./download-vigitel.sh` ou `VIGITEL_INPUT_PATH` e confira a edição transcrita do INCA.

@@ -201,6 +201,8 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 - **Onde os moradores começam o tratamento:** a frase da distância típica abre
   a linha, com o número em destaque como nas outras frases. Cada destino traz a
   distância depois do nome (“Recife (PE), a 325 km”) e a porcentagem à direita.
+  Entre a frase e os destinos fica o serviço habilitado mais próximo e, depois
+  deles, a radioterapia mais próxima, em texto comum.
   Fechada: distância típica em 16 px e, em 14 px, o que ela é e o principal
   destino com a porcentagem.
 - **Onde se tratar:** cada serviço ocupa duas linhas, nome e depois

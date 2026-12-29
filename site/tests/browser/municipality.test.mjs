@@ -46,6 +46,7 @@ test('without JavaScript every row and every detail of the Acesso opens, and non
     }
     assert.equal(await section.locator('table').isVisible(), true);
     assert.match(await section.innerText(), /Recife \(PE\), seu município\s+(mais de )?\d+%/);
+    assert.match(await section.innerText(), /Há serviço habilitado no seu município\.[\s\S]*Há radioterapia habilitada no seu município\./);
     assert.equal(await page.locator('#acesso').getByText('Informação geral.').count(), 1);
   } finally { await page.close(); }
 });

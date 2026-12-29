@@ -5,31 +5,41 @@ import SubjectRow from './SubjectRow.astro';
 import { travelAction } from '../content/actions';
 import { flowLine } from '../profile/access-rows';
 import { TREND_LABELS, type MunicipalityNames } from '../map/indicator-layer';
+import { presentNearestService, type NearestServices } from '../map/nearest-service';
 import { awayText, presentTreatmentFlow, TREATMENT_FLOW_NOTE, TREATMENT_FLOW_NOTES, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
 interface Props {
   flows: Record<string, TreatmentFlow>;
+  nearestServices: NearestServices;
   code: string;
   cancerType: string;
   municipalities: MunicipalityNames;
   regionName: string;
   updatedAt: string;
 }
-const { flows, code, cancerType, municipalities, regionName, updatedAt } = Astro.props;
+const { flows, nearestServices, code, cancerType, municipalities, regionName, updatedAt } = Astro.props;
 const chosen = flows[cancerType]!;
 const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipalities, regionName);
+const nearest = presentNearestService(nearestServices.municipalities[code]!, shown);
+const { period } = nearestServices;
 ---
 <SubjectRow subject="treatment_flow" indicator="treatment_flow" title={TREATMENT_FLOW_QUESTION} line={flowLine(shown)}>
   {shown.substitution && <p class="in-result"><strong>{shown.substitution}</strong></p>}
   {shown.destinations.length ? <>
     <p class="in-result">{shown.regional ? <strong>{shown.origin}</strong> : shown.origin}</p>
     <p class="row-phrase in-result">{shown.distance!.before}<span class="row-value">{shown.distance!.figure}</span>{shown.distance!.after}{shown.distance!.detail}</p>
+    <p>{[nearest.sentence, nearest.note].filter(Boolean).join(' ')}</p>
     <ul class="flow-destinations in-result">{shown.destinations.map(({ name, distance, percent }) => <li><span>{name}{awayText({ distance })}</span> <strong>{percent}</strong></li>)}</ul>
     {shown.distanceNote && <p class="in-result">{shown.distanceNote}</p>}
     <p class="in-result">{shown.basis}</p>
-  </> : <p class="in-result"><strong>{TREND_LABELS.insufficient}.</strong> {shown.origin}</p>}
+  </> : <>
+    <p class="in-result"><strong>{TREND_LABELS.insufficient}.</strong> {shown.origin}</p>
+    <p>{nearest.sentence}</p>
+  </>}
+  <p>{nearest.radiotherapy}</p>
   <p>{TREATMENT_FLOW_NOTE}</p>
   <RowAction action={travelAction} rights />
   <RowExplanation title={TREATMENT_FLOW_QUESTION} cancerType={cancerType} source={chosen.source} updatedAt={updatedAt} methodology="onde-comecam-o-tratamento">
     {TREATMENT_FLOW_NOTES.map(note => <p>{note}</p>)}
+    <p>Os serviços habilitados são os de Onde se tratar, inclusive os só de radioterapia, em linha reta a partir do seu município. Fonte: CNES, competência {period.slice(4)}/{period.slice(0, 4)}. O corte de 50 km não indica quem tem direito ao TFD.</p>
   </RowExplanation>
 </SubjectRow>

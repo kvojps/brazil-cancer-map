@@ -5,6 +5,7 @@ import PanoramaAxis from './PanoramaAxis.astro';
 import PreventionAxis from './PreventionAxis.astro';
 import listing from '../../public/dados/municipalities.json';
 import { CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
+import type { NearestServices } from '../map/nearest-service';
 import type { TreatmentFlow } from '../map/treatment-flow';
 import { type UfProfile } from '../profile/profile';
 
@@ -13,10 +14,12 @@ interface Props {
   profile: UfProfile;
   /** The Fluxo de tratamento of each cancer type. */
   flows: Record<string, TreatmentFlow>;
+  /** The nearest service of every municipality. */
+  nearestServices: NearestServices;
   /** Every municipality by code, to name the destinations. */
   municipalities: MunicipalityNames;
 }
-const { municipality, profile, flows, municipalities } = Astro.props;
+const { municipality, profile, flows, nearestServices, municipalities } = Astro.props;
 const regions: Record<string, string> = listing.immediate_regions;
 const axis = { profile, code: municipality.code, regionName: regions[municipality.immediate_region] ?? municipality.immediate_region };
 ---
@@ -31,7 +34,7 @@ const axis = { profile, code: municipality.code, regionName: regions[municipalit
       <a class="control-link" href="#panorama">Panorama</a>
     </nav>
     <details id="acesso" data-profile-axis open><summary>Acesso ao tratamento</summary>
-      <AccessAxis {...axis} flows={flows} municipalities={municipalities} />
+      <AccessAxis {...axis} flows={flows} nearestServices={nearestServices} municipalities={municipalities} />
     </details>
     <details id="deteccao" data-profile-axis open><summary>Detecção precoce</summary>
       <EarlyDetectionAxis {...axis} />
