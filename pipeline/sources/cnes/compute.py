@@ -1,9 +1,10 @@
 """Find the oncology services nearest to each municipality."""
 
 from collections.abc import Mapping, Sequence
-from math import asin, cos, radians, sin, sqrt
 
-from .models import Coordinates, Facility, NearbyFacility
+from pipeline.shared.territory import Coordinates, distance_km
+
+from .models import Facility, NearbyFacility
 
 RADIOTHERAPY = {"1704", "1707", "1712", "1713", "1715"}
 """CACON includes radiotherapy; UNACON only does when explicitly habilitated."""
@@ -31,7 +32,7 @@ def _nearest(
     facilities: Sequence[Facility], centers: Mapping[str, Coordinates], origin: Coordinates
 ) -> list[NearbyFacility]:
     ranked = [
-        (_distance_km(origin, centers[facility.municipality]), facility) for facility in facilities
+        (distance_km(origin, centers[facility.municipality]), facility) for facility in facilities
     ]
     ranked.sort(key=lambda item: (item[0], item[1].cnes))
     by_distance = [facility for _, facility in ranked]
@@ -43,13 +44,3 @@ def _nearest(
         for distance, facility in ranked
         if facility.cnes in chosen
     ]
-
-
-def _distance_km(origin: Coordinates, target: Coordinates) -> float:
-    angle = (
-        sin(radians(target.latitude - origin.latitude) / 2) ** 2
-        + cos(radians(origin.latitude))
-        * cos(radians(target.latitude))
-        * sin(radians(target.longitude - origin.longitude) / 2) ** 2
-    )
-    return 6371.0088 * 2 * asin(sqrt(min(1.0, angle)))

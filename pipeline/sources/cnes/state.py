@@ -1,20 +1,19 @@
-"""The CNES files in `data/clean/`, and the `extract.json` that the download leaves."""
+"""The CNES files in `data/clean/`, and the `extract.json` that the download leaves.
+
+The municipal centers are read and written by `pipeline.shared.territory`.
+"""
 
 import json
-import subprocess
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
 
 import duckdb
 
-from pipeline.paths import MAPSHAPER
-
-from .models import Coordinates, Extract, Facility, NearbyFacility
+from .models import Extract, Facility, NearbyFacility
 
 EXTRACT = "extract.json"
 FACILITIES = "facilities.parquet"
-CENTERS = "centers.geojson"
 NEARBY = "nearby.json"
 
 
@@ -46,35 +45,6 @@ def read_facilities(clean_dir: Path) -> list[Facility]:
             [str(clean_dir / FACILITIES)],
         ).fetchall()
     return [Facility(*row) for row in rows]
-
-
-def write_centers(clean_dir: Path, topology: Path) -> None:
-    """Take each municipality's centroid from the published mesh, with mapshaper."""
-    subprocess.run(
-        [
-            str(MAPSHAPER),
-            "-i",
-            str(topology),
-            "-points",
-            "centroid",
-            "-o",
-            str(clean_dir / CENTERS),
-            "format=geojson",
-            "force",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-
-def read_centers(clean_dir: Path) -> dict[str, Coordinates]:
-    """Each municipality's code → its centroid."""
-    features = json.loads((clean_dir / CENTERS).read_text())["features"]
-    return {
-        feature["properties"]["CD_MUN"]: Coordinates(*feature["geometry"]["coordinates"])
-        for feature in features
-    }
 
 
 def write_nearby(clean_dir: Path, nearby: Mapping[str, Sequence[NearbyFacility]]) -> None:

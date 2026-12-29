@@ -14,6 +14,7 @@ from pipeline.shared.contract import (
     read_profile,
     updated_manifest,
 )
+from pipeline.shared.territory import read_centers, write_centers
 
 from . import state
 from .clean import check_establishments, clean_facilities, read_facility_names, read_records
@@ -55,8 +56,8 @@ class CnesSource:
 
     def compute(self) -> None:
         """Use municipal geometry instead of unreliable establishment coordinates."""
-        state.write_centers(self._clean_dir, self._site_data_dir / "municipalities.topojson")
-        centers = state.read_centers(self._clean_dir)
+        write_centers(self._clean_dir, self._site_data_dir / "municipalities.topojson")
+        centers = read_centers(self._clean_dir)
         nearby = nearby_facilities(state.read_facilities(self._clean_dir), centers)
         state.write_nearby(self._clean_dir, nearby)
 
