@@ -18,11 +18,17 @@ from pipeline.shared.territory import read_centers, write_centers
 
 from . import state
 from .clean import check_establishments, clean_facilities, read_facility_names, read_records
-from .compute import nearby_facilities
+from .compute import nearby_facilities, nearest_services
 from .download import NAMES_FILE, download_facilities
-from .export import ENTRY, SOURCE, profile_entries
-from .models import Facility, NearbyFacility
-from .validate import check_facilities, check_nearby
+from .export import (
+    ENTRY,
+    NEAREST_SERVICES,
+    SOURCE,
+    nearest_services_document,
+    profile_entries,
+)
+from .models import Facility, NearbyFacility, NearestService
+from .validate import check_facilities, check_nearby, check_nearest
 
 
 class CnesSource:
@@ -58,23 +64,25 @@ class CnesSource:
         """Use municipal geometry instead of unreliable establishment coordinates."""
         write_centers(self._clean_dir, self._site_data_dir / "municipalities.topojson")
         centers = read_centers(self._clean_dir)
-        nearby = nearby_facilities(state.read_facilities(self._clean_dir), centers)
-        state.write_nearby(self._clean_dir, nearby)
+        facilities = state.read_facilities(self._clean_dir)
+        state.write_nearby(self._clean_dir, nearby_facilities(facilities, centers))
+        state.write_nearest(self._clean_dir, nearest_services(facilities, centers))
 
     def validate(self) -> None:
         municipalities = self._municipalities()
-        self._checked_nearby(state.read_facilities(self._clean_dir), municipalities)
+        self._checked_services(state.read_facilities(self._clean_dir), municipalities)
 
     def export(self) -> None:
         """Validate again even for --step export; preserve other sources' profile entries."""
         municipalities = self._municipalities()
         facilities = state.read_facilities(self._clean_dir)
-        nearby = self._checked_nearby(facilities, municipalities)
+        nearby, nearest = self._checked_services(facilities, municipalities)
         extract = state.read_extract(self._clean_dir)
         files: dict[str, object] = {
             profile_name(uf): {**read_profile(self._site_data_dir, uf), ENTRY: entry}
             for uf, entry in profile_entries(facilities, nearby, municipalities, extract).items()
         }
+        files[NEAREST_SERVICES] = nearest_services_document(facilities, nearest, extract)
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
             source=self.name,
@@ -83,17 +91,19 @@ class CnesSource:
         )
         publish_together(self._site_data_dir, files)
 
-    def _checked_nearby(
+    def _checked_services(
         self, facilities: Sequence[Facility], municipalities: Mapping[str, Municipality]
-    ) -> dict[str, list[NearbyFacility]]:
-        """Make the checks that block the publication and return the nearby services.
+    ) -> tuple[dict[str, list[NearbyFacility]], dict[str, NearestService]]:
+        """Make the checks that block the publication and return the services of each municipality.
 
         They are read only after the facilities pass, so that a bad load is reported first.
         """
         check_facilities(facilities, {code: m["uf"] for code, m in municipalities.items()})
         nearby = state.read_nearby(self._clean_dir)
         check_nearby(nearby, facilities, municipalities.keys())
-        return nearby
+        nearest = state.read_nearest(self._clean_dir)
+        check_nearest(nearest, nearby, facilities)
+        return nearby, nearest
 
     def _municipalities(self) -> dict[str, Municipality]:
         return {m["code"]: m for m in read_municipalities(self._site_data_dir)}

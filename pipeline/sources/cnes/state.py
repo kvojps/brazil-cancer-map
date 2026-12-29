@@ -10,11 +10,12 @@ from pathlib import Path
 
 import duckdb
 
-from .models import Extract, Facility, NearbyFacility
+from .models import CnesValidationError, Extract, Facility, NearbyFacility, NearestService
 
 EXTRACT = "extract.json"
 FACILITIES = "facilities.parquet"
 NEARBY = "nearby.json"
+NEAREST = "nearest_services.json"
 
 
 def write_extract(directory: Path, extract: Extract) -> None:
@@ -58,4 +59,22 @@ def read_nearby(clean_dir: Path) -> dict[str, list[NearbyFacility]]:
     return {
         code: [NearbyFacility(entry["cnes"], entry["distance_km"]) for entry in entries]
         for code, entries in json.loads((clean_dir / NEARBY).read_text()).items()
+    }
+
+
+def write_nearest(clean_dir: Path, nearest: Mapping[str, NearestService]) -> None:
+    (clean_dir / NEAREST).write_text(
+        json.dumps({code: asdict(service) for code, service in nearest.items()})
+    )
+
+
+def read_nearest(clean_dir: Path) -> dict[str, NearestService]:
+    """Each municipality's code → its nearest service."""
+    path = clean_dir / NEAREST
+    if not path.exists():
+        raise CnesValidationError(
+            "this state predates the nearest service; run the compute step again"
+        )
+    return {
+        code: NearestService(**service) for code, service in json.loads(path.read_text()).items()
     }

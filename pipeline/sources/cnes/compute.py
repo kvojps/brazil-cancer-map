@@ -1,13 +1,10 @@
 """Find the oncology services nearest to each municipality."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
-from pipeline.shared.territory import Coordinates, distance_km
+from pipeline.shared.territory import NEARBY_KM, Coordinates, distance_km
 
-from .models import Facility, NearbyFacility
-
-RADIOTHERAPY = {"1704", "1707", "1712", "1713", "1715"}
-"""CACON includes radiotherapy; UNACON only does when explicitly habilitated."""
+from .models import RADIOTHERAPY, Facility, NearbyFacility, NearestService
 
 RADIOTHERAPY_ONLY = {"1704", "1715"}
 """Radiotherapy services that are not oncology facilities by themselves."""
@@ -26,6 +23,27 @@ def nearby_facilities(
     Ties use the CNES identifier for reproducible publication.
     """
     return {code: _nearest(facilities, centers, center) for code, center in centers.items()}
+
+
+def nearest_services(
+    facilities: Iterable[Facility], centers: Mapping[str, Coordinates]
+) -> dict[str, NearestService]:
+    """The nearest facility of each municipality, isolated radiotherapy included, and the
+    nearest one with radiotherapy: the same facilities and distances of `nearby_facilities`."""
+    facilities = list(facilities)
+    services = {centers[f.municipality] for f in facilities}
+    radiotherapy = {
+        centers[f.municipality] for f in facilities if RADIOTHERAPY & {*f.habilitations}
+    }
+    nearest = {}
+    for code, center in centers.items():
+        distance = min(distance_km(center, service) for service in services)
+        nearest[code] = NearestService(
+            distance_km=distance,
+            up_to_50_km=distance <= NEARBY_KM,
+            radiotherapy_distance_km=min(distance_km(center, other) for other in radiotherapy),
+        )
+    return nearest
 
 
 def _nearest(
