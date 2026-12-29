@@ -375,6 +375,20 @@ test('the Papanicolau row always explains the frozen series and retains the appr
   assert.match(methodology, /id="citopatologico"/);
 });
 
+test('the public site says Papanicolau, and only the methodology explains the official name, once', () => {
+  const dist = new URL('../../dist/', import.meta.url);
+  const files = readdirSync(dist, { recursive: true }).filter(file => /\.(html|js|svg|xml|txt|webmanifest)$/.test(file) && !file.startsWith('dados/'));
+  assert.ok(files.some(file => file.endsWith('.js')) && files.length > listing.municipalities.length, 'pages and scripts are both read');
+  // The accent tells the text from the address, `#citopatologico`; the whole file covers titles and aria labels too.
+  const naming = files.flatMap(file => (readFileSync(new URL(file, dist), 'utf8').match(/citopatológic|citopatol&/gi) ?? []).map(() => file));
+  assert.deepEqual(naming, ['metodologia/index.html']);
+  const methodology = readFileSync(new URL('metodologia/index.html', dist), 'utf8');
+  const section = methodology.split('id="citopatologico"')[1].split('</section>')[0];
+  assert.match(section, /<h2[^>]*><span[^>]*>05<\/span> Papanicolau<\/h2>/);
+  assert.match(section, /Papanicolau é o nome mais conhecido do exame citopatológico do colo do útero/);
+  assert.match(methodology, /<a href="#citopatologico"[^>]*>Papanicolau<\/a>/);
+});
+
 test('published cytopathology covers the mesh in both cancer selections and renders the frozen ratio series', () => {
   const municipality = listing.municipalities.find(m => m.code === '261160');
   const profile = JSON.parse(readFileSync(new URL('../../public/dados/profiles/PE.json', import.meta.url)));

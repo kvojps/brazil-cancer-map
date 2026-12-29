@@ -453,7 +453,7 @@ test('closed Eixos carry their results, one opens at a time, and the Eixo of the
     const results = id => page.locator(`#${id} .axis-results`);
     assert.deepEqual(await opened(), ['acesso']);
     assert.equal(await results('acesso').isVisible(), false, 'open, the block and the card already say it');
-    assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*22% · Menos de 25%[\s\S]*Citopatológicos/);
+    assert.match(await results('deteccao').innerText(), /Mamografias[\s\S]*22% · Menos de 25%[\s\S]*Papanicolau/);
     assert.match(await results('prevencao').innerText(), /Vacina HPV[\s\S]*69% · 50% até a meta[\s\S]*Fumantes na capital/);
     assert.match(await results('panorama').innerText(), /Mortalidade[\s\S]*por 100 mil · Sem direção clara[\s\S]*Casos estimados na UF[\s\S]*9\.630 por ano/);
     assert.equal(await page.locator('#deteccao .result-swatch').first().evaluate(element => element.style.background.includes('repeating-linear-gradient')), false);

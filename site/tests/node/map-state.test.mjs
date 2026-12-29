@@ -107,6 +107,12 @@ test('cytopathology is selectable for cervix and all, in both modes, as a ratio'
   assert.equal(formatIndicatorValue('cytopathology', 0.8), '0,80');
 });
 
+test('the map calls the cervical screening exam Papanicolau in the selector and in the summary', () => {
+  const state = { indicator: 'cytopathology', cancerType: 'cervix', mode: 'status' };
+  assert.match(mapOption('cytopathology', 'cervix', 'status').label, /^Papanicolau \(25–64 anos; série até 2025\)/);
+  assert.equal(filterSummary(state), 'Papanicolau · Colo do útero · Como está hoje');
+});
+
 test('mortality is trend-only for every cancer type and rates never use percent units', () => {
   for (const cancerType of ['all', 'breast', 'cervix', 'prostate', 'lung', 'colorectal']) {
     assert.deepEqual(normalizeMapState({ indicator: 'mortality', cancerType, mode: 'status' }),

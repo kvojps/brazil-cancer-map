@@ -154,7 +154,7 @@ test('closed Eixos carry their results: the applicable indicators, in the readin
   }), TREND);
   assert.deepEqual(lines.acesso.map(line => [line.label, line.text, line.current]), [['Até 60 dias', '69% em 2022–2024 · Sem direção clara', true]]);
   assert.match(lines.acesso[0].swatch, /repeating-linear-gradient/, 'the band C texture only on the 60 dias');
-  assert.deepEqual(lines.deteccao.map(line => [line.label, line.text]), [['Mamografias', '22% · Sem direção clara'], ['Citopatológicos', '37% · Estável']]);
+  assert.deepEqual(lines.deteccao.map(line => [line.label, line.text]), [['Mamografias', '22% · Sem direção clara'], ['Papanicolau', '37% · Estável']]);
   assert.doesNotMatch(lines.deteccao[0].swatch, /repeating-linear-gradient/);
   assert.deepEqual(lines.prevencao.map(line => [line.label, line.text]), [['Vacina HPV', '71% · 50% até a meta'], ['Fumantes na capital', '9,1% · Melhorando']]);
   assert.deepEqual(lines.panorama.map(line => [line.label, line.text]), [['Mortalidade', '78,32 por 100 mil · Piorando'], ['Casos estimados na UF', '9.630 por ano']]);

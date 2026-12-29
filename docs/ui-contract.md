@@ -95,10 +95,17 @@ fino que o do município.
 
 As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
-mais” (exames) e “Atingiu a meta (90%)” (HPV). O tabagismo, fora do mapa,
-mostra “Atingiu a meta” ou “Acima da meta”; acima da meta não usa cor de
-classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
+mais” (mamografia e Papanicolau) e “Atingiu a meta (90%)” (HPV). O tabagismo,
+fora do mapa, mostra “Atingiu a meta” ou “Acima da meta”; acima da meta não
+usa cor de classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 [Verificação de tons](../site/tests/README.md#tons-do-mapa).
+
+O exame do colo do útero se chama “Papanicolau” no seletor, na legenda, no
+tooltip, na Lista, no painel e nos títulos dos Eixos. O nome inteiro no mapa e
+na Lista é “Papanicolau (25–64 anos; série até 2025)”; na linha do Eixo,
+“Papanicolau, 25 a 64 anos”; na pergunta da legenda, da Lista e do painel,
+“Dos Papanicolaus esperados, quantos foram feitos?”. Só a metodologia cita o nome citopatológico, para
+explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 
 ## Primeira tela no celular
 

@@ -19,7 +19,7 @@ test('each indicator answers its question with one phrase, in whole numbers', ()
   const question = indicator => present(indicator, data(indicator), entry(1, 'below_25'), 'Ceres', 'status').question;
   assert.equal(question('within_60_days'), 'Dos casos tratados, quantos começaram em até 60 dias?');
   assert.equal(question('mammography'), 'Das mamografias esperadas, quantas foram feitas?');
-  assert.equal(question('cytopathology'), 'Dos exames de colo do útero esperados, quantos foram feitos?');
+  assert.equal(question('cytopathology'), 'Dos Papanicolaus esperados, quantos foram feitos?');
   assert.equal(question('hpv'), 'Quantas crianças e adolescentes tomaram a vacina contra o HPV?');
   assert.equal(phrase('within_60_days', 37.2, 'from_25_to_50'), '37% dos casos começaram o tratamento em até 60 dias. A lei garante esse prazo a todos.');
   assert.equal(phrase('mammography', .4212, 'from_25_to_50'), 'Foram feitas 42% das mamografias esperadas.');

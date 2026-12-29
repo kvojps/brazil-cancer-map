@@ -45,7 +45,7 @@ Os detalhes operacionais, as evidências e as decisões de apresentação ficam 
   - série antiga do HPV (2014–2019): tem quebra de método;
   - estadiamento do Painel: o estádio só é registrado para quem fez quimioterapia ou radioterapia, então o indicador fica enviesado e não mede detecção precoce;
   - abandono do tratamento: os dados abertos não permitem medi-lo com confiança. "Sem informação de tratamento" pode ser falta de registro, rede privada ou óbito, e quem some dos registros pode ter terminado, morrido ou mudado de serviço;
-  - tempo mediano até o tratamento; PNS; excesso de peso, álcool e hepatite B; produção SIA-SUS/APAC; RHC; o indicador que substituirá a razão de citopatológicos; abertura do site por perfil de quem visita.
+  - tempo mediano até o tratamento; PNS; excesso de peso, álcool e hepatite B; produção SIA-SUS/APAC; RHC; o indicador que substituirá a razão de Papanicolaus; abertura do site por perfil de quem visita.
 - **Fora deste projeto:** dados individuais (só agregados públicos), orientação médica personalizada, infraestrutura paga, backend ou banco de dados.
 
 ## 4. Fontes de dados
@@ -56,7 +56,7 @@ Endereços, tamanhos, armadilhas e calendário de cada Fonte estão em `docs/dat
 |---|---|---|---|---|---|
 | Painel-Oncologia | % em até 60 dias; % sem informação de tratamento; faixa A/B/C | Município de residência | DBC no FTP DATASUS | Mensal, regrava todos os anos | ~0,2 GB |
 | CNES (habilitações) | Onde se tratar (CACON, UNACON, radioterapia) | Estabelecimento | DBC no FTP DATASUS | Mensal (competência M por volta do dia 15 de M+1) | ~24 MB |
-| SISCAN | Razão de mamografias e de citopatológicos | Município de residência | CSV no FTP | Anual, regrava tudo em janeiro de X+1 | 24,4 GB descompactado |
+| SISCAN | Razão de mamografias e de Papanicolaus | Município de residência | CSV no FTP | Anual, regrava tudo em janeiro de X+1 | 24,4 GB descompactado |
 | Painel oficial de coortes HPV (SI-PNI/RNDS e TabNet) | Cobertura HPV | Município × sexo × ano | Tabela agregada pública do InfoMS/Qlik; CSV mensal S3 para auditoria | Checagem mensal | Agregado pequeno; auditoria mensal em fluxo |
 | Vigitel | % de fumantes | Capital da UF | Microdado anual | ~20 meses após a coleta; nome do arquivo muda | pequeno |
 | SIM | Tendência da mortalidade | Município de residência | `DOBR<ano>.dbc` no FTP | Ano X final em dezembro de X+1 | ~130 MB/ano |
@@ -77,7 +77,7 @@ Os endereços do FTP do DATASUS e do S3 do SI-PNI são estáveis. O portal do SI
 | Acesso ao tratamento | Fluxo de tratamento: municípios onde os moradores começam o tratamento, em %, **nos mesmos casos do valor do até 60 dias** | Painel-Oncologia | Município de residência × município de tratamento, com a origem (município ou Região imediata) já decidida no até 60 dias | Soma dos 3 últimos anos consolidados | Todos + 5, inclusive próstata | Nenhuma (contexto) | Não | Não (só no Meu município, junto de Onde se tratar) |
 | Acesso ao tratamento | Onde se tratar: CACON/UNACON e radioterapia habilitados mais próximos | CNES | Estabelecimento | Situação atual | Todos | Nenhuma (contexto) | Não | Não (só no Meu município, junto do 60 dias) |
 | Detecção precoce | Razão de mamografias de rastreamento, mulheres de 50–69 | SISCAN | Município | 2016–2025 | Mama, Todos | 1 (ficha do INCA) | Sim (quasi-Poisson + offset) | Sim |
-| Detecção precoce | Razão de citopatológicos, mulheres de 25–64. **Série encerrada em 2025** | SISCAN | Município | 2016–2025 | Colo, Todos | 1 (ficha do INCA) | Sim, sobre 2016–2025 (quasi-Poisson + offset) | Sim |
+| Detecção precoce | Razão de Papanicolaus, mulheres de 25–64. **Série encerrada em 2025** | SISCAN | Município | 2016–2025 | Colo, Todos | 1 (ficha do INCA) | Sim, sobre 2016–2025 (quasi-Poisson + offset) | Sim |
 | Prevenção | Cobertura da vacina HPV, 9–14 anos, meninas e meninos juntos (detalhe por sexo em "Ver a evolução") | Painel oficial de coortes HPV | Município | 2020 até o último ano, com marca na dose única (2024) | Colo, Todos | 90% até 2030 (Plano de Dant), para o total e para cada sexo | **Não** ("série curta, ainda sem direção") | Sim, em "como está hoje" por padrão |
 | Prevenção | % de fumantes adultos, "na capital do seu estado" | Vigitel | Capital da UF | Série do Vigitel | Pulmão, Todos | 5,9% (meta do Brasil para 2030), com a regra invertida | Sim (regressão ponderada pelos erros-padrão) | Não (só no Meu município) |
 | Panorama | Tendência da mortalidade padronizada por idade | SIM | Município, com a cascata da seção 8 | 2014–2025, sem os anos preliminares | Todos + 5 | **Nenhuma: sem Situação, só Tendência.** A Tendência do Brasil aparece como contexto, e as metas de mama (−10%) e colo (−20%, 30–69 anos) entram só como texto | Sim (quasi-Poisson + offset) | Sim, só em modo Tendência |
@@ -102,7 +102,7 @@ Códigos por tipo na mortalidade: mama C50 (mulheres); colo C53, com a redistrib
 Decisão e alternativas: [ADR 5](adr/0005-population-denominators.md).
 
 - O POPSVS é o denominador padrão. A série 2000–2025 foi refeita pós-Censo 2022, sem quebra. Números oficiais publicados antes de 2025 **não batem** com ele (a estimativa antiga superestimava ~5,8%), e a validação precisa levar isso em conta.
-- Mamografia: mulheres de 50–69 ÷ 2. Citopatológico: mulheres de 25–64 ÷ 3.
+- Mamografia: mulheres de 50–69 ÷ 2. Papanicolau: mulheres de 25–64 ÷ 3.
 - HPV: **Censo 2022 fixo**, 9–14 anos por sexo, como o painel do PNI. A nota de método explica a diferença em relação ao POPSVS. Sem referências oficiais de cobertura, ou com divergência acima de `tolerance_pp` (hoje 0,01 p.p.), não há exportação.
 - % em até 60 dias: não usa população como denominador.
 - Ano sem arquivo de população: usa o do ano imediatamente anterior, só se faltar o arquivo inteiro, e marca o resultado como provisório. Município ausente é erro, e cada município × ano tem 162 células.
@@ -133,7 +133,7 @@ Decisão e alternativas: [ADR 5](adr/0005-population-denominators.md).
 - HPV: a mudança para dose única em 2024 fica marcada na série. A contagem oficial é "ao menos uma dose" em todos os anos, e a Situação usa o último ano completo. No recálculo, `years` de `official.json` determina a história contínua desde 2020; o ano de `extracted_at` determina o ano provisório e o último consolidado, sem consultar o relógio. Uma nova coleta continua consultando os anos até o ano corrente.
 - Painel: **quebra de série em maio de 2018**. Com a Portaria SAS nº 643/2018, o exame anatomopatológico (BPA-I) passou a criar casos, os sem tratamento registrado e os operados. A % sem informação vai de ~4% para ~30% (com um segundo degrau em maio de 2019), e a série de todos os casos não é comparável antes e depois. Os casos tratados com quimio ou radio (APAC) não têm degrau, por isso a Tendência usa só eles (seção 7).
 - Painel: **queda das cirurgias a partir de abril de 2024**, de ~6 mil para ~2 mil casos por mês, e assim em 2025. As cirurgias não caíram no SIH: o que se perdeu foi o vínculo da AIH ao caso, em 581 hospitais, coincidindo com a entrada do CPF do paciente na AIH (competência 04/2024). A causa não tem confirmação oficial. Os casos operados somem do Painel em vez de virar "sem informação", e a % em até 60 dias de todos os casos cai de 37,1% (2023) para 33,5% (2024). Por isso o valor e a Situação também usam só quimio e radio (seção 9), série que não é afetada. O pipeline confere a contagem mensal por modalidade para pegar quebras parecidas (seção 14).
-- Citopatológico: a série fica congelada em 2025 e não recebe anos novos. A troca do Papanicolau pelo teste de DNA-HPV, feito a cada 5 anos, reduz a contagem sem representar menos cuidado.
+- Papanicolau: a série fica congelada em 2025 e não recebe anos novos. A troca do Papanicolau pelo teste de DNA-HPV, feito a cada 5 anos, reduz a contagem sem representar menos cuidado.
 
 ## 7. Tendência
 
@@ -167,10 +167,10 @@ Decisão e alternativas: [ADR 8](adr/0008-territorial-cascade.md).
 
 ## 9. Referência e Situação
 
-- Referências e textos para o público: 60 dias = 100% ("o que a lei garante"); mamografia e citopatológico = razão 1 ("meta"); HPV = 90% ("meta para 2030"; "Entenda este número" diz que a meta da OMS é para meninas); tabagismo = 5,9% ("meta do Brasil para 2030"). Mortalidade, casos estimados e onde se tratar não têm Referência.
+- Referências e textos para o público: 60 dias = 100% ("o que a lei garante"); mamografia e Papanicolau = razão 1 ("meta"); HPV = 90% ("meta para 2030"; "Entenda este número" diz que a meta da OMS é para meninas); tabagismo = 5,9% ("meta do Brasil para 2030"). Mortalidade, casos estimados e onde se tratar não têm Referência.
 - **Por que cada Referência:**
   - **60 dias:** é um direito de todo paciente (Lei 12.732/2012, art. 2º). A Lei 13.896/2019 (exames em até 30 dias) não gera outro parâmetro, porque o Painel conta o tempo a partir do diagnóstico. Ela entra como direito na Ação.
-  - **Mamografia e citopatológico:** fichas técnicas do INCA de 2014, com 1 exame a cada 2 anos e a cada 3 anos. O SISPACTO não tem valor nacional, e Previne Brasil e C7 da APS medem outros indicadores.
+  - **Mamografia e Papanicolau:** fichas técnicas do INCA de 2014, com 1 exame a cada 2 anos e a cada 3 anos. O SISPACTO não tem valor nacional, e Previne Brasil e C7 da APS medem outros indicadores.
   - **HPV:** Plano de Dant 2021–2030. O Ministério aplica a meta a meninas e meninos. A meta de 80% era do esquema de 2 doses.
   - **Tabagismo:** o Plano de Dant quer reduzir 40% até 2030, de 9,8% (Vigitel 2019) para 5,9% no conjunto das capitais. O percentual está no texto do plano, e os valores 9,8% e 5,9% foram lidos nos rótulos de um gráfico. A meta é nacional e foi aplicada a todas as capitais.
   - **Mortalidade:** não há meta compatível. As metas do Plano de Dant e do ODS 3.4 são para 30–69 anos, padronizadas pela população do Brasil de 2010.
@@ -181,8 +181,8 @@ Decisão e alternativas: [ADR 8](adr/0008-territorial-cascade.md).
   - **menos de 25%:** valor < 25%;
   - **25% a 50%:** 25% ≤ valor < 50%;
   - **50% até a meta:** 50% ≤ valor < Ref;
-  - **atingiu a meta:** valor ≥ Ref. O nome segue o indicador: "100% no prazo" (60 dias), "100% ou mais" (mamografia e citopatológico) e "Atingiu a meta (90%)" (HPV).
-- Os cortes ficam na escala do próprio indicador. No HPV, são cobertura, no total e em cada sexo. Na mamografia e no citopatológico, são a porcentagem dos exames esperados, isto é, a razão × 100.
+  - **atingiu a meta:** valor ≥ Ref. O nome segue o indicador: "100% no prazo" (60 dias), "100% ou mais" (mamografia e Papanicolau) e "Atingiu a meta (90%)" (HPV).
+- Os cortes ficam na escala do próprio indicador. No HPV, são cobertura, no total e em cada sexo. Na mamografia e no Papanicolau, são a porcentagem dos exames esperados, isto é, a razão × 100.
 - No tabagismo, em que menos é melhor, há só 2 classes: **atingiu a meta** (≤ 5,9%) ou **acima da meta**.
 - **Pergunta e frase:** cada Indicador com Situação tem uma pergunta e responde ao município com uma frase. Na próstata, a frase do até 60 dias não cita a lei. A mortalidade não tem pergunta e mostra a taxa.
 
@@ -190,9 +190,10 @@ Decisão e alternativas: [ADR 8](adr/0008-territorial-cascade.md).
   |---|---|---|
   | Até 60 dias | Dos casos tratados, quantos começaram em até 60 dias? | 37% dos casos começaram o tratamento em até 60 dias. A lei garante esse prazo a todos. |
   | Mamografia | Das mamografias esperadas, quantas foram feitas? | Foram feitas 42% das mamografias esperadas. |
-  | Citopatológico | Dos exames de colo do útero esperados, quantos foram feitos? | Foram feitos 39% dos exames esperados. |
+  | Papanicolau | Dos Papanicolaus esperados, quantos foram feitos? | Foram feitos 39% dos exames esperados. |
   | HPV | Quantas crianças e adolescentes tomaram a vacina contra o HPV? | 89% das crianças e adolescentes de 9 a 14 anos receberam a vacina. A meta é 90%. |
 
+- **Nome do exame:** os textos para o público dizem "Papanicolau", com o plural "Papanicolaus" para a contagem de exames. Só a metodologia explica, uma vez, que é o exame citopatológico do colo do útero. Endereços (`#citopatologico`), identificadores (`cytopathology`), Contrato de dados e nomes oficiais das Fontes não mudam.
 - **Arredondamento da frase:** número inteiro, com uma casa decimal só quando o inteiro levaria a outra classe (24,7%). Se nem a casa decimal basta, a frase diz “quase 25%”, “quase 50%” ou “quase” a meta. Um valor maior que zero que arredondaria para 0 aparece como “menos de 1%”. A classe publicada decide, e o site não reclassifica o valor.
 - Valores acima do possível (HPV acima de 100%, razão muito acima de 1) entram na última classe, sem cortar o número, com a nota "valor acima do esperado, provavelmente erro no registro ou na estimativa de população".
 - Mamografia fica em 50–69, embora a orientação vigente seja 50–74 (NT 626/2025), porque é o que a ficha do INCA e a série histórica sustentam. O tema é revisto quando o INCA publicar uma ficha para 50–74.
@@ -274,7 +275,7 @@ A tabela permanece disponível.
 - **Estado na URL:** a seleção municipal fica no caminho `/municipio/<código>-<nome>/` ([ADR 10](adr/0010-static-municipal-links.md)), e os demais parâmetros usam os identificadores do contrato: `indicador`, `tipo` (por exemplo `tipo=breast`), `modo=tendencia` ou `modo=fluxo`, `visualizacao=lista` e `theme`. Valores iguais ao padrão são omitidos, e o modo é omitido quando é o padrão do recorte. `modo=hoje` continua aceito. Um link sem modo abre no padrão do recorte, inclusive os antigos, que abriam em Tendência. `?municipio=` é só compatibilidade com links antigos, e `/municipios/?municipio=<código>` carrega a seleção para o retorno. Nada é lembrado entre visitas: sem seleção ou parâmetros, o site abre no estado inicial.
 - **Histórico durante a visita:** Voltar/Avançar recuperam, por entrada, a seleção, os filtros, Mapa/Lista, o estado dos detalhes, o Eixo em leitura e as posições internas dos detalhes e da Lista, incluindo UF e linhas abertas. Restaurar não acrescenta entradas. O contexto é guardado antes de substituir a consulta; uma resposta antiga não altera conteúdo, foco ou chegada após seleção, limpeza, logo ou restauração. Interação deliberada durante a carga cancela o direcionamento pendente, mantendo a conclusão do conteúdo atual. Câmera e posições internas não viram parâmetros públicos; recarga preserva o estado da URL e revela âncora explícita, sem promessa de persistir posições ou câmera.
 - **Combinações que não existem:** ao trocar para um tipo sem aquele indicador, o mapa volta para o até 60 dias com um aviso de uma linha, e o seletor mostra os indicadores que não se aplicam desabilitados, com o motivo. Um link inválido é corrigido em silêncio, campo a campo (valor desconhecido → padrão; modo desconhecido ou indisponível → o padrão do recorte), e a URL é reescrita para o estado mostrado.
-- Indicadores que pintam o mapa: até 60 dias, mamografia, citopatológico, HPV e tendência da mortalidade, filtrados pelo tipo. Tabagismo, Onde se tratar e Casos estimados ficam só no Meu município: o tabagismo é dado da capital e não pinta municípios.
+- Indicadores que pintam o mapa: até 60 dias, mamografia, Papanicolau, HPV e tendência da mortalidade, filtrados pelo tipo. Tabagismo, Onde se tratar e Casos estimados ficam só no Meu município: o tabagismo é dado da capital e não pinta municípios.
 - **Modo padrão: “Como está hoje”**, em todo recorte com Situação ([ADR 11](adr/0011-four-fixed-status-classes.md)). A Tendência fica a um clique. Mortalidade e próstata no até 60 dias não têm Situação e abrem em Tendência, com o motivo de “Como está hoje” não estar disponível. No HPV, que só tem Situação, uma nota no seletor explica que a série curta e a mudança para dose única em 2024 ainda não permitem calcular a Tendência. Ao trocar de indicador ou de tipo, o modo em leitura continua se existir no novo recorte.
 - **Leitura “Onde começam o tratamento”:** mostra o Fluxo de tratamento em setas, só no até 60 dias e em todos os Tipos de câncer, inclusive próstata. Nos outros Indicadores aparece desabilitada, com o motivo “Disponível no indicador Até 60 dias.”, e trocar de Indicador volta à Leitura padrão dele. Não é padrão de nenhum recorte.
   - O fundo é neutro, sem classes, pontos nem hachura. Cada Região imediata com dado tem uma seta do seu centro para cada destino marcado no Contrato de dados, mais grossa quanto maior a porcentagem. O destino na própria região é um ponto na cidade, maior quanto maior a porcentagem.
@@ -345,7 +346,7 @@ A tabela permanece disponível.
 2. universo, unidade, residência ou estabelecimento, recortes de sexo e idade, códigos e exclusões;
 3. numerador, denominador, fórmulas, população de referência e pesos (Segi com 80+);
 4. limpeza, cruzamentos, registros ausentes, ajustes, redistribuições (C55) e regras de fallback (proporção nacional, "ajuste não calculável");
-5. janela temporal, anos provisórios, consolidação, quebras de série (HPV 2024; Painel em maio de 2018 e nas cirurgias de 2024, com a escolha do recorte de quimio e radio para o valor, a Situação e a Tendência e o efeito medido) e congelamentos (citopatológico);
+5. janela temporal, anos provisórios, consolidação, quebras de série (HPV 2024; Painel em maio de 2018 e nas cirurgias de 2024, com a escolha do recorte de quimio e radio para o valor, a Situação e a Tendência e o efeito medido) e congelamentos (Papanicolau);
 6. método da Tendência (variação percentual anual, nunca pontos percentuais, com o exemplo do tabagismo: de 9% para 8% é uma queda de 11%), modelo de cada indicador, incerteza, critérios das classes (±1% como convenção do projeto, com o aviso de que amostras pequenas raramente chegam a "estável"), Referência e cortes de Situação (inclusive as duas classes do tabagismo e os valores acima do esperado);
 7. mínimo de casos, substituição pela Região imediata e Dado insuficiente;
 8. qualidade por UF × tipo, limitações (C26, R00–R99, C76–C80, cobertura só do SUS), diferenças em relação aos painéis oficiais (POPSVS revisto, C55, Censo 2022 no HPV) e validações feitas;
@@ -396,7 +397,7 @@ A Versão de dados é identificada por uma tag datada como `data-2026-12-28`. A 
 
 ## 16. Atualização e operação
 
-O mantenedor executa a atualização localmente, sem agendamento de dados no GitHub Actions. O site serve a última versão publicada entre execuções. Painel-Oncologia, CNES e HPV têm checagem mensal. As séries anuais seguem o calendário de sua Fonte e a Estimativa INCA é conferida a cada edição. Valem as regras de consolidação, inclusive o encerramento da série de citopatológico. Veja o [ADR da atualização manual](adr/0006-manual-local-data-update.md) e o [calendário das Fontes](data-sources.md#calendário).
+O mantenedor executa a atualização localmente, sem agendamento de dados no GitHub Actions. O site serve a última versão publicada entre execuções. Painel-Oncologia, CNES e HPV têm checagem mensal. As séries anuais seguem o calendário de sua Fonte e a Estimativa INCA é conferida a cada edição. Valem as regras de consolidação, inclusive o encerramento da série de Papanicolau. Veja o [ADR da atualização manual](adr/0006-manual-local-data-update.md) e o [calendário das Fontes](data-sources.md#calendário).
 
 `update` prepara Contrato de dados e estado em snapshot isolado, para revisão antes da Release. Indicadores e denominadores dependentes são aceitos em conjunto. Uma falha descarta a cópia do grupo, preserva sua última versão válida e a data exibida, registra o erro e retorna código 1. Os grupos independentes continuam. A incorporação dos JSON ao site exige commit e deploy. O [guia de atualização](data-update.md) descreve a revisão, a publicação e a incorporação. A [verificação conjunta da pipeline](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md) demonstra descarte e continuidade.
 
@@ -447,5 +448,5 @@ Continuam abertos:
 
 ### Após o MVP
 
-- Substituto da razão de citopatológicos (citopatológico + DNA-HPV, SIGTAP 02.02.10.025-1), quando houver dado aberto por município de residência e uma Referência oficial.
+- Substituto da razão de Papanicolaus (Papanicolau + DNA-HPV, SIGTAP 02.02.10.025-1), quando houver dado aberto por município de residência e uma Referência oficial.
 - Itens de v2 da seção 3 e a possível parceria com o Oncoguia.
