@@ -18,7 +18,7 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 | `mesh` | IBGE, Malha Municipal Digital 2025 | `municipalities.topojson`, `municipalities.json` | **Nenhum Indicador.** Geometria e Região imediata. Fora do `manifest.json` |
 | `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
 | `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, `treatment_flow/`, fichas | Até 60 dias; % sem informação; faixa A/B/C; Fluxo de tratamento e Deslocamento |
-| `cnes` | CNES (DATASUS) | Fichas, `where_to_treat` | Onde se tratar |
+| `cnes` | CNES (DATASUS) | Fichas, `where_to_treat`; `nearest_services.json` | Onde se tratar; serviço habilitado mais próximo |
 | `siscan` | SISCAN (DATASUS) | `map/mammography/`, fichas | Mamografia |
 | `siscan_cytopathology` | SISCAN (DATASUS), **a mesma Fonte** | `map/cytopathology/`, fichas | Citopatológico, série encerrada em 2025 |
 | `sim` | SIM (DATASUS) | `map/mortality/`, fichas | Tendência da mortalidade |
@@ -152,9 +152,10 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/HB/`, `.../Dados/ST/` e `.../Auxiliar/TAB_CNES.zip`.
 - **Volumes:** por competência, HB ~1,1 MB e ST ~23 MB. O auxiliar acrescentou cerca de 123 MB na carga inicial de setembro de 2026, e o cache evita baixá-lo de novo.
 - **Armadilha:** alguns DBF saem da descompressão com NUL no lugar do terminador de cabeçalho, e o pipeline corrige isso antes de ler.
-- **Validações, que bloqueiam:** competência comum às 27 UFs, sem misturar meses; nome presente para cada estabelecimento; ST coerente com HB em competência e município; município conhecido; listas sem repetição para todos os municípios; distância entre 0 e 20.040 km; contagem de pares estabelecimento × habilitação ativa dentro da faixa da UF.
+- **Validações, que bloqueiam:** competência comum às 27 UFs, sem misturar meses; nome presente para cada estabelecimento; ST coerente com HB em competência e município; município conhecido; listas sem repetição para todos os municípios; distância entre 0 e 20.040 km; serviço mais próximo em todo município, com distância igual à das listas; "até 50 km" conforme a distância sem arredondar; contagem de pares estabelecimento × habilitação ativa dentro da faixa da UF.
 - **Limiares operacionais:** faixas amplas por UF, que não são metas: AC 1–10; AL 2–25; AM 1–20; AP 1–10; BA 10–100; CE 5–70; DF 2–30; ES 4–50; GO 5–60; MA 2–35; MG 20–180; MS 3–35; MT 3–35; PA 3–40; PB 3–35; PE 5–70; PI 2–30; PR 15–130; RJ 15–130; RN 3–35; RO 1–20; RR 1–10; RS 15–140; SC 10–90; SE 2–25; SP 40–300; TO 1–20.
-- **Resultado:** competência 202609, extração de 03/11/2026: 364 estabelecimentos, 480 habilitações ativas, listas para os 5.571 municípios.
+- **Resultado:** competência 202609, extração de 03/11/2026: 364 estabelecimentos, 480 habilitações ativas, listas para os 5.571 municípios; 208 municípios com serviço e 2.387 com serviço a até 50 km. Três ficam a 50 km e poucos metros (260640, 316520 e 410670) e contam como mais de 50 km.
+- **Estado:** `facilities.parquet`, `centers.geojson`, `nearby.json` e, com as distâncias sem arredondar, `nearest_services.json`. Um estado anterior a esse arquivo pede só `run --source cnes --step compute`.
 - **Método:** códigos, proximidade e limites em [`/metodologia/#onde-se-tratar`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#onde-se-tratar).
 - **Referências:** [INCA, Onde tratar pelo SUS](https://www.gov.br/inca/pt-br/assuntos/cancer/tratamento/onde-tratar-pelo-sus); Portaria SAES/MS 1.399/2019.
 

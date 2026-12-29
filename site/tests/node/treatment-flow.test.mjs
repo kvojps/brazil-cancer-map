@@ -76,6 +76,15 @@ test('a destination in the very center of the region is not at 0 km', () => {
   assert.equal(lines(present(flow('all', REGIONAL, region)))[0], 'Recife (PE), a menos de 1 km: 88%');
 });
 
+test('without a service up to 50 km, no destination of the municipality reads as being at 50 km', () => {
+  const nearest = up_to_50_km => ({ distance_km: 50.01, up_to_50_km, radiotherapy_distance_km: 50.01 });
+  const entry = { ...OWN, destinations: [{ municipality: '261160', percent: 60, distance_km: 50 }, { municipality: '260410', percent: 25, distance_km: 50.3 }, { municipality: '251080', percent: 15, distance_km: 30.2 }], others: null };
+  const distances = service => presentTreatmentFlow('260005', { chosen: flow('all', entry), all: flow('all', entry) }, NAMES, 'Recife', service).destinations.map(({ distance }) => distance);
+  assert.deepEqual(distances(nearest(false)), ['pouco mais de 50 km', '50,3 km', '30 km']);
+  assert.deepEqual(distances(nearest(true)), ['50 km', '50 km', '30 km']);
+  assert.deepEqual(distances(undefined), ['50 km', '50 km', '30 km']);
+});
+
 test('a type without data shows "Todos os cânceres", clearly labelled, with the origin of that data', () => {
   const shown = present(flow('cervix', INSUFFICIENT), flow('all', REGIONAL, REGION));
   assert.equal(shown.cancerType, 'all');
@@ -114,8 +123,8 @@ test('a type with data in few regions says how many, and that the others are not
   assert.equal(coverageNotice({ ...regions(494), cancer_type: 'all' }, 510), null);
 });
 
-test('a result names its band in words, of the type its data is of', () => {
-  assert.equal(present(flow('all', REGIONAL, REGION)).band.label, '100 a 200 km');
+test('a result has the band of the type its data is of, and every band has a name', () => {
+  assert.equal(present(flow('all', REGIONAL, REGION)).band, 'from_100_to_200');
   assert.equal(present(flow('all', { origin: 'insufficient' })).band, null);
   assert.deepEqual(Object.values(DISTANCE_LABELS), ['Até 50 km', '50 a 100 km', '100 a 200 km', 'Mais de 200 km', 'Dado insuficiente']);
 });

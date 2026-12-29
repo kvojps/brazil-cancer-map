@@ -112,6 +112,31 @@ def test_treatment_flow_has_its_own_table_with_source_period_and_conditions(tmp_
     } == documents
 
 
+def test_the_nearest_services_have_their_own_table_with_a_row_for_each_municipality(tmp_path):
+    original = tmp_path / "original"
+    original.mkdir()
+    nearest = {"distance_km": 50.004, "up_to_50_km": False, "radiotherapy_distance_km": 88.2}
+    document = {
+        "source": {"name": "CNES", "url": "https://example.org", "conditions": "Cite DATASUS"},
+        "period": "202609",
+        "extracted_at": "2026-11-03",
+        "municipalities_with_service": ["261160"],
+        "municipalities": {"261570": nearest},
+    }
+    (original / "manifest.json").write_text("{}")
+    (original / "nearest_services.json").write_text(json.dumps(document))
+
+    export_release(original, tmp_path / "release")
+
+    with (tmp_path / "release/nearest_services.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    assert json.loads(rows[0]["source"])["name"] == "CNES"
+    assert json.loads(rows[0]["period"]) == "202609"
+    values = {row["path"]: json.loads(row["value"]) for row in rows}
+    assert values['["municipalities", "261570"]'] == nearest
+    assert values['["municipalities_with_service"]'] == ["261160"]
+
+
 def test_cli_publishes_versioned_assets_and_rejects_oversized_files(tmp_path, monkeypatch):
     from pipeline.cli import main
     from pipeline.commands.release import publish_release

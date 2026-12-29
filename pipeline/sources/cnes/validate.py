@@ -2,9 +2,16 @@
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
 
-from pipeline.shared.territory import MAXIMUM_DISTANCE_KM
+from pipeline.shared.territory import MAXIMUM_DISTANCE_KM, NEARBY_KM
 
-from .models import UF_COUNT_RANGES, CnesValidationError, Facility, NearbyFacility
+from .models import (
+    RADIOTHERAPY,
+    UF_COUNT_RANGES,
+    CnesValidationError,
+    Facility,
+    NearbyFacility,
+    NearestService,
+)
 
 
 def check_facilities(facilities: Iterable[Facility], uf_of: Mapping[str, str]) -> None:
@@ -40,3 +47,26 @@ def check_nearby(
             for entry in entries
         ):
             raise CnesValidationError(f"invalid nearby service for {code}")
+
+
+def check_nearest(
+    nearest: Mapping[str, NearestService],
+    nearby: Mapping[str, Sequence[NearbyFacility]],
+    facilities: Iterable[Facility],
+) -> None:
+    """Every municipality has a nearest service, at the distance that its checked nearby
+    services show, and the 50 km follow the distance before it is rounded."""
+    if nearest.keys() != nearby.keys():
+        raise CnesValidationError("the nearest service does not cover every municipality")
+    radiotherapy = {f.cnes for f in facilities if RADIOTHERAPY & {*f.habilitations}}
+    for code, service in nearest.items():
+        if service.up_to_50_km != (service.distance_km <= NEARBY_KM):
+            raise CnesValidationError(f"up to 50 km differs from the distance for {code}")
+        listed = (
+            min(entry.distance_km for entry in nearby[code]),
+            min((e.distance_km for e in nearby[code] if e.cnes in radiotherapy), default=None),
+        )
+        if listed != (round(service.distance_km, 1), round(service.radiotherapy_distance_km, 1)):
+            raise CnesValidationError(
+                f"the nearest service differs from the nearby services for {code}"
+            )

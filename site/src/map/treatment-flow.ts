@@ -2,6 +2,7 @@ import { INSUFFICIENT } from '../content/indicator-notes.ts';
 import {
   CANCER_TYPES, DEFAULT_CANCER_TYPE, INSUFFICIENT_CSS, placeName, TREND_COLORS, TREND_LABELS, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
 } from './indicator-layer.ts';
+import type { NearestService } from './nearest-service.ts';
 import { originOf, type Phrase } from './presentation.ts';
 
 /** The Fluxo de tratamento shares the cases and the origins of this indicator. */
@@ -100,8 +101,8 @@ export interface TreatmentFlowPresentation {
   origin: string;
   /** The typical distance as a sentence; null with Dado insuficiente. */
   distance: Phrase | null;
-  /** The band of the typical distance in words, with its color on the map; null with Dado insuficiente. */
-  band: { label: string; swatch: string } | null;
+  /** The band of the typical distance; null with Dado insuficiente. */
+  band: DistanceBand | null;
   /** The same in a closed row: the figure and what it is. */
   distanceLine: { figure: string; label: string } | null;
   /** Where the distances of the destinations start, when it is not the municipality. */
@@ -170,18 +171,20 @@ export function publishedFlow(code: string, { chosen, all }: FlowDocuments) {
 
 /**
  * The one presentation of a published flow. `region` is the name of the municipality's immediate region.
+ * With `nearest`, a destination of the municipality's own data does not read as being at 50 km where no service is that near.
  */
 export function presentTreatmentFlow(
-  code: string, flows: FlowDocuments, municipalities: MunicipalityNames, region: string | undefined,
+  code: string, flows: FlowDocuments, municipalities: MunicipalityNames, region: string | undefined, nearest?: NearestService,
 ): TreatmentFlowPresentation {
   const { chosen } = flows;
   const { flow, substituted, entry, shares } = publishedFlow(code, flows);
   const regional = entry.origin === 'immediate_region';
+  const noneNearby = !regional && nearest?.up_to_50_km === false;
   const destinations: PresentedDestination[] = (shares?.destinations ?? []).map(({ municipality, percent, distance_km }) => {
     const alone = shares!.destinations.length === 1 && !shares!.others;
     const name = placeName(municipalities[municipality]!) + (municipality === code ? ', seu município' : '');
     // Data of the municipality itself: "seu município" already says that nobody left it.
-    const distance = municipality === code && !regional ? null : distanceText(distance_km);
+    const distance = municipality === code && !regional ? null : distanceText(distance_km, noneNearby && distance_km >= 50 ? 50 : 0);
     return { code: municipality, name, distance, percent: percentText(percent, alone) };
   });
   const others = shares?.others;
@@ -196,7 +199,7 @@ export function presentTreatmentFlow(
     regional,
     origin: shares ? origin : `${origin} ${INSUFFICIENT[INDICATOR]!.reassurance}`,
     ...(shares ? typicalDistance(shares) : { distance: null, distanceLine: null }),
-    band: shares ? { label: DISTANCE_LABELS[shares.distance_band], swatch: distanceSwatch(shares.distance_band) } : null,
+    band: shares?.distance_band ?? null,
     distanceNote: regional && shares?.destinations.length ? 'As distâncias dos destinos são medidas do centro da região, e não do seu município.' : null,
     destinations,
     basis: valueBasisText(valuePeriod(flow)),

@@ -197,6 +197,64 @@ test('the typical distance is read in every cancer type, with the distance of ea
   if (main.municipality !== code) assert.ok(text.includes(`${placeName(main.municipality)}, a ${km(main.distance_km)}`));
 });
 
+const nearestServices = JSON.parse(readFileSync(new URL('../../public/dados/nearest_services.json', import.meta.url)));
+
+test('the nearest service is read beside the typical distance, always of the municipality itself', () => {
+  const flow = flowOf('all');
+  const find = wanted => Object.keys(flow.municipalities).find(code => {
+    const entry = flow.municipalities[code];
+    const { distance_band: band } = entry.origin === 'immediate_region' ? flow.immediate_regions[entry.immediate_region] : entry;
+    return wanted(nearestServices.municipalities[code], entry.origin, band);
+  });
+  const sight = code => readable(flowRow(code, 'all').body.split('<details')[0]);
+  const km = value => `${Math.round(value).toLocaleString('pt-BR')} km`;
+  const but = ', mas pelo menos metade dos casos começou o tratamento a mais de 50 km.';
+  const note = 'A distância do serviço é a do seu município; os casos são de toda a região.';
+  const near = ({ distance_km: distance }) => distance >= 1 && distance < 50;
+
+  for (const origin of ['municipality', 'immediate_region']) {
+    const farther = find((service, from, band) => near(service) && from === origin && band === 'over_200') ?? find((service, from, band) => near(service) && from === origin && band === 'from_50_to_100');
+    assert.ok(sight(farther).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[farther].distance_km)}${but}`));
+    assert.equal(sight(farther).includes(note), origin === 'immediate_region');
+    const close = find((service, from, band) => near(service) && from === origin && band === 'up_to_50');
+    assert.ok(sight(close).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[close].distance_km)}.`));
+    assert.ok(!sight(close).includes(but));
+  }
+  for (const wanted of [({ distance_km: distance }) => distance > 100, ({ distance_km: distance }, origin) => distance > 100 && origin === 'insufficient']) {
+    const code = find(wanted);
+    const { distance_km: distance, radiotherapy_distance_km: radiotherapy } = nearestServices.municipalities[code];
+    assert.ok(sight(code).includes(`Não há serviço habilitado a até 50 km. O mais próximo fica a ${km(distance)}.`));
+    assert.ok(sight(code).includes(`A radioterapia mais próxima fica a ${km(radiotherapy)} do seu município.`));
+  }
+});
+
+test('at 50 km and a few metres, the row of the residents and Onde se tratar agree', () => {
+  for (const code of ['260640', '316520', '410670']) {
+    const { distance_km: distance, up_to_50_km: nearby } = nearestServices.municipalities[code];
+    assert.ok(distance > 50 && distance < 50.05 && !nearby, code);
+    assert.ok(readable(flowRow(code, 'all').body).includes('Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.'), code);
+    assert.doesNotMatch(readable(flowRow(code, 'all').body.split('A distância do serviço é')[0]), /, a 50 km/, code);
+    assert.match(row(listing.municipalities.find(m => m.code === code), 'all', 'where_to_treat').line, /^Onde se tratar pouco mais de 50 km /);
+  }
+});
+
+test('the nearest services follow the lists of Onde se tratar in every municipality', () => {
+  const radiotherapy = new Set(['1704', '1707', '1712', '1713', '1715']);
+  assert.equal(Object.keys(nearestServices.municipalities).length, listing.municipalities.length);
+  const withService = new Set(nearestServices.municipalities_with_service);
+  for (const uf of new Set(listing.municipalities.map(m => m.uf))) {
+    const { municipalities, facilities, period } = JSON.parse(readFileSync(new URL(`../../public/dados/profiles/${uf}.json`, import.meta.url))).where_to_treat;
+    assert.equal(nearestServices.period, period);
+    for (const [code, listed] of Object.entries(municipalities)) {
+      const nearest = nearestServices.municipalities[code];
+      const other = listed.find(({ cnes }) => facilities[cnes].habilitations.some(({ code }) => radiotherapy.has(code)));
+      assert.ok(Math.abs(nearest.distance_km - listed[0].distance_km) < 0.051, code);
+      assert.ok(Math.abs(nearest.radiotherapy_distance_km - other.distance_km) < 0.051, code);
+      assert.equal(withService.has(code), facilities[listed[0].cnes].municipality === code, code);
+    }
+  }
+});
+
 test('regional destinations say they are of the whole region', () => {
   const flow = flowOf('all');
   const [code, { immediate_region: region }] = Object.entries(flow.municipalities).find(([, entry]) => entry.origin === 'immediate_region');

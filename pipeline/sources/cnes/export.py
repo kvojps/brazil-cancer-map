@@ -7,10 +7,23 @@ from typing import Any
 from pipeline.shared.contract import Municipality
 
 from .download import FTP_ROOT
-from .models import HABILITATIONS, UF_COUNT_RANGES, Extract, Facility, NearbyFacility
+from .models import (
+    HABILITATIONS,
+    UF_COUNT_RANGES,
+    Extract,
+    Facility,
+    NearbyFacility,
+    NearestService,
+)
 
 ENTRY = "where_to_treat"
 """The key in the profiles and in the manifest. In the profiles it is not an indicator."""
+
+NEAREST_SERVICES = "nearest_services.json"
+"""The document of the nearest service, relative to the data contract's directory."""
+
+NEAREST_DECIMALS = 3
+"""The nearest service is published to the metre."""
 
 SOURCE = {
     "name": "Ministério da Saúde/DATASUS — CNES",
@@ -48,6 +61,28 @@ def profile_entries(
             "facilities": {cnes: documents[cnes] for cnes in sorted(cited)},
         }
     return entries
+
+
+def nearest_services_document(
+    facilities: Iterable[Facility], nearest: Mapping[str, NearestService], extract: Extract
+) -> dict[str, Any]:
+    """How far the nearest service of every municipality is, and which ones have a service."""
+    return {
+        "source": SOURCE,
+        "period": extract.period,
+        "extracted_at": extract.extracted_at,
+        "municipalities_with_service": sorted({f.municipality for f in facilities}),
+        "municipalities": {
+            code: {
+                "distance_km": round(service.distance_km, NEAREST_DECIMALS),
+                "up_to_50_km": service.up_to_50_km,
+                "radiotherapy_distance_km": round(
+                    service.radiotherapy_distance_km, NEAREST_DECIMALS
+                ),
+            }
+            for code, service in nearest.items()
+        },
+    }
 
 
 def _facility_document(facility: Facility, municipality: Municipality) -> dict[str, Any]:

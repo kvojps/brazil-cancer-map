@@ -5,7 +5,7 @@ import {
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
 import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
-import { awayText, DISTANCE_BAND_NAME, TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
+import { awayText, DISTANCE_BAND_NAME, DISTANCE_LABELS, distanceSwatch, TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import { smokingReadings } from './prevention-rows.ts';
 import type { UfProfile } from './profile.ts';
 
@@ -124,7 +124,7 @@ export function flowResult(shown: TreatmentFlowPresentation, quality: QualityBan
     ...result, kind: 'value',
     notice: sentences(shown.substitution, shown.regional ? shown.origin : null),
     phrase: shown.distance,
-    band: shown.band,
+    band: shown.band && { label: DISTANCE_LABELS[shown.band], swatch: distanceSwatch(shown.band) },
     warning: quality === 'C' ? BAND_C_WARNING : null,
     destinations: shown.destinations.map(({ name, distance, percent }) => ({ name, distance, percent })),
     distanceNote: shown.distanceNote,

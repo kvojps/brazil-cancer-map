@@ -103,6 +103,8 @@ def _table_of(name: str, document: Any) -> str:
     if name.startswith("treatment_flow/"):
         # Context, not an Indicator: its documents carry no 'indicator' key.
         return "treatment_flow"
+    if name == "nearest_services.json":
+        return "nearest_services"
     return "contract"
 
 

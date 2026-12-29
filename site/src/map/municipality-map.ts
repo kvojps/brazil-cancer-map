@@ -45,7 +45,7 @@ import { framingPaddings, type Padding } from "./framing";
 import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
 import { createTerritories, type MeshTopology, type Origins, type Point, type Territories } from "./territories";
 import {
-  DISTANCE_BAND_NAME, DISTANCE_COLORS, distanceState, mainDestinations, presentTreatmentFlow, type FlowDocuments,
+  DISTANCE_BAND_NAME, DISTANCE_COLORS, DISTANCE_LABELS, distanceState, mainDestinations, presentTreatmentFlow, type FlowDocuments,
 } from "./treatment-flow";
 import { drawTreatmentFlow } from "./treatment-flow-arrows";
 import { mountFlowLabels } from "./flow-labels-view";
@@ -453,7 +453,7 @@ function flowTooltip(
     if (!shown.band) lines.push(["strong", TREND_LABELS.insufficient]);
     if (!shown.band || shown.regional) lines.push(["span", shown.origin]);
     if (shown.distance) lines.push(["strong", phraseText({ ...shown.distance, detail: "" })]);
-    if (shown.band) lines.push(["span", `${DISTANCE_BAND_NAME}: ${shown.band.label}`]);
+    if (shown.band) lines.push(["span", `${DISTANCE_BAND_NAME}: ${DISTANCE_LABELS[shown.band]}`]);
     const main = mainDestinations(shown.destinations.length);
     for (const { name, percent } of shown.destinations.slice(0, main)) lines.push(["span", `${name}: ${percent}`]);
     if (main < shown.destinations.length) lines.push(["span", `Mais ${shown.destinations.length - main} ao escolher o município.`]);
