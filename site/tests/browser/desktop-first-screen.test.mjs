@@ -55,7 +55,7 @@ test('at 1280 px the header is one 48 px row with brand, search, links and theme
     assert.deepEqual(order, [...order].sort((a, b) => a - b));
     assert.equal(await page.locator('.map-controls #municipality-search').count(), 0);
     assert.equal((await box(page, '.map-controls')).height, 56);
-    for (const [selector, width] of [['#map-indicator', 304], ['#map-reading', 248], ['#cancer-type', 176]]) {
+    for (const [selector, width] of [['#map-indicator', 304], ['#map-reading', 272], ['#cancer-type', 176]]) {
       assert.equal((await box(page, selector)).width, width, selector);
       assert.equal((await box(page, selector)).height, 40, selector);
     }
