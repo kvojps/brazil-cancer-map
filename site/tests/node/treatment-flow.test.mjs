@@ -4,7 +4,7 @@ import { phraseText } from '../../src/map/presentation.ts';
 import { awayText, coverageNotice, presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
 
 const NAMES = {
-  '260005': { name: 'Abreu e Lima', uf: 'PE' }, '261160': { name: 'Recife', uf: 'PE' },
+  '260005': { name: 'Abreu e Lima', uf: 'PE', immediate_region: '260001' }, '261160': { name: 'Recife', uf: 'PE' },
   '260410': { name: 'Caruaru', uf: 'PE' }, '251080': { name: 'Patos', uf: 'PB' },
 };
 const flow = (cancerType, municipality, region) => ({
@@ -16,7 +16,7 @@ const OWN = {
   destinations: [{ municipality: '261160', percent: 70, distance_km: 18.2 }, { municipality: '260005', percent: 25, distance_km: 0 }, { municipality: '251080', percent: 2, distance_km: 270.6 }],
 };
 const REGIONAL = { origin: 'immediate_region', immediate_region: '260001' };
-const REGION = { typical_distance_km: 122.71, distance_band: 'from_100_to_200', destinations: [{ municipality: '261160', percent: 88, distance_km: 97.4, on_national_map: true }], others: { percent: 12 } };
+const REGION = { typical_distance_km: 122.71, distance_band: 'from_100_to_200', volume_band: 'from_100_to_300', destinations: [{ municipality: '261160', percent: 88, distance_km: 97.4, on_national_map: true }], others: { percent: 12 } };
 const INSUFFICIENT = { origin: 'insufficient' };
 const present = (chosen, all = chosen) => presentTreatmentFlow('260005', { chosen, all }, NAMES, 'Recife');
 const lines = shown => shown.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`);
@@ -55,6 +55,21 @@ test('with half of the cases treated where they live, words take the place of 0 
   for (const shown of [present(flow('all', { ...OWN, typical_distance_km: 0 })), present(flow('all', REGIONAL, { ...REGION, typical_distance_km: 0, distance_band: 'up_to_50' }))]) {
     assert.equal(distance(shown), 'Pelo menos metade dos casos começou o tratamento no próprio município.');
   }
+});
+
+test('the volume is said in words for each band, always of the region, also when the distance is of the municipality', () => {
+  const volume = (volume_band, municipality = REGIONAL) => present(flow('all', municipality, { ...REGION, volume_band })).volume;
+  assert.equal(volume('under_50'), 'Na região, menos de 50 casos por ano começaram o tratamento a mais de 50 km.');
+  assert.equal(volume('from_50_to_100'), 'Na região, de 50 a 100 casos por ano começaram o tratamento a mais de 50 km.');
+  assert.equal(volume('from_100_to_300'), 'Na região, de 100 a 300 casos por ano começaram o tratamento a mais de 50 km.');
+  assert.equal(volume('from_300'), 'Na região, 300 ou mais casos por ano começaram o tratamento a mais de 50 km.');
+  assert.equal(volume('from_300', OWN), volume('from_300'));
+});
+
+test('the volume is of the same cancer type as the distance, and there is none with Dado insuficiente', () => {
+  const lung = flow('lung', INSUFFICIENT, { ...REGION, volume_band: 'under_50' });
+  assert.match(present(lung, flow('all', OWN, REGION)).volume, /de 100 a 300 casos/, 'of "Todos os cânceres", like the distance');
+  assert.equal(present(flow('all', INSUFFICIENT)).volume, null);
 });
 
 test('a distance is a whole number unless that would read as another band', () => {

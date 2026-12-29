@@ -32,6 +32,7 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
     if (result.phrase.detail) phrase.append(element('span', 'result-extra', result.phrase.detail));
     children.push(phrase);
   }
+  note(result.volume, 'result-note result-extra');
   if (result.destinations.length) {
     const list = element('ul', 'flow-destinations');
     const hidden = result.destinations.length - SUMMARY_DESTINATIONS;

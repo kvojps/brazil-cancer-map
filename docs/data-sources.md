@@ -112,7 +112,7 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
   - porcentagens entre 0 e 100, e o valor dentro da sua margem;
   - toda UF com faixa de qualidade;
   - no Fluxo de tratamento: destinos dentro da malha, com 10 casos ou mais e somando o total de casos da origem; porcentagens entre 0 e 100; fluxo para toda origem com dado no até 60 dias;
-  - no Deslocamento: distância típica em toda origem com dado e distância em todo destino, entre 0 e 20.040 km; faixa igual à da distância.
+  - no Deslocamento: distância típica em toda origem com dado e distância em todo destino, entre 0 e 20.040 km; faixa igual à da distância; faixa de volume em toda região com dado, igual à das contagens, e em nenhum município.
 - **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/painel/treatment_flows.parquet`.
 - **Cobertura do Fluxo de tratamento** (extração de 17/10/2026, 2022–2024): 538.629 casos de "Todos os cânceres" e 204 municípios de destino, todos na malha. O Fluxo segue a cascata do até 60 dias, que exige média de 20 casos por ano na janela da Tendência (200 em 2015–2024). O protótipo da [issue #100](https://github.com/kvojps/brazil-cancer-map/issues/100) usava 60 casos em 2022–2024. Aplicada às mesmas contagens, a regra do protótipo reproduz os números dele, então a diferença vem só do mínimo: como os casos registrados cresceram, parte das regiões passa de 60 nos três anos sem chegar a 200 nos dez.
 
@@ -137,6 +137,16 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 
   Em "Todos os cânceres", 31,2% dos casos começam a mais de 50 km, 17,1% a mais de 100 e 7,6% a mais de 200. A distância típica é zero em 174 municípios e 74 regiões.
 - **Conferência das medições exploratórias** da [issue #136](https://github.com/kvojps/brazil-cancer-map/issues/136): com o mínimo de 60 casos que ela usou, o mesmo cálculo dá exatamente os números dela (499 regiões, em 167 / 128 / 98 / 106; 334 dos 1.445 municípios em faixa diferente da sua região; pulmão com 94 regiões, 89 até 50 km). A diferença para a tabela acima vem só da cascata publicada, mais exigente: saem 5 regiões, todas acima de 100 km, e ficam 1.225 municípios com dado próprio.
+- **Volume do Deslocamento** (mesma extração): regiões com dado em cada faixa de casos por ano que começaram o tratamento a mais de 50 km.
+
+  | Tipo | Menos de 50 | 50 a menos de 100 | 100 a menos de 300 | 300 ou mais |
+  |---|---|---|---|---|
+  | Todos | 109 | 149 | 225 | 11 |
+  | Mama | 270 | 46 | 1 | 0 |
+  | Próstata | 249 | 23 | 1 | 0 |
+  | Colorretal | 183 | 2 | 0 | 0 |
+  | Colo do útero | 91 | 0 | 0 | 0 |
+  | Pulmão | 89 | 0 | 0 | 0 |
 - **Abandono do tratamento não é medido:** `TRATAMENTO` 5, sem informação, pode ser falta de registro, rede privada ou óbito. Na APAC de Pernambuco (janeiro a junho de 2026), o motivo de saída 16, a confirmar como evasão na tabela oficial, aparece em 2 de 124.622 registros, e a chave anônima do paciente falta em 43% dos de quimioterapia e em 71% dos de radioterapia.
 - **Limiares operacionais:** 1% de diferença nos casos e 0,5 p.p. nas porcentagens por UF, porque o TabNet e o FTP se atualizam em dias diferentes.
 - **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`data/painel-series-breaks.md`](data/painel-series-breaks.md#resultado-depois-das-decisões).

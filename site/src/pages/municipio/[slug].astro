@@ -17,7 +17,7 @@ export function getStaticPaths() {
   const published = <T,>(name: string) => JSON.parse(readFileSync(new URL(`dados/${name}.json`, publicDir), 'utf8')) as T;
   const profiles = new Map<string, UfProfile>();
   const flows = Object.fromEntries(Object.keys(CANCER_TYPES).map(type => [type, published<TreatmentFlow>(`treatment_flow/${type}`)]));
-  const municipalities = Object.fromEntries(listing.municipalities.map(({ code, name, uf }) => [code, { name, uf }]));
+  const municipalities = Object.fromEntries(listing.municipalities.map(({ code, name, uf, immediate_region }) => [code, { name, uf, immediate_region }]));
   return listing.municipalities.map(municipality => {
     let profile = profiles.get(municipality.uf);
     if (!profile) {

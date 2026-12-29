@@ -18,6 +18,8 @@ export interface PanelResult {
   notice: string | null;
   question: string | null;
   phrase: Phrase | null;
+  /** How many cases a year of the region start treatment far from home, in a band, under the typical distance. */
+  volume: string | null;
   /** Where the residents start treatment, under the typical distance, in the reading of the Fluxo de tratamento. */
   destinations: { name: string; distance: string | null; percent: string }[];
   /** Where those distances start, when it is not the municipality. */
@@ -50,7 +52,7 @@ type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 
 const TREATMENT = 'within_60_days';
 const EMPTY = {
-  notice: null, question: null, phrase: null, destinations: [], distanceNote: null, headline: null, readings: [], explanation: null, note: null,
+  notice: null, question: null, phrase: null, volume: null, destinations: [], distanceNote: null, headline: null, readings: [], explanation: null, note: null,
   basis: null, withoutInformation: null, warning: null, caveat: null,
 } satisfies Omit<PanelResult, 'kind'>;
 
@@ -88,6 +90,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     notice: shown.regional ? shown.origin : null,
     question: shown.question,
     phrase: shown.phrase,
+    volume: null,
     destinations: [],
     distanceNote: null,
     headline: null,
@@ -115,6 +118,7 @@ export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
     ...result, kind: 'value',
     notice: sentences(shown.substitution, shown.regional ? shown.origin : null),
     phrase: shown.distance,
+    volume: shown.volume,
     destinations: shown.destinations.map(({ name, distance, percent }) => ({ name, distance, percent })),
     distanceNote: shown.distanceNote,
     basis: sentences(shown.regional ? null : shown.origin, shown.basis),
@@ -124,7 +128,7 @@ export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
 /** What a screen reader hears when the result arrives. */
 export function spokenResult(name: string, result: PanelResult): string {
   const parts = [
-    result.notice, result.phrase && phraseText(result.phrase), ...result.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`), result.distanceNote, result.headline?.label, result.note,
+    result.notice, result.phrase && phraseText(result.phrase), result.volume, ...result.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`), result.distanceNote, result.headline?.label, result.note,
     ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, (result.phrase || result.destinations.length) ? result.basis : null, result.warning,
   ];
   return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;

@@ -184,13 +184,24 @@ As versões posteriores a `data-2026-12-28` trazem o Deslocamento de cada munic�
 
 A faixa vem da distância sem arredondar, e a distância é publicada com três casas. Zero quer dizer que pelo menos metade dos casos começou o tratamento no próprio município de residência.
 
+Cada região, e só ela, traz também uma linha com final `"volume_band"`: a média anual, nos anos somados, dos casos que começaram o tratamento a mais de 50 km.
+
+| `volume_band` | Casos por ano |
+|---|---|
+| `under_50` | Menos de 50 |
+| `from_50_to_100` | 50 a menos de 100 |
+| `from_100_to_300` | 100 a menos de 300 |
+| `from_300` | 300 ou mais |
+
+O volume é da região inteira e conta só os casos registrados com quimioterapia ou radioterapia como primeiro tratamento. Não é a demanda por um serviço.
+
 `others` é `{"percent": n}`, `{"less_than": n}` quando somam menos de 10 casos, ou nulo quando não há outros. Têm nome só os destinos com 10 casos ou mais.
 
-**O Contrato de dados e as tabelas trazem só porcentagens e distâncias. O estado traz as contagens.** Em `state-painel.tar.gz`, `painel/treatment_flows.parquet` tem os casos por ano (`year`), residência (`residence`), município de tratamento (`destination`) e tipo (`cancer_type`), inclusive as contagens pequenas, que o site e as tabelas não mostram. Elas permitem o recálculo e são agregados de microdados que o DATASUS já publica. Ao divulgar análises feitas com o estado, cuide para não expor grupos pequenos.
+**O Contrato de dados e as tabelas trazem só porcentagens, distâncias e, por região, a faixa de volume. O estado traz as contagens.** Em `state-painel.tar.gz`, `painel/treatment_flows.parquet` tem os casos por ano (`year`), residência (`residence`), município de tratamento (`destination`) e tipo (`cancer_type`), inclusive as contagens pequenas, que o site e as tabelas não mostram. Elas permitem o recálculo e são agregados de microdados que o DATASUS já publica. Ao divulgar análises feitas com o estado, cuide para não expor grupos pequenos.
 
 **Mesmo sem o estado, contagens pequenas podem ser deduzidas.** O intervalo do valor do até 60 dias (`ci_low` e `ci_high`) costuma revelar o total de casos do município. Com o total e as porcentagens do Fluxo, muitas vezes se chega ao número de casos em `others`. Supondo o total conhecido, há um só número possível em 931 das 1.265 combinações de município e tipo com `less_than`; as Regiões imediatas não foram medidas. São as mesmas contagens que já estão nos microdados abertos do DATASUS e no estado da Release.
 
-O trecho abaixo refaz as porcentagens e, nas versões que as trazem, as distâncias típicas a partir das contagens, sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a do estado restaurado:
+O trecho abaixo refaz as porcentagens e, nas versões que as trazem, as distâncias típicas e as faixas de volume a partir das contagens, sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a do estado restaurado:
 
 ```bash
 uv run --locked python - "$WORK/reference" data/clean <<'FLOW'
@@ -256,6 +267,11 @@ for path in sorted((contract / "treatment_flow").glob("*.json")):
             band = ("up_to_50" if typical <= 50 else "from_50_to_100" if typical <= 100
                     else "from_100_to_200" if typical <= 200 else "over_200")
             ok = ok and abs(entry["typical_distance_km"] - typical) <= 0.001 and entry["distance_band"] == band
+        if "volume_band" in entry:
+            yearly = sum(cases for distance, cases in travels if distance > 50) / (last - first + 1)
+            volume = ("under_50" if yearly < 50 else "from_50_to_100" if yearly < 100
+                      else "from_100_to_300" if yearly < 300 else "from_300")
+            ok = ok and entry["volume_band"] == volume
         checked += 1
         differences += not ok
 print(f"{checked} origens, {differences} diferenças")

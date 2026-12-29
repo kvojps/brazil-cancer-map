@@ -199,7 +199,9 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   “Informação geral…” fecha o Eixo, uma vez. Sem JavaScript, as linhas abrem
   de forma independente.
 - **Onde os moradores começam o tratamento:** a frase da distância típica abre
-  a linha, com o número em destaque como nas outras frases. Cada destino traz a
+  a linha, com o número em destaque como nas outras frases. O volume da
+  região vem logo depois, em texto comum, e fica fora do resumo recolhido do
+  celular. Cada destino traz a
   distância depois do nome (“Recife (PE), a 325 km”) e a porcentagem à direita.
   Fechada: distância típica em 16 px e, em 14 px, o que ela é e o principal
   destino com a porcentagem.
