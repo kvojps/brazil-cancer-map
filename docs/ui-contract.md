@@ -157,8 +157,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   fixo no topo da coluna.
 - Legenda acompanha o resultado. O bloco segue esta ordem: aviso regional,
   quando houver, pergunta, frase com o número em 32 px, Situação e Tendência com cor
-  e textura (a leitura do mapa primeiro), margem, origem e período do valor,
-  % sem informação e aviso da Faixa C. A origem própria acompanha o período.
+  e textura (a leitura do mapa primeiro), origem e período do valor, % sem
+  informação em uma frase curta e aviso da Faixa C. A origem própria acompanha o período.
   A regional só aparece no aviso. Os [textos e o arredondamento](spec.md#9-referência-e-situação)
   são os mesmos no tooltip, na Lista, no resumo, no painel e na página sem JavaScript.
   No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
@@ -169,8 +169,10 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   Tendência. Mortalidade traz taxa e
   Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
   tem Situação e explica a série curta. A ressalva integral da próstata
-  aparece no resumo e nos detalhes. No celular, a margem aparece só com os
-  detalhes abertos, para o resumo não cobrir mais mapa.
+  aparece no resumo e nos detalhes. O bloco é igual com os detalhes abertos,
+  salvo a lista de destinos, que ali vem inteira.
+  A margem, a explicação da falta de registro e a nota de “Todos os cânceres”
+  ficam em “Entenda este número”.
 - Um Eixo aberto por vez, com Acesso ao tratamento primeiro e resultados
   nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
   que traz ali também o período somado do valor. Um valor regional começa
@@ -193,7 +195,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
 - **Onde se tratar:** cada serviço ocupa duas linhas, nome e depois
   município, distância e “Com radioterapia”. Os demais ficam recolhidos.
 - Em Garanhuns, “Todos os cânceres”, a 390 px, o Acesso aberto tem no máximo
-  1575 px.
+  1575 px. A 390 × 844, “Ver detalhes” mostra a Situação, o título e o texto
+  da primeira Ação sem rolar.
 - **Panorama:** Mortalidade e Casos novos estimados, nessa ordem. A linha
   fechada dos casos diz “Na sua UF (PE)”, sem cor de classe. Os links da Ação
   da mortalidade para os outros Eixos ficam à vista. Em Garanhuns, “Todos os

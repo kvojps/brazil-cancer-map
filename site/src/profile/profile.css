@@ -72,7 +72,7 @@
   :is(.result-notice, .result-phrase, .panel-result .flow-destinations) { font-size: var(--text-14); }
 }
 /* The collapsed sheet leaves this room to the map; opening the details shows it. */
-[data-collapsed] .result-margin, [data-collapsed] .destination-extra { display: none; }
+[data-collapsed] .destination-extra { display: none; }
 :not([data-collapsed]) > .panel-reading .result-more { display: none; }
 .panel-result .flow-destinations { margin: 0; }
 .panel-result .flow-destinations li { padding-block: .25rem; line-height: 1.35; }

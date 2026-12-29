@@ -377,7 +377,7 @@ export const ALL_CANCERS = "all";
 
 export const DEFAULT_CANCER_TYPE = ALL_CANCERS;
 
-/** The approved note beside the selector on "Todos os cânceres" (spec, section 11.2). */
+/** The approved note of "Todos os cânceres", beside the selector of the map and in "Entenda este número" (spec, section 11.2). */
 export const ALL_CANCERS_NOTE =
   "Cada eixo usa os registros adequados ao seu indicador. No tratamento, excluímos alguns tipos " +
   "com informação incompleta. Por isso, 'Todos os cânceres' não reúne exatamente os mesmos tipos em todos os eixos.";

@@ -4,7 +4,7 @@ import EarlyDetectionAxis from './EarlyDetectionAxis.astro';
 import PanoramaAxis from './PanoramaAxis.astro';
 import PreventionAxis from './PreventionAxis.astro';
 import listing from '../../public/dados/municipalities.json';
-import { ALL_CANCERS_NOTE, CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
+import { CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
 import type { TreatmentFlow } from '../map/treatment-flow';
 import { type UfProfile } from '../profile/profile';
 
@@ -24,7 +24,6 @@ const axis = { profile, code: municipality.code, regionName: regions[municipalit
     <nav aria-label="Tipo de câncer" class="profile-types">
       {Object.entries(CANCER_TYPES).map(([type, label]) => <a class="control-link" href={`?tipo=${type}#tipo-${type}`} data-profile-type={type}>{label}</a>)}
     </nav>
-    <details class="all-cancers-note"><summary>Por que "Todos os cânceres" muda entre os Eixos?</summary><p>{ALL_CANCERS_NOTE}</p></details>
     <nav aria-label="Eixos" class="profile-axes">
       <a class="control-link" href="#acesso">Acesso ao tratamento</a>
       <a class="control-link" href="#deteccao">Detecção precoce</a>

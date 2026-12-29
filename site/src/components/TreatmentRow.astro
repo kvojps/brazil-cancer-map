@@ -54,7 +54,7 @@ const chartTitle = `series-${cancerType}`;
       <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{formatPercent(point.value)}</td><td>{formatPercent(point.without_treatment_info)}</td></tr>)}</tbody>
     </table>
   </RowEvolution>}
-  <RowExplanation title="Casos tratados com quimioterapia ou radioterapia: % que começou em até 60 dias" period={period} source={treatment.source} updatedAt={updatedAt} methodology="60-dias">
+  <RowExplanation title="Casos tratados com quimioterapia ou radioterapia: % que começou em até 60 dias" cancerType={cancerType} period={period} source={treatment.source} updatedAt={updatedAt} methodology="60-dias">
     <p>Entre os casos cujo primeiro tratamento foi quimioterapia, radioterapia ou ambos, é a porcentagem que começou em até 60 dias após o diagnóstico. Os registros são do SUS, pelo município de residência. Não estima seu risco individual.</p>
     {margin && <p>{margin}</p>}
     {entry.trend && <p>{TREND_LABELS[entry.trend]}: {trendDescriptions(INDICATORS[INDICATOR]!)[entry.trend]}</p>}
