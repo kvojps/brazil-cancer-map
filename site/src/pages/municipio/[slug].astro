@@ -8,6 +8,7 @@ import MunicipalityProfile from '../../components/MunicipalityProfile.astro';
 import MunicipalitySearch from '../../components/MunicipalitySearch.astro';
 import listing from '../../../public/dados/municipalities.json';
 import { CANCER_TYPES, placeName, type MunicipalityNames } from '../../map/indicator-layer';
+import type { NearestServices } from '../../map/nearest-service';
 import type { TreatmentFlow } from '../../map/treatment-flow';
 import { municipalityPath, type UfProfile } from '../../profile/profile';
 
@@ -17,6 +18,7 @@ export function getStaticPaths() {
   const published = <T,>(name: string) => JSON.parse(readFileSync(new URL(`dados/${name}.json`, publicDir), 'utf8')) as T;
   const profiles = new Map<string, UfProfile>();
   const flows = Object.fromEntries(Object.keys(CANCER_TYPES).map(type => [type, published<TreatmentFlow>(`treatment_flow/${type}`)]));
+  const nearestServices = published<NearestServices>('nearest_services');
   const municipalities = Object.fromEntries(listing.municipalities.map(({ code, name, uf, immediate_region }) => [code, { name, uf, immediate_region }]));
   return listing.municipalities.map(municipality => {
     let profile = profiles.get(municipality.uf);
@@ -24,18 +26,19 @@ export function getStaticPaths() {
       profile = published<UfProfile>(`profiles/${municipality.uf}`);
       profiles.set(municipality.uf, profile);
     }
-    return { params: { slug: municipalityPath(municipality).split('/')[2] }, props: { municipality, profile, flows, municipalities } };
+    return { params: { slug: municipalityPath(municipality).split('/')[2] }, props: { municipality, profile, flows, nearestServices, municipalities } };
   });
 }
 interface Props {
   municipality: typeof listing.municipalities[number];
   profile: UfProfile;
   flows: Record<string, TreatmentFlow>;
+  nearestServices: NearestServices;
   municipalities: MunicipalityNames;
 }
-const { municipality, profile, flows, municipalities } = Astro.props;
+const { municipality, profile, flows, nearestServices, municipalities } = Astro.props;
 ---
 <Base title={`${placeName(municipality)} — Meu município`}>
   <MunicipalitySearch slot="header-tools" />
-  <MapExperience selected heading={placeName(municipality)}><MunicipalityProfile municipality={municipality} profile={profile} flows={flows} municipalities={municipalities} /></MapExperience>
+  <MapExperience selected heading={placeName(municipality)}><MunicipalityProfile municipality={municipality} profile={profile} flows={flows} nearestServices={nearestServices} municipalities={municipalities} /></MapExperience>
 </Base>

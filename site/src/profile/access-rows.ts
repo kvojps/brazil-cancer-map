@@ -1,6 +1,7 @@
 import { CANCER_TYPES } from '../map/indicator-layer.ts';
 import { REGIONAL_MARK } from '../map/presentation.ts';
-import type { TreatmentFlowPresentation } from '../map/treatment-flow.ts';
+import { distanceStart, type NearestService } from '../map/nearest-service.ts';
+import { distanceText, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import type { WhereToTreat } from './profile.ts';
 import { INSUFFICIENT_LINE, type RowLine } from './row-line.ts';
 
@@ -20,7 +21,7 @@ export function flowLine({ distanceLine, destinations: [main], substitution, reg
 
 /**
  * The habilitations that include radiotherapy, as the pipeline defines them (`RADIOTHERAPY` in
- * `pipeline/sources/cnes/compute.py`): every CACON, and a UNACON only when habilitated for it.
+ * `pipeline/sources/cnes/models.py`): every CACON, and a UNACON only when habilitated for it.
  */
 const RADIOTHERAPY = new Set(['1704', '1707', '1712', '1713', '1715']);
 
@@ -34,13 +35,19 @@ export interface NearbyService {
   radiotherapy: boolean;
 }
 
+/** The listed distance, with one decimal, unless it reads as 50 km where the pipeline says that none is that near. */
+function listedDistance(km: number, nearest: NearestService | undefined): string {
+  const start = nearest ? distanceStart(nearest) : 0;
+  return km <= start ? distanceText(km, start) : `${km.toLocaleString('pt-BR')} km`;
+}
+
 /** The services of a municipality, nearest first: the ones in sight, with at least one of radiotherapy when there is any, and the others. */
-export function nearbyServices(services: WhereToTreat | undefined, code: string): { shown: NearbyService[]; others: NearbyService[] } {
+export function nearbyServices(services: WhereToTreat | undefined, code: string, nearest?: NearestService): { shown: NearbyService[]; others: NearbyService[] } {
   const all = (services?.municipalities[code] ?? []).map(({ cnes, distance_km }) => {
     const facility = services!.facilities[cnes]!;
     return {
       facility,
-      distance: facility.municipality === code ? 'No seu município' : `${distance_km.toLocaleString('pt-BR')} km`,
+      distance: facility.municipality === code ? 'No seu município' : listedDistance(distance_km, nearest),
       radiotherapy: facility.habilitations.some(({ code }) => RADIOTHERAPY.has(code)),
     };
   });
@@ -50,7 +57,7 @@ export function nearbyServices(services: WhereToTreat | undefined, code: string)
 }
 
 /** The closed row of Onde se tratar: the nearest service and its distance. */
-export function servicesLine(services: WhereToTreat | undefined, code: string): RowLine {
-  const [nearest] = nearbyServices(services, code).shown;
-  return nearest ? { figure: nearest.distance, notes: [{ text: nearest.facility.name }] } : { figure: 'Lista indisponível', notes: [] };
+export function servicesLine(services: WhereToTreat | undefined, code: string, nearest?: NearestService): RowLine {
+  const [first] = nearbyServices(services, code, nearest).shown;
+  return first ? { figure: first.distance, notes: [{ text: first.facility.name }] } : { figure: 'Lista indisponível', notes: [] };
 }

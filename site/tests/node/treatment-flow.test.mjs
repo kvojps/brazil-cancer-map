@@ -91,6 +91,15 @@ test('a destination in the very center of the region is not at 0 km', () => {
   assert.equal(lines(present(flow('all', REGIONAL, region)))[0], 'Recife (PE), a menos de 1 km: 88%');
 });
 
+test('without a service up to 50 km, no destination of the municipality reads as being at 50 km', () => {
+  const nearest = up_to_50_km => ({ distance_km: 50.01, up_to_50_km, radiotherapy_distance_km: 50.01 });
+  const entry = { ...OWN, destinations: [{ municipality: '261160', percent: 60, distance_km: 50 }, { municipality: '260410', percent: 25, distance_km: 50.3 }, { municipality: '251080', percent: 15, distance_km: 30.2 }], others: null };
+  const distances = service => presentTreatmentFlow('260005', { chosen: flow('all', entry), all: flow('all', entry) }, NAMES, 'Recife', service).destinations.map(({ distance }) => distance);
+  assert.deepEqual(distances(nearest(false)), ['pouco mais de 50 km', '50,3 km', '30 km']);
+  assert.deepEqual(distances(nearest(true)), ['50 km', '50 km', '30 km']);
+  assert.deepEqual(distances(undefined), ['50 km', '50 km', '30 km']);
+});
+
 test('a type without data shows "Todos os cânceres", clearly labelled, with the origin of that data', () => {
   const shown = present(flow('cervix', INSUFFICIENT), flow('all', REGIONAL, REGION));
   assert.equal(shown.cancerType, 'all');

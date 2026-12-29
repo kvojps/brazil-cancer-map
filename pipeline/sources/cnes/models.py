@@ -51,6 +51,9 @@ HABILITATIONS = {
 }
 """Every published habilitation code → its label."""
 
+RADIOTHERAPY = {"1704", "1707", "1712", "1713", "1715"}
+"""CACON includes radiotherapy; UNACON only does when explicitly habilitated."""
+
 
 class CnesValidationError(ValueError):
     pass
@@ -82,3 +85,15 @@ class NearbyFacility:
 
     cnes: str
     distance_km: float
+
+
+@dataclass(frozen=True, slots=True)
+class NearestService:
+    """How far the nearest facility of any kind and the nearest one with radiotherapy are.
+
+    The distances are unrounded, because `up_to_50_km` is decided on them.
+    """
+
+    distance_km: float
+    up_to_50_km: bool
+    radiotherapy_distance_km: float

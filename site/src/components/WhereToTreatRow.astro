@@ -2,14 +2,15 @@
 import RowAction from './RowAction.astro';
 import ServiceList from './ServiceList.astro';
 import SubjectRow from './SubjectRow.astro';
+import type { NearestService } from '../map/nearest-service';
 import type { WhereToTreat } from '../profile/profile';
 import { nearbyServices, servicesLine } from '../profile/access-rows';
 import { referralAction as action } from '../content/actions';
-interface Props { services?: WhereToTreat; code: string }
-const { services, code } = Astro.props;
-const { shown, others } = nearbyServices(services, code);
+interface Props { services?: WhereToTreat; code: string; nearest: NearestService }
+const { services, code, nearest } = Astro.props;
+const { shown, others } = nearbyServices(services, code, nearest);
 ---
-<SubjectRow subject="where_to_treat" title="Onde se tratar" line={servicesLine(services, code)}>
+<SubjectRow subject="where_to_treat" title="Onde se tratar" line={servicesLine(services, code, nearest)}>
   {shown.length > 0 ? <>
     <ServiceList services={shown} />
     <p>Distância em linha reta. A regulação define o serviço.</p>
