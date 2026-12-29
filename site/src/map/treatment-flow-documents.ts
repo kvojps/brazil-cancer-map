@@ -6,17 +6,24 @@ export interface FlowDocumentLoader {
   load(cancerType: string): Promise<FlowDocuments>;
 }
 
-/** The flow documents, requested only when a reading needs them and shared by all its parts. */
-export function createFlowDocuments(request: (cancerType: string) => Promise<TreatmentFlow>): FlowDocumentLoader {
-  const documents = new Map<string, Promise<TreatmentFlow>>();
-  const documentOf = (cancerType: string) => {
-    let document = documents.get(cancerType);
+/** A document requested only when asked for and then kept; a failure is not, so that asking again requests it again. */
+export function rememberDocument<T>(request: () => Promise<T>): () => Promise<T> {
+  let document: Promise<T> | undefined;
+  return () => {
     if (!document) {
-      document = request(cancerType);
-      document.catch(() => documents.delete(cancerType));
-      documents.set(cancerType, document);
+      document = request();
+      document.catch(() => { document = undefined; });
     }
     return document;
+  };
+}
+
+/** The flow documents, requested only when a reading needs them and shared by all its parts. */
+export function createFlowDocuments(request: (cancerType: string) => Promise<TreatmentFlow>): FlowDocumentLoader {
+  const documents = new Map<string, () => Promise<TreatmentFlow>>();
+  const documentOf = (cancerType: string) => {
+    if (!documents.has(cancerType)) documents.set(cancerType, rememberDocument(() => request(cancerType)));
+    return documents.get(cancerType)!();
   };
   return {
     async load(cancerType) {

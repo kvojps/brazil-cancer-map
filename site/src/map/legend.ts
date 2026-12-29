@@ -99,6 +99,11 @@ export function updateLegend(parts: LegendParts, layer: IndicatorLayer, mode: Ma
     (provisional.length ? `${provisional.join(' e ')} ainda são provisórios e não entram na Tendência.` : 'Todos os anos estão consolidados.');
 }
 
+/** The points of the services are explained only while the map shows them. */
+export function updateServiceLegend({ corner, full }: LegendParts, shown: boolean): void {
+  for (const part of [corner, full]) for (const element of part.querySelectorAll<HTMLElement>('[data-service-legend]')) element.hidden = !shown;
+}
+
 /** The arrows are explained only while a selection draws them, from the `origin` of its data: the municipality or a whole region. */
 export function updateFlowLegend({ corner, full }: LegendParts, origin: Origin | undefined): void {
   for (const part of [corner, full]) {

@@ -31,8 +31,8 @@ node --test site/tests/integration/municipality.test.mjs
 ### Tons do mapa
 
 `npm run check:tones --prefix site` confere separadamente as distâncias da
-paleta, a hachura da faixa C sobre cada classe e o contraste das setas sobre cada
-faixa do Deslocamento, nos dois temas. Os testes de
+paleta, a hachura da faixa C sobre cada classe e o contraste das setas e dos pontos de
+serviço sobre cada faixa do Deslocamento, nos dois temas. Os testes de
 tons também fazem parte de `test:unit`.
 
 ## Navegador

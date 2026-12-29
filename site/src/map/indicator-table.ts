@@ -2,7 +2,8 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { DISPLACEMENT_QUESTION, figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { awayText, flowYears, presentTreatmentFlow, type FlowDocuments, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
+import { presentDisplacement, type DisplacementDocuments, type NearestServicePresentation } from "./nearest-service.ts";
+import { awayText, DISTANCE_LABELS, distanceSwatch, flowYears, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
   CANCER_TYPES,
   INDICATORS,
@@ -17,7 +18,6 @@ import {
   formatPercent,
   measuredCasesText,
   trendPeriodText,
-  TREND_LABELS,
   valuePeriodText,
   type ClassMode,
   type IndicatorLayer,
@@ -53,25 +53,25 @@ export function listLede(
   return lead ? `${lead} · valor de ${valuePeriod}` : `Valor de ${valuePeriod}`;
 }
 
-/** What a closed row says of the Fluxo de tratamento: the main destination, its percentage and whose data it is, in short. */
-export function listDestination(shown: TreatmentFlowPresentation): { name: string; percent: string; mark: string | null } {
-  const main = shown.destinations[0];
+/** What a closed row says of the Deslocamento: the typical distance, its band as the map paints it and whose data it is, in short. */
+export function listDistance(shown: TreatmentFlowPresentation): { figure: string; band: string; swatch: string; mark: string | null } {
+  const state = shown.band ?? "insufficient";
   const marks = [shown.substitution && CANCER_TYPES[shown.cancerType], shown.regional && REGIONAL_MARK].filter(Boolean);
-  return { name: main?.name ?? TREND_LABELS.insufficient, percent: main?.percent ?? "—", mark: marks.join(" · ") || null };
+  return { figure: shown.distanceLine?.figure ?? "—", band: DISTANCE_LABELS[state], swatch: distanceSwatch(state), mark: marks.join(" · ") || null };
 }
 
-/** The line kept in view above the rows of the Fluxo de tratamento. */
+/** The line kept in view above the rows of the Deslocamento. */
 export function flowLede(flow: Pick<TreatmentFlow, "period">): string {
-  return `Principal destino · casos de ${flowYears(flow)}`;
+  return `Distância típica · casos de ${flowYears(flow)}`;
 }
 
 /** The columns in the order of the header; each kind of content shows its own. */
 const CLASS_COLUMNS = ["name", "uf", "trend", "status", "origin", "value", "note", "phrase", "missing", "quality", "more"];
 const TREATMENT_COLUMNS = new Set(["missing", "quality"]);
-const FLOW_COLUMNS = ["name", "uf", "origin", "destination", "value", "destinations", "basis", "more"];
+const FLOW_COLUMNS = ["name", "uf", "origin", "distance-band", "value", "service", "volume", "destinations", "basis", "more"];
 
-/** What the rows show: the classes of a layer, or the destinations of the Fluxo de tratamento. */
-export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { flow: FlowDocuments };
+/** What the rows show: the classes of a layer, or the Deslocamento, whose nearest services may be missing. */
+export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments };
 
 /** Where the visitor was reading in the List. */
 export interface ListContext { uf: string; open: string[]; top: number }
@@ -174,8 +174,10 @@ export function mountIndicatorTable(
         addCell("name", link);
         addCell("uf", ...labelled("uf", m.uf));
         const region = immediateRegionName(m, listing);
-        if ("flow" in content) addFlowCells(presentTreatmentFlow(m.code, content.flow, places, region), addCell, labelled);
-        else addClassCells(content.layer, content.mode, m.code, region, addCell, labelled);
+        if ("displacement" in content) {
+          const { shown, nearest } = presentDisplacement(m.code, content.displacement, places, region);
+          addFlowCells(shown, nearest, addCell, labelled);
+        } else addClassCells(content.layer, content.mode, m.code, region, addCell, labelled);
         addCell("more", rowToggle(m.name, open.has(m.code)));
         return row;
       }),
@@ -213,26 +215,29 @@ export function mountIndicatorTable(
       count.textContent = 'Sem resultados carregados para a seleção atual.';
       return;
     }
-    const ofFlow = 'flow' in content;
+    const ofFlow = 'displacement' in content;
     const question = root.querySelector<HTMLElement>('.list-question')!;
-    question.textContent = 'flow' in content ? DISPLACEMENT_QUESTION : mapQuestion(content.layer.indicator, content.mode);
+    question.textContent = 'displacement' in content ? DISPLACEMENT_QUESTION : mapQuestion(content.layer.indicator, content.mode);
     question.hidden = !question.textContent;
     const description = root.querySelector<HTMLElement>('.table-description')!;
     const flowDescription = root.querySelector<HTMLElement>('.flow-description')!;
     description.hidden = ofFlow;
     flowDescription.hidden = !ofFlow;
     root.querySelector('table')!.setAttribute('aria-describedby', (ofFlow ? flowDescription : description).id);
-    text('caption', ofFlow ? 'Principal destino, porcentagem e origem do dado por município' : 'Valores, classes e origem por município');
-    if (ofFlow) showFlowTexts(content.flow.chosen);
+    text('caption', ofFlow ? 'Distância típica, faixa, serviço mais próximo e destinos por município' : 'Valores, classes e origem por município');
+    if (ofFlow) showFlowTexts(content.displacement);
     else showClassTexts(content.layer, content.mode);
     render();
   };
-  const showFlowTexts = (flow: TreatmentFlow) => {
-    showColumns(FLOW_COLUMNS);
+  const showFlowTexts = ({ chosen: flow, services }: DisplacementDocuments) => {
+    // Without its document the services have no column: an empty one would read as no service.
+    showColumns(FLOW_COLUMNS.filter(column => column !== 'service' || services));
     text('.table-lede', flowLede(flow));
-    text('.value-heading', '% dos casos');
+    text('.value-heading', 'Distância típica');
     text('.flow-cancer-type', CANCER_TYPES[flow.cancer_type] ?? flow.cancer_type);
     text('.flow-years', flowYears(flow));
+    root.querySelector<HTMLElement>('.flow-services')!.hidden = !services;
+    if (services) text('.flow-services-period', `${services.period.slice(4)}/${services.period.slice(0, 4)}`);
   };
   const showClassTexts = (layer: IndicatorLayer, mode: ClassMode) => {
     root.querySelector('.table-lede')!.textContent = listLede(layer, mode);
@@ -285,12 +290,14 @@ function addClassCells(layer: IndicatorLayer, mode: ClassMode, code: string, reg
   addCell("quality", ...labelled("quality", qualityText(ufQuality(layer, code))));
 }
 
-function addFlowCells(shown: TreatmentFlowPresentation, addCell: AddCell, labelled: Labelled): void {
-  const main = listDestination(shown);
+function addFlowCells(shown: TreatmentFlowPresentation, nearest: NearestServicePresentation | null, addCell: AddCell, labelled: Labelled): void {
+  const closed = listDistance(shown);
   const empty = !shown.destinations.length;
-  addCell("origin", ...originContent(labelled("origin", [shown.substitution, shown.origin, shown.distanceNote].filter(Boolean).join(" ")), main.mark));
-  addCell("destination", ...(empty ? [main.name] : labelled("destination", main.name))).toggleAttribute("data-reading", true);
-  addCell("value", main.percent);
+  addCell("origin", ...originContent(labelled("origin", [shown.substitution, shown.origin, shown.distanceNote].filter(Boolean).join(" ")), closed.mark));
+  addCell("distance-band", ...classContent({ swatch: closed.swatch, bandC: false }, closed.band)).toggleAttribute("data-reading", true);
+  addCell("value", closed.figure).toggleAttribute("data-words", !/\d|—/.test(closed.figure));
+  if (nearest) addCell("service", ...labelled("service", [nearest.sentence, nearest.note].filter(Boolean).join(" ")));
+  addCell("volume", ...labelled("volume", shown.volume ?? "—")).toggleAttribute("data-empty", !shown.volume);
   addCell("destinations", ...labelled("destinations", empty ? "—" : destinationList(shown.destinations))).toggleAttribute("data-empty", empty);
   addCell("basis", ...labelled("basis", empty ? "—" : shown.basis)).toggleAttribute("data-empty", empty);
 }
@@ -308,7 +315,7 @@ function destinationList(destinations: TreatmentFlowPresentation["destinations"]
 }
 
 /** The class of the map's reading: the swatch of the map, the text and the band C mark. */
-function classContent(reading: ReturnType<typeof listReading>, text: string): (Node | string)[] {
+function classContent(reading: Pick<ReturnType<typeof listReading>, "swatch" | "bandC">, text: string): (Node | string)[] {
   const swatch = document.createElement("span");
   swatch.className = "row-swatch";
   swatch.setAttribute("aria-hidden", "true");

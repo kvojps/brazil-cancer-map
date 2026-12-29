@@ -5,11 +5,12 @@ import { mountVisualization, type ViewContext } from './view';
 import { mountMunicipalityNavigation } from './navigation-view';
 import type { MunicipalityReading } from '../profile/panel-reading';
 import { mountIndicatorTable, type ListContext } from "../map/indicator-table";
-import { showFlowLegend, updateFlowLegend, updateLegend, type LegendParts } from '../map/legend';
+import { showFlowLegend, updateFlowLegend, updateLegend, updateServiceLegend, type LegendParts } from '../map/legend';
 import { createMapCamera } from './camera';
 import { mapQuestion } from './presentation';
 import { coverageNotice, publishedFlow, type FlowDocuments, type TreatmentFlow } from './treatment-flow';
-import { createFlowDocuments } from './treatment-flow-documents';
+import type { DisplacementDocuments, NearestServices } from './nearest-service';
+import { createFlowDocuments, rememberDocument } from './treatment-flow-documents';
 import { municipalityFromUrl } from './navigation';
 import { SHORT_SERIES } from '../content/indicator-notes';
 import {
@@ -151,6 +152,20 @@ if (container && status) {
       const retryFlow = document.querySelector<HTMLButtonElement>('#retry-flow')!;
       let flow: FlowDocuments | undefined;
       let flowPending = false;
+      // So have the services, the same for every cancer type: without them the bands go on, with no points.
+      const servicesDocument = rememberDocument(() => getJson<NearestServices>(container.dataset.servicesUrl!));
+      const servicesStatus = document.querySelector<HTMLElement>('#services-status')!;
+      const retryServices = document.querySelector<HTMLButtonElement>('#retry-services')!;
+      let services: NearestServices | undefined;
+      const loadServices = async () => {
+        try {
+          services = await servicesDocument();
+        } catch (error) {
+          console.error(error);
+          services = undefined;
+        }
+      };
+      const displacement = (): DisplacementDocuments | undefined => flow && { ...flow, services };
       const flowNotice = () => flow ? coverageNotice(flow.chosen, Object.keys(listing.immediate_regions).length) : null;
       const selection = () => municipalityFromUrl(listing.municipalities, new URL(location.href))?.code;
       const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
@@ -161,7 +176,12 @@ if (container && status) {
         const drawn = flow && drawnSelection ? publishedFlow(drawnSelection, flow) : undefined;
         updateFlowLegend(legend, drawn?.shares && drawn.entry.origin);
       };
-      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { flow } : mapLayer && { layer: mapLayer, mode: current.mode });
+      const drawServices = () => {
+        // A neutral map has no points either.
+        paint?.showServices(flow && services);
+        updateServiceLegend(legend, !!(flow && services));
+      };
+      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { displacement: displacement()! } : mapLayer && { layer: mapLayer, mode: current.mode });
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
       let layerPending = false;
@@ -173,22 +193,39 @@ if (container && status) {
         else if (flow) showFlowLegend(legend, current.indicator, flow.chosen);
       };
       // The selection is framed with its destinations once everything over the map has its size.
-      const flowSettled = () => { if (flow && !layerPending) camera.flowChanged('ready'); };
+      const flowSettled = () => { if (flow && !flowPending && !layerPending) camera.flowChanged('ready'); };
+      const showServices = () => {
+        drawServices();
+        // Without the flow there is nothing to add the services to: its message and its retry answer for both.
+        const failed = !!flow && !services;
+        servicesStatus.textContent = failed ? 'Não foi possível carregar os serviços habilitados. As distâncias e os destinos continuam disponíveis.' : '';
+        retryServices.hidden = !failed;
+      };
       const loadFlow = async () => {
         const pending = request;
         const { mode, cancerType } = current;
         retryFlow.hidden = true;
         flowStatus.textContent = '';
+        retryServices.hidden = true;
+        servicesStatus.textContent = '';
         drawFlow();
+        drawServices();
         municipality.showFlow('loading');
         camera.flowChanged(mode === 'treatment_flow' ? 'loading' : 'none');
         if (mode !== 'treatment_flow') return;
         flowStatus.textContent = 'Carregando as distâncias e os destinos do tratamento…';
+        flowPending = true;
+        const servicesSettled = loadServices();
         let message = '';
         try {
           const loaded = await flowDocuments.load(cancerType);
           if (pending !== request) return;
           flow = loaded;
+          drawFlow();
+          showLegend();
+          // The bands are up. The texts name the service too, and are written once, when it has loaded or failed.
+          await servicesSettled;
+          if (pending !== request) return;
         } catch (error) {
           if (pending !== request) return;
           console.error(error);
@@ -197,8 +234,8 @@ if (container && status) {
         flowPending = false;
         flowStatus.textContent = message;
         retryFlow.hidden = !message;
-        drawFlow();
-        municipality.showFlow(flow ?? 'failed');
+        showServices();
+        municipality.showFlow(displacement() ?? 'failed');
         showList();
         showLegend();
         showNotes(mapLayer, mode, flowNotice());
@@ -207,6 +244,17 @@ if (container && status) {
         else camera.flowChanged('none');
       };
       retryFlow.onclick = () => { void loadFlow(); };
+      retryServices.onclick = async () => {
+        const pending = request;
+        retryServices.hidden = true;
+        servicesStatus.textContent = 'Carregando os serviços habilitados…';
+        await loadServices();
+        if (pending !== request) return;
+        showServices();
+        if (!services) return;
+        municipality.showFlow(displacement()!);
+        showList();
+      };
       address.onChange(() => { if (flow && selection() !== drawnSelection) drawFlow(); });
       const show = (shown: IndicatorLayer | undefined, state: MapState) => {
         current = state;
@@ -304,6 +352,7 @@ if (container && status) {
           paint = renderer.mountIndicatorPaint(map, listing, overlays);
           paint.show(mapLayer, mapState.mode);
           drawFlow();
+          drawServices();
           map.on('resize', () => camera.mapResized());
           camera.attach(renderer.createCameraRenderer(map, overlays, paint.flowExtent));
           renderer.onMunicipalityClick(map, code => {

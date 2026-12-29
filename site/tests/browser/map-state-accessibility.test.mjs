@@ -55,7 +55,7 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-test('every cancer type has the destinations of the arrows as text without WebGL', async t => {
+test('every cancer type has the distances and the destinations as text without WebGL', async t => {
   const page = await browser.newPage();
   try {
     await page.addInitScript(() => {
@@ -72,8 +72,9 @@ test('every cancer type has the destinations of the arrows as text without WebGL
         await row.waitFor({ state: 'attached' });
         await page.locator('.map-status', { hasText: 'Não foi possível carregar o mapa' }).waitFor({ state: 'attached' });
         const { destinations, others } = flow.municipalities['261160'];
-        assert.equal(await row.locator('[data-reading]').textContent(), 'Principal destino: Recife (PE), seu município');
-        assert.equal(await row.locator('[data-column="value"]').textContent(), destinations[0].percent === 100 && others ? 'mais de 99%' : `${destinations[0].percent}%`);
+        assert.equal(await row.locator('[data-reading]').textContent(), 'Até 50 km');
+        assert.equal(await row.locator('[data-column="value"]').textContent(), 'No próprio município');
+        assert.match(await row.locator('[data-column="destinations"] li').first().textContent(), /^Recife \(PE\), seu município: /);
         assert.equal(await row.locator('[data-column="destinations"] li').count(), destinations.length + (others ? 1 : 0));
       });
     }

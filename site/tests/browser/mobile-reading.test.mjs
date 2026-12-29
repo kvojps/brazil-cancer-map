@@ -153,6 +153,7 @@ for (const [name, path, notice] of [['own data', '355030-sao-paulo/?modo=fluxo',
       assert.match(text, /Onde os moradores daqui começam o tratamento\?/);
       assert.match(text, /2022–2024/);
       assert.match(text, /Distância típica: [\d.,]+ km\.|Pelo menos metade dos casos/);
+      assert.match(text, /[Hh]á serviço habilitado /, 'the nearest service');
       assert.doesNotMatch(text, /, a \d|centro da região/, 'the distance of each destination waits for the details');
       if (notice) assert.match(text, notice);
       else assert.match(text, /Dado do próprio município/);
@@ -163,6 +164,9 @@ for (const [name, path, notice] of [['own data', '355030-sao-paulo/?modo=fluxo',
       const sheet = await page.locator('#municipality-preview').evaluate(node => ({ height: node.getBoundingClientRect().height, scroll: node.scrollHeight - node.clientHeight }));
       assert.ok(sheet.scroll <= 1, 'nothing to scroll inside either');
       assert.ok(sheet.height < 844 / 2, `${sheet.height}px`);
+      await page.locator('.map-status').waitFor({ state: 'hidden' });
+      // Ceres sends its residents to three cities, apart from each other even in the strip the notice and the summary leave.
+      if (notice) await page.waitForFunction(() => new Set([...document.querySelectorAll('.flow-label')].map(({ style }) => style.transform)).size > 1);
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
       assert.equal(await result.locator('.flow-destinations li:visible').count(), await result.locator('.flow-destinations li').count(), 'the details list them all');
       if (notice) assert.match(await result.innerText(), /linha reta\.[\s\S]*, a [\d.]+ km[\s\S]*medidas do centro da região/);

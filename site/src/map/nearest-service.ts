@@ -1,4 +1,5 @@
-import { distanceText, type DistanceBand, type TreatmentFlowPresentation } from './treatment-flow.ts';
+import type { MunicipalityNames } from './indicator-layer.ts';
+import { distanceText, presentTreatmentFlow, type DistanceBand, type FlowDocuments, type TreatmentFlowPresentation } from './treatment-flow.ts';
 
 /**
  * How far a municipality is from the nearest qualified service, isolated radiotherapy included, and from the nearest
@@ -15,6 +16,9 @@ export interface NearestServices {
   municipalities_with_service: string[];
   municipalities: Record<string, NearestService>;
 }
+
+/** What the Deslocamento shows: its flow and, unless they failed to load, the services. */
+export interface DisplacementDocuments extends FlowDocuments { services?: NearestServices }
 
 export interface NearestServicePresentation {
   /** Whether there is a service nearby and how far the nearest is. States the facts, never why people travel. */
@@ -43,4 +47,13 @@ export function presentNearestService(service: NearestService, { band, regional 
       : `A radioterapia mais próxima fica a ${text(service.radiotherapy_distance_km)} do seu município.`,
     note: regional ? 'A distância do serviço é a do seu município; os casos são de toda a região.' : null,
   };
+}
+
+/** The Deslocamento of a municipality and its nearest service, null without the document of the services: what the panel, the tooltip and the List say. */
+export function presentDisplacement(
+  code: string, documents: DisplacementDocuments, municipalities: MunicipalityNames, region: string | undefined,
+): { shown: TreatmentFlowPresentation; nearest: NearestServicePresentation | null } {
+  const service = documents.services?.municipalities[code];
+  const shown = presentTreatmentFlow(code, documents, municipalities, region, service);
+  return { shown, nearest: service ? presentNearestService(service, shown) : null };
 }

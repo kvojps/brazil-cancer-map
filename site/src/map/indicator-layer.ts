@@ -505,6 +505,9 @@ export function statusDescriptions(indicator: string): Record<StatusState, strin
 /** The arrows of the Fluxo de tratamento: a neutral color and its outline, which stand for no class. */
 export const FLOW_COLORS = { arrow: "var(--flow-arrow)", edge: "var(--flow-arrow-edge)" };
 
+/** The points of the municipalities with a qualified service: a blue that no band has, and its outline. */
+export const SERVICE_COLORS = { point: "var(--service)", edge: "var(--service-edge)" };
+
 export const STATUS_LEGEND = "A cor mostra a porcentagem alcançada. Não é um ranking entre municípios.";
 
 /** Smoking has no percentage to complete: its Situação has only these two classes (spec, section 9). */

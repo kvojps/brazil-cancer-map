@@ -23,6 +23,7 @@ import {
   HATCH,
   INDICATORS,
   INSUFFICIENT_DOTS,
+  SERVICE_COLORS,
   TREND_COLORS,
   TREND_LABELS,
   QUALITY_WARNING,
@@ -41,12 +42,13 @@ import {
 } from "./indicator-layer";
 import { onThemeChange, themeColor } from "./map-theme";
 import { phraseText, present } from "./presentation";
-import { framingPaddings, type Padding } from "./framing";
+import { roomyPaddings, type Padding } from "./framing";
 import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
 import { createTerritories, type MeshTopology, type Origins, type Point, type Territories } from "./territories";
 import {
   DISTANCE_BAND_NAME, DISTANCE_COLORS, DISTANCE_LABELS, distanceState, mainDestinations, presentTreatmentFlow, type FlowDocuments,
 } from "./treatment-flow";
+import { presentDisplacement, type DisplacementDocuments, type NearestServices } from "./nearest-service";
 import { drawTreatmentFlow } from "./treatment-flow-arrows";
 import { mountFlowLabels } from "./flow-labels-view";
 import { mountFlowPaint } from "./treatment-flow-map";
@@ -68,6 +70,8 @@ const HOVER_SOURCE = "hovered-territory";
 const DOTS_IMAGE = "insufficient-dots";
 const HATCH_LAYER = "municipality-quality-c";
 const HATCH_IMAGE = "quality-c-hatch";
+const SERVICE_LAYER = "municipality-service";
+const SERVICE_SOURCE = "municipality-services";
 const SELECTED_LAYER = "municipality-selected";
 const SELECTED_CASING_LAYER = "municipality-selected-casing";
 const REGION_SOURCE = "selected-region";
@@ -240,6 +244,8 @@ export interface IndicatorPaint {
   show(layer: IndicatorLayer | undefined, mode: MapMode): void;
   /** Paints the bands of the Deslocamento and draws the arrows of the municipality now selected, if any; without documents the map stays neutral. */
   showFlow(documents: FlowDocuments | undefined, selection?: string): void;
+  /** Marks the municipalities with a qualified service; none without their document. */
+  showServices(services: NearestServices | undefined): void;
   /** What the map has to show of a municipality in the flow shown now: its origin and destinations, if it has any. */
   flowExtent(code: string): Point[] | undefined;
 }
@@ -257,6 +263,7 @@ export function mountIndicatorPaint(
 ): IndicatorPaint {
   addInsufficientDots(map);
   addQualityHatch(map);
+  const paintServices = addServicePoints(map);
   const paintFlow = mountFlowPaint(map);
   const labelDestinations = mountFlowLabels(map, () => [
     ...presentBoxes(overlays), ...[...map.getContainer().querySelectorAll('.maplibregl-ctrl')].map(control => control.getBoundingClientRect()),
@@ -265,6 +272,7 @@ export function mountIndicatorPaint(
   let current: IndicatorLayer | undefined;
   let currentMode: MapMode = "status";
   let currentFlow: FlowDocuments | undefined;
+  let currentServices: NearestServices | undefined;
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
   const names = Object.fromEntries(places);
   const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "26rem", className: 'municipality-tooltip' });
@@ -303,7 +311,7 @@ export function mountIndicatorPaint(
     }
     popup
       .setLngLat(event.lngLat)
-      .setDOMContent(currentMode === "treatment_flow" ? flowTooltip(currentFlow, code, names, listing, current) : tooltip(current!, code, places, listing, currentMode))
+      .setDOMContent(currentMode === "treatment_flow" ? flowTooltip(currentFlow && { ...currentFlow, services: currentServices }, code, names, listing, current) : tooltip(current!, code, places, listing, currentMode))
       .addTo(map);
   });
   map.on("mouseleave", FILL_LAYER, clearHover);
@@ -389,6 +397,12 @@ export function mountIndicatorPaint(
         return at ? [{ at, name: placeName(names[code]!), percent }] : [];
       }));
     },
+    showServices(services) {
+      if (services === currentServices) return;
+      clearHover();
+      currentServices = services;
+      paintServices((services?.municipalities_with_service ?? []).map(territories.municipalityPoint).filter(point => point !== undefined));
+    },
     flowExtent: code => currentFlow && drawTreatmentFlow({ flows: currentFlow, points: territories, selection: code })?.extent,
   };
 }
@@ -437,23 +451,24 @@ function tooltip(
 }
 
 /**
- * The typical distance of a municipality, its band and the main destinations, as the ficha says them; only its name
+ * The typical distance of a municipality, its band, the nearest service and the main destinations, as the ficha says them; only its name
  * while the flow is not there. The layer brings the band C of the records, which the map does not hatch here.
  */
 function flowTooltip(
-  documents: FlowDocuments | undefined, code: string, places: Record<string, MunicipalityListing["municipalities"][number]>,
+  documents: DisplacementDocuments | undefined, code: string, places: Record<string, MunicipalityListing["municipalities"][number]>,
   listing: MunicipalityListing, layer: IndicatorLayer | undefined,
 ): HTMLElement {
   const place = places[code];
   const lines: [string, string][] = [["strong", place ? placeName(place) : code]];
   if (documents) {
-    const shown = presentTreatmentFlow(code, documents, places, immediateRegionName(place, listing));
+    const { shown, nearest } = presentDisplacement(code, documents, places, immediateRegionName(place, listing));
     lines.push(["span", CANCER_TYPES[shown.cancerType]!]);
     if (shown.substitution) lines.push(["em", shown.substitution]);
     if (!shown.band) lines.push(["strong", TREND_LABELS.insufficient]);
     if (!shown.band || shown.regional) lines.push(["span", shown.origin]);
     if (shown.distance) lines.push(["strong", phraseText({ ...shown.distance, detail: "" })]);
     if (shown.band) lines.push(["span", `${DISTANCE_BAND_NAME}: ${DISTANCE_LABELS[shown.band]}`]);
+    if (nearest) lines.push(["span", nearest.sentence]);
     const main = mainDestinations(shown.destinations.length);
     for (const { name, percent } of shown.destinations.slice(0, main)) lines.push(["span", `${name}: ${percent}`]);
     if (main < shown.destinations.length) lines.push(["span", `Mais ${shown.destinations.length - main} ao escolher o município.`]);
@@ -557,6 +572,28 @@ function addQualityHatch(map: MapLibreMap): void {
   );
 }
 
+/**
+ * The points of the qualified services, over the fills and their boundaries and under every outline and arrow, for a
+ * selection to stay on top. Clicks and the mouse belong to the fill, so a point never stands in their way.
+ */
+function addServicePoints(map: MapLibreMap): (points: Point[]) => void {
+  map.addSource(SERVICE_SOURCE, { type: "geojson", data: NO_TERRITORY });
+  map.addLayer({
+    id: SERVICE_LAYER, type: "circle", source: SERVICE_SOURCE,
+    paint: {
+      "circle-color": themeColor(SERVICE_COLORS.point), "circle-stroke-color": themeColor(SERVICE_COLORS.edge),
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.4, 8, 7], "circle-stroke-width": 1,
+    },
+  }, HOVER_CASING_LAYER);
+  onThemeChange(map, () => {
+    map.setPaintProperty(SERVICE_LAYER, "circle-color", themeColor(SERVICE_COLORS.point));
+    map.setPaintProperty(SERVICE_LAYER, "circle-stroke-color", themeColor(SERVICE_COLORS.edge));
+  });
+  return points => map.getSource<GeoJSONSource>(SERVICE_SOURCE)!.setData({
+    type: "Feature", properties: {}, geometry: { type: "MultiPoint", coordinates: points },
+  });
+}
+
 /** What covers part of the map and should stay outside the framed territory. */
 export interface MapOverlays { legend: HTMLElement | null; note: HTMLElement | null; controls: HTMLElement | null; floor?: (HTMLElement | null)[] }
 
@@ -576,7 +613,7 @@ const presentBoxes = (overlays: MapOverlays) => {
 
 /** Fit `bounds` clear of the overlays, on the side that costs the least zoom. */
 function fitClearOfOverlays(map: MapLibreMap, bounds: LngLatBounds, overlays: MapOverlays, margin = FOCUS_MARGIN): void {
-  const paddings = framingPaddings(map.getContainer().getBoundingClientRect(), overlayBoxes(overlays), margin);
+  const paddings = roomyPaddings(map.getContainer().getBoundingClientRect(), overlayBoxes(overlays), margin);
   let padding: Padding | number = margin; // A map too small to spare their area still shows the territory under them.
   let zoom = -Infinity;
   for (const candidate of paddings) {

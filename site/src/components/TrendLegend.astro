@@ -73,6 +73,9 @@ const qualityPeriod = qualityPeriodText(period);
         <li><span class="swatch" style={`background: ${distanceSwatch(state)}`} aria-hidden="true" />{DISTANCE_LABELS[state]}</li>
       ))}
     </ul>
+    <ul data-service-legend hidden>
+      <li><FlowSwatch kind="service" /><span>Município com serviço habilitado (CNES) para quimioterapia, radioterapia ou as duas, em qualquer Tipo de câncer. Não garante vaga: a regulação define o serviço.</span></li>
+    </ul>
     <p>{FLOW_CAVEAT}</p>
     <p>{REGION_NOTE} Dado insuficiente quer dizer poucos casos no município e na sua região, e não distância curta.</p>
     <p>Nos estados em faixa C, muitos casos estão sem informação de tratamento, e o resultado pode não representar toda a situação. O mapa não marca esses estados nesta leitura: a ressalva aparece no resultado de cada município.</p>
@@ -80,7 +83,7 @@ const qualityPeriod = qualityPeriodText(period);
     <div data-flow-arrows="drawn" hidden>
       <ul>
         <li><FlowSwatch kind="arrow" /><span>A seta sai <span data-flow-origin="municipality" hidden>do município</span><span data-flow-origin="immediate_region">do centro da região, que fica contornada,</span> e aponta a cidade onde o tratamento começa. Quanto mais grossa, maior a porcentagem dos moradores.</span></li>
-        <li><FlowSwatch kind="marker" /><span>O ponto marca <span data-flow-origin="municipality" hidden>o próprio município</span><span data-flow-origin="immediate_region">uma cidade da própria região</span>. Quanto maior, maior a porcentagem.</span></li>
+        <li><FlowSwatch kind="marker" /><span>O anel marca <span data-flow-origin="municipality" hidden>o próprio município</span><span data-flow-origin="immediate_region">uma cidade da própria região</span>. Quanto maior, maior a porcentagem.</span></li>
       </ul>
     </div>
   </div>

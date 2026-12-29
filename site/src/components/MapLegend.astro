@@ -28,6 +28,7 @@ const classes = {
   ))}
   <ul data-corner-mode="treatment_flow" hidden>
     {DISTANCE_STATES.map(state => <li><span class="swatch" style={`background: ${distanceSwatch(state)}`} aria-hidden="true" />{DISTANCE_LABELS[state]}</li>)}
+    <li data-service-legend hidden><FlowSwatch kind="service" />Serviço habilitado</li>
     <li data-flow-arrows="drawn" hidden><FlowSwatch kind="arrow" /><span data-flow-origin="immediate_region">Começam em outra região</span><span data-flow-origin="municipality" hidden>Começam em outro município</span></li>
     <li data-flow-arrows="drawn" hidden><FlowSwatch kind="marker" /><span data-flow-origin="immediate_region">Começam na própria região</span><span data-flow-origin="municipality" hidden>Começam no próprio município</span></li>
     <li data-flow-arrows="drawn" hidden>Mais grossa ou maior: maior porcentagem dos moradores.</li>

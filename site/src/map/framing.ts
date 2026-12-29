@@ -26,3 +26,21 @@ export function framingPaddings(map: Box, { legend, note, controls, floor = [] }
     { ...base, top: highBottom - map.top + margin, bottom: low ? Math.max(map.bottom - low.top + margin, floorHeight) : floorHeight },
   ];
 }
+
+/** The least a fit needs to show, each way, for the territory in it to be seen at all. */
+const LEAST_ROOM = 48;
+/** What the margin comes down to where the overlays leave little of the map. */
+const TIGHT_MARGIN = 8;
+
+/**
+ * The `framingPaddings` that leave room for the territory: with `margin` or, where only a strip of the map is free, as
+ * between a caveat and a long summary on a phone, with a tight one. Empty when nothing of use is free.
+ */
+export function roomyPaddings(map: Box, overlays: Parameters<typeof framingPaddings>[1], margin: number): Padding[] {
+  for (const each of [margin, TIGHT_MARGIN]) {
+    const roomy = framingPaddings(map, overlays, each).filter(({ top, right, bottom, left }) =>
+      map.right - map.left - left - right >= LEAST_ROOM && map.bottom - map.top - top - bottom >= LEAST_ROOM);
+    if (roomy.length) return roomy;
+  }
+  return [];
+}

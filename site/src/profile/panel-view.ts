@@ -35,6 +35,11 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
       children.push(distance);
     } else children.push(phrase);
   }
+  const service = () => {
+    note(result.service, 'result-service');
+    note(result.serviceNote, 'result-note result-extra');
+  };
+  if (result.phrase) service();
   note(result.volume, 'result-note result-extra');
   if (result.destinations.length) {
     const list = element('ul', 'flow-destinations');
@@ -73,6 +78,7 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
     children.push(readings);
   }
   note(result.explanation);
+  if (!result.phrase) service();
   note([result.basis, result.withoutInformation].filter(Boolean).join(' '));
   if (result.warning) {
     const warning = element('p', 'result-warning');

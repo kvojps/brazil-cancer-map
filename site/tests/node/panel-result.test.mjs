@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { phraseText } from '../../src/map/presentation.ts';
+import { presentDisplacement } from '../../src/map/nearest-service.ts';
 import { presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
 import { axisResults, flowResult, panelResult, spokenResult } from '../../src/profile/panel-result.ts';
 
@@ -263,4 +264,37 @@ test('a flow without data in either type shows Dado insuficiente and explains it
   assert.equal(result.question, 'Onde os moradores daqui começam o tratamento?');
   assert.match(result.explanation, /não é um problema do seu município/);
   assert.deepEqual(result.destinations, []);
+});
+
+/** What the panel says of Gravatá, 50.01 km from the nearest service and with a destination published at 50 km. */
+function displacementOf(entry, services) {
+  const document = { cancer_type: 'all', period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 260640: entry }, immediate_regions: { 1: REGION } };
+  const names = { 260640: { name: 'Gravatá', uf: 'PE', immediate_region: '1' }, 260410: { name: 'Caruaru', uf: 'PE' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  const { shown, nearest } = presentDisplacement('260640', { chosen: document, all: document, services }, names, 'Caruaru');
+  return flowResult(shown, null, nearest);
+}
+const FAR_SERVICE = { municipalities: { 260640: { distance_km: 50.01, up_to_50_km: false, radiotherapy_distance_km: 50.01 } } };
+const GRAVATA = { origin: 'municipality', typical_distance_km: 50, distance_band: 'up_to_50', destinations: [{ municipality: '260410', percent: 100, distance_km: 50 }], others: null };
+
+test('the block says whether there is a service nearby, and no destination contradicts it', () => {
+  const result = displacementOf(GRAVATA, FAR_SERVICE);
+  assert.equal(result.service, 'Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.');
+  assert.equal(result.serviceNote, null);
+  assert.equal(result.destinations[0].distance, 'pouco mais de 50 km');
+  assert.match(spokenResult('Gravatá (PE)', result), /Faixa de distância: Até 50 km\. Não há serviço habilitado a até 50 km\. O mais próximo fica a pouco mais de 50 km\. Na região, /);
+});
+
+test('the service is of the municipality itself: regional data says so, and Dado insuficiente keeps it', () => {
+  assert.equal(displacementOf(REGIONAL, FAR_SERVICE).serviceNote, 'A distância do serviço é a do seu município; os casos são de toda a região.');
+  const insufficient = displacementOf({ origin: 'insufficient' }, FAR_SERVICE);
+  assert.equal(insufficient.kind, 'insufficient');
+  assert.match(insufficient.service, /^Não há serviço habilitado a até 50 km\./);
+  assert.match(spokenResult('Gravatá (PE)', insufficient), /Não há serviço habilitado/);
+});
+
+test('without the document of the services the block says the rest and nothing of them', () => {
+  const result = displacementOf(GRAVATA, undefined);
+  assert.equal(result.service, null);
+  assert.equal(result.serviceNote, null);
+  assert.equal(result.phrase.figure, '50 km');
 });

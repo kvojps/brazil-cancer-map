@@ -5,6 +5,7 @@ import {
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
 import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
+import type { NearestServicePresentation } from '../map/nearest-service.ts';
 import { awayText, DISTANCE_BAND_NAME, DISTANCE_LABELS, distanceSwatch, TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import { smokingReadings } from './prevention-rows.ts';
 import type { UfProfile } from './profile.ts';
@@ -20,6 +21,10 @@ export interface PanelResult {
   phrase: Phrase | null;
   /** The band of the typical distance, with its color on the map, in the reading of the Deslocamento. */
   band: { label: string; swatch: string } | null;
+  /** Whether there is a qualified service near the municipality, in the reading of the Deslocamento; null while its document is missing. */
+  service: string | null;
+  /** Whose the distance of the service is, when the typical one is of the region. */
+  serviceNote: string | null;
   /** How many cases a year of the region start treatment far from home, in a band, under the typical distance. */
   volume: string | null;
   /** Where the residents start treatment, under the typical distance, in the reading of the Fluxo de tratamento. */
@@ -55,7 +60,7 @@ type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 const TREATMENT = 'within_60_days';
 const BAND_C_WARNING = `Faixa C. ${QUALITY_WARNING}`;
 const EMPTY = {
-  notice: null, question: null, phrase: null, band: null, volume: null, destinations: [], distanceNote: null, headline: null, readings: [], explanation: null, note: null,
+  notice: null, question: null, phrase: null, band: null, service: null, serviceNote: null, volume: null, destinations: [], distanceNote: null, headline: null, readings: [], explanation: null, note: null,
   basis: null, withoutInformation: null, warning: null, caveat: null,
 } satisfies Omit<PanelResult, 'kind'>;
 
@@ -94,6 +99,8 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     question: shown.question,
     phrase: shown.phrase,
     band: null,
+    service: null,
+    serviceNote: null,
     volume: null,
     destinations: [],
     distanceNote: null,
@@ -117,8 +124,8 @@ export function flowQuality(place: Place, profile: UfProfile, { cancerType }: Pi
 }
 
 /** The result in the reading of the Deslocamento, with the texts of the ficha and the caveat of the band C, which the map does not hatch. */
-export function flowResult(shown: TreatmentFlowPresentation, quality: QualityBand | null = null): PanelResult {
-  const result = { ...EMPTY, question: TREATMENT_FLOW_QUESTION };
+export function flowResult(shown: TreatmentFlowPresentation, quality: QualityBand | null = null, nearest: NearestServicePresentation | null = null): PanelResult {
+  const result = { ...EMPTY, question: TREATMENT_FLOW_QUESTION, service: nearest?.sentence ?? null, serviceNote: nearest?.note ?? null };
   if (!shown.destinations.length) return {
     ...result, kind: 'insufficient', headline: { label: TREND_LABELS.insufficient, swatch: INSUFFICIENT_CSS },
     explanation: shown.origin, basis: shown.basis,
@@ -139,8 +146,8 @@ export function flowResult(shown: TreatmentFlowPresentation, quality: QualityBan
 /** What a screen reader hears when the result arrives. */
 export function spokenResult(name: string, result: PanelResult): string {
   const parts = [
-    result.notice, result.phrase && phraseText(result.phrase), result.band && `${DISTANCE_BAND_NAME}: ${result.band.label}`, result.volume, ...result.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`), result.distanceNote, result.headline?.label, result.note,
-    ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, (result.phrase || result.destinations.length) ? result.basis : null, result.warning,
+    result.notice, result.phrase && phraseText(result.phrase), result.band && `${DISTANCE_BAND_NAME}: ${result.band.label}`, result.phrase && result.service, result.serviceNote, result.volume, ...result.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`), result.distanceNote, result.headline?.label, result.note,
+    ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, result.phrase ? null : result.service, (result.phrase || result.destinations.length) ? result.basis : null, result.warning,
   ];
   return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;
 }

@@ -9,6 +9,7 @@ const MARKER_SOURCE = 'treatment-flow-markers';
 const CASING_LAYER = 'treatment-flow-casing';
 const ARROW_LAYER = 'treatment-flow-arrow';
 const HEAD_LAYER = 'treatment-flow-head';
+const MARKER_CASING_LAYER = 'treatment-flow-marker-casing';
 const MARKER_LAYER = 'treatment-flow-marker';
 const HEAD_IMAGE = 'treatment-flow-head';
 /** The side of the arrow head in its image, which leaves room around it for the outline. */
@@ -18,6 +19,8 @@ const HEAD_IMAGE_SIDE = 34;
 const SDF_RADIUS = 8;
 /** The outline on each side of an arrow, wide enough to carry it over the darkest band, where the arrow alone would fade. */
 const EDGE = 1.5;
+/** A marker is a ring, wide enough inside for the point of the service of the same city, which it never covers nor resembles. */
+const RING = { inside: 3, width: 2.5 };
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -66,14 +69,18 @@ export function mountFlowPaint(map: MapLibreMap): (drawing: FlowDrawing | undefi
       'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': order,
       'icon-size': growing(['/', ['+', 4.5, ['*', width, 2]], HEAD_SIDE]) },
     paint: { 'icon-color': themeColor(FLOW_COLORS.arrow), 'icon-halo-color': themeColor(FLOW_COLORS.edge), 'icon-halo-width': EDGE } });
+  const ring: ExpressionSpecification = ['+', RING.inside, ['get', 'radius']];
+  map.addLayer({ id: MARKER_CASING_LAYER, type: 'circle', source: MARKER_SOURCE, layout: { 'circle-sort-key': order },
+    paint: { 'circle-opacity': 0, 'circle-radius': growing(ring),
+      'circle-stroke-color': themeColor(FLOW_COLORS.edge), 'circle-stroke-width': RING.width + 2 * EDGE } });
   map.addLayer({ id: MARKER_LAYER, type: 'circle', source: MARKER_SOURCE, layout: { 'circle-sort-key': order },
-    paint: { 'circle-color': themeColor(FLOW_COLORS.arrow), 'circle-radius': growing(['get', 'radius']),
-      'circle-stroke-color': themeColor(FLOW_COLORS.edge), 'circle-stroke-width': EDGE } });
+    paint: { 'circle-opacity': 0, 'circle-radius': growing(ring, EDGE),
+      'circle-stroke-color': themeColor(FLOW_COLORS.arrow), 'circle-stroke-width': RING.width } });
   onThemeChange(map, () => {
     for (const [layer, property, color] of [
       [CASING_LAYER, 'line-color', FLOW_COLORS.edge], [ARROW_LAYER, 'line-color', FLOW_COLORS.arrow],
       [HEAD_LAYER, 'icon-color', FLOW_COLORS.arrow], [HEAD_LAYER, 'icon-halo-color', FLOW_COLORS.edge],
-      [MARKER_LAYER, 'circle-color', FLOW_COLORS.arrow], [MARKER_LAYER, 'circle-stroke-color', FLOW_COLORS.edge],
+      [MARKER_LAYER, 'circle-stroke-color', FLOW_COLORS.arrow], [MARKER_CASING_LAYER, 'circle-stroke-color', FLOW_COLORS.edge],
     ] as const) map.setPaintProperty(layer, property, themeColor(color));
   });
   const draw = (source: string, data: GeoJSON.FeatureCollection) => map.getSource<GeoJSONSource>(source)!.setData(data);

@@ -31,10 +31,11 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
         {" "}<span class="trend-period"></span>
       </p>
       <p class="flow-description" id="flow-description" hidden>
-        Deslocamento para tratamento: onde os moradores de cada município começam a se tratar. Tipo de câncer: <span class="flow-cancer-type"></span>.
-        Casos tratados com quimioterapia ou radioterapia em <span class="flow-years"></span>. Com poucos casos, os
-        destinos são de toda a região ou de “Todos os cânceres”, e a origem do dado diz isso.
+        Deslocamento para tratamento: distância em linha reta até onde os moradores de cada município começam a se tratar. Tipo de câncer: <span class="flow-cancer-type"></span>.
+        Casos tratados com quimioterapia ou radioterapia em <span class="flow-years"></span>. Com poucos casos, a
+        distância e os destinos são de toda a região ou de “Todos os cânceres”, e a origem do dado diz isso.
         {TREATMENT_FLOW_NOTES.join(' ')}
+        <span class="flow-services">O serviço habilitado mais próximo é sempre medido do próprio município. Fonte: CNES, competência <span class="flow-services-period"></span>.</span>
       </p>
     </details>
   </div>
@@ -49,13 +50,15 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
           <th scope="col" role="columnheader" data-column="trend">Tendência</th>
           <th scope="col" role="columnheader" data-column="status">Situação</th>
           <th scope="col" role="columnheader" data-column="origin">Origem do dado</th>
-          <th scope="col" role="columnheader" data-column="destination" hidden>Principal destino</th>
+          <th scope="col" role="columnheader" data-column="distance-band" hidden>Faixa de distância</th>
           <th scope="col" role="columnheader" data-column="value" class="value-heading">Em até 60 dias</th>
           <th scope="col" role="columnheader" data-column="note">Nota do valor</th>
           <th scope="col" role="columnheader" data-column="phrase">O que o número diz</th>
           <th scope="col" role="columnheader" data-column="missing">Sem informação de tratamento</th>
           <th scope="col" role="columnheader" data-column="quality">Qualidade do registro na UF</th>
-          <th scope="col" role="columnheader" data-column="destinations" hidden>Todos os destinos</th>
+          <th scope="col" role="columnheader" data-column="service" hidden>Serviço habilitado mais próximo</th>
+          <th scope="col" role="columnheader" data-column="volume" hidden>Casos por ano na região</th>
+          <th scope="col" role="columnheader" data-column="destinations" hidden>Destinos</th>
           <th scope="col" role="columnheader" data-column="basis" hidden>Período</th>
           <th scope="col" role="columnheader" data-column="more">Mais dados</th>
         </tr>
@@ -167,7 +170,10 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
   tbody :global(td[data-column="trend"]), tbody :global(td[data-column="status"]) { min-width: 9.5rem; }
   tbody :global(td[data-column="origin"]), tbody :global(td[data-column="quality"]) { min-width: 11rem; }
   tbody :global(td[data-column="phrase"]) { min-width: 14rem; }
-  tbody :global(td[data-column="destination"]) { min-width: 9rem; }
+  tbody :global(td[data-column="distance-band"]) { min-width: 10.5rem; }
+  tbody :global(td[data-column="service"]), tbody :global(td[data-column="volume"]) { min-width: 14rem; }
+  /* "No próprio município" in the place of a number. */
+  tbody :global(td[data-column="value"][data-words]) { white-space: normal; }
   tbody :global(td[data-column="basis"]) { min-width: 15rem; }
   tbody :global(td[data-column="destinations"]) { min-width: 16rem; }
   tbody :global(td[data-column="destinations"] ul) { margin: 0; padding: 0; list-style: none; }
@@ -214,6 +220,7 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
     tbody :global(tr:not([data-open]) .origin-mark) { display: inline; }
     tbody :global(tr:not([data-open]) .origin-full) { display: none; }
     tbody :global(td[data-column="value"]) { display: block; grid-area: 1 / 2 / 4 / 3; font-size: var(--text-20); white-space: normal; }
+    tbody :global(td[data-column="value"][data-words]) { max-width: 6.5rem; font-size: var(--text-14); text-align: right; }
     tbody :global(td[data-column="more"]) { display: block; grid-area: 1 / 3 / 4 / 4; }
     tbody :global([data-row-toggle]), tbody :global([data-row-toggle]:hover:not(:disabled)) {
       display: grid;

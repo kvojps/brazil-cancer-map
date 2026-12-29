@@ -8,7 +8,7 @@ import { createMunicipalityQuery } from '../profile/municipality-query';
 import { mountPanelReading, type MunicipalityReading } from '../profile/panel-reading';
 import { axisResults, FLOW_LOADING, flowQuality, flowResult, panelResult, spokenResult } from '../profile/panel-result';
 import { renderAxisResults, renderResult } from '../profile/panel-view';
-import { presentTreatmentFlow, type FlowDocuments } from './treatment-flow';
+import { presentDisplacement, type DisplacementDocuments } from './nearest-service';
 import { mountMunicipalityShare } from './municipality-share';
 import type { MapCamera } from './camera';
 
@@ -16,8 +16,8 @@ import type { MapCamera } from './camera';
 const SHEET = '(max-width: 767px)';
 type Municipality = MunicipalityListing['municipalities'][number];
 
-/** The documents of the Fluxo de tratamento, or why there are none. */
-export type FlowContent = FlowDocuments | 'loading' | 'failed';
+/** The documents of the Deslocamento, or why there are none. */
+export type FlowContent = DisplacementDocuments | 'loading' | 'failed';
 
 export interface MunicipalityNavigation {
   /** Follows the map state into the query. */
@@ -86,8 +86,8 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     if (state.mode !== 'treatment_flow' || flow === 'failed') return panelResult(selected, profile, state, region);
     // The documents may still be of the type shown before.
     if (flow === 'loading' || flow.chosen.cancer_type !== state.cancerType) return FLOW_LOADING;
-    const shown = presentTreatmentFlow(selected.code, flow, names, region);
-    return flowResult(shown, flowQuality(selected, profile, shown));
+    const { shown, nearest } = presentDisplacement(selected.code, flow, names, region);
+    return flowResult(shown, flowQuality(selected, profile, shown), nearest);
   };
   const render = (selected: Municipality, { html, profile }: { html: string; profile: UfProfile }, state: MapState) => {
     const region = listing.immediate_regions[selected.immediate_region];
@@ -115,6 +115,8 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     // The number appears once: the block above already says what this row would open with.
     const shownAbove = state.mode === 'treatment_flow' && flow !== 'failed' ? 'treatment_flow' : state.indicator;
     for (const row of content.querySelectorAll<HTMLElement>('[data-indicator]')) row.toggleAttribute('data-in-result', row.dataset.indicator === shownAbove);
+    // The row keeps the nearest service when the block could not load it.
+    content.toggleAttribute('data-service-in-result', result.service !== null);
     const lines = axisResults(selected, profile, state);
     for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) renderAxisResults(axis, lines[axis.id] ?? []);
     // The message of the loading destinations has a status of its own.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createFlowDocuments } from '../../src/map/treatment-flow-documents.ts';
+import { createFlowDocuments, rememberDocument } from '../../src/map/treatment-flow-documents.ts';
 
 /** Documents whose requests are recorded, failing for the types in `failing`. */
 function documents(failing = new Set()) {
@@ -36,4 +36,20 @@ test('a failure is not remembered: asking again requests only what failed', asyn
   failing.clear();
   assert.equal((await flows.load('lung')).chosen.cancer_type, 'lung');
   assert.deepEqual(requested.sort(), ['all', 'lung', 'lung']);
+});
+
+test('the document of the services is requested once when asked for, and again only after a failure', async () => {
+  let requests = 0;
+  let failing = true;
+  const load = rememberDocument(async () => {
+    requests++;
+    if (failing) throw new Error('services failed');
+    return { period: '202609' };
+  });
+  assert.equal(requests, 0);
+  await assert.rejects(load(), /services failed/);
+  failing = false;
+  await Promise.all([load(), load()]);
+  assert.deepEqual(await load(), { period: '202609' });
+  assert.equal(requests, 2);
 });

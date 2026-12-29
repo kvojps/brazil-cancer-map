@@ -32,6 +32,9 @@ const HATCH_CONTRAST = 2;
 /** The arrows cross every band. Whichever stands out more, the arrow or its outline, must reach this contrast ratio. */
 const ARROW_TOKENS = ['--flow-arrow', '--flow-arrow-edge'];
 const ARROW_CONTRAST = 4.5;
+/** So do the points of the services, blue over any band: the point or its outline must reach the contrast of a graphic. */
+const SERVICE_TOKENS = ['--service', '--service-edge'];
+const SERVICE_CONTRAST = 3;
 
 /** Machado, Oliveira and Fernandes (2009), severity 1, applied to linear RGB. */
 const VISION_MATRICES = {
@@ -138,21 +141,22 @@ function checkHatch(tokens) {
   return failures;
 }
 
-/** The bands where neither the arrow nor its outline stands out. */
-function checkArrows(tokens) {
+/** The bands where neither a mark nor its outline stands out. */
+function checkMark(tokens, mark, minimum) {
   return DISTANCE_TOKENS.flatMap(token => {
-    const contrast = Math.max(...ARROW_TOKENS.map(line => contrastRatio(tokens[line], tokens[token])));
-    return contrast < ARROW_CONTRAST ? [`${ARROW_TOKENS[0]} over ${token} (contrast): ${contrast.toFixed(2)} < ${ARROW_CONTRAST}`] : [];
+    const contrast = Math.max(...mark.map(color => contrastRatio(tokens[color], tokens[token])));
+    return contrast < minimum ? [`${mark[0]} over ${token} (contrast): ${contrast.toFixed(2)} < ${minimum}`] : [];
   });
 }
 
 /**
  * Every tone that falls short of the decision: classes shown together, the yellow against
- * the amber, each band against both, the hatch over each class and the arrows over each band. Empty when all pass.
+ * the amber, each band against both, the hatch over each class,
+ * the arrows and the services over each band and these two against each other. Empty when all pass.
  */
 export function checkMapTones(tokens) {
-  const failures = [...checkHatch(tokens), ...checkArrows(tokens)];
-  const groups = [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS, [...DISTANCE_TOKENS, TEXTURED_TOKEN],
+  const failures = [...checkHatch(tokens), ...checkMark(tokens, ARROW_TOKENS, ARROW_CONTRAST), ...checkMark(tokens, SERVICE_TOKENS, SERVICE_CONTRAST)];
+  const groups = [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS, [SERVICE_TOKENS[0], ARROW_TOKENS[0]], [...DISTANCE_TOKENS, TEXTURED_TOKEN],
     ...DISTANCE_TOKENS.map(token => [token, '--status-below-25']), ...DISTANCE_TOKENS.map(token => [token, '--trend-worsening'])];
   for (const group of groups) {
     group.forEach((first, index) => {
