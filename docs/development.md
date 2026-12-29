@@ -59,7 +59,7 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 | Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
 | `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado e `hpv-audit`. |
 | `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
-| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (tabela territorial). |
+| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e distância em linha reta). |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
 As dependências seguem uma direção só:

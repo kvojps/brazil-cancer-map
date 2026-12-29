@@ -2,10 +2,9 @@
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
 
-from .models import UF_COUNT_RANGES, CnesValidationError, Facility, NearbyFacility
+from pipeline.shared.territory import MAXIMUM_DISTANCE_KM
 
-MAXIMUM_DISTANCE_KM = 20040
-"""Half of the Earth's circumference: no two places are farther apart."""
+from .models import UF_COUNT_RANGES, CnesValidationError, Facility, NearbyFacility
 
 
 def check_facilities(facilities: Iterable[Facility], uf_of: Mapping[str, str]) -> None:

@@ -28,7 +28,8 @@ incremental e novas tentativas),
 territorial, intervalo e denominadores de população),
 [`contract`](../pipeline/shared/contract.py) (lista de municípios, fichas por UF,
 escrita atômica do Contrato de dados, `manifest.json` e versão do pipeline) e
-[`territory`](../pipeline/shared/territory.py) (tabela territorial). `shared/`
+[`territory`](../pipeline/shared/territory.py) (capitais, centros dos
+municípios e distância em linha reta). `shared/`
 importa só os caminhos da raiz e os próprios módulos, e nenhuma `source`
 importa outra. O teste de arquitetura verifica a [direção de todos os
 imports](development.md#organização-do-pacote).

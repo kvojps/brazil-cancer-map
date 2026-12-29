@@ -1,7 +1,6 @@
-"""What the CNES steps pass to each other: habilitations, facilities and coordinates."""
+"""What the CNES steps pass to each other: habilitations and facilities."""
 
 from dataclasses import dataclass
-from typing import NamedTuple
 
 UF_COUNT_RANGES = {
     "AC": (1, 10),
@@ -83,8 +82,3 @@ class NearbyFacility:
 
     cnes: str
     distance_km: float
-
-
-class Coordinates(NamedTuple):
-    longitude: float
-    latitude: float
