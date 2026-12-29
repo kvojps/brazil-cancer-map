@@ -5,6 +5,7 @@ import RowExplanation from './RowExplanation.astro';
 import RowReading from './RowReading.astro';
 import SeriesChart from './SeriesChart.astro';
 import SubjectRow from './SubjectRow.astro';
+import { seriesScale } from '../profile/series-scale';
 import type { SmokingProfile } from '../profile/profile';
 import { smokingLine, smokingReadings, UNAVAILABLE_LINE } from '../profile/prevention-rows';
 import { formatPercent } from '../map/indicator-layer';
@@ -13,38 +14,24 @@ interface Props { data?: SmokingProfile; cancerType: string; open?: boolean }
 const { data, cancerType, open } = Astro.props;
 const readings = data && smokingReadings(data);
 const series = data?.series ?? [];
-const first = data?.period.first_year ?? 2006;
-const last = data?.period.last_year ?? first;
 const maximum = Math.max(20, ...series.map(point => point.ci_high));
-const x = (year: number) => 42 + 500 * (year - first) / Math.max(1, last - first);
-const y = (value: number) => 160 - 130 * value / maximum;
-const chartId = `smoking-series-${cancerType}`;
+const scale = data && seriesScale(data.period, maximum);
 ---
 <SubjectRow subject="smoking" title="Fumantes na capital do estado" line={data ? smokingLine(data) : UNAVAILABLE_LINE} open={open}>
   {data && readings ? <>
     <p class="card-figure"><span class="card-value">{formatPercent(data.value)}</span> dos adultos fumavam em {data.period.latest}.</p>
     <p>Na capital do seu estado: {data.capital_name}.</p>
     <RowReading reading={readings.status} />
-    <meter min="0" max="100" low="5.9" optimum="0" value={data.value} aria-label="Percentual de fumantes em relação à meta de 5,9%; menor é melhor" />
-    <p>Referência: 5,9% — meta do Brasil para 2030. Menor é melhor.</p>
+    <meter min="0" max="100" low={data.reference.value} optimum="0" value={data.value} aria-label={`Percentual de fumantes em relação à meta de ${formatPercent(data.reference.value)}; menor é melhor`} />
+    <p>Referência: {formatPercent(data.reference.value)} — {data.reference.label}. Menor é melhor.</p>
     <RowReading reading={readings.trend} />
     <p>Este dado da capital não estima o percentual de fumantes do seu município.</p>
   </> : <p>Os dados de tabagismo na capital do seu estado ainda não estão disponíveis nesta ficha.</p>}
   <RowAction action={smokingAction} />
-  {data && series.length > 0 && <RowEvolution>
-    <SeriesChart titleId={chartId}>
-      <title id={chartId}>Percentual de adultos fumantes em {data.capital_name}. Série e IC 95% na tabela.</title>
-      <line x1="42" x2="542" y1="160" y2="160" stroke="var(--muted)" />
-      <line x1="42" x2="542" y1={y(5.9)} y2={y(5.9)} stroke="var(--muted)" stroke-dasharray="3 4" />
+  {data && scale && series.length > 0 && <RowEvolution>
+    <SeriesChart id={`smoking-series-${cancerType}`} title={`Percentual de adultos fumantes em ${data.capital_name}. Série e IC 95% na tabela.`} scale={scale} series={series}>
+      <line x1="42" x2="542" y1={scale.y(data.reference.value)} y2={scale.y(data.reference.value)} stroke="var(--muted)" stroke-dasharray="3 4" />
       <text x="0" y="160">0</text><text x="0" y="25">{formatPercent(maximum)}</text>
-      {series.map((point, index) => {
-        const previous = series[index - 1];
-        return <>
-          {previous && point.year === previous.year + 1 && <line x1={x(previous.year)} x2={x(point.year)} y1={y(previous.value)} y2={y(point.value)} stroke="var(--chart)" stroke-width="2" />}
-          <circle cx={x(point.year)} cy={y(point.value)} r="3" fill="var(--chart)" />
-        </>;
-      })}
-      <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
     </SeriesChart>
     <p>Não há coleta em 2022; a lacuna não foi preenchida.</p>
     <table><caption>Adultos fumantes em {data.capital_name}</caption>

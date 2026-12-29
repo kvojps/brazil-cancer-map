@@ -5,6 +5,7 @@ import RowExplanation from './RowExplanation.astro';
 import RowResult from './RowResult.astro';
 import SeriesChart from './SeriesChart.astro';
 import SubjectRow from './SubjectRow.astro';
+import { seriesScale } from '../profile/series-scale';
 import { mortalityAction } from '../content/actions';
 import { C55_NOTE } from '../content/indicator-notes';
 import type { MortalityProfile } from '../profile/profile';
@@ -23,11 +24,7 @@ const entry = data?.municipalities[code];
 const published = data && entry && { data, entry, shown: present(INDICATOR, data, entry, regionName, 'trend') };
 const series = entry?.series_id ? data!.series[entry.series_id]! : [];
 const maximum = Math.max(1, ...series.map(point => point.value ?? 0));
-const first = data?.period.first_year ?? 2014;
-const last = data?.period.last_year ?? first;
-const pointX = (year: number) => 42 + 500 * (year - first) / Math.max(1, last - first);
-const pointY = (value: number) => 160 - 130 * value / maximum;
-const chartTitle = `mortality-series-${cancerType}`;
+const scale = data && seriesScale(data.period, maximum);
 const nationalTrend = data && (data.national_trend ? TREND_LABELS[data.national_trend] : data.national_adjustment_note ? ADJUSTMENT_LABEL : TREND_LABELS.insufficient);
 ---
 <SubjectRow subject={INDICATOR} indicator={INDICATOR} title="Mortalidade" line={published ? indicatorLine(INDICATOR, published.data, published.entry) : { figure: 'Dado indisponível', notes: [] }} open>
@@ -42,19 +39,9 @@ const nationalTrend = data && (data.national_trend ? TREND_LABELS[data.national_
   <RowAction action={mortalityAction}>
     <p slot="links"><a href="#prevencao">Prevenção</a> · <a href="#deteccao">Detecção precoce</a> · <a href="#acesso">Acesso ao tratamento</a> — veja os caminhos para o tipo de câncer selecionado.</p>
   </RowAction>
-  {published && series.length > 0 && <RowEvolution>
-    <SeriesChart titleId={chartTitle}>
-      <title id={chartTitle}>Taxa de mortalidade anual por 100 mil, padronizada por idade; valores na tabela abaixo.</title>
-      <line x1="42" x2="542" y1="160" y2="160" stroke="var(--muted)" />
+  {published && scale && series.length > 0 && <RowEvolution>
+    <SeriesChart id={`mortality-series-${cancerType}`} title="Taxa de mortalidade anual por 100 mil, padronizada por idade; valores na tabela abaixo." scale={scale} series={series}>
       <text x="0" y="160">0</text>
-      {series.map((point, index) => {
-        const previous = series[index - 1];
-        return <>
-          {previous?.value != null && point.value !== null && <line x1={pointX(previous.year)} y1={pointY(previous.value)} x2={pointX(point.year)} y2={pointY(point.value)} stroke="var(--chart)" stroke-width="2" stroke-dasharray={point.provisional || previous.provisional ? '6 4' : undefined} />}
-          {point.value !== null && <circle cx={pointX(point.year)} cy={pointY(point.value)} r="3" fill="var(--chart)" />}
-        </>;
-      })}
-      <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
     </SeriesChart>
     {published.data.period.provisional.length > 0 && <p>Anos provisórios por uso da população do ano anterior: {published.data.period.provisional.join(', ')} (tracejados). Não entram na Tendência.</p>}
     <table>

@@ -1,7 +1,7 @@
 import {
   formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusState, statusSwatch, TREND_LABELS,
   trendPeriodText, trendState, trendSwatch, valueBasisText,
-  type ClassMode, type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
+  type ClassMode, type MapMode, type MunicipalityIndicator, type Period, type StatusClass, type TrendClass,
 } from './indicator-layer.ts';
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
 
@@ -120,6 +120,11 @@ export function readingIn(shown: Presentation, mode: ClassMode): Reading | undef
 /** How many cases have no treatment on record, beside the value of the 60 dias and over the same years. */
 export function missingTreatmentText({ without_treatment_info: percent }: Pick<MunicipalityIndicator, 'without_treatment_info'>): string | null {
   return percent === null ? null : `${formatPercent(percent)} dos casos estão sem informação de tratamento.`;
+}
+
+/** The Tendência of the state, the context of a municipality with Dado insuficiente. */
+export function stateTrendText({ uf_trend: trend, period }: { uf_trend: TrendClass | null; period: Period }): string {
+  return `Tendência no seu estado: ${TREND_LABELS[trend ?? 'insufficient']} (${trendPeriodText(period)}).`;
 }
 
 export function phraseText({ before, figure, after }: Phrase): string {
