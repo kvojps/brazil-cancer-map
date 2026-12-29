@@ -4,6 +4,7 @@ from dataclasses import asdict
 import duckdb
 import pytest
 
+from pipeline.shared.territory import Coordinates
 from pipeline.sources.cnes import CnesSource
 from pipeline.sources.cnes import download as cnes_download
 from pipeline.sources.cnes.clean import clean_facilities
@@ -11,9 +12,9 @@ from pipeline.sources.cnes.compute import nearby_facilities
 from pipeline.sources.cnes.models import (
     UF_COUNT_RANGES,
     CnesValidationError,
-    Coordinates,
     Facility,
 )
+from pipeline.sources.cnes.state import write_facilities
 
 EXTRACT = {
     "period": "202609",
@@ -70,6 +71,42 @@ def test_nearest_services_cross_state_borders_and_keep_radiotherapy_visible():
         {"cnes": "3", "distance_km": 222.4},
         {"cnes": "4", "distance_km": 333.6},
     ]
+
+
+def test_compute_measures_between_the_centers_of_the_published_mesh(tmp_path):
+    clean, site = tmp_path / "clean", tmp_path / "site"
+    clean.mkdir()
+    site.mkdir()
+    # Two squares of one degree, side by side at the equator: their centers are one degree apart.
+    squares = {
+        code: [[x, 0], [x, 1], [x + 1, 1], [x + 1, 0], [x, 0]]
+        for x, code in enumerate(["110001", "110002"])
+    }
+    (site / "municipalities.topojson").write_text(
+        json.dumps(
+            {
+                "type": "Topology",
+                "arcs": list(squares.values()),
+                "objects": {
+                    "municipalities": {
+                        "type": "GeometryCollection",
+                        "geometries": [
+                            {"type": "Polygon", "arcs": [[arc]], "properties": {"CD_MUN": code}}
+                            for arc, code in enumerate(squares)
+                        ],
+                    }
+                },
+            }
+        )
+    )
+    write_facilities(clean, [Facility("1", "110001", "Hospital", ["1712"])])
+
+    CnesSource(raw_dir=tmp_path / "raw", clean_dir=clean, site_data_dir=site).compute()
+
+    assert json.loads((clean / "nearby.json").read_text()) == {
+        "110001": [{"cnes": "1", "distance_km": 0.0}],
+        "110002": [{"cnes": "1", "distance_km": 111.2}],
+    }
 
 
 def test_export_rechecks_uf_counts_and_preserves_previous_publication(tmp_path):
