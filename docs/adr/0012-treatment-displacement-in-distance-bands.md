@@ -15,7 +15,7 @@ Tratar-se fora do próprio município continua neutro. O peso está na distânci
 
 ## De onde vêm os cortes
 
-- **50 km:** a [Portaria SAS 55/1999](https://bvsms.saude.gov.br/bvs/saudelegis/sas/1999/prt0055_24_02_1999.html) veda o pagamento do Tratamento Fora de Domicílio (TFD) em deslocamentos menores que isso. É regra de benefício, não meta de acesso. Falta confirmar se continua vigente.
+- **50 km:** o pagamento do Tratamento Fora de Domicílio (TFD) é vedado em deslocamentos menores que isso. É regra de benefício, não meta de acesso. A vedação nasceu na Portaria SAS 55/1999, revogada por consolidação, e **continua vigente** no art. 135, § 5º, da [Portaria de Consolidação SAES/MS 1/2022](https://bvsms.saude.gov.br/bvs/saudelegis/saes/2022/prc0001_31_03_2022.html), conforme consulta de 29/12/2026. A Lei 15.390/2026 a repete e entra em vigor em abril de 2027. Evidência e limites da verificação: [Vedação do TFD abaixo de 50 km](../data/tfd-50km-rule.md).
 - **100 e 200 km:** escolha do projeto, declarada na metodologia.
 
 ## Alternativas consideradas

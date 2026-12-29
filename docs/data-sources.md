@@ -283,4 +283,5 @@ A portaria que regulamenta a Lei 14.758/2023 não foi lida, e não se sabe se el
 | [`data/c55-validation.md`](data/c55-validation.md) | Redistribuição do C55 no colo do útero |
 | [`data/hpv-official-inputs.md`](data/hpv-official-inputs.md) | Agregados oficiais do HPV e como repetir a auditoria |
 | [`data/action-sources.md`](data/action-sources.md) | Fontes das Ações, para a revisão clínica |
+| [`data/tfd-50km-rule.md`](data/tfd-50km-rule.md) | Origem e vigência do corte de 50 km do Deslocamento |
 | [`data/methodology-links.md`](data/methodology-links.md) | Conferência dos links da metodologia |
