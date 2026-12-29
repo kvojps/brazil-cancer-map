@@ -213,7 +213,7 @@ test('the Papanicolau opens when it is on the map, and a type without an Indicad
       await page.waitForFunction(value => new URL(location.href).searchParams.get('tipo') === value, type);
       if (await page.locator('#deteccao').getAttribute('open') === null) await page.locator('#deteccao > summary').click();
       assert.deepEqual(await openSubjects(page, 'deteccao'), [`guidance-${type}`]);
-      assert.match(await row(page, `guidance-${type}`).innerText(), /Este eixo não tem indicador para este tipo[\s\S]*Conheça os sinais/);
+      assert.match(await row(page, `guidance-${type}`).innerText(), /Este Eixo não tem indicador para este tipo[\s\S]*Conheça os sinais/);
     }
   } finally { await page.close(); }
 });
@@ -267,6 +267,30 @@ test('away from the Indicador on the map, the rows of Acesso keep every caveat i
       for (const caveat of open) assert.match(text, caveat, path);
     } finally { await page.close(); }
   }
+});
+
+test('Garanhuns: Prevenção shows a row per subject, one open at a time, within half its former height', async () => {
+  const page = await openPanel('/municipio/260600-garanhuns/', PHONE);
+  try {
+    await toggle(page).click();
+    await page.locator('#prevencao > summary').click();
+    const guidance = ['guidance-breast', 'guidance-prostate', 'guidance-colorectal'];
+    const subjects = ['hpv', 'smoking', ...guidance];
+    assert.deepEqual(await rows(page, 'prevencao').evaluateAll(all => all.map(({ dataset }) => dataset.profileRow)), subjects);
+    assert.deepEqual(await openSubjects(page, 'prevencao'), ['hpv']);
+    assert.match(await row(page, 'smoking').locator('summary').first().innerText(), /^Fumantes na capital do estado\s+10,4%\s+Recife ·\s+Acima da meta ·\s+Sem direção clara$/);
+    for (const subject of subjects) {
+      if (subject !== 'hpv') await row(page, subject).locator('summary').first().click();
+      assert.deepEqual(await openSubjects(page, 'prevencao'), [subject]);
+      assert.equal((await page.locator('#prevencao').innerText()).split(NOTICE).length, 2, 'the notice appears once');
+      const { height } = await box(page, '#prevencao');
+      assert.ok(height <= 1766, `${subject}: ${height}px`);
+    }
+    await page.locator('[data-panel-cancer-type]').selectOption('prostate');
+    await row(page, 'guidance-breast').waitFor({ state: 'hidden' });
+    assert.deepEqual(await openSubjects(page, 'prevencao'), ['guidance-prostate'], 'a type without an Indicador opens its guidance');
+    assert.match(await page.locator('#prevencao').innerText(), /não tem indicador com dado aberto[\s\S]*fatores de risco do câncer de próstata/);
+  } finally { await page.close(); }
 });
 
 test('the number keeps its 32 px on an ordinary phone and on the low screen of the compact form', async () => {
@@ -408,11 +432,11 @@ test('every card follows the order of the decision: result, Action, series, then
     assertOrder(await card('[data-indicator="cytopathology"]'), [/Papanicolau, 25 a 64 anos/, /Foram feitos/, /Situação:/, /Referência/, /Tendência \d{4}/, /Série encerrada em 2025/, /Confira na UBS/, /Saiba mais/, /Ver a evolução/, /Entenda este número/], 'Papanicolau');
     await page.locator('[data-profile-row="guidance-prostate"] > summary').first().click();
     assertOrder(await card('[data-profile-row="guidance-prostate"]'), [/Próstata/, /Conheça os sinais/, /Saiba mais/], 'guidance');
-    assertOrder(await card('[data-indicator="hpv"]'), [/Cobertura da vacina HPV/, /Situação em/, /Referência/, /Tendência: Série curta/, /Saiba mais/, /Série \d{4}/, /Como calculamos/], 'HPV');
+    assertOrder(await card('[data-indicator="hpv"]'), [/Vacina HPV, 9 a 14 anos/, /receberam a vacina/, /Situação:/, /Referência/, /Tendência:\s+Série curta/, /Confira sua vacinação/, /Ver a evolução/, /Entenda este número/], 'HPV');
     assertOrder(await card('[data-indicator="mortality"]'), [/Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], 'mortality');
-    assertOrder(await card('article[aria-label="Tabagismo na capital"]'), [/capital do seu estado/, /Situação em/, /Referência/, /Tendência/, /Saiba mais/, /Série \d{4}/, /O que é este número/, /Como calculamos/], 'smoking');
+    await page.locator('[data-profile-row="smoking"] > summary').first().click();
+    assertOrder(await card('[data-profile-row="smoking"]'), [/Fumantes na capital do estado/, /dos adultos fumavam em/, /Na capital do seu estado/, /Situação:/, /Referência/, /Tendência/, /não estima o percentual de fumantes do seu município/, /Quer parar de fumar/, /Ver a evolução/, /Entenda este número/], 'smoking');
     assertOrder(await card('article[aria-label="Casos novos estimados"]'), [/Na sua UF/, /Explore as orientações/, /O que é este número/, /Como calculamos/], 'estimated cases');
-    assertOrder(await card('article.indicator-card'), [/Este eixo não tem indicador/, /Saiba mais/], 'alternative action');
   } finally { await page.close(); }
 });
 

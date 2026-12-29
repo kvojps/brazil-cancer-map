@@ -12,8 +12,8 @@ interface Props {
   note: string | null;
   /** What goes with the origin and the period of the number. */
   context?: string | null;
-  /** The bar of the Situação and the Referência it is measured against. */
-  comparison?: { value: number; reference: number; label: string; text: string } | null;
+  /** The bar of the Situação and the Referência it is measured against, where the bar ends unless `maximum` says otherwise. */
+  comparison?: { value: number; reference: number; maximum?: number; label: string; text: string } | null;
   /** The Tendência of the state, in place of a result with Dado insuficiente. */
   stateTrend?: string | null;
 }
@@ -29,7 +29,7 @@ const basis = [!shown.regional && shown.origin, shown.basis, context].filter(Boo
 {note && <p class="in-result">{note}</p>}
 {readings.status && <RowReading reading={readings.status} />}
 {comparison && <>
-  <meter min="0" max={comparison.reference} value={comparison.value} aria-label={comparison.label} />
+  <meter min="0" max={comparison.maximum ?? comparison.reference} value={comparison.value} aria-label={comparison.label} />
   <p>{comparison.text}</p>
 </>}
 {readings.trend && <RowReading reading={readings.trend} />}
