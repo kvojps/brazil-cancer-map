@@ -198,6 +198,11 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   título acionado à vista. Voltar e Avançar restauram linha e posição. O aviso
   “Informação geral…” fecha o Eixo, uma vez. Sem JavaScript, as linhas abrem
   de forma independente.
+- **Onde os moradores começam o tratamento:** a frase da distância típica abre
+  a linha, com o número em destaque como nas outras frases. Cada destino traz a
+  distância depois do nome (“Recife (PE), a 325 km”) e a porcentagem à direita.
+  Fechada: distância típica em 16 px e, em 14 px, o que ela é e o principal
+  destino com a porcentagem.
 - **Onde se tratar:** cada serviço ocupa duas linhas, nome e depois
   município, distância e “Com radioterapia”. Os demais ficam recolhidos.
 - **Tipo sem Indicador:** a linha traz o nome do tipo e “Sem indicador”, com

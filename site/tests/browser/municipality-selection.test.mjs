@@ -248,7 +248,7 @@ test('the selection says when its destinations are of the region, of "Todos os c
     assert.equal(await page.locator('[data-profile-row="treatment_flow"]:visible .in-result:visible').count(), 0, 'the card below does not repeat the destinations');
     await page.locator('#cancer-type').selectOption('lung');
     await page.waitForURL(/tipo=lung/);
-    await result.getByText('Estes destinos são de “Todos os cânceres”').waitFor();
+    await result.getByText('Estes dados são de “Todos os cânceres”').waitFor();
     assert.ok((await flowLabels(page)).length > 0);
     await page.goto(`${base}/municipio/140040-normandia/?modo=fluxo`);
     await result.getByText('Dado insuficiente', { exact: true }).waitFor();

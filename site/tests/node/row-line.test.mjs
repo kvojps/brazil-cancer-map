@@ -37,15 +37,15 @@ test('the closed row of prostate has only the Tendência, and a value of one yea
 const NAMES = { 210140: { name: 'Balsas', uf: 'MA' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
 function flow(chosen, all = chosen) {
   const document = (cancer_type, entry) => ({ cancer_type, period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 210140: entry },
-    immediate_regions: { 1: { destinations: [{ municipality: '210530', percent: 80, on_national_map: true }], others: { less_than: 21 } } } });
+    immediate_regions: { 1: { typical_distance_km: 310.2, distance_band: 'over_200', destinations: [{ municipality: '210530', percent: 80, distance_km: 280, on_national_map: true }], others: { less_than: 21 } } } });
   return flowLine(presentTreatmentFlow('210140', { chosen: document('lung', chosen), all: document('all', all) }, NAMES, 'Balsas'));
 }
 
-test('the closed row of the Fluxo de tratamento says the main destination and what its data is of', () => {
-  const own = { origin: 'municipality', destinations: [{ municipality: '210140', percent: 60 }, { municipality: '210530', percent: 40 }], others: null };
-  assert.deepEqual(flow(own), { figure: '60%', notes: [{ text: 'Balsas (MA), seu município' }] });
+test('the closed row of the Fluxo de tratamento says the typical distance, the main destination and what its data is of', () => {
+  const own = { origin: 'municipality', typical_distance_km: 0, distance_band: 'up_to_50', destinations: [{ municipality: '210140', percent: 60, distance_km: 0 }, { municipality: '210530', percent: 40, distance_km: 300 }], others: null };
+  assert.deepEqual(flow(own), { figure: 'No próprio município', notes: [{ text: 'pelo menos metade dos casos' }, { text: 'Balsas (MA), seu município: 60%' }] });
   assert.deepEqual(flow({ origin: 'insufficient' }, { origin: 'immediate_region', immediate_region: '1' }), {
-    figure: '80%', notes: [{ text: 'Todos os cânceres' }, { text: 'Dado da região' }, { text: 'Imperatriz (MA)' }],
+    figure: '310 km', notes: [{ text: 'distância típica' }, { text: 'Todos os cânceres' }, { text: 'Dado da região' }, { text: 'Imperatriz (MA): 80%' }],
   });
   assert.deepEqual(flow({ origin: 'insufficient' }), { figure: 'Dado insuficiente', notes: [] });
 });

@@ -214,28 +214,32 @@ function flowOf(chosen, all = chosen) {
   const names = { 210140: { name: 'Balsas', uf: 'MA' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
   return flowResult(presentTreatmentFlow('210140', { chosen: document('lung', chosen), all: document('all', all) }, names, 'Balsas'));
 }
-const REGION = { destinations: [{ municipality: '210530', percent: 80, on_national_map: true }], others: { less_than: 21 } };
+const REGION = { typical_distance_km: 310.2, distance_band: 'over_200', destinations: [{ municipality: '210530', percent: 80, distance_km: 280, on_national_map: true }], others: { less_than: 21 } };
 const REGIONAL = { origin: 'immediate_region', immediate_region: '1' };
 
-test('the Fluxo de tratamento takes the place of the number: question, destinations, origin and period', () => {
-  const result = flowOf({ origin: 'municipality', destinations: [{ municipality: '210530', percent: 65 }, { municipality: '210140', percent: 33 }], others: { less_than: 3 } });
+const TYPICAL = 'Distância típica: 300 km. Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.';
+
+test('the Fluxo de tratamento takes the place of the number: question, typical distance, destinations, origin and period', () => {
+  const result = flowOf({ origin: 'municipality', typical_distance_km: 299.6, distance_band: 'over_200', destinations: [{ municipality: '210530', percent: 65, distance_km: 299.6 }, { municipality: '210140', percent: 33, distance_km: 0 }], others: { less_than: 3 } });
   assert.equal(result.kind, 'value');
   assert.equal(result.question, 'Onde os moradores daqui começam o tratamento?');
   assert.deepEqual(result.destinations, [
-    { name: 'Imperatriz (MA)', percent: '65%' }, { name: 'Balsas (MA), seu município', percent: '33%' }, { name: 'Outros municípios', percent: 'menos de 3%' },
+    { name: 'Imperatriz (MA), a 300 km', percent: '65%' }, { name: 'Balsas (MA), seu município', percent: '33%' }, { name: 'Outros municípios', percent: 'menos de 3%' },
   ]);
   assert.equal(result.notice, null);
   assert.equal(result.basis, 'Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
-  assert.equal(result.phrase, null, 'nothing of the 60 dias');
+  assert.equal(phraseText(result.phrase), TYPICAL, 'nothing of the 60 dias');
   assert.deepEqual(result.readings, []);
-  assert.equal(spokenResult('Balsas (MA)', result), 'Balsas (MA): Imperatriz (MA): 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
+  assert.equal(spokenResult('Balsas (MA)', result), `Balsas (MA): ${TYPICAL} Imperatriz (MA), a 300 km: 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.`);
 });
 
 test('a regional flow and one of "Todos os cânceres" say so before the destinations', () => {
   assert.equal(flowOf(REGIONAL).notice, 'Poucos casos no seu município. Este dado é de toda a região de Balsas.');
   const result = flowOf({ origin: 'insufficient' }, REGIONAL);
-  assert.equal(result.notice, 'Poucos casos neste tipo de câncer (Pulmão). Estes destinos são de “Todos os cânceres”. Poucos casos no seu município. Este dado é de toda a região de Balsas.');
-  assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA)', percent: '80%' });
+  assert.equal(result.notice, 'Poucos casos neste tipo de câncer (Pulmão). Estes dados são de “Todos os cânceres”. Poucos casos no seu município. Este dado é de toda a região de Balsas.');
+  assert.equal(result.phrase.figure, '310 km');
+  assert.equal(result.note, 'As distâncias dos destinos são medidas do centro da região, e não do seu município.');
+  assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA), a 280 km', percent: '80%' });
   assert.equal(result.basis, 'Casos tratados com quimioterapia ou radioterapia em 2022–2024.', 'the origin is not said twice');
 });
 

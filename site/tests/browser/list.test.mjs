@@ -538,7 +538,7 @@ test('the arrows as a list, narrow: the main destination closed, and all of them
     assert.deepEqual(await visibleCells(page, city), ['name', 'uf', 'origin', 'destination', 'value', 'destinations', 'basis', 'more']);
     const items = await row(page, city).locator('[data-column="destinations"] li').allInnerTexts();
     assert.equal(items.length, destinations.length + 1);
-    assert.equal(items[0], `Recife (PE): ${destinations[0].percent}%`);
+    assert.equal(items[0], `Recife (PE), a ${Math.round(destinations[0].distance_km)} km: ${destinations[0].percent}%`);
     assert.match(items.at(-1), /^Outros municípios: (menos de )?\d+%$/);
     assert.equal(await row(page, city).locator('[data-column="origin"]').innerText(), 'Origem do dado: Dado do próprio município.');
     assert.equal(await row(page, city).locator('[data-column="basis"]').innerText(), 'Período: Casos tratados com quimioterapia ou radioterapia em 2022–2024.');

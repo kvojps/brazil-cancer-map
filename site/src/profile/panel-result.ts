@@ -18,14 +18,14 @@ export interface PanelResult {
   notice: string | null;
   question: string | null;
   phrase: Phrase | null;
-  /** Where the residents start treatment, in place of the phrase in the reading of the Fluxo de tratamento. */
+  /** Where the residents start treatment, under the typical distance, in the reading of the Fluxo de tratamento. */
   destinations: { name: string; percent: string }[];
   /** What takes the place of the number. */
   headline: { label: string; swatch: string } | null;
   readings: Reading[];
   /** Why there is no number, or what a C55 adjustment that cannot be calculated means for it. */
   explanation: string | null;
-  /** The published note on a value above what is possible. */
+  /** The published note on a value above what is possible or, in the Fluxo de tratamento, where the distances start. */
   note: string | null;
   /** Whose data it is, unless the notice says it, the period and the cases. */
   basis: string | null;
@@ -111,7 +111,9 @@ export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
   return {
     ...result, kind: 'value',
     notice: sentences(shown.substitution, shown.regional ? shown.origin : null),
-    destinations: shown.destinations.map(({ name, percent }) => ({ name, percent })),
+    phrase: shown.distance,
+    destinations: shown.destinations.map(({ place, percent }) => ({ name: place, percent })),
+    note: shown.distanceNote,
     basis: sentences(shown.regional ? null : shown.origin, shown.basis),
   };
 }

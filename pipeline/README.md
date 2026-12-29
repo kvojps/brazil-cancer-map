@@ -35,7 +35,7 @@ a classe em `source.py`, um módulo com o nome de cada etapa que faz algo,
 | --- | --- | --- |
 | `mesh` | Malha Municipal Digital do IBGE (Instituto Brasileiro de Geografia e Estatística) | Geometria e lista dos municípios, com a Região imediata de cada um. Não gera Indicador. |
 | `popsvs` | Estimativas de população da SVSA (Secretaria de Vigilância em Saúde e Ambiente), do Ministério da Saúde | População por município, usada como denominador de `siscan`, `siscan_cytopathology` e `sim`. Não gera arquivo para o site. |
-| `painel` | Painel-Oncologia, do DATASUS | Tratamento em até 60 dias, percentual sem informação, faixa A/B/C e Fluxo de tratamento. |
+| `painel` | Painel-Oncologia, do DATASUS | Tratamento em até 60 dias, percentual sem informação, faixa A/B/C, Fluxo de tratamento e Deslocamento. |
 | `cnes` | Cadastro Nacional de Estabelecimentos de Saúde | Onde se tratar: os serviços de oncologia habilitados e os mais próximos de cada município. |
 | `siscan` | Sistema de Informação do Câncer | Mamografia. |
 | `siscan_cytopathology` | Sistema de Informação do Câncer, no mesmo pacote de `siscan` | Exame citopatológico do colo do útero. |

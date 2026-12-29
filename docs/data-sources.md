@@ -17,7 +17,7 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 |---|---|---|---|
 | `mesh` | IBGE, Malha Municipal Digital 2025 | `municipalities.topojson`, `municipalities.json` | **Nenhum Indicador.** Geometria e Região imediata. Fora do `manifest.json` |
 | `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
-| `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, `treatment_flow/`, fichas | Até 60 dias; % sem informação; faixa A/B/C; Fluxo de tratamento |
+| `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, `treatment_flow/`, fichas | Até 60 dias; % sem informação; faixa A/B/C; Fluxo de tratamento e Deslocamento |
 | `cnes` | CNES (DATASUS) | Fichas, `where_to_treat` | Onde se tratar |
 | `siscan` | SISCAN (DATASUS) | `map/mammography/`, fichas | Mamografia |
 | `siscan_cytopathology` | SISCAN (DATASUS), **a mesma Fonte** | `map/cytopathology/`, fichas | Citopatológico, série encerrada em 2025 |
@@ -102,7 +102,7 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 
 - **Insumos:** `POBR<ano>.dbc`, um arquivo nacional por ano de diagnóstico, de 2014 em diante (2013 fica fora), e duas tabelas do TabNet por ano: todos os casos e filtrada por modalidade.
 - **Filtro do TabNet:** `XModalidade Terapêutica` com `QUIMIOTERAPIA|2|1`, `RADIOTERAPIA|3|1` e `AMBOS|4|1`. As tabelas ficam em `data/raw/painel/tabnet/`.
-- **Pré-requisitos:** nenhum além dos gerais. O TabNet precisa responder: uma carga já foi interrompida porque ele não respondia.
+- **Pré-requisitos:** malha publicada, Node.js e `npm ci --prefix pipeline`, porque o mapshaper calcula os centros usados no Deslocamento. O TabNet precisa responder: uma carga já foi interrompida porque ele não respondia.
 - **Calendário:** mensal. Os 14 arquivos tinham a mesma data, 17/10/2026, porque todos os anos são regravados juntos. Os 2 anos de diagnóstico mais recentes presentes nos dados são provisórios.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/`, dicionário e nota técnica em `Doc/` e em <http://tabnet.datasus.gov.br/cgi/painel_onco/doc/painel_oncologia.pdf>, e TabNet em <http://tabnet.datasus.gov.br/cgi/dhdat.exe?PAINEL_ONCO/PAINEL_ONCOLOGIABR.def>.
 - **Volumes:** 0,20 GB, de 6,9 a 24,0 MB por arquivo. A atualização é a carga inteira.
@@ -111,7 +111,8 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
   - camadas cobrem os municípios da malha;
   - porcentagens entre 0 e 100, e o valor dentro da sua margem;
   - toda UF com faixa de qualidade;
-  - no Fluxo de tratamento: destinos dentro da malha, com 10 casos ou mais e somando o total de casos da origem; porcentagens entre 0 e 100; fluxo para toda origem com dado no até 60 dias.
+  - no Fluxo de tratamento: destinos dentro da malha, com 10 casos ou mais e somando o total de casos da origem; porcentagens entre 0 e 100; fluxo para toda origem com dado no até 60 dias;
+  - no Deslocamento: distância típica em toda origem com dado e distância em todo destino, entre 0 e 20.040 km; faixa igual à da distância.
 - **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/painel/treatment_flows.parquet`.
 - **Cobertura do Fluxo de tratamento** (extração de 17/10/2026, 2022–2024): 538.629 casos de "Todos os cânceres" e 204 municípios de destino, todos na malha. O Fluxo segue a cascata do até 60 dias, que exige média de 20 casos por ano na janela da Tendência (200 em 2015–2024). O protótipo da [issue #100](https://github.com/kvojps/brazil-cancer-map/issues/100) usava 60 casos em 2022–2024. Aplicada às mesmas contagens, a regra do protótipo reproduz os números dele, então a diferença vem só do mínimo: como os casos registrados cresceram, parte das regiões passa de 60 nos três anos sem chegar a 200 nos dez.
 
@@ -123,6 +124,19 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
   | Colorretal | 185 | 227 | 144 | 2.646 | 2.781 |
   | Colo do útero | 91 | 105 | 64 | 1.501 | 4.006 |
   | Pulmão | 89 | 94 | 63 | 1.518 | 3.990 |
+- **Deslocamento** (mesma extração): distância típica em cada faixa, por região com dado e por município com dado próprio.
+
+  | Tipo | Regiões: até 50 / 50–100 / 100–200 / mais de 200 km | Municípios: até 50 / 50–100 / 100–200 / mais de 200 km | Municípios em faixa diferente da sua região |
+  |---|---|---|---|
+  | Todos | 167 / 128 / 97 / 102 | 679 / 288 / 151 / 107 | 262 |
+  | Mama | 174 / 62 / 56 / 25 | 247 / 19 / 7 / 2 | 15 |
+  | Próstata | 157 / 61 / 39 / 16 | 187 / 7 / 3 / 0 | 9 |
+  | Colorretal | 140 / 29 / 14 / 2 | 143 / 1 / 0 / 0 | 2 |
+  | Colo do útero | 77 / 4 / 6 / 4 | 62 / 0 / 0 / 2 | 1 |
+  | Pulmão | 84 / 3 / 1 / 1 | 63 / 0 / 0 / 0 | 0 |
+
+  Em "Todos os cânceres", 31,2% dos casos começam a mais de 50 km, 17,1% a mais de 100 e 7,6% a mais de 200. A distância típica é zero em 174 municípios e 74 regiões.
+- **Conferência das medições exploratórias** da [issue #136](https://github.com/kvojps/brazil-cancer-map/issues/136): com o mínimo de 60 casos que ela usou, o mesmo cálculo dá exatamente os números dela (499 regiões, em 167 / 128 / 98 / 106; 334 dos 1.445 municípios em faixa diferente da sua região; pulmão com 94 regiões, 89 até 50 km). A diferença para a tabela acima vem só da cascata publicada, mais exigente: saem 5 regiões, todas acima de 100 km, e ficam 1.225 municípios com dado próprio.
 - **Abandono do tratamento não é medido:** `TRATAMENTO` 5, sem informação, pode ser falta de registro, rede privada ou óbito. Na APAC de Pernambuco (janeiro a junho de 2026), o motivo de saída 16, a confirmar como evasão na tabela oficial, aparece em 2 de 124.622 registros, e a chave anônima do paciente falta em 43% dos de quimioterapia e em 71% dos de radioterapia.
 - **Limiares operacionais:** 1% de diferença nos casos e 0,5 p.p. nas porcentagens por UF, porque o TabNet e o FTP se atualizam em dias diferentes.
 - **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`data/painel-series-breaks.md`](data/painel-series-breaks.md#resultado-depois-das-decisões).

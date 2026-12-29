@@ -288,7 +288,7 @@ function addClassCells(layer: IndicatorLayer, mode: ClassMode, code: string, reg
 function addFlowCells(shown: TreatmentFlowPresentation, addCell: AddCell, labelled: Labelled): void {
   const main = listDestination(shown);
   const empty = !shown.destinations.length;
-  addCell("origin", ...originContent(labelled("origin", [shown.substitution, shown.origin].filter(Boolean).join(" ")), main.mark));
+  addCell("origin", ...originContent(labelled("origin", [shown.substitution, shown.origin, shown.distanceNote].filter(Boolean).join(" ")), main.mark));
   addCell("destination", ...(empty ? [main.name] : labelled("destination", main.name))).toggleAttribute("data-reading", true);
   addCell("value", main.percent);
   addCell("destinations", ...labelled("destinations", empty ? "—" : destinationList(shown.destinations))).toggleAttribute("data-empty", empty);
@@ -297,11 +297,11 @@ function addFlowCells(shown: TreatmentFlowPresentation, addCell: AddCell, labell
 
 function destinationList(destinations: TreatmentFlowPresentation["destinations"]): HTMLUListElement {
   const list = document.createElement("ul");
-  list.append(...destinations.map(({ name, percent }) => {
+  list.append(...destinations.map(({ place, percent }) => {
     const item = document.createElement("li");
     const share = document.createElement("strong");
     share.textContent = percent;
-    item.append(`${name}: `, share);
+    item.append(`${place}: `, share);
     return item;
   }));
   return list;

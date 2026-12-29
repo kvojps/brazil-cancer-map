@@ -4,15 +4,16 @@ import type { TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import type { WhereToTreat } from './profile.ts';
 import { INSUFFICIENT_LINE, type RowLine } from './row-line.ts';
 
-/** The closed row of the Fluxo de tratamento: the main destination and its percentage. */
-export function flowLine({ destinations: [main], substitution, regional, cancerType }: TreatmentFlowPresentation): RowLine {
-  if (!main) return INSUFFICIENT_LINE;
+/** The closed row of the Fluxo de tratamento: the typical distance and the main destination, with its percentage. */
+export function flowLine({ distanceLine, destinations: [main], substitution, regional, cancerType }: TreatmentFlowPresentation): RowLine {
+  if (!distanceLine || !main) return INSUFFICIENT_LINE;
   return {
-    figure: main.percent,
+    figure: distanceLine.figure,
     notes: [
+      { text: distanceLine.label },
       ...(substitution ? [{ text: CANCER_TYPES[cancerType]! }] : []),
       ...(regional ? [{ text: REGIONAL_MARK }] : []),
-      { text: main.name },
+      { text: `${main.name}: ${main.percent}` },
     ],
   };
 }

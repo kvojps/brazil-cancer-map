@@ -104,7 +104,7 @@ test('in the Fluxo de tratamento a closed row names the main destination and its
 });
 
 test('a closed row says when the destinations are of the region, of "Todos os cânceres" or of both', () => {
-  const substitution = 'Poucos casos neste tipo de câncer (Colo do útero). Estes destinos são de “Todos os cânceres”.';
+  const substitution = 'Poucos casos neste tipo de câncer (Colo do útero). Estes dados são de “Todos os cânceres”.';
   assert.equal(listDestination(flowShown({ regional: true })).mark, 'Dado da região');
   assert.equal(listDestination(flowShown({ cancerType: 'all', substitution })).mark, 'Todos os cânceres');
   assert.equal(listDestination(flowShown({ cancerType: 'all', substitution, regional: true })).mark, 'Todos os cânceres · Dado da região');

@@ -273,10 +273,13 @@ def test_the_region_pools_every_case_from_its_own_municipality_of_residence(tmp_
     ("kilometres", "distance", "band"),
     [
         (49.9996, 50.0, "up_to_50"),
+        (50, 50.0, "up_to_50"),
         (50.0004, 50.0, "from_50_to_100"),
         (99.9996, 100.0, "from_50_to_100"),
+        (100, 100.0, "from_50_to_100"),
         (100.0004, 100.0, "from_100_to_200"),
         (199.9996, 200.0, "from_100_to_200"),
+        (200, 200.0, "from_100_to_200"),
         (200.0004, 200.0, "over_200"),
     ],
 )

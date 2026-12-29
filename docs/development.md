@@ -111,7 +111,7 @@ Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
   a atualização das fichas por UF vêm de
   [`contract`](../pipeline/shared/contract.py).
 - Um módulo além desses leva o nome de um assunto do domínio, como
-  `treatment_flow` em `painel`, e entra em `EXTRA_MODULES` no
+  `treatment_flow` e `displacement` em `painel`, e entra em `EXTRA_MODULES` no
   [teste de arquitetura](../pipeline/tests/test_architecture.py), que recusa
   qualquer outro nome.
 

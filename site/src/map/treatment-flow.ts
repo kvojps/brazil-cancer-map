@@ -2,17 +2,24 @@ import { INSUFFICIENT } from '../content/indicator-notes.ts';
 import {
   CANCER_TYPES, DEFAULT_CANCER_TYPE, placeName, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
 } from './indicator-layer.ts';
-import { originOf } from './presentation.ts';
+import { originOf, type Phrase } from './presentation.ts';
 
 /** The Fluxo de tratamento shares the cases and the origins of this indicator. */
 const INDICATOR = 'within_60_days';
 
-export interface FlowDestination { municipality: string; percent: number }
+/** `distance_km` is in a straight line from the municipality or, in regional data, from the center of the region. */
+export interface FlowDestination { municipality: string; percent: number; distance_km: number }
+
+/** The bands of the typical distance, decided by the pipeline. */
+export type DistanceBand = 'up_to_50' | 'from_50_to_100' | 'from_100_to_200' | 'over_200';
+
+/** The Deslocamento of an origin. The band comes from the distance before it was rounded. */
+export interface Displacement { typical_distance_km: number; distance_band: DistanceBand }
 
 /** The destinations below the minimum of cases, pooled: their percentage or, when they are too few, only a limit. */
 export type FlowOthers = { percent: number } | { less_than: number } | null;
 
-export interface FlowShares<Destination = FlowDestination> { destinations: Destination[]; others: FlowOthers }
+export interface FlowShares<Destination = FlowDestination> extends Displacement { destinations: Destination[]; others: FlowOthers }
 
 /** Destinations of a whole immediate region, marked when the map of Brazil draws them. */
 export type RegionalFlow = FlowShares<FlowDestination & { on_national_map: boolean }>;
@@ -39,11 +46,12 @@ export const TREATMENT_FLOW_QUESTION = 'Onde os moradores daqui começam o trata
 /** What the destinations do not say, wherever they are listed. */
 export const TREATMENT_FLOW_NOTES = [
   'Mostra onde o tratamento começou, com quimioterapia ou radioterapia, e não o percurso inteiro. Cirurgias não entram.',
+  'A distância típica é a mediana dos casos: metade começou o tratamento a essa distância ou mais. É medida em linha reta entre os centros dos municípios, e o caminho por estrada ou rio é maior. Não conta quantas viagens foram feitas.',
   'Os destinos não são indicação de onde se tratar: a regulação define o serviço.',
 ];
 
 /** The same in one line, under the destinations of Meu município. */
-export const TREATMENT_FLOW_NOTE = 'Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar.';
+export const TREATMENT_FLOW_NOTE = 'Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar. O dado não conta quantas viagens foram feitas.';
 
 /** What the ficha, the summary and the List say about where the residents of a municipality start treatment. */
 export interface TreatmentFlowPresentation {
@@ -54,8 +62,14 @@ export interface TreatmentFlowPresentation {
   regional: boolean;
   /** Whose data it is, or why there is none. */
   origin: string;
-  /** The largest first and the others last; empty with Dado insuficiente. `code` is null for the others. */
-  destinations: { code: string | null; name: string; percent: string }[];
+  /** The typical distance as a sentence; null with Dado insuficiente. */
+  distance: Phrase | null;
+  /** The same in a closed row: the figure and what it is. */
+  distanceLine: { figure: string; label: string } | null;
+  /** Where the distances of the destinations start, when it is not the municipality. */
+  distanceNote: string | null;
+  /** The largest first and the others last; empty with Dado insuficiente. `code` is null for the others, and `place` is the name with the distance. */
+  destinations: { code: string | null; name: string; place: string; percent: string }[];
   /** The cases and the years the percentages are of. */
   basis: string;
 }
@@ -69,6 +83,35 @@ export const flowYears = (flow: Pick<TreatmentFlow, 'period'>) => valuePeriodTex
 function percentText(percent: number, alone: boolean): string {
   if (percent === 0) return 'menos de 1%';
   return percent === 100 && !alone ? 'mais de 99%' : `${percent}%`;
+}
+
+const kilometres = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+/** Where each band starts. A distance on the start itself belongs to the band before. */
+const BAND_STARTS: Record<DistanceBand, number> = { up_to_50: 0, from_50_to_100: 50, from_100_to_200: 100, over_200: 200 };
+
+/**
+ * A distance as the public reads it: whole kilometres, with one decimal only when the whole number would read as not
+ * being beyond `start`, the cut that the pipeline says it passed, and in words when even that would.
+ */
+export function distanceText(km: number, start = 0): string {
+  const whole = Math.round(km);
+  if (whole > start) return `${kilometres.format(whole)} km`;
+  if (start === 0) return km > 0 ? 'menos de 1 km' : '0 km';
+  return Math.round(km * 10) / 10 > start ? `${kilometres.format(km)} km` : `pouco mais de ${start} km`;
+}
+
+/** The typical distance in words: with half of the cases in the municipality of residence there is no distance to say. */
+function typicalDistance({ typical_distance_km: km, distance_band: band }: Displacement): Pick<TreatmentFlowPresentation, 'distance' | 'distanceLine'> {
+  if (km === 0) return {
+    distance: { before: 'Pelo menos ', figure: 'metade', after: ' dos casos começou o tratamento no próprio município.' },
+    distanceLine: { figure: 'No próprio município', label: 'pelo menos metade dos casos' },
+  };
+  const figure = distanceText(km, BAND_STARTS[band]);
+  return {
+    distance: { before: 'Distância típica: ', figure, after: '. Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.' },
+    distanceLine: { figure, label: 'distância típica' },
+  };
 }
 
 function sharesOf(flow: TreatmentFlow, code: string): FlowShares | undefined {
@@ -92,21 +135,30 @@ export function presentTreatmentFlow(
 ): TreatmentFlowPresentation {
   const { chosen } = flows;
   const { flow, substituted, entry, shares } = publishedFlow(code, flows);
-  const destinations: TreatmentFlowPresentation['destinations'] = (shares?.destinations ?? []).map(({ municipality, percent }) => {
+  const regional = entry.origin === 'immediate_region';
+  const destinations: TreatmentFlowPresentation['destinations'] = (shares?.destinations ?? []).map(({ municipality, percent, distance_km }) => {
     const alone = shares!.destinations.length === 1 && !shares!.others;
-    return { code: municipality, name: placeName(municipalities[municipality]!) + (municipality === code ? ', seu município' : ''), percent: percentText(percent, alone) };
+    const name = placeName(municipalities[municipality]!) + (municipality === code ? ', seu município' : '');
+    // Data of the municipality itself: "seu município" already says that nobody left it.
+    const place = municipality === code && !regional ? name : `${name}, a ${distanceText(distance_km)}`;
+    return { code: municipality, name, place, percent: percentText(percent, alone) };
   });
   const others = shares?.others;
-  if (others) destinations.push({
-    code: null, name: destinations.length ? 'Outros municípios' : 'Vários municípios, com poucos casos em cada um',
-    percent: 'less_than' in others ? `menos de ${others.less_than}%` : percentText(others.percent, destinations.length === 0),
-  });
+  if (others) {
+    const name = destinations.length ? 'Outros municípios' : 'Vários municípios, com poucos casos em cada um';
+    destinations.push({
+      code: null, name, place: name,
+      percent: 'less_than' in others ? `menos de ${others.less_than}%` : percentText(others.percent, destinations.length === 0),
+    });
+  }
   const origin = originOf(INDICATOR, entry, region)!;
   return {
     cancerType: substituted ? DEFAULT_CANCER_TYPE : chosen.cancer_type,
-    substitution: substituted ? `Poucos casos neste tipo de câncer (${CANCER_TYPES[chosen.cancer_type]}). Estes destinos são de “${CANCER_TYPES[DEFAULT_CANCER_TYPE]}”.` : null,
-    regional: entry.origin === 'immediate_region',
+    substitution: substituted ? `Poucos casos neste tipo de câncer (${CANCER_TYPES[chosen.cancer_type]}). Estes dados são de “${CANCER_TYPES[DEFAULT_CANCER_TYPE]}”.` : null,
+    regional,
     origin: shares ? origin : `${origin} ${INSUFFICIENT[INDICATOR]!.reassurance}`,
+    ...(shares ? typicalDistance(shares) : { distance: null, distanceLine: null }),
+    distanceNote: regional && shares?.destinations.length ? 'As distâncias dos destinos são medidas do centro da região, e não do seu município.' : null,
     destinations,
     basis: valueBasisText(valuePeriod(flow)),
   };
