@@ -1,8 +1,0 @@
----
-const { item } = Astro.props;
----
-{item.details.map((t: string) => <p>{t}</p>)}
-{item.margin && <p>{item.margin}</p>}
-<p>Período dos dados: {item.data.period.first_year}–{item.data.period.last_year}. Último ano consolidado: {item.data.period.latest}.</p>
-<p>Fonte: <a href={item.data.source.url}>{item.data.source.name}</a>, extração de {item.updatedAt}. {item.data.source.conditions}</p>
-<p><a href={`/metodologia/#${item.method}`}>Como calculamos</a></p>
