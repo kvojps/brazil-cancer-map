@@ -1,17 +1,10 @@
 ---
-import AlternativeActionCard from './AlternativeActionCard.astro';
-import { earlyDetectionActions, preventionActions } from '../content/actions';
-import EstimatedCasesCard from './EstimatedCasesCard.astro';
-import TreatmentCard from './TreatmentCard.astro';
-import SmokingCard from './SmokingCard.astro';
-import HpvCard from './HpvCard.astro';
-import MortalityCard from './MortalityCard.astro';
-import ScreeningCard from './ScreeningCard.astro';
-import TreatmentFlowCard from './TreatmentFlowCard.astro';
-import WhereToTreat from './WhereToTreat.astro';
+import AccessAxis from './AccessAxis.astro';
+import EarlyDetectionAxis from './EarlyDetectionAxis.astro';
+import PanoramaAxis from './PanoramaAxis.astro';
+import PreventionAxis from './PreventionAxis.astro';
 import listing from '../../public/dados/municipalities.json';
-import manifest from '../../public/dados/manifest.json';
-import { ALL_CANCERS_NOTE, CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
+import { CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
 import type { TreatmentFlow } from '../map/treatment-flow';
 import { type UfProfile } from '../profile/profile';
 
@@ -25,13 +18,12 @@ interface Props {
 }
 const { municipality, profile, flows, municipalities } = Astro.props;
 const regions: Record<string, string> = listing.immediate_regions;
-const sources: Record<string, { extracted_at: string }> = manifest.sources;
+const axis = { profile, code: municipality.code, regionName: regions[municipality.immediate_region] ?? municipality.immediate_region };
 ---
   <div class="profile" data-code={municipality.code}>
     <nav aria-label="Tipo de câncer" class="profile-types">
       {Object.entries(CANCER_TYPES).map(([type, label]) => <a class="control-link" href={`?tipo=${type}#tipo-${type}`} data-profile-type={type}>{label}</a>)}
     </nav>
-    <details class="all-cancers-note"><summary>Por que "Todos os cânceres" muda entre os Eixos?</summary><p>{ALL_CANCERS_NOTE}</p></details>
     <nav aria-label="Eixos" class="profile-axes">
       <a class="control-link" href="#acesso">Acesso ao tratamento</a>
       <a class="control-link" href="#deteccao">Detecção precoce</a>
@@ -39,44 +31,16 @@ const sources: Record<string, { extracted_at: string }> = manifest.sources;
       <a class="control-link" href="#panorama">Panorama</a>
     </nav>
     <details id="acesso" data-profile-axis open><summary>Acesso ao tratamento</summary>
-      {Object.entries(CANCER_TYPES).map(([cancerType, label]) => <section id={`tipo-${cancerType}`} tabindex="-1" data-cancer-type={cancerType}>
-        <h3>{label}</h3>
-        <TreatmentCard treatment={profile.indicators.within_60_days[cancerType]!} code={municipality.code} cancerType={cancerType} regionName={regions[municipality.immediate_region] ?? municipality.immediate_region} updatedAt={manifest.sources.painel.extracted_at} />
-        <TreatmentFlowCard flows={flows} code={municipality.code} cancerType={cancerType} municipalities={municipalities} regionName={regions[municipality.immediate_region] ?? municipality.immediate_region} updatedAt={manifest.sources.painel.extracted_at} />
-      </section>)}
-      <WhereToTreat services={profile.where_to_treat} code={municipality.code} />
+      <AccessAxis {...axis} flows={flows} municipalities={municipalities} />
     </details>
     <details id="deteccao" data-profile-axis open><summary>Detecção precoce</summary>
-      {['all', 'breast'].map(cancerType => <section data-cancer-type={cancerType}>
-        <h3>Mama</h3>
-        <ScreeningCard indicator="mammography" data={profile.indicators.mammography?.[cancerType]} code={municipality.code} cancerType={cancerType} regionName={regions[municipality.immediate_region] ?? municipality.immediate_region} updatedAt={sources.siscan?.extracted_at} />
-      </section>)}
-      {['all', 'cervix'].map(cancerType => <section data-cancer-type={cancerType}>
-        <h3>Colo do útero</h3>
-        <ScreeningCard indicator="cytopathology" data={profile.indicators.cytopathology?.[cancerType]} code={municipality.code} cancerType={cancerType} regionName={regions[municipality.immediate_region] ?? municipality.immediate_region} updatedAt={sources.siscan_cytopathology?.extracted_at} />
-      </section>)}
-      {Object.entries(earlyDetectionActions).map(([cancerType, action]) => ['all', cancerType].map(selection => <section data-cancer-type={selection}>
-        <AlternativeActionCard label={CANCER_TYPES[cancerType as keyof typeof CANCER_TYPES]} reason="Este eixo não tem indicador para este tipo de câncer: não há rastreamento organizado com indicador aberto no MVP." action={action} />
-      </section>))}
+      <EarlyDetectionAxis {...axis} />
     </details>
     <details id="prevencao" data-profile-axis open><summary>Prevenção</summary>
-      {['all', 'cervix'].map(cancerType => <section data-cancer-type={cancerType}>
-        <h3>Colo do útero</h3>
-        <HpvCard data={profile.indicators.hpv?.[cancerType]} code={municipality.code} cancerType={cancerType} regionName={regions[municipality.immediate_region] ?? municipality.immediate_region} updatedAt={sources.hpv?.extracted_at} />
-      </section>)}
-      {Object.entries(preventionActions).map(([cancerType, action]) => ['all', cancerType].map(selection => <section data-cancer-type={selection}>
-        <AlternativeActionCard label={CANCER_TYPES[cancerType as keyof typeof CANCER_TYPES]} reason="Este eixo não tem indicador com dado aberto para este tipo de câncer no MVP." action={action} />
-      </section>))}
-      {['all', 'lung'].map(selection => <section data-cancer-type={selection}>
-        <SmokingCard data={profile.indicators.smoking?.[selection]} cancerType={selection} />
-      </section>)}
+      <PreventionAxis {...axis} />
     </details>
     <details id="panorama" data-profile-axis open><summary>Panorama</summary>
-      {Object.entries(CANCER_TYPES).map(([cancerType, label]) => <section data-cancer-type={cancerType}>
-        <h3>{label}</h3>
-        <EstimatedCasesCard data={profile.indicators.estimated_cases?.[cancerType]} uf={municipality.uf} cancerType={cancerType} />
-        <MortalityCard data={profile.indicators.mortality?.[cancerType]} code={municipality.code} cancerType={cancerType} regionName={regions[municipality.immediate_region] ?? municipality.immediate_region} updatedAt={sources.sim?.extracted_at} />
-      </section>)}
+      <PanoramaAxis {...axis} uf={municipality.uf} />
     </details>
     <p><a href={`/dados/profiles/${municipality.uf}.json`}>Baixar os dados da ficha da UF</a> · <a href="/metodologia/">Como calculamos</a></p>
   </div>

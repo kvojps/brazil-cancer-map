@@ -1,9 +1,12 @@
 import { cancerTypeOfAnchor, type Address } from '../map/address';
+import type { MapState } from '../map/map-state';
+import { mapSubject, openRow, readOpenRows, type OpenRows } from './panel-rows';
 
 /** Where the visitor left the municipal panel on a history entry. */
 interface MunicipalityContext {
   code: string;
   axis: string;
+  rows: OpenRows;
   readingTop: number;
   panelTop: number;
   barTop: number;
@@ -12,7 +15,7 @@ interface MunicipalityContext {
 export type MunicipalityReading = { municipality: MunicipalityContext | undefined };
 
 type ReadingDestination =
-  | { axis: string; source: 'saved'; position?: MunicipalityContext }
+  | { axis: string; source: 'saved'; rows: OpenRows; position?: MunicipalityContext }
   | { axis: string; source: 'anchor' | 'indicator'; position: boolean };
 
 function axisFor(indicator: string): string {
@@ -37,7 +40,7 @@ interface PanelReadingOptions {
   panelLegend: HTMLElement;
   sheet: MediaQueryList;
   address: Address<MunicipalityReading>;
-  initialIndicator: string;
+  initialState: MapState;
   onCompositionChanged(expanded: boolean): void;
   onGesture(): void;
 }
@@ -45,12 +48,13 @@ interface PanelReadingOptions {
 /** Choose and apply the current reading to the mounted municipal panel. */
 export function mountPanelReading({
   panel, content, heading, toggle, clear, share, panelLegend, sheet, address,
-  initialIndicator, onCompositionChanged, onGesture,
+  initialState, onCompositionChanged, onGesture,
 }: PanelReadingOptions) {
   const reading = panel.querySelector<HTMLElement>('.panel-reading')!;
   const bar = panel.querySelector<HTMLElement>('.panel-bar')!;
   const closeDetails = panel.querySelector<HTMLButtonElement>('[data-close-details]')!;
-  let indicator = initialIndicator;
+  let { indicator } = initialState;
+  let subject = mapSubject(initialState);
   let available = false;
   let destination: ReadingDestination | undefined;
   let arrival = 0;
@@ -136,24 +140,38 @@ export function mountPanelReading({
   // The address arrived before this part mounted, so apply its initial composition now.
   syncDetails();
   sheet.addEventListener('change', () => syncDetails({ resizing: true }));
-  const prepareAxes = () => {
-    for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) {
-      axis.name = 'profile-axis';
-      const title = axis.querySelector<HTMLElement>(':scope > summary')!;
-      let revealTitle: (() => void) | undefined;
-      title.addEventListener('click', () => {
-        revealTitle = guardArrival(() => title.scrollIntoView({ block: 'nearest' }));
-      });
-      // Closing the axis above moves this one. Keep the activated title in view.
-      axis.addEventListener('toggle', () => {
-        if (axis.open) revealTitle?.();
-        revealTitle = undefined;
-      });
+  const axes = () => [...content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')];
+  /** Open one at a time among the ones named `group`. */
+  const makeExclusive = (section: HTMLDetailsElement, group: string) => {
+    section.name = group;
+    const title = section.querySelector<HTMLElement>(':scope > summary')!;
+    let revealTitle: (() => void) | undefined;
+    title.addEventListener('click', () => {
+      revealTitle = guardArrival(() => title.scrollIntoView({ block: 'nearest' }));
+    });
+    // Closing the one above moves this one. Keep the activated title in view.
+    section.addEventListener('toggle', () => {
+      if (section.open) revealTitle?.();
+      revealTitle = undefined;
+    });
+  };
+  /** Take over the Eixos and rows of a document just mounted, with the sections of the other cancer types already hidden. */
+  const prepareSections = () => {
+    for (const axis of axes()) {
+      makeExclusive(axis, 'profile-axis');
+      for (const row of axis.querySelectorAll<HTMLDetailsElement>('[data-profile-row]')) makeExclusive(row, `profile-row-${axis.id}`);
+      openRow(axis, subject);
     }
   };
-  const apply = ({ axis: axisId, source, position }: ReadingDestination) => {
-    for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) axis.open = axis.id === axisId;
-    if (source === 'saved') {
+  const apply = (next: ReadingDestination) => {
+    const { axis: axisId } = next;
+    for (const axis of axes()) {
+      axis.open = axis.id === axisId;
+      if (next.source === 'saved') openRow(axis, subject, next.rows[axis.id]);
+      else if (next.source === 'indicator' && axis.open) openRow(axis, subject);
+    }
+    if (next.source === 'saved') {
+      const { position } = next;
       if (position) {
         // Traversal can still move to the URL fragment after popstate has run.
         const restorePosition = guardArrival(() => {
@@ -165,7 +183,8 @@ export function mountPanelReading({
       }
       return;
     }
-    const anchored = source === 'anchor';
+    const { position } = next;
+    const anchored = next.source === 'anchor';
     if (anchored && sheet.matches) {
       const toggleHadFocus = document.activeElement === toggle;
       address.openDetailsInPlace();
@@ -190,7 +209,7 @@ export function mountPanelReading({
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
     const click = event as MouseEvent;
     if (!link || link.pathname !== location.pathname || click.ctrlKey || click.metaKey || click.shiftKey || click.altKey || click.button !== 0) return;
-    const axis = [...content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')].find(axis => `#${axis.id}` === link.hash);
+    const axis = axes().find(axis => `#${axis.id}` === link.hash);
     const phone = sheet.matches;
     if (!axis || (!phone && link.hash !== location.hash)) return;
     // On a phone, Back still returns to the summary; on desktop, an unchanged hash needs a fresh reveal.
@@ -206,13 +225,20 @@ export function mountPanelReading({
       if (!code) return;
       return {
         code,
-        axis: content.querySelector<HTMLDetailsElement>('[data-profile-axis][open]')?.id ?? '',
+        axis: axes().find(axis => axis.open)?.id ?? '',
+        rows: readOpenRows(axes()),
         readingTop: reading.scrollTop,
         panelTop: panel.scrollTop,
         barTop: bar.scrollTop,
       };
     },
-    prepareAxes,
+    prepareSections,
+    /** Hide the sections of the other cancer types with `hide`, keeping in each Eixo the subject that was open. */
+    changeSections(hide: () => void) {
+      const open = readOpenRows(axes());
+      hide();
+      for (const axis of axes()) openRow(axis, subject, open[axis.id]);
+    },
     syncDetails,
     select() {
       focusSummaryOnLoad = false;
@@ -221,23 +247,26 @@ export function mountPanelReading({
     clear() {
       setDestination();
     },
-    updateIndicator(next: string) {
-      if (next === indicator) return;
-      indicator = next;
+    /** Follow the map: a new Indicador opens its Eixo and its row, while a new cancer type or mode keeps the reading. */
+    update(next: MapState) {
+      subject = mapSubject(next);
+      if (next.indicator === indicator) return;
+      ({ indicator } = next);
       setDestination(indicatorReading(available));
     },
-    restore({ code, indicator: next, anchor, saved, sameSelection, fromBack }: {
+    restore({ code, mapState, anchor, saved, sameSelection, fromBack }: {
       code: string | undefined;
-      indicator: string;
+      mapState: MapState;
       anchor: string;
       saved?: MunicipalityContext;
       sameSelection: boolean;
       fromBack: boolean;
     }, restoreQuery: () => void) {
-      indicator = next;
+      ({ indicator } = mapState);
+      subject = mapSubject(mapState);
       const axis = axisOfAnchor(anchor);
       if (!code) setDestination();
-      else if (saved?.code === code) setDestination({ axis: saved.axis, source: 'saved', position: saved });
+      else if (saved?.code === code) setDestination({ axis: saved.axis, source: 'saved', rows: saved.rows, position: saved });
       else if (axis) setDestination({ axis, source: 'anchor', position: true });
       else setDestination(indicatorReading());
       focusSummaryOnLoad = false;

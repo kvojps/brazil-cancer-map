@@ -1,0 +1,54 @@
+---
+import RowAction from './RowAction.astro';
+import RowEvolution from './RowEvolution.astro';
+import RowExplanation from './RowExplanation.astro';
+import RowResult from './RowResult.astro';
+import SeriesChart from './SeriesChart.astro';
+import SubjectRow from './SubjectRow.astro';
+import { seriesScale } from '../profile/series-scale';
+import { TREATMENT_SCOPE } from '../content/indicator-notes';
+import type { TreatmentProfile } from '../profile/profile';
+import { indicatorLine } from '../profile/row-line';
+import { formatPercent, INDICATORS, marginText, NO_STATUS_NOTE, QUALITY_WARNING, qualityText, TREND_LABELS, trendDescriptions, valuePeriodText } from '../map/indicator-layer';
+import { missingTreatmentText, present, referenceText, stateTrendText } from '../map/presentation';
+import { treatmentAction } from '../content/actions';
+interface Props { treatment: TreatmentProfile; code: string; cancerType: string; regionName: string; updatedAt: string }
+const { treatment, code, cancerType, regionName, updatedAt } = Astro.props;
+const INDICATOR = 'within_60_days';
+const entry = treatment.municipalities[code]!;
+const series = entry.series_id ? treatment.series[entry.series_id]! : [];
+const { period, reference } = treatment;
+const margin = marginText(entry);
+const shown = present(INDICATOR, treatment, entry, regionName, 'status');
+const insufficient = entry.value === null;
+const comparison = !insufficient && reference
+  ? { value: entry.value!, reference: reference.value, label: 'Percentual em até 60 dias', text: `Referência: ${referenceText(INDICATOR, reference)} — ${reference.label}.` } : null;
+const scale = seriesScale(period, 100, 1);
+---
+<SubjectRow subject={INDICATOR} indicator={INDICATOR} title="Tratamento em até 60 dias" line={indicatorLine(INDICATOR, treatment, entry)} open>
+  <RowResult shown={shown} note={entry.status_note} context={missingTreatmentText(entry)} comparison={comparison}
+    stateTrend={insufficient ? stateTrendText(treatment) : null}>
+    {entry.quality_band === 'C' && <p class:list={['warning', { 'in-result': !insufficient }]}><strong>{QUALITY_WARNING}</strong></p>}
+    {cancerType === 'prostate' && <p class="in-result">{NO_STATUS_NOTE}</p>}
+  </RowResult>
+  <RowAction action={treatmentAction} rights />
+  {series.length > 0 && <RowEvolution>
+    <SeriesChart id={`series-${cancerType}`} title="Percentual em até 60 dias por ano. Anos provisórios tracejados; valores na tabela abaixo." scale={scale} series={series}>
+      {[0, 50, 100].map(value => <text x="0" y={scale.y(value)}>{value}%</text>)}
+    </SeriesChart>
+    <p>Anos provisórios: {period.provisional.join(', ')} (tracejados). Não entram na Tendência.</p>
+    <table>
+      <caption>Casos tratados com quimioterapia ou radioterapia: % em até 60 dias; sem informação sobre todos os casos.</caption>
+      <thead><tr><th scope="col">Ano</th><th scope="col">Em até 60 dias</th><th scope="col">Sem informação de tratamento</th></tr></thead>
+      <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{formatPercent(point.value)}</td><td>{formatPercent(point.without_treatment_info)}</td></tr>)}</tbody>
+    </table>
+  </RowEvolution>}
+  <RowExplanation title="Casos tratados com quimioterapia ou radioterapia: % que começou em até 60 dias" cancerType={cancerType} period={period} source={treatment.source} updatedAt={updatedAt} methodology="60-dias">
+    <p>Entre os casos cujo primeiro tratamento foi quimioterapia, radioterapia ou ambos, é a porcentagem que começou em até 60 dias após o diagnóstico. Os registros são do SUS, pelo município de residência. Não estima seu risco individual.</p>
+    {margin && <p>{margin}</p>}
+    {entry.trend && <p>{TREND_LABELS[entry.trend]}: {trendDescriptions(INDICATORS[INDICATOR]!)[entry.trend]}</p>}
+    {!insufficient && entry.without_treatment_info !== null && <p>Sem informação de tratamento em {valuePeriodText(period)}: {formatPercent(entry.without_treatment_info)} de todos os casos diagnosticados. Falta de registro não significa falta de tratamento.</p>}
+    <p>Qualidade do registro no estado: {qualityText(treatment.quality)}, período {period.quality_years?.join('–')}.</p>
+    <p>{TREATMENT_SCOPE}</p>
+  </RowExplanation>
+</SubjectRow>

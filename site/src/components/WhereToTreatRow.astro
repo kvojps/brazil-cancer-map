@@ -1,0 +1,33 @@
+---
+import RowAction from './RowAction.astro';
+import ServiceList from './ServiceList.astro';
+import SubjectRow from './SubjectRow.astro';
+import type { WhereToTreat } from '../profile/profile';
+import { nearbyServices, servicesLine } from '../profile/access-rows';
+import { referralAction as action } from '../content/actions';
+interface Props { services?: WhereToTreat; code: string }
+const { services, code } = Astro.props;
+const { shown, others } = nearbyServices(services, code);
+---
+<SubjectRow subject="where_to_treat" title="Onde se tratar" line={servicesLine(services, code)}>
+  {shown.length > 0 ? <>
+    <ServiceList services={shown} />
+    <p>Distância em linha reta. A regulação define o serviço.</p>
+  </> : <p>{services ? 'Não há lista de serviços disponível para este município nesta extração.' : 'A lista de serviços do CNES ainda não está disponível nesta ficha.'}</p>}
+  <RowAction action={action} rights>
+    <p>Público: {action.audience}</p><p>{action.criteria}</p><p>{action.exceptions}</p>
+    <p>Fontes conferidas em {action.checkedAt}. Versão {action.version}. {action.verificationNote}</p>
+  </RowAction>
+  {services && <details class="row-details"><summary>{others.length ? `Ver mais ${others.length} ${others.length === 1 ? 'serviço' : 'serviços'} e entender a lista` : 'Entenda esta lista'}</summary>
+    {others.length > 0 && <ServiceList services={others} />}
+    <p>CACON e UNACON são centros e unidades habilitados para o tratamento do câncer no SUS. A lista reúne até três estabelecimentos mais próximos e até três com radioterapia, sem repetir os que aparecem nos dois grupos.</p>
+    <p>Proximidade aproximada entre os centros dos municípios, em linha reta. Não é distância por estrada nem tempo de viagem; serviços de outras UFs podem aparecer.</p>
+    {shown.length > 0 && <>
+      <p><strong>Habilitação e CNES de cada serviço</strong></p>
+      <ul>{[...shown, ...others].map(({ facility }) => <li>{facility.name}: {facility.habilitations.map(({ label }) => label).join('; ')}. CNES {facility.cnes}.</li>)}</ul>
+    </>}
+    <p>Competência do CNES: {services.period.slice(4)}/{services.period.slice(0, 4)}. A habilitação é um registro administrativo e não garante capacidade ou vagas disponíveis.</p>
+    <p>Fonte: <a href={services.source.url}>{services.source.name}</a>. Extração: <time datetime={services.extracted_at}>{services.extracted_at.slice(0, 10)}</time>.</p>
+    <p><a href="/metodologia/#onde-se-tratar">Como calculamos a proximidade</a></p>
+  </details>}
+</SubjectRow>

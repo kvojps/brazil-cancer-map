@@ -1,0 +1,59 @@
+---
+import RowAction from './RowAction.astro';
+import RowEvolution from './RowEvolution.astro';
+import RowExplanation from './RowExplanation.astro';
+import RowResult from './RowResult.astro';
+import SeriesChart from './SeriesChart.astro';
+import SubjectRow from './SubjectRow.astro';
+import { seriesScale } from '../profile/series-scale';
+import { cervicalScreeningAction, mammographyAction } from '../content/actions';
+import { CYTOPATHOLOGY_TRANSITION, MAMMOGRAPHY_AGES, SCREENING_SCOPE } from '../content/indicator-notes';
+import { formatIndicatorValue, INDICATORS, TREND_LABELS, trendDescriptions } from '../map/indicator-layer';
+import { present, referenceText, stateTrendText } from '../map/presentation';
+import type { ScreeningProfile } from '../profile/profile';
+import { indicatorLine, UNAVAILABLE_LINE } from '../profile/row-line';
+interface Props { indicator: 'mammography' | 'cytopathology'; data?: ScreeningProfile; code: string; cancerType: string; regionName: string; updatedAt?: string; open?: boolean }
+const { indicator, data, code, cancerType, regionName, updatedAt, open } = Astro.props;
+const cervical = indicator === 'cytopathology';
+const { title, fullTitle, exams, comparedWith, methodology, action } = cervical ? {
+  title: 'Papanicolau, 25 a 64 anos', fullTitle: 'Papanicolaus em mulheres de 25–64 anos', exams: 'Papanicolaus',
+  comparedWith: 'um terço das mulheres de 25–64 anos', methodology: 'citopatologico', action: cervicalScreeningAction,
+} : {
+  title: 'Mamografia, 50 a 69 anos', fullTitle: 'Mamografias de rastreamento em mulheres de 50–69 anos', exams: 'mamografias de rastreamento',
+  comparedWith: 'a metade das mulheres de 50–69 anos', methodology: 'mamografia', action: mammographyAction,
+};
+const expected = INDICATORS[indicator]!.status!.measure;
+const entry = data?.municipalities[code];
+const shown = data && entry && present(indicator, data, entry, regionName, 'status');
+const line = data && entry ? indicatorLine(indicator, data, entry) : UNAVAILABLE_LINE;
+const insufficient = entry?.value === null;
+const series = entry?.series_id ? data!.series[entry.series_id]! : [];
+const comparison = data?.reference && entry && entry.value !== null
+  ? { value: entry.value, reference: data.reference.value, label: `Razão de ${exams} em relação à meta`, text: `Referência: ${referenceText(indicator, data.reference)} ${expected} — ${data.reference.label}.` } : null;
+const maximum = Math.max(1, ...series.map(point => point.value ?? 0));
+const scale = data && seriesScale(data.period, maximum);
+---
+<SubjectRow subject={indicator} indicator={indicator} title={title} line={line} open={open}>
+  {data && entry && shown ? <RowResult shown={shown} note={entry.status_note} comparison={comparison}
+    stateTrend={insufficient ? stateTrendText(data) : null} />
+    : <p>Os dados de {exams} ainda não estão disponíveis nesta ficha.</p>}
+  {cervical && <p><strong>{CYTOPATHOLOGY_TRANSITION}.</strong></p>}
+  <RowAction action={action}>{cervical && <p slot="links">{cervicalScreeningAction.transition}</p>}</RowAction>
+  {data && scale && series.length > 0 && <RowEvolution>
+    <SeriesChart id={`${indicator}-series-${cancerType}`} title={`Razão anual de ${exams}; valores na tabela abaixo.`} scale={scale} series={series}>
+      <text x="0" y="160">0</text><text x="0" y="30">{formatIndicatorValue(indicator, maximum)}</text>
+    </SeriesChart>
+    {data.period.provisional.length > 0 && <p>Anos provisórios por uso da população do ano anterior: {data.period.provisional.join(', ')} (tracejados). Não entram na Tendência.</p>}
+    <table>
+      <caption>{fullTitle}. Razão 1 equivale a 100% {expected}.</caption>
+      <thead><tr><th scope="col">Ano</th><th scope="col">Razão</th></tr></thead>
+      <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{formatIndicatorValue(indicator, point.value)}</td></tr>)}</tbody>
+    </table>
+  </RowEvolution>}
+  {data && <RowExplanation title={fullTitle} cancerType={cancerType} period={data.period} source={data.source} updatedAt={updatedAt} methodology={methodology}>
+    <p>Comparamos o número anual de exames com {comparedWith}. Razão 1 equivale a 100% {expected}.</p>
+    {!cervical && <p>{MAMMOGRAPHY_AGES}</p>}
+    {entry?.trend && <p>{TREND_LABELS[entry.trend]}: {trendDescriptions(INDICATORS[indicator]!)[entry.trend]}</p>}
+    <p>{SCREENING_SCOPE}</p>
+  </RowExplanation>}
+</SubjectRow>

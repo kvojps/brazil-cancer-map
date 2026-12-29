@@ -1,7 +1,11 @@
 ---
-import { travelAction as action } from '../content/actions';
-import { CANCER_TYPES, TREND_LABELS, type MunicipalityNames } from '../map/indicator-layer';
-import { presentTreatmentFlow, TREATMENT_FLOW_NOTES, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
+import RowAction from './RowAction.astro';
+import RowExplanation from './RowExplanation.astro';
+import SubjectRow from './SubjectRow.astro';
+import { travelAction } from '../content/actions';
+import { flowLine } from '../profile/access-rows';
+import { TREND_LABELS, type MunicipalityNames } from '../map/indicator-layer';
+import { presentTreatmentFlow, TREATMENT_FLOW_NOTE, TREATMENT_FLOW_NOTES, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
 interface Props {
   flows: Record<string, TreatmentFlow>;
   code: string;
@@ -14,15 +18,16 @@ const { flows, code, cancerType, municipalities, regionName, updatedAt } = Astro
 const chosen = flows[cancerType]!;
 const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipalities, regionName);
 ---
-<article class="treatment-flow" data-indicator="treatment_flow" aria-label={`${TREATMENT_FLOW_QUESTION} — ${CANCER_TYPES[cancerType]}`}>
-  <h3>{TREATMENT_FLOW_QUESTION}</h3>
+<SubjectRow subject="treatment_flow" indicator="treatment_flow" title={TREATMENT_FLOW_QUESTION} line={flowLine(shown)}>
   {shown.substitution && <p class="in-result"><strong>{shown.substitution}</strong></p>}
   {shown.destinations.length ? <>
     <p class="in-result">{shown.regional ? <strong>{shown.origin}</strong> : shown.origin}</p>
     <ul class="flow-destinations in-result">{shown.destinations.map(({ name, percent }) => <li><span>{name}</span> <strong>{percent}</strong></li>)}</ul>
     <p class="in-result">{shown.basis}</p>
   </> : <p class="in-result"><strong>{TREND_LABELS.insufficient}.</strong> {shown.origin}</p>}
-  {TREATMENT_FLOW_NOTES.map(note => <p>{note}</p>)}
-  <section class="card-action" role="group" aria-label="Ação"><h4>{action.title}</h4><p>{action.summary}</p><p>{action.disclaimer}</p></section>
-  <p>Fonte: <a href={chosen.source.url}>{chosen.source.name}</a>, extração de <time datetime={updatedAt}>{updatedAt}</time>. <a href="/metodologia/#onde-comecam-o-tratamento">Como calculamos</a></p>
-</article>
+  <p>{TREATMENT_FLOW_NOTE}</p>
+  <RowAction action={travelAction} rights />
+  <RowExplanation title={TREATMENT_FLOW_QUESTION} cancerType={cancerType} source={chosen.source} updatedAt={updatedAt} methodology="onde-comecam-o-tratamento">
+    {TREATMENT_FLOW_NOTES.map(note => <p>{note}</p>)}
+  </RowExplanation>
+</SubjectRow>

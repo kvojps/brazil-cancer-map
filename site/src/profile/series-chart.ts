@@ -27,7 +27,7 @@ export function mountSeriesCharts(): void {
     }
   });
   document.querySelectorAll<HTMLElement>('.series-chart').forEach(chart => observer.observe(chart));
-  // Municipal cards are inserted from their static documents during dashboard navigation.
+  // Municipal profiles are inserted from their static documents during dashboard navigation.
   new MutationObserver(records => {
     for (const record of records) {
       for (const node of record.removedNodes) if (node instanceof Element) {

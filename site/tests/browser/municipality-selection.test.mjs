@@ -245,7 +245,7 @@ test('the selection says when its destinations are of the region, of "Todos os c
     const result = page.locator('[data-profile-result]');
     await result.locator('.flow-destinations').waitFor();
     assert.match(await result.innerText(), /^Poucos casos no seu município\. Este dado é de toda a região de /);
-    assert.equal(await page.locator('.treatment-flow:visible .in-result:visible').count(), 0, 'the card below does not repeat the destinations');
+    assert.equal(await page.locator('[data-profile-row="treatment_flow"]:visible .in-result:visible').count(), 0, 'the card below does not repeat the destinations');
     await page.locator('#cancer-type').selectOption('lung');
     await page.waitForURL(/tipo=lung/);
     await result.getByText('Estes destinos são de “Todos os cânceres”').waitFor();

@@ -1,0 +1,19 @@
+---
+import type { RowLine } from '../profile/row-line';
+/**
+ * One subject of an Eixo. Closed, it says the name and `line`; open, its slot says it in full, so the line leaves.
+ * `subject` is what the reading remembers: the same across the cancer types and, for an Indicador, its id.
+ */
+interface Props { subject: string; title: string; line: RowLine; indicator?: string; open?: boolean }
+const { subject, title, line, indicator, open = false } = Astro.props;
+---
+<details class="subject-row" data-profile-row={subject} data-indicator={indicator} open={open}>
+  <summary>
+    <h3 class="row-title">{title}</h3>{' '}
+    <span class="row-line">
+      <strong class="row-figure">{line.figure}</strong>{' '}
+      {line.notes.length > 0 && <span class="row-notes">{line.notes.map(({ text, swatch }, index) => <span class="row-note">{swatch && <span class="result-swatch" aria-hidden="true" style={`background:${swatch}`} />}{text}{index < line.notes.length - 1 && ' · '}</span>)}</span>}
+    </span>
+  </summary>
+  <div class="row-body"><slot /></div>
+</details>

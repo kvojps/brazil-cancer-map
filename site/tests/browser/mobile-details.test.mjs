@@ -96,7 +96,7 @@ test('Forward restores the details reading axis and internal position after clos
     await page.goto(base + RECIFE + '?visualizacao=lista');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
     await page.locator('#prevencao > summary').click();
-    await page.locator('#prevencao [data-cancer-type="all"] .card-action').last().scrollIntoViewIfNeeded();
+    await page.locator('#prevencao [data-cancer-type="all"] [data-profile-row][open] .row-action').scrollIntoViewIfNeeded();
     const reading = await page.locator('.panel-reading').evaluate(el => el.scrollTop);
     assert.ok(reading > 100);
     const previous = page.url();
@@ -268,6 +268,25 @@ test('details are deliberate and Back/Forward traverse details before the munici
   } finally { await page.close(); }
 });
 
+test('Garanhuns: "Ver detalhes" shows the Situação and the first Ação in full without scrolling', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(base + '/municipio/260600-garanhuns/');
+    await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
+    await page.evaluate(() => document.fonts.ready);
+    const action = page.locator('#acesso .row-action:visible').first();
+    for (const [name, target] of [['Situação', page.locator('.panel-result [data-reading="status"]')], ['title of the Ação', action.locator('h4')], ['text of the Ação', action.locator('p').first()]]) {
+      const { y, height } = await target.boundingBox();
+      assert.ok(y >= 0 && y + height <= 844, `${name}: ${y} to ${y + height}`);
+      assert.equal(await target.evaluate(element => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return [top + 2, top + height - 2].every(y => element.contains(document.elementFromPoint(left + width / 4, y)));
+      }), true, `${name} is not covered`);
+    }
+    assert.equal(await page.locator('.panel-reading').evaluate(element => element.scrollTop), 0);
+  } finally { await page.close(); }
+});
+
 test('returning from list details and switching views preserve the exploration position', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
@@ -352,19 +371,23 @@ test('links between axes keep mobile details open without adding a step before c
   try {
     await page.goto(base + RECIFE + '?indicador=mortality');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-    await page.locator('#panorama [data-cancer-type="all"] a[href$="#prevencao"]').last().click();
+    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] a[href$="#prevencao"]').click();
     assert.equal(await page.locator('[data-preview-content]').isVisible(), true, 'the destination stays visible');
     assert.equal(await page.locator('#prevencao').getAttribute('open'), '');
+    assert.equal(await page.locator('#prevencao > summary').evaluate(el => el === document.activeElement), true, 'the focus follows the link');
+    // The link scrolls two frames later. Going back before that would save the position it left.
+    const titleInSight = () => page.waitForFunction(() => {
+      const r = document.querySelector('#prevencao > summary').getBoundingClientRect();
+      return r.top >= document.querySelector('.construction-notice').getBoundingClientRect().bottom && r.bottom <= innerHeight;
+    });
+    await titleInSight();
     await page.goBack();
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
     assert.equal(new URL(page.url()).pathname, RECIFE);
     await page.goForward();
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
     assert.equal(await page.locator('#prevencao').getAttribute('open'), '');
-    await page.waitForFunction(() => {
-      const r = document.querySelector('#prevencao > summary').getBoundingClientRect();
-      return r.top >= document.querySelector('.construction-notice').getBoundingClientRect().bottom && r.bottom <= innerHeight;
-    });
+    await titleInSight();
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
   } finally { await page.close(); }
@@ -433,7 +456,7 @@ for (const [width, height] of [[390, 568], [390, 664], [390, 740], [390, 844], [
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       const toggle = page.getByRole('button', { name: 'Ver detalhes', exact: true });
       await toggle.press('Enter');
-      await page.locator('#acesso [data-cancer-type="all"] .treatment-card .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"] .row-action').scrollIntoViewIfNeeded();
       await page.setViewportSize({ width: 390, height: 360 });
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), true);
@@ -488,7 +511,7 @@ for (const height of [568, 844]) {
       await page.locator('.result-value').waitFor();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-      await page.locator('#acesso [data-cancer-type="breast"] .treatment-card .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="breast"] [data-profile-row="within_60_days"] .row-action').scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
       await page.waitForFunction(position => document.querySelector('#municipality-preview').hasAttribute('data-collapsed') && Math.abs(document.querySelector('.indicator-table .scroll').scrollTop - position) < 3, position);
       assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
@@ -559,7 +582,7 @@ test('Back to an anchored entry restores the reading left there', async () => {
     await page.goto(base + RECIFE + '#prevencao');
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
     await page.locator('#panorama > summary').click();
-    await page.locator('#panorama [data-cancer-type="all"] .card-action').last().scrollIntoViewIfNeeded();
+    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] .row-action').scrollIntoViewIfNeeded();
     const position = await page.locator('.panel-reading').evaluate(el => el.scrollTop);
     assert.ok(position > 100);
     await page.locator('[data-panel-cancer-type]').selectOption('breast');
@@ -569,6 +592,78 @@ test('Back to an anchored entry restores the reading left there', async () => {
     await page.waitForFunction(top => document.querySelector('#panorama').open &&
       Math.abs(document.querySelector('.panel-reading').scrollTop - top) < 3, position);
     assert.equal(await page.evaluate(() => history.length), length);
+  } finally { await page.close(); }
+});
+
+test('Back and Forward restore the open row and its position, and opening a row adds no entry', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 568 }, isMobile: true, hasTouch: true });
+  const row = subject => page.locator(`[data-profile-row="${subject}"]:visible`);
+  const open = subject => page.waitForFunction(subject => {
+    const rows = [...document.querySelectorAll('#acesso [data-profile-row]')].filter(row => row.open && row.checkVisibility());
+    return rows.length === 1 && rows[0].dataset.profileRow === subject;
+  }, subject);
+  const top = () => page.locator('.panel-reading').evaluate(el => el.scrollTop);
+  try {
+    await page.goto(base + RECIFE);
+    await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
+    await open('within_60_days');
+    const length = await page.evaluate(() => history.length);
+    await row('where_to_treat').locator('summary').first().click();
+    await open('where_to_treat');
+    const bounds = await row('where_to_treat').locator('summary').first().boundingBox();
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 568, 'the activated title stays in view');
+    assert.equal(await page.evaluate(() => history.length), length);
+    await row('where_to_treat').locator('.row-action').scrollIntoViewIfNeeded();
+    const position = await top();
+    assert.ok(position > 100);
+
+    await page.locator('[data-panel-cancer-type]').selectOption('breast');
+    await page.waitForURL(/tipo=breast/);
+    await open('where_to_treat');
+    await row('treatment_flow').locator('summary').first().click();
+    await page.locator('[data-panel-cancer-type]').selectOption('lung');
+    await page.waitForURL(/tipo=lung/);
+    await open('treatment_flow');
+
+    await page.goBack();
+    await page.waitForURL(/tipo=breast/);
+    await open('treatment_flow');
+    await page.goBack();
+    await page.waitForURL(base + RECIFE);
+    await open('where_to_treat');
+    await page.waitForFunction(top => Math.abs(document.querySelector('.panel-reading').scrollTop - top) < 3, position);
+    await page.goForward();
+    await page.waitForURL(/tipo=breast/);
+    await open('treatment_flow');
+
+    await page.goBack();
+    await page.goBack();
+    await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
+    await page.goForward();
+    await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
+    await open('where_to_treat');
+    assert.equal(await page.evaluate(() => history.length), length + 2);
+  } finally { await page.close(); }
+});
+
+test('another municipality starts from the row of the map, and Back recovers the row left open', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const openRows = () => page.locator('#acesso [data-profile-row]').evaluateAll(rows => rows.filter(row => row.open && row.checkVisibility()).map(row => row.dataset.profileRow));
+  const select = code => page.evaluate(code => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: code })), code);
+  try {
+    await page.goto(base + RECIFE);
+    await page.locator('.profile[data-code="261160"]').waitFor();
+    await page.locator('#map-reading').selectOption('trend');
+    await page.locator('[data-profile-row="where_to_treat"] > summary').click();
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await page.locator('.panel-result .flow-destinations').waitFor();
+    assert.deepEqual(await openRows(), ['where_to_treat'], 'another mode keeps the subject');
+    await select('260960');
+    await page.locator('.profile[data-code="260960"]').waitFor();
+    assert.deepEqual(await openRows(), ['treatment_flow']);
+    await page.goBack();
+    await page.locator('.profile[data-code="261160"]').waitFor();
+    assert.deepEqual(await openRows(), ['where_to_treat']);
   } finally { await page.close(); }
 });
 
@@ -625,7 +720,7 @@ test('reloading an axis inside a deliberate details entry preserves its return h
     await page.goto(base + '/municipios/');
     await page.goto(base + RECIFE + '?indicador=mortality');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-    await page.locator('#panorama [data-cancer-type="all"] a[href$="#prevencao"]').last().click();
+    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] a[href$="#prevencao"]').click();
     await page.reload();
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
@@ -698,7 +793,7 @@ for (const theme of ['light', 'dark']) test(`extreme height with 200% CSS text k
     await page.locator('#legend-full button').last().scrollIntoViewIfNeeded();
     await page.keyboard.press('Escape');
     const reading = page.locator('.panel-reading');
-    await page.locator('#acesso [data-cancer-type="prostate"] .card-action').last().scrollIntoViewIfNeeded();
+    await page.locator('#acesso [data-cancer-type="prostate"] .row-action').last().scrollIntoViewIfNeeded();
     const position = await reading.evaluate(el => el.scrollTop);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight + 1);

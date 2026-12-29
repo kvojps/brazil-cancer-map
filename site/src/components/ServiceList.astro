@@ -1,0 +1,9 @@
+---
+import type { NearbyService } from '../profile/access-rows';
+/** Services in two lines each: the name, then where it is and whether it has radiotherapy. */
+interface Props { services: NearbyService[] }
+const { services } = Astro.props;
+---
+<ul class="service-list">{services.map(({ facility, distance, radiotherapy }) => <li>
+  <strong>{facility.name}</strong> <span>{facility.municipality_name} ({facility.uf}) · {distance}{radiotherapy && ' · Com radioterapia'}</span>
+</li>)}</ul>

@@ -96,6 +96,9 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     panelType.hidden = false;
     panelTypeSelect.value = state.cancerType;
     panelType.querySelector<HTMLElement>('[data-panel-cancer-label]')!.textContent = panelTypeSelect.selectedOptions[0].textContent;
+    const hideOtherTypes = () => {
+      for (const section of content.querySelectorAll<HTMLElement>('[data-cancer-type]')) section.hidden = section.dataset.cancerType !== state.cancerType;
+    };
     if (shownCode !== selected.code || !content.querySelector('.profile')) {
       const document = new DOMParser().parseFromString(html, 'text/html');
       const profile = document.querySelector<HTMLElement>('.profile');
@@ -104,15 +107,13 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
       profile.querySelector('.profile-types')?.remove();
       profile.querySelector('.profile-axes')?.remove();
       content.replaceChildren(profile);
-      reading.prepareAxes();
+      hideOtherTypes();
+      reading.prepareSections();
       shownCode = selected.code;
-    }
-    for (const section of content.querySelectorAll<HTMLElement>('[data-cancer-type]')) section.hidden = section.dataset.cancerType !== state.cancerType;
-    // The number appears once: the block above already says what this card would open with.
+    } else reading.changeSections(hideOtherTypes);
+    // The number appears once: the block above already says what this row would open with.
     const shownAbove = state.mode === 'treatment_flow' && flow !== 'failed' ? 'treatment_flow' : state.indicator;
-    for (const card of content.querySelectorAll<HTMLElement>('[data-indicator]')) card.toggleAttribute('data-in-result', card.dataset.indicator === shownAbove);
-    const note = content.querySelector<HTMLElement>('.all-cancers-note');
-    if (note) note.hidden = state.cancerType !== 'all';
+    for (const row of content.querySelectorAll<HTMLElement>('[data-indicator]')) row.toggleAttribute('data-in-result', row.dataset.indicator === shownAbove);
     const lines = axisResults(selected, profile, state);
     for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) renderAxisResults(axis, lines[axis.id] ?? []);
     // The message of the loading destinations has a status of its own.
@@ -194,7 +195,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     failed,
   });
   const reading = mountPanelReading({
-    panel, content, heading, toggle, clear, share, panelLegend, sheet, address, initialIndicator: initialState.indicator,
+    panel, content, heading, toggle, clear, share, panelLegend, sheet, address, initialState,
     onCompositionChanged(expanded) {
       syncSheetMetrics();
       camera.sheetChanged(!sheet.matches ? 'none' : expanded ? 'open' : 'collapsed');
@@ -284,7 +285,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
   });
   return {
     update(nextState) {
-      reading.updateIndicator(nextState.indicator);
+      reading.update(nextState);
       void query.apply(query.place, nextState);
     },
     showFlow(content) {
@@ -296,7 +297,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
       const place = municipalityFromUrl(listing.municipalities, url);
       reading.restore({
         code: place?.code,
-        indicator: mapState.indicator,
+        mapState,
         anchor,
         saved: context.municipality,
         sameSelection: place?.code === query.place?.code,

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { filterSummary, normalizeMapState, readMapState, writeMapState } from '../../src/map/map-state.ts';
-import { formatIndicatorValue, mapOption, readingOptionLabel, cancerTypeNotes } from '../../src/map/indicator-layer.ts';
+import { formatIndicatorValue, INDICATORS, mapOption, readingOptionLabel, cancerTypeNotes } from '../../src/map/indicator-layer.ts';
 
 test('mammography is available for breast and all in both modes, formatted as a ratio', () => {
   for (const cancerType of ['all', 'breast']) {
@@ -105,6 +105,13 @@ test('cytopathology is selectable for cervix and all, in both modes, as a ratio'
     assert.equal(mapOption('cytopathology', cancerType, 'trend').disabled, true);
   }
   assert.equal(formatIndicatorValue('cytopathology', 0.8), '0,80');
+});
+
+test('the map calls the cervical screening exam Papanicolau in the selector and in the summary', () => {
+  const state = { indicator: 'cytopathology', cancerType: 'cervix', mode: 'status' };
+  assert.match(mapOption('cytopathology', 'cervix', 'status').label, /^Papanicolau \(25–64 anos; série até 2025\)/);
+  assert.equal(filterSummary(state), 'Papanicolau · Colo do útero · Como está hoje');
+  assert.match(INDICATORS.cytopathology.worsening, /; menos Papanicolaus não quer dizer menos cuidado com a transição para DNA-HPV\.$/);
 });
 
 test('mortality is trend-only for every cancer type and rates never use percent units', () => {

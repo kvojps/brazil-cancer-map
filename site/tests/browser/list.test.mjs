@@ -354,6 +354,29 @@ test('prostate has no Situação, and mortality reads only as Tendência', async
   } finally { await mortality.close(); }
 });
 
+test('phone: the filters and the list call the exam Papanicolau, and the name fits the screen', async () => {
+  const page = await browser.newPage({ viewport: PHONE });
+  try {
+    await page.goto(`${base}/?indicador=cytopathology&tipo=cervix&modo=tendencia&visualizacao=lista`);
+    await page.locator('.indicator-table tbody tr').first().waitFor();
+    const name = 'Papanicolau (25–64 anos; série até 2025)';
+    assert.equal(await page.locator('#map-indicator-heading').textContent(), name);
+    assert.equal(await page.locator('.indicator-name').textContent(), name);
+    assert.equal(await page.locator('#map-indicator option:checked').textContent(), name);
+    const summary = page.getByRole('button', { name: /Papanicolau · Colo do útero · Tendência/ });
+    assert.equal(await summary.isVisible(), true);
+    assert.equal(await summary.evaluate(element => element.scrollWidth <= element.clientWidth), true, 'the summary is not cut');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.goto(`${base}/?indicador=cytopathology&tipo=cervix&visualizacao=lista`);
+    await page.locator('.indicator-table tbody tr').first().waitFor();
+    const question = 'Dos Papanicolaus esperados, quantos foram feitos?';
+    assert.equal(await page.locator('#map-indicator-heading').textContent(), question);
+    assert.equal(await page.locator('.legend-corner-question').textContent(), question);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.doesNotMatch(await page.locator('body').innerText(), /citopatológic/i);
+  } finally { await page.close(); }
+});
+
 test('HPV has no Tendência: its row reads as Situação, without inventing a trend class', async () => {
   const page = await browser.newPage({ viewport: PHONE });
   try {
@@ -552,7 +575,7 @@ test('regional data, the change to "Todos os cânceres" and Dado insuficiente re
       const ficha = await page.context().newPage();
       await ficha.route('**/*.js', route => route.abort());
       await ficha.goto(new URL(new URL(href, base).pathname, base).href);
-      const card = ficha.locator('#tipo-cervix .treatment-flow');
+      const card = ficha.locator('#tipo-cervix [data-profile-row="treatment_flow"]');
       const cardText = (await card.textContent()).replace(/\s+/g, ' ');
       const fichaItems = (await card.locator('.flow-destinations li').allTextContents()).map(item => item.replace(/\s+/g, ' ').trim());
       await ficha.close();

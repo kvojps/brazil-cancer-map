@@ -263,7 +263,7 @@ for (const theme of ['light', 'dark']) {
         await page.screenshot({ path: `/tmp/ticket37-${theme}-${code}.png` });
       }
       await page.locator('#prevencao').evaluate(el => { el.open = true; });
-      assert.match(await page.locator('#prevencao').textContent(), /Cobertura da vacina HPV[\s\S]*Situação em \d{4}/);
+      assert.match(await page.locator('#prevencao').textContent(), /Vacina HPV, 9 a 14 anos[\s\S]*Situação:/);
     } finally { await page.close(); }
   });
 }

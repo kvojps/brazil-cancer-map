@@ -310,15 +310,15 @@ export const INDICATORS: Record<string, IndicatorText> = {
   },
   cytopathology: {
     modes: { all: ['status', 'trend'], cervix: ['status', 'trend'] },
-    name: 'Citopatológicos (25–64 anos; série até 2025)',
-    shortName: 'Citopatológicos',
+    name: 'Papanicolau (25–64 anos; série até 2025)',
+    shortName: 'Papanicolau',
     unit: 'ratio', valueLabel: 'Exames feitos, dos esperados (25–64 anos)', hasTreatmentQuality: false,
-    question: "Dos exames de colo do útero esperados, quantos foram feitos?",
+    question: "Dos Papanicolaus esperados, quantos foram feitos?",
     phrase: { before: "Foram feitos ", after: " dos exames esperados." },
     regionReason: "Poucos exames no seu município.",
     status: { goal: '100%', reached: '100% ou mais', reachedRange: '100% ou mais', measure: 'dos exames esperados' },
-    improving: 'a razão de citopatológicos aumentou; a transição para DNA-HPV exige cautela na leitura.',
-    worsening: 'a razão de citopatológicos diminuiu; menos Papanicolaus não quer dizer menos cuidado com a transição para DNA-HPV.',
+    improving: 'a razão de Papanicolaus aumentou; a transição para DNA-HPV exige cautela na leitura.',
+    worsening: 'a razão de exames diminuiu; menos Papanicolaus não quer dizer menos cuidado com a transição para DNA-HPV.',
   },
 
   mammography: {
@@ -377,7 +377,7 @@ export const ALL_CANCERS = "all";
 
 export const DEFAULT_CANCER_TYPE = ALL_CANCERS;
 
-/** The approved note beside the selector on "Todos os cânceres" (spec, section 11.2). */
+/** The approved note of "Todos os cânceres", beside the selector of the map and in "Entenda este número" (spec, section 11.2). */
 export const ALL_CANCERS_NOTE =
   "Cada eixo usa os registros adequados ao seu indicador. No tratamento, excluímos alguns tipos " +
   "com informação incompleta. Por isso, 'Todos os cânceres' não reúne exatamente os mesmos tipos em todos os eixos.";

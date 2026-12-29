@@ -1,0 +1,32 @@
+---
+import AxisNotice from './AxisNotice.astro';
+import GuidanceRow from './GuidanceRow.astro';
+import HpvRow from './HpvRow.astro';
+import SmokingRow from './SmokingRow.astro';
+import { preventionActions } from '../content/actions';
+import manifest from '../../public/dados/manifest.json';
+import { ALL_CANCERS, CANCER_TYPES } from '../map/indicator-layer';
+import type { UfProfile } from '../profile/profile';
+/** The rows of Prevenção. */
+interface Props { profile: UfProfile; code: string; regionName: string; }
+const { profile, code, regionName } = Astro.props;
+const sources: Record<string, { extracted_at: string }> = manifest.sources;
+/** The subjects of each cancer type: only the ones without an Indicador here have guidance. */
+const subjects = Object.keys(CANCER_TYPES).map(cancerType => {
+  const all = cancerType === ALL_CANCERS;
+  return {
+    cancerType, all,
+    hpv: all || cancerType === 'cervix',
+    smoking: all || cancerType === 'lung',
+    guidance: Object.entries(preventionActions).filter(([type]) => all || type === cancerType),
+  };
+});
+---
+{subjects.map(({ cancerType, all, hpv, smoking, guidance }) => <section data-cancer-type={cancerType}>
+  <h3>{CANCER_TYPES[cancerType]}</h3>
+  {hpv && <HpvRow data={profile.indicators.hpv?.[cancerType]} code={code} cancerType={cancerType} regionName={regionName} updatedAt={sources.hpv?.extracted_at} />}
+  {smoking && <SmokingRow data={profile.indicators.smoking?.[cancerType]} cancerType={cancerType} open={!all} />}
+  {all && <p class="axis-reason">Mama, próstata e colorretal não têm indicador com dado aberto neste Eixo.</p>}
+  {guidance.map(([type, action]) => <GuidanceRow cancerType={type} action={action} reason={all ? undefined : 'Este Eixo não tem indicador com dado aberto para este tipo de câncer.'} open={!all} />)}
+</section>)}
+<AxisNotice />

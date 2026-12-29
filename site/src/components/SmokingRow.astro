@@ -1,0 +1,48 @@
+---
+import RowAction from './RowAction.astro';
+import RowEvolution from './RowEvolution.astro';
+import RowExplanation from './RowExplanation.astro';
+import RowReading from './RowReading.astro';
+import SeriesChart from './SeriesChart.astro';
+import SubjectRow from './SubjectRow.astro';
+import { seriesScale } from '../profile/series-scale';
+import type { SmokingProfile } from '../profile/profile';
+import { smokingLine, smokingReadings } from '../profile/prevention-rows';
+import { UNAVAILABLE_LINE } from '../profile/row-line';
+import { formatPercent } from '../map/indicator-layer';
+import { smokingAction } from '../content/actions';
+interface Props { data?: SmokingProfile; cancerType: string; open?: boolean }
+const { data, cancerType, open } = Astro.props;
+const readings = data && smokingReadings(data);
+const series = data?.series ?? [];
+const maximum = Math.max(20, ...series.map(point => point.ci_high));
+const scale = data && seriesScale(data.period, maximum);
+---
+<SubjectRow subject="smoking" title="Fumantes na capital do estado" line={data ? smokingLine(data) : UNAVAILABLE_LINE} open={open}>
+  {data && readings ? <>
+    <p class="row-phrase"><span class="row-value">{formatPercent(data.value)}</span> dos adultos fumavam em {data.period.latest}.</p>
+    <p>Na capital do seu estado: {data.capital_name}.</p>
+    <RowReading reading={readings.status} />
+    <meter min="0" max="100" low={data.reference.value} optimum="0" value={data.value} aria-label={`Percentual de fumantes em relação à meta de ${formatPercent(data.reference.value)}; menor é melhor`} />
+    <p>Referência: {formatPercent(data.reference.value)} — {data.reference.label}. Menor é melhor.</p>
+    <RowReading reading={readings.trend} />
+    <p>Este dado da capital não estima o percentual de fumantes do seu município.</p>
+  </> : <p>Os dados de tabagismo na capital do seu estado ainda não estão disponíveis nesta ficha.</p>}
+  <RowAction action={smokingAction} />
+  {data && scale && series.length > 0 && <RowEvolution>
+    <SeriesChart id={`smoking-series-${cancerType}`} title={`Percentual de adultos fumantes em ${data.capital_name}. Série e IC 95% na tabela.`} scale={scale} series={series}>
+      <line x1="42" x2="542" y1={scale.y(data.reference.value)} y2={scale.y(data.reference.value)} stroke="var(--muted)" stroke-dasharray="3 4" />
+      <text x="0" y="160">0</text><text x="0" y="25">{formatPercent(maximum)}</text>
+    </SeriesChart>
+    <p>Não há coleta em 2022; a lacuna não foi preenchida.</p>
+    <table><caption>Adultos fumantes em {data.capital_name}</caption>
+      <thead><tr><th scope="col">Ano</th><th scope="col">Percentual</th><th scope="col">IC 95%</th></tr></thead>
+      <tbody>{series.map(point => <tr><th scope="row">{point.year}</th><td>{formatPercent(point.value)}</td><td>{formatPercent(point.ci_low)} a {formatPercent(point.ci_high)}</td></tr>)}</tbody>
+    </table>
+  </RowEvolution>}
+  {data && <RowExplanation title="Adultos fumantes na capital do seu estado" cancerType={cancerType} period={data.period} source={data.source} updatedAt={data.extracted_at} methodology="tabagismo">
+    <p>Percentual ponderado de pessoas de 18 anos ou mais que fumam cigarros diariamente ou ocasionalmente, entrevistadas pelo Vigitel em {data.capital_name}. Não inclui dispositivos eletrônicos.</p>
+    <p>IC 95%: {formatPercent(data.ci_low)} a {formatPercent(data.ci_high)}.</p>
+    <p>Estável: quase não mudou, menos de 1% por ano em relação ao próprio valor. Sem direção clara: pode ter subido ou caído; os dados não bastam para dizer.</p>
+  </RowExplanation>}
+</SubjectRow>

@@ -1,0 +1,55 @@
+---
+import RowAction from './RowAction.astro';
+import RowEvolution from './RowEvolution.astro';
+import RowExplanation from './RowExplanation.astro';
+import RowResult from './RowResult.astro';
+import SeriesChart from './SeriesChart.astro';
+import SubjectRow from './SubjectRow.astro';
+import { seriesScale } from '../profile/series-scale';
+import { HPV_DENOMINATOR, HPV_DOSE } from '../content/indicator-notes';
+import type { HpvProfile } from '../profile/profile';
+import { indicatorLine, UNAVAILABLE_LINE } from '../profile/row-line';
+import { formatPercent, statusLabels } from '../map/indicator-layer';
+import { figureText, present, referenceText } from '../map/presentation';
+import { hpvAction } from '../content/actions';
+interface Props { data?: HpvProfile; code: string; regionName: string; cancerType: string; updatedAt?: string }
+const { data, code, regionName, cancerType, updatedAt } = Astro.props;
+const INDICATOR = 'hpv';
+const entry = data?.municipalities[code];
+const series = entry?.series_id ? data!.series[entry.series_id]! : [];
+const maximum = Math.max(100, ...series.map(point => point.value ?? 0));
+const scale = data && seriesScale(data.period, maximum);
+const goal = data?.reference && referenceText(INDICATOR, data.reference);
+const comparison = data?.reference && entry && entry.value !== null
+  ? { value: entry.value, reference: data.reference.value, maximum: 100, label: `Cobertura HPV em relação à meta de ${goal}`, text: `Referência: ${goal} — ${data.reference.label}, para o total e para cada sexo (Plano de Dant).` } : null;
+const sexLabel = ({ status }: Pick<NonNullable<typeof entry>, 'status'>) => statusLabels(INDICATOR)[status ?? 'insufficient'];
+const sexes: ('F' | 'M')[] = ['F', 'M'];
+---
+<SubjectRow subject={INDICATOR} indicator={INDICATOR} title="Vacina HPV, 9 a 14 anos" line={data && entry ? indicatorLine(INDICATOR, data, entry) : UNAVAILABLE_LINE} open>
+  {data && entry ? <RowResult shown={present(INDICATOR, data, entry, regionName, 'status')} note={entry.status_note} comparison={comparison}>
+    {entry.denominator_note && <p>{entry.denominator_note}</p>}
+  </RowResult> : <p>Os dados de cobertura HPV ainda não estão disponíveis nesta ficha.</p>}
+  <RowAction action={hpvAction} />
+  {data && entry && scale && series.length > 0 && <RowEvolution>
+    <SeriesChart id={`hpv-series-${cancerType}`} title="Cobertura anual da coorte de 9–14 anos com ao menos uma dose; valores na tabela." scale={scale} series={series}>
+      {data.reference && <line x1="42" x2="542" y1={scale.y(data.reference.value)} y2={scale.y(data.reference.value)} stroke="var(--muted)" stroke-dasharray="3 4" />}
+      <text x="0" y="160">0</text><text x="0" y="25">{formatPercent(maximum)}</text>
+      {scale.first <= 2024 && scale.last >= 2024 && <>
+        <line x1={scale.x(2024)} x2={scale.x(2024)} y1="35" y2="160" stroke="var(--muted)" stroke-dasharray="3 4" />
+        <text data-series-annotation x={Math.min(scale.x(2024), 380)} y="18">2024: dose única</text>
+      </>}
+    </SeriesChart>
+    <p>{HPV_DOSE}</p>
+    {data.period.provisional.length > 0 && <p>Anos provisórios: {data.period.provisional.join(', ')} (tracejados). Não entram na Situação.</p>}
+    <p>Situação em {data.period.latest}: meninas {figureText(INDICATOR, entry.by_sex.F, data.reference)} ({sexLabel(entry.by_sex.F)}); meninos {figureText(INDICATOR, entry.by_sex.M, data.reference)} ({sexLabel(entry.by_sex.M)}).</p>
+    {sexes.map(sex => entry.by_sex[sex].status_note && <p>{sex === 'F' ? 'Meninas' : 'Meninos'}: {entry.by_sex[sex].status_note}</p>)}
+    <table><caption>Cobertura HPV com ao menos uma dose</caption>
+      <thead><tr><th scope="col">Ano</th><th scope="col">Total</th><th scope="col">Meninas</th><th scope="col">Meninos</th></tr></thead>
+      <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.single_dose ? ' — dose única' : ''}{point.provisional ? ' (provisório)' : ''}</th><td>{formatPercent(point.value)}</td><td>{formatPercent(point.by_sex.F.value)}</td><td>{formatPercent(point.by_sex.M.value)}</td></tr>)}</tbody>
+    </table>
+  </RowEvolution>}
+  {data && <RowExplanation title="Cobertura da vacina HPV — meninas e meninos de 9–14 anos" cancerType={cancerType} period={data.period} source={data.source} updatedAt={updatedAt} methodology="hpv">
+    <p>{HPV_DENOMINATOR}</p>
+    <p>A meta de 90% é do Plano de Dant. A meta da OMS é para meninas.</p>
+  </RowExplanation>}
+</SubjectRow>

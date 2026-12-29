@@ -95,10 +95,17 @@ fino que o do município.
 
 As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
-mais” (exames) e “Atingiu a meta (90%)” (HPV). O tabagismo, fora do mapa,
-mostra “Atingiu a meta” ou “Acima da meta”; acima da meta não usa cor de
-classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
+mais” (mamografia e Papanicolau) e “Atingiu a meta (90%)” (HPV). O tabagismo,
+fora do mapa, mostra “Atingiu a meta” ou “Acima da meta”; acima da meta não
+usa cor de classe. A barra da linha usa a cor dos gráficos, não a de uma classe.
 [Verificação de tons](../site/tests/README.md#tons-do-mapa).
+
+O exame do colo do útero se chama “Papanicolau” no seletor, na legenda, no
+tooltip, na Lista, no painel e nos títulos dos Eixos. O nome inteiro no mapa e
+na Lista é “Papanicolau (25–64 anos; série até 2025)”; na linha do Eixo,
+“Papanicolau, 25 a 64 anos”; na pergunta da legenda, da Lista e do painel,
+“Dos Papanicolaus esperados, quantos foram feitos?”. Só a metodologia cita o nome citopatológico, para
+explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 
 ## Primeira tela no celular
 
@@ -157,8 +164,8 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   fixo no topo da coluna.
 - Legenda acompanha o resultado. O bloco segue esta ordem: aviso regional,
   quando houver, pergunta, frase com o número em 32 px, Situação e Tendência com cor
-  e textura (a leitura do mapa primeiro), margem, origem e período do valor,
-  % sem informação e aviso da Faixa C. A origem própria acompanha o período.
+  e textura (a leitura do mapa primeiro), origem e período do valor, % sem
+  informação em uma frase curta e aviso da Faixa C. A origem própria acompanha o período.
   A regional só aparece no aviso. Os [textos e o arredondamento](spec.md#9-referência-e-situação)
   são os mesmos no tooltip, na Lista, no resumo, no painel e na página sem JavaScript.
   No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
@@ -169,16 +176,42 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   Tendência. Mortalidade traz taxa e
   Tendência. C55 não calculável tem apresentação própria, sem pontos. HPV
   tem Situação e explica a série curta. A ressalva integral da próstata
-  aparece no resumo e nos detalhes. No celular, a margem aparece só com os
-  detalhes abertos, para o resumo não cobrir mais mapa.
+  aparece no resumo e nos detalhes. O bloco é igual com os detalhes abertos,
+  salvo a lista de destinos, que ali vem inteira.
+  A margem, a explicação da falta de registro e a nota de “Todos os cânceres”
+  ficam em “Entenda este número”.
 - Um Eixo aberto por vez, com Acesso ao tratamento primeiro e resultados
   nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
   que traz ali também o período somado do valor. Um valor regional começa
   por “Dado da região:”.
-  No Eixo aberto, a ordem é título, período, Situação e Referência,
-  Tendência, % sem informação, Ação, série, fonte e método, conforme o
-  Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
+  O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
   Os valores vêm prontos do [Contrato de dados](spec.md#15-contrato-de-dados).
+- **Linhas do Eixo** (nos quatro Eixos): `details` nativo por assunto,
+  com título de 16 px, alvo de pelo menos 44 px, filete entre linhas e seta
+  à direita. Fechada, a segunda linha traz o número em 16 px e, em 14 px,
+  “Dado da região”, período somado e classes com cor e textura. Aberta, esse
+  resumo sai, e o conteúdo segue a ordem da
+  [spec](spec.md#112-meu-município-consulta-integrada), com a Ação à vista e
+  os controles “Ver a evolução” e “Entenda este número”. No Indicador do
+  mapa, ficam só a barra, a Referência e o que o bloco do topo não diz. Uma
+  linha aberta por vez em cada Eixo. Abrir uma fecha a anterior e mantém o
+  título acionado à vista. Voltar e Avançar restauram linha e posição. O aviso
+  “Informação geral…” fecha o Eixo, uma vez. Sem JavaScript, as linhas abrem
+  de forma independente.
+- **Onde se tratar:** cada serviço ocupa duas linhas, nome e depois
+  município, distância e “Com radioterapia”. Os demais ficam recolhidos.
+- **Tipo sem Indicador:** a linha traz o nome do tipo e “Sem indicador”, com
+  “Veja a orientação” ao lado. Em “Todos os cânceres”, a justificativa vem em
+  texto secundário, uma vez, antes dessas linhas. Com o tipo escolhido, vem na
+  linha aberta.
+- Em Garanhuns, “Todos os cânceres”, a 390 px, o Acesso aberto tem no máximo
+  1575 px; a Detecção precoce, 1990 px; e a Prevenção, 1766 px. A 390 × 844,
+  “Ver detalhes” mostra a Situação, o título e o texto da primeira Ação sem
+  rolar.
+- **Panorama:** Mortalidade e Casos novos estimados, nessa ordem. A linha
+  fechada dos casos diz “Na sua UF (PE)”, sem cor de classe. Os links da Ação
+  da mortalidade para os outros Eixos ficam à vista. Em Garanhuns, “Todos os
+  cânceres”, a 390 px, o Eixo aberto tem no máximo 747 px.
 - **Anúncio da seleção:** só para leitores de tela. Selecionar um município não muda a altura do cabeçalho nem dos controles.
 - Busca foca o nome sem rolar o documento. Abrir detalhes foca o nome nos
   detalhes e recolher devolve o foco a “Ver detalhes”. Conteúdo recolhido

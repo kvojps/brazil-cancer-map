@@ -1,16 +1,17 @@
 import {
-  CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, marginText, NO_STATUS_NOTE, QUALITY_WARNING,
-  SMOKING_STATUS_LABELS, statusSwatch, TREND_LABELS, trendSwatch, valuePeriodText,
-  type ClassMode, type MunicipalityIndicator, type MunicipalityListing,
+  CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, NO_STATUS_NOTE, QUALITY_WARNING,
+  TREND_LABELS, valuePeriodText,
+  type MunicipalityIndicator, type MunicipalityListing,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
-import { ADJUSTMENT_LABEL, figureText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
+import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
 import { TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
+import { smokingReadings } from './prevention-rows.ts';
 import type { UfProfile } from './profile.ts';
 
 type Place = MunicipalityListing['municipalities'][number];
 
-/** What the panel says first, the same with the sheet collapsed or open, but for the margin. */
+/** What the panel says first, the same with the sheet collapsed or open. */
 export interface PanelResult {
   kind: 'value' | 'insufficient' | 'adjustment' | 'unavailable' | 'loading';
   /** That the data is of the whole region, before anything else. */
@@ -26,10 +27,9 @@ export interface PanelResult {
   explanation: string | null;
   /** The published note on a value above what is possible. */
   note: string | null;
-  /** How far chance could move the value, when it has a margin. */
-  margin: string | null;
   /** Whose data it is, unless the notice says it, the period and the cases. */
   basis: string | null;
+  /** How many cases have no treatment on record, over the same period. */
   withoutInformation: string | null;
   warning: string | null;
   caveat: string | null;
@@ -47,10 +47,9 @@ interface IndicatorData extends SharedData { municipalities: Record<string, Muni
 type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 
 const TREATMENT = 'within_60_days';
-const UNAVAILABLE_LABEL = 'Sem dado neste recorte';
 const EMPTY = {
   notice: null, question: null, phrase: null, destinations: [], headline: null, readings: [], explanation: null, note: null,
-  margin: null, basis: null, withoutInformation: null, warning: null, caveat: null,
+  basis: null, withoutInformation: null, warning: null, caveat: null,
 } satisfies Omit<PanelResult, 'kind'>;
 
 /** A result that has no number to show, with what takes its place. */
@@ -92,9 +91,8 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     readings: shown.readings,
     explanation: shown.adjustment,
     note: entry.status_note,
-    margin: marginText(entry),
     basis: sentences(shown.regional ? null : shown.origin, shown.basis),
-    withoutInformation: treatment ? `Nos mesmos anos, ${formatPercent(entry.without_treatment_info)} de todos os casos estão sem informação de tratamento, o que não significa falta de tratamento.` : null,
+    withoutInformation: treatment ? missingTreatmentText(entry) : null,
     warning: treatment && entry.quality_band === 'C' ? `Faixa C. ${QUALITY_WARNING}` : null,
     caveat,
   };
@@ -146,16 +144,10 @@ function indicatorLine(place: Place, profile: UfProfile, state: MapState, indica
 function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {
   const data = profile.indicators.smoking?.[state.cancerType];
   if (!data) return [];
-  const trend = data.trend?.trend_class ?? 'insufficient';
-  const classes: Record<ClassMode, { text: string; swatch: string }> = {
-    // Above the goal is none of the percentage classes, so it takes none of their colors.
-    status: { text: SMOKING_STATUS_LABELS[data.status], swatch: data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH },
-    trend: { text: TREND_LABELS[trend], swatch: trendSwatch(trend) },
-  };
-  const { text, swatch } = classes[state.mode === 'treatment_flow' ? 'status' : state.mode];
+  const { label, swatch } = smokingReadings(data)[state.mode === 'treatment_flow' ? 'status' : state.mode];
   return [{
     label: 'Fumantes na capital',
-    text: `${formatPercent(data.value)} · ${text}`,
+    text: `${formatPercent(data.value)} · ${label}`,
     swatch,
     current: false,
   }];

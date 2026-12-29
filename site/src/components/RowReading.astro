@@ -1,0 +1,7 @@
+---
+import type { Reading } from '../map/presentation';
+/** One of the two classes of a result, with its color, as the block of the panel says it. */
+interface Props { reading: Reading }
+const { name, label, swatch } = Astro.props.reading;
+---
+<p class="in-result result-class"><span>{name}:</span> <span class="result-label">{swatch && <span class="result-swatch" aria-hidden="true" style={`background:${swatch}`} />}<strong>{label}</strong></span></p>

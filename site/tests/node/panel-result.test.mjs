@@ -22,8 +22,8 @@ test('a band C municipality shows number, class, period, missing information and
   assert.equal(result.question, 'Dos casos tratados, quantos começaram em até 60 dias?');
   assert.equal(phraseText(result.phrase), '69% dos casos começaram o tratamento em até 60 dias. A lei garante esse prazo a todos.');
   assert.deepEqual(readings(result), ['Tendência 2015–2024: Sem direção clara', 'Situação: 50% até a meta']);
-  assert.equal(result.withoutInformation, 'Nos mesmos anos, 31,8% de todos os casos estão sem informação de tratamento, o que não significa falta de tratamento.');
-  assert.equal(result.margin, 'O valor provável está entre 61,0% e 76,2%. A margem considera só a variação do acaso, não os problemas de registro.');
+  assert.equal(result.withoutInformation, '31,8% dos casos estão sem informação de tratamento.');
+  assert.doesNotMatch(JSON.stringify(result), /valor provável|falta de tratamento/, 'the margin and the reason wait in "Entenda este número"');
   assert.equal(result.notice, null, 'own data needs no warning before the number');
   assert.equal(result.basis, 'Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
   assert.equal(result.warning, `Faixa C. ${WARNING}`);
@@ -46,7 +46,6 @@ test('Dado insuficiente takes the place of the number, and the band C warning le
   assert.equal(result.headline.label, 'Dado insuficiente');
   assert.equal(result.explanation, 'Poucos casos aqui para mostrar um resultado confiável. Isso é comum em municípios pequenos e não é um problema do seu município.');
   assert.equal(result.phrase, null);
-  assert.equal(result.margin, null);
   assert.equal(result.withoutInformation, null);
   assert.equal(result.warning, null);
   assert.match(result.headline.swatch, /radial-gradient/, 'the dots of the map, never the hatching');
@@ -66,21 +65,18 @@ test('prostate keeps its caveat in full, with no comparison to the law', () => {
   const result = panelResult(place, profile({ within_60_days: { prostate: treatment({ '210140': entry }, { has_status: false, reference: null, period: POOLED }) } }), { ...TREND, cancerType: 'prostate' }, undefined);
   assert.equal(phraseText(result.phrase), '69% dos casos começaram o tratamento em até 60 dias.');
   assert.match(result.basis, /2022–2024\.$/);
-  assert.match(result.margin, /^O valor provável está entre 61,0% e 76,2%\./);
   assert.deepEqual(readings(result), ['Tendência 2015–2024: Sem direção clara'], 'no Situação');
   assert.match(result.caveat, /^Na próstata, acompanhar o câncer antes de tratar \(vigilância ativa\)/);
   assert.equal(result.warning, null);
 });
 
 test('other indicators name what they measure, and only the 60 dias has the band and the missing information', () => {
-  const { ci_low, ci_high, ...withoutMargin } = balsas;
-  const entry = { ...withoutMargin, value: .21611, status: 'below_25' };
+  const entry = { ...balsas, value: .21611, status: 'below_25' };
   const mammography = panelResult(place, profile({ mammography: { all: treatment({ '210140': entry }, { period: { ...PERIOD, latest: 2025, trend: [2016, 2025] }, reference: { value: 1, label: 'meta' } }) } }), { indicator: 'mammography', cancerType: 'all', mode: 'status' }, undefined);
   assert.equal(phraseText(mammography.phrase), 'Foram feitas 22% das mamografias esperadas.');
   assert.equal(mammography.basis, 'Dado do próprio município. Período: 2025.');
   assert.deepEqual(readings(mammography), ['Situação: Menos de 25%', 'Tendência 2016–2025: Sem direção clara']);
   assert.equal(mammography.withoutInformation, null);
-  assert.equal(mammography.margin, null);
   assert.equal(mammography.warning, null);
   assert.doesNotMatch(mammography.readings[0].swatch, /repeating-linear-gradient/);
   const mortality = panelResult(place, profile({ mortality: { all: treatment({ '210140': { ...entry, value: 78.324, trend: 'worsening', status: null } }, { has_status: false, reference: null }) } }), { indicator: 'mortality', cancerType: 'all', mode: 'trend' }, undefined);
@@ -158,7 +154,7 @@ test('closed Eixos carry their results: the applicable indicators, in the readin
   }), TREND);
   assert.deepEqual(lines.acesso.map(line => [line.label, line.text, line.current]), [['Até 60 dias', '69% em 2022–2024 · Sem direção clara', true]]);
   assert.match(lines.acesso[0].swatch, /repeating-linear-gradient/, 'the band C texture only on the 60 dias');
-  assert.deepEqual(lines.deteccao.map(line => [line.label, line.text]), [['Mamografias', '22% · Sem direção clara'], ['Citopatológicos', '37% · Estável']]);
+  assert.deepEqual(lines.deteccao.map(line => [line.label, line.text]), [['Mamografias', '22% · Sem direção clara'], ['Papanicolau', '37% · Estável']]);
   assert.doesNotMatch(lines.deteccao[0].swatch, /repeating-linear-gradient/);
   assert.deepEqual(lines.prevencao.map(line => [line.label, line.text]), [['Vacina HPV', '71% · 50% até a meta'], ['Fumantes na capital', '9,1% · Melhorando']]);
   assert.deepEqual(lines.panorama.map(line => [line.label, line.text]), [['Mortalidade', '78,32 por 100 mil · Piorando'], ['Casos estimados na UF', '9.630 por ano']]);

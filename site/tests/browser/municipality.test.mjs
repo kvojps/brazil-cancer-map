@@ -27,24 +27,46 @@ test('static cancer links reach readable cards without JavaScript', async () => 
   } finally { await page.close(); }
 });
 
-test('the residents\' destinations are readable without JavaScript, and follow the chosen type with it', async () => {
-  const heading = { name: 'Onde os moradores daqui começam o tratamento?', exact: true };
-  for (const javaScriptEnabled of [false, true]) {
-    const page = await browser.newPage({ javaScriptEnabled });
-    try {
-      await page.goto(`${base}${route}#tipo-prostate`);
-      const card = page.getByRole('article', { name: 'Onde os moradores daqui começam o tratamento? — Próstata', exact: true });
-      await card.waitFor({ state: 'visible' });
-      assert.equal(await card.getByRole('heading', heading).isVisible(), true);
-      assert.match(await card.getByRole('listitem').first().textContent(), /Recife \(PE\), seu município \d+%/);
-      assert.equal(await card.getByRole('group', { name: 'Ação' }).getByText('Pergunte sobre o Tratamento Fora de Domicílio (TFD).').isVisible(), true);
-      assert.equal(await page.getByRole('article', { name: /^Onde os moradores daqui/ }).count(), javaScriptEnabled ? 1 : 6);
-      if (!javaScriptEnabled) continue;
-      await page.locator('[data-panel-cancer-type]').selectOption('breast');
-      await page.getByRole('article', { name: 'Onde os moradores daqui começam o tratamento? — Mama', exact: true }).waitFor({ state: 'visible' });
-      assert.equal(await page.getByRole('article', { name: /^Onde os moradores daqui/ }).count(), 1);
-    } finally { await page.close(); }
-  }
+test('without JavaScript every row and every detail of the Acesso opens, and none closes another', async () => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto(`${base}${route}#tipo-prostate`);
+    const section = page.locator('#tipo-prostate');
+    const row = subject => page.locator(`#tipo-prostate [data-profile-row="${subject}"], #acesso > [data-profile-row="${subject}"]`);
+    assert.equal(await row('within_60_days').getAttribute('open'), '');
+    for (const subject of ['treatment_flow', 'where_to_treat']) await row(subject).locator(':scope > summary').click();
+    for (const subject of ['within_60_days', 'treatment_flow', 'where_to_treat']) {
+      assert.equal(await row(subject).getAttribute('open'), '', subject);
+      const details = await row(subject).locator('details > summary').all();
+      assert.ok(details.length > 0);
+      for (const summary of details) {
+        await summary.click();
+        assert.equal(await summary.evaluate(element => element.parentElement.open), true);
+      }
+    }
+    assert.equal(await section.locator('table').isVisible(), true);
+    assert.match(await section.innerText(), /Recife \(PE\), seu município\s+(mais de )?\d+%/);
+    assert.equal(await page.locator('#acesso').getByText('Informação geral.').count(), 1);
+  } finally { await page.close(); }
+});
+
+test('the residents\' destinations follow the chosen type', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(`${base}${route}#tipo-prostate`);
+    const row = page.locator('[data-profile-row="treatment_flow"]:visible');
+    const summary = row.locator(':scope > summary');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await row.getAttribute('open'), '');
+    assert.equal(await summary.getByRole('heading', { name: 'Onde os moradores daqui começam o tratamento?', exact: true }).isVisible(), true);
+    assert.match(await row.getByRole('listitem').first().textContent(), /Recife \(PE\), seu município (mais de )?\d+%/);
+    assert.equal(await row.getByRole('group', { name: 'Ação' }).getByText('Pergunte sobre o Tratamento Fora de Domicílio (TFD).').isVisible(), true);
+    await page.locator('[data-panel-cancer-type]').selectOption('breast');
+    await page.locator('#tipo-breast [data-profile-row="treatment_flow"]').waitFor({ state: 'visible' });
+    assert.equal(await row.count(), 1);
+    assert.equal(await row.getAttribute('open'), '', 'the subject stays open');
+  } finally { await page.close(); }
 });
 
 test('direct types override a conflicting query and preserve theme and map context', async () => {
@@ -67,7 +89,7 @@ test('direct types override a conflicting query and preserve theme and map conte
     await typeShown('lung');
     assert.equal(await page.locator('#cancer-type').inputValue(), 'lung', 'the select of the panel drives the one of the map');
     await page.locator('#acesso').evaluate(el => { el.open = true; });
-    const summary = page.locator('[data-cancer-type="lung"] details summary').first();
+    const summary = page.locator('[data-cancer-type="lung"] [data-profile-row] details summary').first();
     await summary.focus();
     assert.notEqual(await summary.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
     await page.keyboard.press('Enter');

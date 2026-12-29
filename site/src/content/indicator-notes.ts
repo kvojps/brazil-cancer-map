@@ -1,5 +1,5 @@
-export const TREATMENT_SCOPE = 'Os números deste cartão vêm dos casos tratados com quimioterapia ou radioterapia, cujo registro não mudou desde 2014. Os demais casos tiveram mudanças de registro em 2018 e em 2024, quando muitas cirurgias deixaram de aparecer no painel do Ministério da Saúde.';
-/** Why there is no result, by indicator, and what the panel and the card add to it. */
+export const TREATMENT_SCOPE = 'Estes números vêm dos casos tratados com quimioterapia ou radioterapia, cujo registro não mudou desde 2014. Os demais casos tiveram mudanças de registro em 2018 e em 2024, quando muitas cirurgias deixaram de aparecer no painel do Ministério da Saúde.';
+/** Why there is no result, by indicator, and what the panel and the row add to it. */
 export const INSUFFICIENT: Record<string, { reason: string; reassurance?: string }> = {
   within_60_days: { reason: 'Poucos casos aqui para mostrar um resultado confiável.', reassurance: 'Isso é comum em municípios pequenos e não é um problema do seu município.' },
   mammography: { reason: 'Poucos exames aqui e na região para calcular o indicador.', reassurance: 'Isso é comum em municípios pequenos.' },

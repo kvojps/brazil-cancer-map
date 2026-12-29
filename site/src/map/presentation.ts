@@ -1,7 +1,7 @@
 import {
   formatIndicatorValue, formatPercent, hatchCss, INDICATORS, isHatched, statusLabels, statusState, statusSwatch, TREND_LABELS,
   trendPeriodText, trendState, trendSwatch, valueBasisText,
-  type ClassMode, type MapMode, type MunicipalityIndicator, type Period, type StatusClass,
+  type ClassMode, type MapMode, type MunicipalityIndicator, type Period, type StatusClass, type TrendClass,
 } from './indicator-layer.ts';
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
 
@@ -40,6 +40,8 @@ export interface Presentation {
 
 /** Says briefly that a value is of the whole region, where the full origin does not fit. */
 export const REGIONAL_MARK = 'Dado da região';
+/** Takes the place of a result the profile does not have for a cancer type. */
+export const UNAVAILABLE_LABEL = 'Sem dado neste recorte';
 export const ADJUSTMENT_LABEL = 'Ajuste não calculável';
 const ADJUSTMENT_TEXT = `${ADJUSTMENT_LABEL}: faltam registros para estimar a redistribuição do C55.`;
 /** Neither a class nor Dado insuficiente, whose dots mean something else (spec, section 11.1). */
@@ -113,6 +115,16 @@ export function referenceText(indicator: string, reference: { value: number }): 
 /** One of the two readings of a result, for where they are not shown together; absent without a Situação. */
 export function readingIn(shown: Presentation, mode: ClassMode): Reading | undefined {
   return shown.readings.find(reading => reading.mode === mode);
+}
+
+/** How many cases have no treatment on record, beside the value of the 60 dias and over the same years. */
+export function missingTreatmentText({ without_treatment_info: percent }: Pick<MunicipalityIndicator, 'without_treatment_info'>): string | null {
+  return percent === null ? null : `${formatPercent(percent)} dos casos estão sem informação de tratamento.`;
+}
+
+/** The Tendência of the state, the context of a municipality with Dado insuficiente. */
+export function stateTrendText({ uf_trend: trend, period }: { uf_trend: TrendClass | null; period: Period }): string {
+  return `Tendência no seu estado: ${TREND_LABELS[trend ?? 'insufficient']} (${trendPeriodText(period)}).`;
 }
 
 export function phraseText({ before, figure, after }: Phrase): string {

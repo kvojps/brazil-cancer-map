@@ -20,6 +20,8 @@ for (const theme of ['light', 'dark']) {
       for (const axis of ['acesso', 'deteccao', 'prevencao', 'panorama']) {
         const section = page.locator(`#${axis}`);
         if (await section.getAttribute('open') === null) await section.locator(':scope > summary').click();
+        for (const evolution of await section.getByText('Ver a evolução', { exact: true }).all()) if (await evolution.isVisible()) await evolution.click();
+        if (axis === 'acesso') assert.ok(await section.locator('svg[role="img"]:visible').count() > 0);
         for (const chart of await section.locator('svg[role="img"]').all()) {
           if (!await chart.isVisible()) continue;
           await chart.scrollIntoViewIfNeeded();
@@ -35,7 +37,6 @@ for (const theme of ['light', 'dark']) {
         }
       }
       await page.locator('#acesso > summary').click();
-      await page.locator('#acesso [data-cancer-type="all"]').getByText('Ver a série em tabela', { exact: true }).click();
       assert.ok(await page.locator('#acesso [data-cancer-type="all"] table').isVisible());
     } finally { await page.close(); }
   });
@@ -124,7 +125,7 @@ for (const composition of ['floating details', 'short screen']) {
       await page.goto(base + '/municipio/261160-recife/');
       await page.locator('.result-value').waitFor();
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-      await page.locator('#acesso [data-cancer-type="all"] .treatment-card .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#panorama > summary').scrollIntoViewIfNeeded();
       const position = () => page.evaluate(() => {
         const reading = document.querySelector('.panel-reading');
         return { page: scrollY, panel: reading.scrollTop, height: reading.clientHeight };

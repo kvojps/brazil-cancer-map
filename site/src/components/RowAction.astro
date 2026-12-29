@@ -1,0 +1,24 @@
+---
+/** The Ação of an open row. Its details are clinical and wait for the review of this version, unless they only state rights and access. The `links` slot stays in sight; the other goes inside "Saiba mais". */
+interface Props {
+  action: {
+    title: string; summary: string; version: string;
+    details?: string[]; audience?: string; criteria?: string; exceptions?: string;
+    sources?: { title: string; url: string }[];
+    reviewedVersion: string | null; reviewedAt: string | null; reviewer: string | null;
+  };
+  /** The details are of rights and access, not clinical conduct: they need no reviewer. */
+  rights?: boolean;
+}
+const { action, rights = false } = Astro.props;
+const reviewed = action.reviewedVersion === action.version && action.reviewer && action.reviewedAt;
+const details = rights ? action.details ?? [] : reviewed ? [action.audience, action.criteria, action.exceptions, ...action.details ?? []].filter(Boolean) : [];
+---
+<section class="row-action" role="group" aria-label="Ação"><h4>{action.title}</h4><p>{action.summary}</p>
+  <slot name="links" />
+  {action.sources && <details class="row-details"><summary>Saiba mais</summary>
+    {details.map(text => <p>{text}</p>)}
+    <slot />
+    <ul>{action.sources.map(source => <li><a href={source.url}>{source.title}</a></li>)}</ul>
+  </details>}
+</section>
