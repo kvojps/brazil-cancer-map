@@ -269,6 +269,67 @@ test('away from the Indicador on the map, the rows of Acesso keep every caveat i
   }
 });
 
+test('Garanhuns: the Panorama shows two rows, one at a time, within half its former height', async () => {
+  const page = await openPanel('/municipio/260600-garanhuns/', PHONE);
+  try {
+    await toggle(page).click();
+    await page.locator('#panorama > summary').click();
+    assert.deepEqual(await rows(page, 'panorama').evaluateAll(all => all.map(({ dataset }) => dataset.profileRow)), ['mortality', 'estimated_cases']);
+    const line = subject => row(page, subject).locator('summary').first().innerText();
+    assert.match(await line('estimated_cases'), /^Casos novos estimados\s+19\.790 por ano\s+Na sua UF \(PE\)$/);
+    for (const [subject, action] of Object.entries({ mortality: 'Veja os caminhos de prevenção', estimated_cases: 'Explore as orientações' })) {
+      if (subject !== 'mortality') await row(page, subject).locator('summary').first().click();
+      assert.deepEqual(await openSubjects(page, 'panorama'), [subject]);
+      const text = await page.locator('#panorama').innerText();
+      assert.ok(text.includes(action), subject);
+      assert.equal(text.split(NOTICE).length, 2, 'the notice appears once');
+      const { height } = await box(page, '#panorama');
+      assert.ok(height <= 747, `${subject}: ${height}px`);
+    }
+    assert.match(await line('mortality'), /^Mortalidade\s+[\d,]+ por 100 mil\s+\S/);
+  } finally { await page.close(); }
+});
+
+test('the open mortality row leaves the rate and the Tendência to the block, and keeps the C55 in sight', async () => {
+  const cases = [
+    ['/municipio/160040-mazagao/', /11,09 por 100 mil\s+Dado da região ·\s+Ajuste não calculável$/],
+    ['/municipio/412800-ubirata/', /^Mortalidade\s+Ajuste não calculável$/],
+  ];
+  for (const [path, closed] of cases) {
+    const page = await openPanel(`${path}?tipo=cervix&indicador=mortality`, PHONE);
+    try {
+      await toggle(page).click();
+      assert.deepEqual(await openSubjects(page, 'panorama'), ['mortality']);
+      const onMap = await row(page, 'mortality').innerText();
+      assert.doesNotMatch(onMap, /por 100 mil|Dado insuficiente|Tendência \d{4}/);
+      assert.match(onMap, /A Tendência não foi calculada/);
+      assert.match(onMap, /Estimativa ajustada para registros sem localização definida/);
+      await page.goto(`${base}${path}?tipo=cervix`);
+      await page.locator('.panel-result [class^="result-"]').first().waitFor();
+      await toggle(page).click();
+      await page.locator('#panorama > summary').click();
+      const title = row(page, 'mortality').locator('summary').first();
+      assert.match(await row(page, 'mortality').innerText(), /Ajuste não calculável: faltam registros/);
+      await title.click();
+      assert.match((await title.innerText()).trim(), closed);
+    } finally { await page.close(); }
+  }
+});
+
+test('Back from an Eixo reached by an Ação of the Panorama restores the row that was open', async () => {
+  const page = await openPanel(RECIFE, { width: 1280, height: 800 });
+  try {
+    await page.locator('#panorama > summary').click();
+    await row(page, 'estimated_cases').locator('summary').first().click();
+    await row(page, 'estimated_cases').getByText('Saiba mais', { exact: true }).click();
+    await row(page, 'estimated_cases').getByRole('link', { name: 'Detecção precoce', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#deteccao').open);
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelector('#panorama').open);
+    assert.deepEqual(await openSubjects(page, 'panorama'), ['estimated_cases']);
+  } finally { await page.close(); }
+});
+
 test('Garanhuns: Prevenção shows a row per subject, one open at a time, within half its former height', async () => {
   const page = await openPanel('/municipio/260600-garanhuns/', PHONE);
   try {
@@ -433,10 +494,11 @@ test('every card follows the order of the decision: result, Action, series, then
     await page.locator('[data-profile-row="guidance-prostate"] > summary').first().click();
     assertOrder(await card('[data-profile-row="guidance-prostate"]'), [/Próstata/, /Conheça os sinais/, /Saiba mais/], 'guidance');
     assertOrder(await card('[data-indicator="hpv"]'), [/Vacina HPV, 9 a 14 anos/, /receberam a vacina/, /Situação:/, /Referência/, /Tendência:\s+Série curta/, /Confira sua vacinação/, /Ver a evolução/, /Entenda este número/], 'HPV');
-    assertOrder(await card('[data-indicator="mortality"]'), [/Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], 'mortality');
+    assertOrder(await card('[data-indicator="mortality"]'), [/Mortalidade/, /por 100 mil/, /Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Ver a evolução/, /Entenda este número/], 'mortality');
     await page.locator('[data-profile-row="smoking"] > summary').first().click();
     assertOrder(await card('[data-profile-row="smoking"]'), [/Fumantes na capital do estado/, /dos adultos fumavam em/, /Na capital do seu estado/, /Situação:/, /Referência/, /Tendência/, /não estima o percentual de fumantes do seu município/, /Quer parar de fumar/, /Ver a evolução/, /Entenda este número/], 'smoking');
-    assertOrder(await card('article[aria-label="Casos novos estimados"]'), [/Na sua UF/, /Explore as orientações/, /O que é este número/, /Como calculamos/], 'estimated cases');
+    await page.locator('[data-profile-row="estimated_cases"] > summary').first().click();
+    assertOrder(await card('[data-profile-row="estimated_cases"]'), [/Casos novos estimados/, /Na sua UF/, /Na capital do seu estado/, /Explore as orientações/, /Entenda este número/], 'estimated cases');
   } finally { await page.close(); }
 });
 

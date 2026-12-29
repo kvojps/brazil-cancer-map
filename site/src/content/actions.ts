@@ -111,6 +111,25 @@ export const hpvAction = {
   reviewedVersion: null, reviewedAt: null, reviewer: null,
 };
 
+/** Leads to the other Eixos, with no conduct of its own. */
+export const mortalityAction = {
+  title: 'Veja os caminhos de prevenção e cuidado.',
+  summary: 'Este dado descreve o território e não determina seu risco individual.',
+  version: '1', reviewedVersion: null, reviewedAt: null, reviewer: null,
+};
+
+/** Leads to the other Eixos, with no conduct of its own. */
+export const estimatedCasesAction = {
+  title: 'Explore as orientações de prevenção e detecção precoce.',
+  summary: 'A estimativa do estado não prevê quem terá câncer.',
+  version: '1',
+  sources: [
+    { title: 'INCA — Causas e prevenção', url: 'https://www.gov.br/inca/pt-br/assuntos/causas-e-prevencao-do-cancer' },
+    { title: 'INCA — Orientações por tipo de câncer', url: 'https://www.gov.br/inca/pt-br/assuntos/cancer/tipos' },
+  ],
+  reviewedVersion: null, reviewedAt: null, reviewer: null,
+};
+
 interface AlternativeAction {
   title: string;
   summary: string;

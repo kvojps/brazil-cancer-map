@@ -1,6 +1,6 @@
 import { CANCER_TYPES, INDICATORS, MODE_LABELS, formatPercent, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, placeName, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
 import { phraseText, present, referenceText } from './presentation.ts';
-import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction } from '../content/actions.ts';
+import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction, mortalityAction } from '../content/actions.ts';
 import { TREATMENT_SCOPE, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';
 import { municipalityPath, type UfProfile } from '../profile/profile.ts';
 
@@ -58,7 +58,7 @@ export function renderMunicipalityPreview(place: Place, region: string, layer: I
     for (const source of action.sources) lines.push(`<li><a href="${escape(source.url)}">${escape(source.title)}</a></li>`);
     lines.push('</ul></details>');
   } else {
-    lines.push(p('Veja os caminhos de prevenção e cuidado.'), p('Este dado descreve o território e não determina seu risco individual.'), p(treatmentAction.disclaimer));
+    lines.push(p(mortalityAction.title), p(mortalityAction.summary), p(treatmentAction.disclaimer));
     const path = escape(municipalityPath(place));
     lines.push(`<p><a href="${path}#prevencao">Prevenção</a> · <a href="${path}#deteccao">Detecção precoce</a> · <a href="${path}#acesso">Acesso ao tratamento</a> — veja os caminhos para o tipo de câncer selecionado.</p>`);
   }

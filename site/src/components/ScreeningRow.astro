@@ -40,7 +40,7 @@ const chartTitle = `${indicator}-series-${cancerType}`;
     stateTrend={insufficient ? `Tendência no seu estado: ${TREND_LABELS[data.uf_trend ?? 'insufficient']} (${data.period.trend.join('–')}).` : null} />
     : <p>Os dados de {exams} ainda não estão disponíveis nesta ficha.</p>}
   {cervical && <p><strong>{CYTOPATHOLOGY_TRANSITION}.</strong></p>}
-  <RowAction action={action} />
+  <RowAction action={action}>{cervical && <p slot="links">{cervicalScreeningAction.transition}</p>}</RowAction>
   {data && series.length > 0 && <RowEvolution>
     <SeriesChart titleId={chartTitle}>
       <title id={chartTitle}>Razão anual de {exams}; valores na tabela abaixo.</title>

@@ -1,6 +1,5 @@
 .profile {
 
-  article { border-radius: var(--card-radius); padding: 1rem; background: var(--surface); }
   h3 { margin-top: 0; } h4 { margin-bottom: .5rem; }
   .warning { border-radius: var(--control-radius); padding: .75rem; background: var(--soft); }
   .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1rem; }
@@ -24,7 +23,6 @@
   > [data-profile-axis] { margin-block: 1rem; }
   > [data-profile-axis] > summary { font-size: var(--text-20); }
   [data-cancer-type] { margin-block: 1rem; scroll-margin-top: 1rem; }
-  article + article { margin-top: 1rem; }
   details { max-width: 100%; }
   details:has(> table) { overflow-x: auto; }
   summary { padding: .25rem; }
@@ -80,14 +78,12 @@
 /* Inside the panel the surface is continuous, with hairlines between the Eixos and no card inside a card. */
 #municipality-preview {
   .profile { max-width: none; }
-  .treatment-card { padding: 0; background: none; border-radius: 0; }
   [data-profile-axis] { margin: 0; border-top: 1px solid var(--border); }
   [data-profile-axis] > summary { min-height: 44px; padding: .75rem 0; font-size: var(--text-16); font-weight: 600; scroll-margin-block: 3.5rem 1rem; }
   [data-profile-axis][open] .axis-results { display: none; }
   [data-cancer-type] { margin-block: 0 1rem; }
   h3 { font-size: var(--text-16); }
   h4 { margin: 1rem 0 .25rem; font-size: var(--text-14); }
-  .treatment-card p { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
   .card-action h4 { margin-top: 0; font-size: var(--text-16); }
   details:not([data-profile-axis], .subject-row) > summary { display: flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-14); color: var(--link); }
   meter { height: .5rem; }

@@ -177,10 +177,9 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
   que traz ali também o período somado do valor. Um valor regional começa
   por “Dado da região:”.
-  Nos Eixos em cartões, a ordem é título, período, Situação e Referência,
-  Tendência, Ação, série, fonte e método, conforme o Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
+  O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
   Os valores vêm prontos do [Contrato de dados](spec.md#15-contrato-de-dados).
-- **Linhas do Eixo** (Acesso ao tratamento, Detecção precoce e Prevenção): `details` nativo por assunto,
+- **Linhas do Eixo** (nos quatro Eixos): `details` nativo por assunto,
   com título de 16 px, alvo de pelo menos 44 px, filete entre linhas e seta
   à direita. Fechada, a segunda linha traz o número em 16 px e, em 14 px,
   “Dado da região”, período somado e classes com cor e textura. Aberta, esse
@@ -202,6 +201,10 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   1575 px; a Detecção precoce, 1990 px; e a Prevenção, 1766 px. A 390 × 844,
   “Ver detalhes” mostra a Situação, o título e o texto da primeira Ação sem
   rolar.
+- **Panorama:** Mortalidade e Casos novos estimados, nessa ordem. A linha
+  fechada dos casos diz “Na sua UF (PE)”, sem cor de classe. Os links da Ação
+  da mortalidade para os outros Eixos ficam à vista. Em Garanhuns, “Todos os
+  cânceres”, a 390 px, o Eixo aberto tem no máximo 747 px.
 - **Anúncio da seleção:** só para leitores de tela. Selecionar um município não muda a altura do cabeçalho nem dos controles.
 - Busca foca o nome sem rolar o documento. Abrir detalhes foca o nome nos
   detalhes e recolher devolve o foco a “Ver detalhes”. Conteúdo recolhido

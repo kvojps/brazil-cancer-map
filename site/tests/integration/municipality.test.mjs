@@ -88,6 +88,12 @@ function prevention(municipality, cancerType) {
     open: rows.filter(text => /^<details[^>]* open/.test(text)).map(text => text.match(/data-profile-row="([^"]+)"/)[1]),
   };
 }
+/** One row of Panorama, with `sight` as what the open row shows with no other control. */
+function panoramaRow(municipality, cancerType, subject) {
+  const axis = page(municipality).split('id="panorama"')[1];
+  const parts = rowParts(axis.split(`data-cancer-type="${cancerType}"`)[1].split(`data-profile-row="${subject}"`)[1].split(/data-profile-row=|data-cancer-type=|class="axis-notice"/)[0]);
+  return { ...parts, sight: readable(parts.body.split('<details')[0]) };
+}
 const percent = (value) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
 test('the static page has the Situação and the Tendência together, with the HPV explaining its short series', () => {
@@ -285,12 +291,6 @@ test('insufficient cards retain the action and show state trend only as context'
   assert.equal(row(municipality, 'all', 'within_60_days').line, 'Tratamento em até 60 dias Dado insuficiente');
 });
 
-test('the static card of mortality without data names Dado insuficiente', () => {
-  const { municipality } = example('insufficient', 'all', undefined, 'mortality');
-  const html = page(municipality).split('data-indicator="mortality"')[1].split('</article>')[0];
-  assert.match(readable(html), /Dado insuficientePoucos óbitos aqui/);
-});
-
 test('an exam row without data says so closed, and open keeps the state trend and the Ação', () => {
   // Every municipality has a published value of Papanicolau, its own or of the region.
   const { municipality } = example('insufficient', 'all', undefined, 'mammography');
@@ -399,48 +399,80 @@ test('published cytopathology covers the mesh in both cancer selections and rend
   assert.equal(manifest.indicators.cytopathology.all.last_year, 2025);
 });
 
-test('mortality cards keep the approved action available without a Situação or prostate treatment caveat', () => {
-  const html = page(listing.municipalities.find(m => m.code === '261160'));
-  const cards = [...html.matchAll(/<article[^>]*aria-label="Tendência da mortalidade"[^>]*>([\s\S]*?)<\/article>/g)].map(match => match[1]);
-  assert.equal(cards.length, 6);
-  for (const card of cards) {
-    assert.match(card, /Veja os caminhos de prevenção e cuidado/);
-    assert.match(card, /Este dado descreve o território e não determina seu risco individual/);
-    assert.match(card, /#acesso|#prevencao|#deteccao/);
-    assert.doesNotMatch(card, /<h4>Situação|<meter|vigilância ativa/);
+test('mortality rows say the rate and the Tendência, with the approved action and no Situação or count of deaths', () => {
+  const municipality = listing.municipalities.find(m => m.code === '261160');
+  for (const cancerType of Object.keys(cancerTypeNames)) {
+    const { line, body, sight } = panoramaRow(municipality, cancerType, 'mortality');
+    assert.match(line, /^Mortalidade [\d,]+ por 100 mil (Melhorando|Piorando|Estável|Sem direção clara)$/);
+    assert.match(sight, /Taxa de mortalidade padronizada por idade: [\d,]+ por 100 mil\./);
+    assert.match(sight, /Tendência do Brasil, apenas como contexto: /);
+    assert.match(sight, /Veja os caminhos de prevenção e cuidado\./);
+    assert.match(sight, /Este dado descreve o território e não determina seu risco individual/);
+    for (const axis of ['prevencao', 'deteccao', 'acesso']) assert.ok(body.split('<details')[0].includes(`href="#${axis}"`), 'the links are in sight');
+    assert.doesNotMatch(readable(body), /Situação|vigilância ativa|óbitos/);
+    assert.doesNotMatch(body, /<meter/);
+    assert.match(body, /\/metodologia\/#mortalidade/);
   }
-  assert.match(cards[1], /−10%/);
-  assert.match(cards[2], /−20%.*30–69/);
-  assert.ok(cards[2].includes('Estimativa ajustada para registros sem localização definida; pode diferir do INCA.'));
-  assert.doesNotMatch(cards[2], /sem redistribuição/);
+  assert.match(readable(panoramaRow(municipality, 'breast', 'mortality').body), /Meta nacional: redução de 10% \(−10%\).*30–69 anos/);
+  const cervix = panoramaRow(municipality, 'cervix', 'mortality');
+  assert.match(readable(cervix.body), /Meta nacional: redução de 20% \(−20%\).*30–69 anos/);
+  assert.match(cervix.sight, /Estimativa ajustada para registros sem localização definida; pode diferir do INCA\./);
 });
 
-test('published mortality cards render national context and the standardized series without a status', {
+test('a C55 adjustment that cannot be calculated is in sight in the row, with or without a rate', () => {
+  const municipality = code => listing.municipalities.find(m => m.code === code);
+  const regional = panoramaRow(municipality('160040'), 'cervix', 'mortality');
+  assert.equal(regional.line, 'Mortalidade 11,09 por 100 mil Dado da região · Ajuste não calculável');
+  const none = panoramaRow(municipality('412800'), 'cervix', 'mortality');
+  assert.equal(none.line, 'Mortalidade Ajuste não calculável');
+  for (const { sight, body } of [regional, none]) {
+    assert.match(sight, /Ajuste não calculável: faltam registros para estimar a redistribuição do C55\./);
+    assert.match(sight, /A Tendência não foi calculada/);
+    assert.match(sight, /Estimativa ajustada para registros sem localização definida/);
+    assert.match(sight, /Veja os caminhos de prevenção e cuidado/);
+    assert.doesNotMatch(readable(body), /Dado insuficiente/);
+  }
+  // São Paulo has the adjustment and still has a Tendência.
+  const paulo = panoramaRow(municipality('355030'), 'cervix', 'mortality');
+  assert.match(paulo.line, /Sem direção clara$/);
+  assert.match(paulo.sight, /Ajuste não calculável: faltam registros/);
+  assert.doesNotMatch(paulo.sight, /A Tendência não foi calculada/);
+});
+
+test('the mortality row without data names Dado insuficiente and keeps the national context and the action', () => {
+  const { municipality } = example('insufficient', 'all', undefined, 'mortality');
+  const { line, body, sight } = panoramaRow(municipality, 'all', 'mortality');
+  assert.equal(line, 'Mortalidade Dado insuficiente');
+  assert.match(sight, /Dado insuficiente\. Poucos óbitos aqui e na região/);
+  assert.match(sight, /Tendência do Brasil, apenas como contexto/);
+  assert.match(sight, /Veja os caminhos de prevenção e cuidado/);
+  assert.doesNotMatch(body, /Ver a evolução|<svg/);
+});
+
+test('published mortality rows render the standardized series', {
   skip: !manifest.indicators.mortality && 'Initial SIM publication is pending Atlas validation.',
 }, () => {
   const municipality = listing.municipalities.find(m => m.code === '261160');
   const profile = JSON.parse(readFileSync(new URL('../../public/dados/profiles/PE.json', import.meta.url)));
-  const cards = [...page(municipality).matchAll(/<article[^>]*aria-label="Tendência da mortalidade"[^>]*>([\s\S]*?)<\/article>/g)].map(match => match[1]);
-  for (const [index, cancerType] of ['all', 'breast', 'cervix', 'prostate', 'colorectal', 'lung'].entries()) {
+  for (const cancerType of Object.keys(cancerTypeNames)) {
     const data = profile.indicators.mortality[cancerType];
     const entry = data.municipalities[municipality.code];
-    assert.match(cards[index], /Tendência do Brasil, apenas como contexto/);
-    assert.doesNotMatch(cards[index], /<h4>Situação|<meter/);
+    const { body } = panoramaRow(municipality, cancerType, 'mortality');
     if (data.series[entry.series_id]) {
-      assert.match(cards[index], new RegExp(`data-series-end[^>]*>${data.period.last_year}</text>`));
-      const positions = [...cards[index].matchAll(/<circle cx="([\d.]+)"/g)].map(match => Number(match[1]));
+      assert.match(body, new RegExp(`data-series-end[^>]*>${data.period.last_year}</text>`));
+      const positions = [...body.matchAll(/<circle cx="([\d.]+)"/g)].map(match => Number(match[1]));
       assert.ok(positions.length > 0);
       // The time axis is drawn from 42 to 542.
       assert.ok(positions.every(x => x >= 42 && x <= 542), `${cancerType}: point outside the time axis`);
     }
     for (const point of data.series[entry.series_id] ?? []) {
-      assert.ok(cards[index].includes(`<th scope="row">${point.year}</th>`));
+      assert.ok(body.includes(`<th scope="row">${point.year}</th>`));
       if (point.value === null) {
-        assert.match(cards[index], /Ajuste não calculável/);
+        assert.match(body, /Ajuste não calculável/);
         continue;
       }
       const value = point.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      assert.ok(cards[index].includes(`${value} por 100 mil`));
+      assert.ok(body.includes(`${value} por 100 mil`));
     }
     const layer = JSON.parse(readFileSync(new URL(`../../public/dados/map/mortality/${cancerType}.json`, import.meta.url)));
     assert.equal(layer.has_status, false);
@@ -449,27 +481,43 @@ test('published mortality cards render national context and the standardized ser
   }
 });
 
-test('estimated cases show annual state and capital context for every cancer type', () => {
+test('estimated cases say they are of the UF even closed, and open add the capital, for every cancer type', () => {
   const municipality = listing.municipalities.find(m => m.code === '261160');
-  const html = page(municipality);
-  const cards = html.split('aria-label="Casos novos estimados"').slice(1).map(part => part.split('</article>')[0]);
-  assert.equal(cards.length, 6);
-  assert.match(cards[0], /19\.790/);
-  assert.match(cards[0], /4\.400/);
-  for (const card of cards) {
-    assert.match(card, /Na sua UF \(PE\)/);
-    assert.match(card, /Na capital do seu estado \(Recife\)/);
-    assert.match(card, /por ano/);
-    assert.match(card, /2026–2028/);
-    assert.match(card, /Explore as orientações de prevenção e detecção precoce/);
-    assert.match(card, /A estimativa do estado não prevê quem terá câncer/);
-    assert.doesNotMatch(card, /<meter|<svg|Referência:|Tendência:|Situação:/);
-    assert.match(card, /\/metodologia\/#casos-estimados/);
+  for (const cancerType of Object.keys(cancerTypeNames)) {
+    const { line, body, sight } = panoramaRow(municipality, cancerType, 'estimated_cases');
+    assert.match(line, /^Casos novos estimados [\d.]+ por ano Na sua UF \(PE\)$/);
+    assert.match(sight, /Na sua UF \(PE\): [\d.]+ casos por ano/);
+    assert.match(sight, /Na capital do seu estado \(Recife\): [\d.]+ casos por ano/);
+    assert.match(sight, /2026–2028/);
+    assert.match(sight, /Explore as orientações de prevenção e detecção precoce/);
+    assert.match(sight, /A estimativa do estado não prevê quem terá câncer/);
+    assert.match(body, /href="#prevencao".*href="#deteccao"/s);
+    assert.match(body, /INCA — Causas e prevenção.*INCA — Orientações por tipo de câncer/s);
+    assert.match(readable(body), /não representa uma estimativa para este município/);
+    assert.doesNotMatch(body, /<meter|<svg|Referência:|Tendência:|Situação:|Ver a evolução/);
+    assert.match(body, /\/metodologia\/#casos-estimados/);
   }
-  assert.match(cards[0], /exceto pele não melanoma/);
-  const df = listing.municipalities.find(m => m.uf === 'DF');
-  const dfCard = page(df).split('aria-label="Casos novos estimados"')[1].split('</article>')[0];
-  assert.match(dfCard, /Brasília.*Distrito Federal/s);
+  const all = panoramaRow(municipality, 'all', 'estimated_cases');
+  assert.match(all.line, /19\.790/);
+  assert.match(all.sight, /4\.400/);
+  assert.match(all.sight, /exceto pele não melanoma/);
+  const df = panoramaRow(listing.municipalities.find(m => m.uf === 'DF'), 'all', 'estimated_cases');
+  assert.match(df.sight, /Brasília: os números são os do Distrito Federal/);
+});
+
+test('both rows of Panorama explain the definition of "Todos os cânceres" only in that selection', () => {
+  const municipality = listing.municipalities.find(m => m.code === '261160');
+  for (const subject of ['mortality', 'estimated_cases']) {
+    const explained = cancerType => readable(panoramaRow(municipality, cancerType, subject).body.split('Entenda este número')[1]);
+    assert.match(explained('all'), /não reúne exatamente os mesmos tipos em todos os eixos/, subject);
+    assert.doesNotMatch(explained('breast'), /não reúne exatamente os mesmos tipos/, subject);
+  }
+});
+
+test('Panorama opens the mortality of each type and says the notice of the Ações once', () => {
+  const axis = page(listing.municipalities.find(m => m.code === '261160')).split('id="panorama"')[1];
+  assert.equal(axis.split('Informação geral. A equipe de saúde orienta o cuidado indicado para você.').length, 2);
+  assert.deepEqual([...axis.matchAll(/<details class="subject-row" data-profile-row="([^"]+)"[^>]* open/g)].map(match => match[1]), Array(6).fill('mortality'));
 });
 
 test('smoking shows the state capital for capital and inland municipalities, only for all and lung', () => {

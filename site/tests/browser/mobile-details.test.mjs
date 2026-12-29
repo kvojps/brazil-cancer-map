@@ -371,9 +371,10 @@ test('links between axes keep mobile details open without adding a step before c
   try {
     await page.goto(base + RECIFE + '?indicador=mortality');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-    await page.locator('#panorama [data-cancer-type="all"] a[href$="#prevencao"]').last().click();
+    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] a[href$="#prevencao"]').click();
     assert.equal(await page.locator('[data-preview-content]').isVisible(), true, 'the destination stays visible');
     assert.equal(await page.locator('#prevencao').getAttribute('open'), '');
+    assert.equal(await page.locator('#prevencao > summary').evaluate(el => el === document.activeElement), true, 'the focus follows the link');
     await page.goBack();
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
     assert.equal(new URL(page.url()).pathname, RECIFE);
@@ -578,7 +579,7 @@ test('Back to an anchored entry restores the reading left there', async () => {
     await page.goto(base + RECIFE + '#prevencao');
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
     await page.locator('#panorama > summary').click();
-    await page.locator('#panorama [data-cancer-type="all"] .card-action').last().scrollIntoViewIfNeeded();
+    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] .card-action').scrollIntoViewIfNeeded();
     const position = await page.locator('.panel-reading').evaluate(el => el.scrollTop);
     assert.ok(position > 100);
     await page.locator('[data-panel-cancer-type]').selectOption('breast');
@@ -716,7 +717,7 @@ test('reloading an axis inside a deliberate details entry preserves its return h
     await page.goto(base + '/municipios/');
     await page.goto(base + RECIFE + '?indicador=mortality');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-    await page.locator('#panorama [data-cancer-type="all"] a[href$="#prevencao"]').last().click();
+    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] a[href$="#prevencao"]').click();
     await page.reload();
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();

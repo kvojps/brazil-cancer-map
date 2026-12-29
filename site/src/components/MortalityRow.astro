@@ -1,0 +1,71 @@
+---
+import RowAction from './RowAction.astro';
+import RowEvolution from './RowEvolution.astro';
+import RowExplanation from './RowExplanation.astro';
+import RowResult from './RowResult.astro';
+import SeriesChart from './SeriesChart.astro';
+import SubjectRow from './SubjectRow.astro';
+import { mortalityAction } from '../content/actions';
+import { C55_NOTE } from '../content/indicator-notes';
+import type { MortalityProfile } from '../profile/profile';
+import { indicatorLine } from '../profile/row-line';
+import { formatIndicatorValue, INDICATORS, TREND_LABELS, trendDescriptions } from '../map/indicator-layer';
+import { ADJUSTMENT_LABEL, present } from '../map/presentation';
+interface Props { data?: MortalityProfile; code: string; regionName: string; cancerType: string; updatedAt?: string }
+const { data, code, regionName, cancerType, updatedAt } = Astro.props;
+const INDICATOR = 'mortality';
+/** The national goals are of ages 30 to 69, so they never measure this rate. */
+const GOALS: Record<string, string> = {
+  breast: 'Meta nacional: redução de 10% (−10%) da mortalidade prematura por câncer de mama (30–69 anos) até 2030. A série exibida abrange todas as idades; a meta é apenas contexto.',
+  cervix: 'Meta nacional: redução de 20% (−20%) da mortalidade prematura por câncer do colo do útero (30–69 anos) até 2030. A série exibida abrange todas as idades; a meta é apenas contexto.',
+};
+const entry = data?.municipalities[code];
+const published = data && entry && { data, entry, shown: present(INDICATOR, data, entry, regionName, 'trend') };
+const series = entry?.series_id ? data!.series[entry.series_id]! : [];
+const maximum = Math.max(1, ...series.map(point => point.value ?? 0));
+const first = data?.period.first_year ?? 2014;
+const last = data?.period.last_year ?? first;
+const pointX = (year: number) => 42 + 500 * (year - first) / Math.max(1, last - first);
+const pointY = (value: number) => 160 - 130 * value / maximum;
+const chartTitle = `mortality-series-${cancerType}`;
+const nationalTrend = data && (data.national_trend ? TREND_LABELS[data.national_trend] : data.national_adjustment_note ? ADJUSTMENT_LABEL : TREND_LABELS.insufficient);
+---
+<SubjectRow subject={INDICATOR} indicator={INDICATOR} title="Mortalidade" line={published ? indicatorLine(INDICATOR, published.data, published.entry) : { figure: 'Dado indisponível', notes: [] }} open>
+  {published ? <RowResult shown={published.shown} note={published.entry.status_note}>
+    <p>Tendência do Brasil, apenas como contexto: <strong>{nationalTrend}</strong> ({published.data.period.trend.join('–')}).</p>
+    {published.shown.adjustment && <>
+      <p class="in-result"><strong>{published.shown.adjustment}</strong></p>
+      <p>Os anos afetados ficam sem taxa. {published.entry.trend === null && 'A Tendência não foi calculada porque há anos com ajuste não calculável na janela ou faltam dados para o modelo.'}</p>
+    </>}
+    {cancerType === 'cervix' && <p>{C55_NOTE}</p>}
+  </RowResult> : <p>Os dados de mortalidade ainda não estão disponíveis nesta ficha.</p>}
+  <RowAction action={mortalityAction}>
+    <p slot="links"><a href="#prevencao">Prevenção</a> · <a href="#deteccao">Detecção precoce</a> · <a href="#acesso">Acesso ao tratamento</a> — veja os caminhos para o tipo de câncer selecionado.</p>
+  </RowAction>
+  {published && series.length > 0 && <RowEvolution>
+    <SeriesChart titleId={chartTitle}>
+      <title id={chartTitle}>Taxa de mortalidade anual por 100 mil, padronizada por idade; valores na tabela abaixo.</title>
+      <line x1="42" x2="542" y1="160" y2="160" stroke="var(--muted)" />
+      <text x="0" y="160">0</text>
+      {series.map((point, index) => {
+        const previous = series[index - 1];
+        return <>
+          {previous?.value != null && point.value !== null && <line x1={pointX(previous.year)} y1={pointY(previous.value)} x2={pointX(point.year)} y2={pointY(point.value)} stroke="var(--chart)" stroke-width="2" stroke-dasharray={point.provisional || previous.provisional ? '6 4' : undefined} />}
+          {point.value !== null && <circle cx={pointX(point.year)} cy={pointY(point.value)} r="3" fill="var(--chart)" />}
+        </>;
+      })}
+      <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
+    </SeriesChart>
+    {published.data.period.provisional.length > 0 && <p>Anos provisórios por uso da população do ano anterior: {published.data.period.provisional.join(', ')} (tracejados). Não entram na Tendência.</p>}
+    <table>
+      <caption>Taxa de mortalidade padronizada por idade</caption>
+      <thead><tr><th scope="col">Ano</th><th scope="col">Taxa por 100 mil</th></tr></thead>
+      <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{point.value === null && cancerType === 'cervix' ? ADJUSTMENT_LABEL : formatIndicatorValue(INDICATOR, point.value)}</td></tr>)}</tbody>
+    </table>
+  </RowEvolution>}
+  {published ? <RowExplanation title={INDICATORS[INDICATOR]!.name} cancerType={cancerType} period={published.data.period} source={published.data.source} updatedAt={updatedAt} methodology="mortalidade">
+    {published.entry.trend && <p>{TREND_LABELS[published.entry.trend]}: {trendDescriptions(INDICATORS[INDICATOR]!)[published.entry.trend]}</p>}
+    {published.shown.adjustment && <p>{ADJUSTMENT_LABEL}: faltam registros de colo e corpo do útero para estimar a proporção estadual e nacional em pelo menos um ano e faixa etária.</p>}
+    {GOALS[cancerType] && <p>{GOALS[cancerType]}</p>}
+  </RowExplanation> : <p><a href="/metodologia/#mortalidade">Como calculamos</a></p>}
+</SubjectRow>
