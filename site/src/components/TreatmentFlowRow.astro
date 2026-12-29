@@ -27,7 +27,7 @@ const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipali
   </> : <p class="in-result"><strong>{TREND_LABELS.insufficient}.</strong> {shown.origin}</p>}
   <p>{TREATMENT_FLOW_NOTE}</p>
   <RowAction action={travelAction} rights />
-  <RowExplanation title={TREATMENT_FLOW_QUESTION} source={chosen.source} updatedAt={updatedAt} methodology="onde-comecam-o-tratamento">
+  <RowExplanation title={TREATMENT_FLOW_QUESTION} cancerType={cancerType} source={chosen.source} updatedAt={updatedAt} methodology="onde-comecam-o-tratamento">
     {TREATMENT_FLOW_NOTES.map(note => <p>{note}</p>)}
   </RowExplanation>
 </SubjectRow>

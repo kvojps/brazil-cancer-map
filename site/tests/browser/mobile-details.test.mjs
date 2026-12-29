@@ -268,6 +268,25 @@ test('details are deliberate and Back/Forward traverse details before the munici
   } finally { await page.close(); }
 });
 
+test('Garanhuns: "Ver detalhes" shows the Situação and the first Ação in full without scrolling', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(base + '/municipio/260600-garanhuns/');
+    await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
+    await page.evaluate(() => document.fonts.ready);
+    const action = page.locator('#acesso .card-action:visible').first();
+    for (const [name, target] of [['Situação', page.locator('.panel-result [data-reading="status"]')], ['title of the Ação', action.locator('h4')], ['text of the Ação', action.locator('p').first()]]) {
+      const { y, height } = await target.boundingBox();
+      assert.ok(y >= 0 && y + height <= 844, `${name}: ${y} to ${y + height}`);
+      assert.equal(await target.evaluate(element => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return [top + 2, top + height - 2].every(y => element.contains(document.elementFromPoint(left + width / 4, y)));
+      }), true, `${name} is not covered`);
+    }
+    assert.equal(await page.locator('.panel-reading').evaluate(element => element.scrollTop), 0);
+  } finally { await page.close(); }
+});
+
 test('returning from list details and switching views preserve the exploration position', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {

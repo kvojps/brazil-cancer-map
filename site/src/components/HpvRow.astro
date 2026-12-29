@@ -61,7 +61,7 @@ const chartId = `hpv-series-${cancerType}`;
       <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.single_dose ? ' — dose única' : ''}{point.provisional ? ' (provisório)' : ''}</th><td>{formatPercent(point.value)}</td><td>{formatPercent(point.by_sex.F.value)}</td><td>{formatPercent(point.by_sex.M.value)}</td></tr>)}</tbody>
     </table>
   </RowEvolution>}
-  {data && <RowExplanation title="Cobertura da vacina HPV — meninas e meninos de 9–14 anos" period={data.period} source={data.source} updatedAt={updatedAt} methodology="hpv">
+  {data && <RowExplanation title="Cobertura da vacina HPV — meninas e meninos de 9–14 anos" cancerType={cancerType} period={data.period} source={data.source} updatedAt={updatedAt} methodology="hpv">
     <p>{HPV_DENOMINATOR}</p>
     <p>A meta de 90% é do Plano de Dant. A meta da OMS é para meninas.</p>
   </RowExplanation>}

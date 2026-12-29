@@ -62,7 +62,6 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
     children.push(readings);
   }
   note(result.explanation);
-  note(result.margin, 'result-note result-margin');
   note([result.basis, result.withoutInformation].filter(Boolean).join(' '));
   if (result.warning) {
     const warning = element('p', 'result-warning');

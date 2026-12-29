@@ -251,6 +251,19 @@ test('treatment cards show the three years of the value and its margin, prostate
   }
 });
 
+test('"Entenda este número" explains the definition of "Todos os cânceres" only in that selection, with or without data', () => {
+  const note = /'Todos os cânceres' não reúne exatamente os mesmos tipos em todos os eixos/;
+  const explained = (municipality, cancerType, subject) => readable(row(municipality, cancerType, subject).body.split('Entenda este número')[1]).replace(/&#39;/g, "'");
+  for (const origin of ['municipality', 'insufficient']) {
+    const { municipality } = example(origin);
+    for (const subject of ['within_60_days', 'treatment_flow']) {
+      assert.match(explained(municipality, 'all', subject), note, `${origin}, ${subject}`);
+      assert.doesNotMatch(explained(municipality, 'breast', subject), note, `${origin}, ${subject}`);
+    }
+    assert.doesNotMatch(page(municipality), /muda entre os Eixos/);
+  }
+});
+
 test('insufficient cards retain the action and show state trend only as context', () => {
   const { municipality } = example('insufficient');
   const html = card(municipality, 'all');
@@ -468,4 +481,13 @@ test('the row of the HPV keeps the detail by sex, the single dose and the notes 
   const created = prevention(listing.municipalities.find(m => m.code === '510183'), 'all').rows.hpv;
   assert.match(created.line, / Dado da região · /);
   assert.match(created.body.split('<details')[0], /Município criado após o Censo 2022; usamos a população de toda a região\./);
+});
+
+test('the rows of Prevenção explain "Todos os cânceres" only in that selection', () => {
+  const municipality = listing.municipalities.find(m => m.code === '260600');
+  for (const [subject, own] of [['hpv', 'cervix'], ['smoking', 'lung']]) {
+    const explanation = cancerType => prevention(municipality, cancerType).rows[subject].body.split('Entenda este número')[1];
+    assert.match(explanation('all'), /Cada eixo usa os registros adequados ao seu indicador/, subject);
+    assert.doesNotMatch(explanation(own), /Cada eixo usa os registros/, subject);
+  }
 });

@@ -1,18 +1,22 @@
 ---
+import { ALL_CANCERS, ALL_CANCERS_NOTE } from '../map/indicator-layer';
 /** What is behind a number: its full title, the explanation in the slot, the period of the data, the Fonte and the method. */
 interface Props {
   title: string;
+  /** The selection of the row: in "Todos os cânceres", it says why the definition changes between the Eixos. */
+  cancerType?: string;
   period?: { first_year: number; last_year: number; latest: number };
   source: { name: string; url: string; conditions: string };
   updatedAt?: string;
   /** The section of the methodology. */
   methodology: string;
 }
-const { title, period, source, updatedAt, methodology } = Astro.props;
+const { title, cancerType, period, source, updatedAt, methodology } = Astro.props;
 ---
 <details class="row-details"><summary>Entenda este número</summary>
   <p><strong>{title}</strong></p>
   <slot />
+  {cancerType === ALL_CANCERS && <p>{ALL_CANCERS_NOTE}</p>}
   {period && <p>Período dos dados: {period.first_year}–{period.last_year}. Último ano consolidado: {period.latest}.</p>}
   <p>Fonte: <a href={source.url}>{source.name}</a>. {source.conditions}</p>
   {updatedAt && <p>Data de atualização (extração): <time datetime={updatedAt}>{updatedAt}</time>.</p>}

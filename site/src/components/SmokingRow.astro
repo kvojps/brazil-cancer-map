@@ -52,7 +52,7 @@ const chartId = `smoking-series-${cancerType}`;
       <tbody>{series.map(point => <tr><th scope="row">{point.year}</th><td>{formatPercent(point.value)}</td><td>{formatPercent(point.ci_low)} a {formatPercent(point.ci_high)}</td></tr>)}</tbody>
     </table>
   </RowEvolution>}
-  {data && <RowExplanation title="Adultos fumantes na capital do seu estado" period={data.period} source={data.source} updatedAt={data.extracted_at} methodology="tabagismo">
+  {data && <RowExplanation title="Adultos fumantes na capital do seu estado" cancerType={cancerType} period={data.period} source={data.source} updatedAt={data.extracted_at} methodology="tabagismo">
     <p>Percentual ponderado de pessoas de 18 anos ou mais que fumam cigarros diariamente ou ocasionalmente, entrevistadas pelo Vigitel em {data.capital_name}. Não inclui dispositivos eletrônicos.</p>
     <p>IC 95%: {formatPercent(data.ci_low)} a {formatPercent(data.ci_high)}.</p>
     <p>Estável: quase não mudou, menos de 1% por ano em relação ao próprio valor. Sem direção clara: pode ter subido ou caído; os dados não bastam para dizer.</p>

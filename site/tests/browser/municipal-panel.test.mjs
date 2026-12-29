@@ -47,15 +47,12 @@ for (const colorScheme of ['light', 'dark']) {
       assert.match(collapsed, /47% dos casos começaram o tratamento em até 60 dias\. A lei garante esse prazo a todos\./);
       assert.match(collapsed, /Situação:\s+25% a 50%\s+Tendência 2015–2024:\s+\S/);
       assert.match(collapsed, /Dado do próprio município\. Casos tratados com quimioterapia ou radioterapia em 2022–2024\./);
-      assert.match(collapsed, /Nos mesmos anos, 24,4% de todos os casos estão sem informação de tratamento/);
-      assert.doesNotMatch(collapsed, /valor provável/, 'the margin waits for the details and leaves the map its room');
+      assert.match(collapsed, /em 2022–2024\. 24,4% dos casos estão sem informação de tratamento\./);
+      assert.doesNotMatch(collapsed, /valor provável|falta de tratamento/, 'both wait in "Entenda este número"');
       assert.ok(collapsed.includes(`Faixa C. ${WARNING}`));
       assert.equal(await page.locator('.result-value').evaluate(element => getComputedStyle(element).fontSize), '32px');
       await toggle(page).click();
-      const margin = 'O valor provável está entre 39,5% e 55,3%. A margem considera só a variação do acaso, não os problemas de registro.';
-      const opened = (await blockText(page)).split('\n').filter(Boolean);
-      assert.deepEqual(opened.filter(line => line !== margin), collapsed.split('\n').filter(Boolean));
-      assert.equal(opened.filter(line => line === margin).length, 1, 'opening adds only the margin');
+      assert.equal(await blockText(page), collapsed, 'opening the details changes nothing in the block');
       assert.equal(await page.locator('[data-in-result] .card-figure').first().isVisible(), false, 'the number appears once');
     } finally { await page.close(); }
   });
@@ -403,12 +400,16 @@ test('the notes about the interface and the panel actions that left stay out', a
     for (const gone of ['Consulta pronta', 'Meu município — dados sobre', 'Voltar ao mapa', 'Reabrir', 'Expandir consulta', 'Limpar seleção']) assert.ok(!text.includes(gone), gone);
     assert.equal(await page.getByText('Ir para Meu município').count(), 0);
     assert.equal((await page.locator('#preview-heading').innerText()), 'Balsas (MA)');
-    await page.locator('.all-cancers-note summary').click();
-    assert.match(await page.locator('.all-cancers-note').innerText(), /Cada eixo usa os registros adequados/);
+    assert.ok(!text.includes('muda entre os Eixos'));
+    const explanation = async () => {
+      await row(page, 'within_60_days').getByText('Entenda este número', { exact: true }).click();
+      return row(page, 'within_60_days').innerText();
+    };
+    assert.match(await explanation(), /Cada eixo usa os registros adequados/);
     await page.locator('[data-panel-cancer-type]').selectOption('breast');
     await page.waitForFunction(() => new URL(location.href).searchParams.get('tipo') === 'breast');
     assert.equal(await page.locator('#cancer-type').inputValue(), 'breast');
-    assert.equal(await page.locator('.all-cancers-note').isVisible(), false);
+    assert.doesNotMatch(await explanation(), /Cada eixo usa os registros adequados/);
   } finally { await page.close(); }
 });
 
