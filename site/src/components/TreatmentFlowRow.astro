@@ -18,8 +18,9 @@ interface Props {
 }
 const { flows, nearestServices, code, cancerType, municipalities, regionName, updatedAt } = Astro.props;
 const chosen = flows[cancerType]!;
-const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipalities, regionName);
-const nearest = presentNearestService(nearestServices.municipalities[code]!, shown);
+const service = nearestServices.municipalities[code]!;
+const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipalities, regionName, service);
+const nearest = presentNearestService(service, shown);
 const { period } = nearestServices;
 ---
 <SubjectRow subject="treatment_flow" indicator="treatment_flow" title={TREATMENT_FLOW_QUESTION} line={flowLine(shown)}>

@@ -233,6 +233,7 @@ test('at 50 km and a few metres, the row of the residents and Onde se tratar agr
     const { distance_km: distance, up_to_50_km: nearby } = nearestServices.municipalities[code];
     assert.ok(distance > 50 && distance < 50.05 && !nearby, code);
     assert.ok(readable(flowRow(code, 'all').body).includes('Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.'), code);
+    assert.doesNotMatch(readable(flowRow(code, 'all').body.split('A distância do serviço é')[0]), /, a 50 km/, code);
     assert.match(row(listing.municipalities.find(m => m.code === code), 'all', 'where_to_treat').line, /^Onde se tratar pouco mais de 50 km /);
   }
 });
