@@ -125,7 +125,7 @@ for (const composition of ['floating details', 'short screen']) {
       await page.goto(base + '/municipio/261160-recife/');
       await page.locator('.result-value').waitFor();
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-      await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"] .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#panorama > summary').scrollIntoViewIfNeeded();
       const position = () => page.evaluate(() => {
         const reading = document.querySelector('.panel-reading');
         return { page: scrollY, panel: reading.scrollTop, height: reading.clientHeight };
