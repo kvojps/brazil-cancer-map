@@ -178,7 +178,7 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   Nos Eixos em cartões, a ordem é título, período, Situação e Referência,
   Tendência, Ação, série, fonte e método, conforme o Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
   Os valores vêm prontos do [Contrato de dados](spec.md#15-contrato-de-dados).
-- **Linhas do Eixo** (Acesso ao tratamento): `details` nativo por assunto,
+- **Linhas do Eixo** (Acesso ao tratamento e Detecção precoce): `details` nativo por assunto,
   com título de 16 px, alvo de pelo menos 44 px, filete entre linhas e seta
   à direita. Fechada, a segunda linha traz o número em 16 px e, em 14 px,
   “Dado da região”, período somado e classes com cor e textura. Aberta, esse
@@ -192,8 +192,13 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   de forma independente.
 - **Onde se tratar:** cada serviço ocupa duas linhas, nome e depois
   município, distância e “Com radioterapia”. Os demais ficam recolhidos.
+- **Detecção precoce:** depois dos dois exames, a justificativa em 14 px
+  aparece uma vez, seguida de uma linha por tipo sem Indicador, com “Sem
+  indicador” no lugar do número e “Veja a orientação”. Com um desses tipos
+  escolhido, a linha vem aberta e traz a justificativa antes da Ação.
 - Em Garanhuns, “Todos os cânceres”, a 390 px, o Acesso aberto tem no máximo
   1575 px.
+- No mesmo recorte, a Detecção precoce aberta tem no máximo 1990 px.
 - **Anúncio da seleção:** só para leitores de tela. Selecionar um município não muda a altura do cabeçalho nem dos controles.
 - Busca foca o nome sem rolar o documento. Abrir detalhes foca o nome nos
   detalhes e recolher devolve o foco a “Ver detalhes”. Conteúdo recolhido

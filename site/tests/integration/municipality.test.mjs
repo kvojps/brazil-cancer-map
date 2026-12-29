@@ -18,14 +18,18 @@ test('mammography is rendered from the published profile with its ratio, referen
   const profile = JSON.parse(readFileSync(new URL('../../public/dados/profiles/PE.json', import.meta.url)));
   const mammography = profile.indicators.mammography.all;
   const entry = mammography.municipalities[municipality.code];
-  const html = page(municipality).split('aria-label="Mamografias de rastreamento — 50–69 anos"')[1].split('</article>')[0];
-  assert.ok(readable(html).includes(`Das mamografias esperadas, quantas foram feitas?Foram feitas ${Math.round(entry.value * 100)}% das mamografias esperadas.`));
-  assert.match(html, /Referência: razão 1 — meta/);
+  const { line, body: html } = row(municipality, 'all', 'mammography', 'deteccao');
+  const [sight, explanation] = [html.split('Ver a evolução')[0], html.split('Entenda este número')[1]];
+  assert.match(line, new RegExp(`^Mamografia, 50 a 69 anos ${Math.round(entry.value * 100)}% (Menos de 25%|25% a 50%|50% até a meta|100% ou mais) · \\S`));
+  assert.ok(readable(sight).includes(`Foram feitas ${Math.round(entry.value * 100)}% das mamografias esperadas.`));
+  assert.match(sight, /Referência: 100% das mamografias esperadas — meta\./);
+  assert.doesNotMatch(sight, /50 a 74/);
+  assert.match(explanation, /Este indicador acompanha exames entre 50 e 69 anos/);
+  assert.match(explanation, /Conta exames realizados no SUS, não mulheres únicas/);
   assert.match(html, /<meter[^>]+max="1"/);
-  assert.match(html, /A orientação atual do SUS abrange 50 a 74 anos/);
+  assert.match(explanation, /A orientação atual do SUS abrange 50 a 74 anos/);
   assert.match(html, /Converse na UBS sobre quando fazer a mamografia/);
   assert.match(html, /Informe sua idade, seu histórico e qualquer alteração nas mamas/);
-  assert.match(html, /Informação geral\. A equipe de saúde orienta o cuidado indicado para você/);
   assert.match(html, /\/metodologia\/#mamografia/);
   assert.doesNotMatch(html, /A orientação atual do SUS é o rastreamento de mulheres/);
   for (const point of mammography.series[entry.series_id]) assert.ok(html.includes(`<th scope="row">${point.year}</th>`));
@@ -64,9 +68,11 @@ function example(origin, cancerType = 'all', band, indicator = 'within_60_days')
 function card(municipality, cancerType) {
   return page(municipality).split(`data-cancer-type="${cancerType}"`)[1].split('data-cancer-type=')[0];
 }
-/** One row of Acesso ao tratamento: `line` is what it says closed, and `body` what it adds open. */
-function row(municipality, cancerType, subject) {
-  const html = page(municipality).split(`id="tipo-${cancerType}"`)[1].split(`data-profile-row="${subject}"`)[1].split(/data-profile-row=|id="deteccao"/)[0];
+/** What an Eixo shows for a cancer type, up to the next type. */
+const ofType = (municipality, axis, cancerType) => page(municipality).split(`id="${axis}"`)[1].split('data-profile-axis')[1].split(`data-cancer-type="${cancerType}"`)[1];
+/** One row of an Eixo: `line` is what it says closed, and `body` what it adds open. */
+function row(municipality, cancerType, subject, axis = 'acesso') {
+  const html = ofType(municipality, axis, cancerType).split(`data-profile-row="${subject}"`)[1].split(/data-profile-row=|class="axis-notice"/)[0];
   const end = html.indexOf('</summary>');
   return { line: readable(html.slice(html.indexOf('<summary>'), end)).replace(/\s+/g, ' ').trim(), body: html.slice(end) };
 }
@@ -248,13 +254,58 @@ test('insufficient cards retain the action and show state trend only as context'
   assert.equal(row(municipality, 'all', 'within_60_days').line, 'Tratamento em até 60 dias Dado insuficiente');
 });
 
-for (const [indicator, cancerType] of [['mammography', 'all'], ['mortality', 'all']]) {
-  test(`the static card without data names Dado insuficiente: ${indicator}`, () => {
-    const { municipality } = example('insufficient', cancerType, undefined, indicator);
-    const html = page(municipality).split(`data-indicator="${indicator}"`)[1].split('</article>')[0];
-    assert.match(readable(html), /Dado insuficientePoucos (casos|exames|óbitos) aqui/);
-  });
-}
+test('the static card of mortality without data names Dado insuficiente', () => {
+  const { municipality } = example('insufficient', 'all', undefined, 'mortality');
+  const html = page(municipality).split('data-indicator="mortality"')[1].split('</article>')[0];
+  assert.match(readable(html), /Dado insuficientePoucos óbitos aqui/);
+});
+
+test('an exam row without data says so closed, and open keeps the state trend and the Ação', () => {
+  // Every municipality has a published value of Papanicolau, its own or of the region.
+  const { municipality } = example('insufficient', 'all', undefined, 'mammography');
+  const { line, body } = row(municipality, 'all', 'mammography', 'deteccao');
+  assert.equal(line, 'Mamografia, 50 a 69 anos Dado insuficiente');
+  assert.match(readable(body), /Dado insuficiente\. Poucos exames aqui e na região para calcular o indicador\. Isso é comum em municípios pequenos\./);
+  assert.match(body, /Tendência no seu estado: /);
+  assert.match(body, /Converse na UBS/);
+  assert.doesNotMatch(body, /<meter|<svg|Ver a evolução/);
+});
+
+test('the exam rows of regional data name the region before the number', () => {
+  for (const indicator of ['mammography', 'cytopathology']) {
+    const { municipality, entry } = example('immediate_region', 'all', undefined, indicator);
+    const { line, body } = row(municipality, 'all', indicator, 'deteccao');
+    assert.match(line, /anos (menos de |quase )?\d+(,\d)?% Dado da região · /);
+    const text = readable(body);
+    const notice = `Poucos exames no seu município. Este dado é de toda a região de ${listing.immediate_regions[municipality.immediate_region]}.`;
+    assert.ok(text.includes(notice));
+    assert.ok(text.indexOf(notice) < text.indexOf('Foram feit'), `${indicator}: ${entry.value}`);
+  }
+});
+
+test('Detecção precoce has a row for each type without an Indicador, with the reason once', () => {
+  const municipality = listing.municipalities.find(m => m.code === '260600');
+  const axis = page(municipality).split('id="deteccao"')[1].split('id="prevencao"')[0];
+  const subjects = html => [...html.matchAll(/data-profile-row="([^"]+)"/g)].map(match => match[1]);
+  const REASON = /não há rastreamento organizado com indicador aberto/g;
+  const type = cancerType => ofType(municipality, 'deteccao', cancerType).split('data-cancer-type=')[0].split('class="axis-notice"')[0];
+  assert.equal(axis.split('Informação geral. A equipe de saúde orienta o cuidado indicado para você.').length, 2, 'the notice appears once');
+  assert.deepEqual(subjects(type('all')), ['mammography', 'cytopathology', 'guidance-prostate', 'guidance-lung', 'guidance-colorectal']);
+  assert.equal(type('all').match(REASON).length, 1);
+  assert.equal((type('all').match(/<details class="subject-row"[^>]* open/g) ?? []).length, 1);
+  const labels = { prostate: 'Próstata', lung: 'Pulmão', colorectal: 'Colorretal' };
+  for (const [cancerType, label] of Object.entries(labels)) {
+    const subject = `guidance-${cancerType}`;
+    assert.equal(row(municipality, 'all', subject, 'deteccao').line, `${label} Sem indicador Veja a orientação`);
+    assert.deepEqual(subjects(type(cancerType)), [subject]);
+    const own = row(municipality, cancerType, subject, 'deteccao').body;
+    assert.equal(own.match(REASON).length, 1);
+    assert.match(own, /<h4>Conheça os sinais/);
+    assert.match(own, /Saiba mais/);
+    assert.match(type(cancerType), /<details class="subject-row"[^>]* open/);
+    assert.doesNotMatch(own, /precisam de avaliação|FIT\) pesquisa|Pessoas que procuram/, 'the details wait for the editorial review');
+  }
+});
 
 test('the band C and prostate caveats are in sight before the Ação, and prostate has no status bar', () => {
   const { municipality } = example('municipality', 'all', 'C');
@@ -278,16 +329,15 @@ test('methodology documents all nine steps and links from the cards resolve', ()
   for (const term of ['quasi-Poisson', 'TRATAMENTO', 'Região imediata', 'TabNet', manifest.pipeline_version]) assert.ok(html.includes(term));
 });
 
-test('cervical screening card always explains the frozen series and retains the approved action', () => {
+test('the Papanicolau row always explains the frozen series and retains the approved action', () => {
   const municipality = listing.municipalities.find(m => m.code === '261160');
-  const html = page(municipality).split('aria-label="Citopatológicos — 25–64 anos"')[1].split('</article>')[0];
-  assert.match(html, /Série encerrada em 2025 pela mudança no rastreamento/);
-  assert.match(html, /Menos Papanicolaus não quer dizer menos cuidado/);
+  const html = row(municipality, 'all', 'cytopathology', 'deteccao').body;
+  assert.match(html.split('<details')[0], /Série encerrada em 2025 pela mudança no rastreamento\./, 'in sight');
+  assert.match(html.split('<details')[0], /Menos Papanicolaus não quer dizer menos cuidado/, 'in sight');
   assert.match(html, /Confira na UBS se seu exame está em dia/);
   assert.match(html, /disponibilidade do teste de HPV ou do Papanicolau/);
   const action = html.split('aria-label="Ação"')[1];
   assert.match(action, /A partir de 2025 o SUS está trocando o Papanicolau pelo teste de DNA-HPV/);
-  assert.match(html, /Informação geral\. A equipe de saúde orienta o cuidado indicado para você/);
   assert.match(html, /\/metodologia\/#citopatologico/);
   assert.doesNotMatch(html, /após dois exames normais anuais consecutivos/);
   const methodology = readFileSync(new URL('../../dist/metodologia/index.html', import.meta.url), 'utf8');
@@ -299,9 +349,9 @@ test('published cytopathology covers the mesh in both cancer selections and rend
   const profile = JSON.parse(readFileSync(new URL('../../public/dados/profiles/PE.json', import.meta.url)));
   const data = profile.indicators.cytopathology.all;
   const entry = data.municipalities[municipality.code];
-  const html = page(municipality).split('aria-label="Citopatológicos — 25–64 anos"')[1].split('</article>')[0];
-  assert.ok(readable(html).includes(`Dos exames de colo do útero esperados, quantos foram feitos?Foram feitos ${Math.round(entry.value * 100)}% dos exames esperados.`));
-  assert.match(html, /Referência: razão 1 — meta/);
+  const html = row(municipality, 'all', 'cytopathology', 'deteccao').body;
+  assert.ok(readable(html).includes(`Foram feitos ${Math.round(entry.value * 100)}% dos exames esperados.`));
+  assert.match(html, /Referência: 100% dos exames esperados — meta\./);
   assert.match(html, /um terço das mulheres de 25–64 anos/);
   assert.match(html, /<meter[^>]+max="1"/);
   assert.match(html, /Período dos dados: 2016–2025/);

@@ -177,6 +177,50 @@ test('Garanhuns: the Acesso shows three rows with the first open, one at a time,
   } finally { await page.close(); }
 });
 
+test('Garanhuns: the Detecção shows a row per exam and per type without an Indicador, within half its former height', async () => {
+  const page = await openPanel('/municipio/260600-garanhuns/', PHONE);
+  try {
+    await toggle(page).click();
+    await page.locator('#deteccao > summary').click();
+    const subjects = ['mammography', 'cytopathology', 'guidance-prostate', 'guidance-lung', 'guidance-colorectal'];
+    assert.deepEqual(await rows(page, 'deteccao').evaluateAll(all => all.map(({ dataset }) => dataset.profileRow)), subjects);
+    assert.deepEqual(await openSubjects(page, 'deteccao'), ['mammography'], 'the first opens when the map shows another Eixo');
+    assert.match(await row(page, 'cytopathology').locator('summary').first().innerText(), /^Papanicolau, 25 a 64 anos\s+54%\s+50% até a meta ·\s+Sem direção clara$/);
+    for (const subject of subjects) {
+      if (subject !== 'mammography') await row(page, subject).locator('summary').first().click();
+      assert.deepEqual(await openSubjects(page, 'deteccao'), [subject]);
+      const text = await page.locator('#deteccao').innerText();
+      assert.equal(text.split(NOTICE).length, 2, 'the notice appears once');
+      assert.equal(text.split('não há rastreamento organizado').length, 2, 'the reason appears once');
+      const { height } = await box(page, '#deteccao');
+      assert.ok(height <= 1990, `${subject}: ${height}px`);
+    }
+  } finally { await page.close(); }
+});
+
+test('the Papanicolau opens when it is on the map, and a type without an Indicador opens its orientation', async () => {
+  const page = await openPanel(`${RECIFE}?indicador=cytopathology`, PHONE);
+  try {
+    await toggle(page).click();
+    assert.deepEqual(await openSubjects(page, 'deteccao'), ['cytopathology']);
+    const exam = await row(page, 'cytopathology').innerText();
+    assert.match(exam, /Série encerrada em 2025 pela mudança no rastreamento/);
+    assert.doesNotMatch(exam, /Foram feitos|Situação:/, 'the block above says it');
+    await row(page, 'mammography').locator('summary').first().click();
+    const mammography = row(page, 'mammography');
+    assert.doesNotMatch(await mammography.innerText(), /50 a 74 anos/);
+    await mammography.getByText('Entenda este número', { exact: true }).click();
+    assert.match(await mammography.innerText(), /entre 50 e 69 anos .* 50 a 74 anos/);
+    for (const type of ['prostate', 'lung', 'colorectal']) {
+      await page.locator('[data-panel-cancer-type]').selectOption(type);
+      await page.waitForFunction(value => new URL(location.href).searchParams.get('tipo') === value, type);
+      if (await page.locator('#deteccao').getAttribute('open') === null) await page.locator('#deteccao > summary').click();
+      assert.deepEqual(await openSubjects(page, 'deteccao'), [`guidance-${type}`]);
+      assert.match(await row(page, `guidance-${type}`).innerText(), /Este eixo não tem indicador para este tipo[\s\S]*Conheça os sinais/);
+    }
+  } finally { await page.close(); }
+});
+
 test('the open row of the Indicador on the map leaves the phrase and the classes to the block above', async () => {
   const page = await openPanel(BALSAS, PHONE);
   try {
@@ -362,7 +406,11 @@ test('every card follows the order of the decision: result, Action, series, then
     assertOrder(await card('[data-indicator="within_60_days"]'), [/Tratamento em até 60 dias/, /dos casos começaram/, /Situação:/, /Referência/, /Tendência \d{4}/, /Conheça seus direitos/, /Ver a evolução/, /Entenda este número/], '60 dias');
     await page.locator('[data-profile-row="treatment_flow"] > summary').first().click();
     assertOrder(await card('[data-profile-row="treatment_flow"]'), [/Onde os moradores daqui começam o tratamento\?/, /\([A-Z]{2}\)/, /Outros municípios/, /2022–2024/, /sem contar cirurgias\. Não é indicação de onde se tratar/, /Vai se tratar em outra cidade\?/, /Entenda este número/], 'treatment flow');
-    for (const indicator of ['mammography', 'cytopathology']) assertOrder(await card(`[data-indicator="${indicator}"]`), [/Situação em/, /Referência/, /Tendência \d{4}/, /Saiba mais/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], indicator);
+    await page.locator('[data-profile-row="cytopathology"] > summary').first().click();
+    assertOrder(await card('[data-indicator="mammography"]'), [/Mamografia, 50 a 69 anos/, /Foram feitas/, /Situação:/, /Referência/, /Tendência \d{4}/, /Converse na UBS/, /Saiba mais/, /Ver a evolução/, /Entenda este número/], 'mammography');
+    assertOrder(await card('[data-indicator="cytopathology"]'), [/Papanicolau, 25 a 64 anos/, /Foram feitos/, /Situação:/, /Referência/, /Tendência \d{4}/, /Série encerrada em 2025/, /Confira na UBS/, /Saiba mais/, /Ver a evolução/, /Entenda este número/], 'Papanicolau');
+    await page.locator('[data-profile-row="guidance-prostate"] > summary').first().click();
+    assertOrder(await card('[data-profile-row="guidance-prostate"]'), [/Próstata/, /Conheça os sinais/, /Saiba mais/], 'guidance');
     assertOrder(await card('[data-indicator="hpv"]'), [/Cobertura da vacina HPV/, /Situação em/, /Referência/, /Tendência: Série curta/, /Saiba mais/, /Série \d{4}/, /Como calculamos/], 'HPV');
     assertOrder(await card('[data-indicator="mortality"]'), [/Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], 'mortality');
     assertOrder(await card('article[aria-label="Tabagismo na capital"]'), [/capital do seu estado/, /Situação em/, /Referência/, /Tendência/, /Saiba mais/, /Série \d{4}/, /O que é este número/, /Como calculamos/], 'smoking');

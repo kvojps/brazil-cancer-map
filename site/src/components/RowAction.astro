@@ -3,6 +3,8 @@
 interface Props {
   action: {
     title: string; summary: string; version: string;
+    /** What is changing in the care itself, in sight with the summary. */
+    transition?: string;
     details?: string[]; audience?: string; criteria?: string; exceptions?: string;
     sources?: { title: string; url: string }[];
     reviewedVersion: string | null; reviewedAt: string | null; reviewer: string | null;
@@ -15,6 +17,7 @@ const reviewed = action.reviewedVersion === action.version && action.reviewer &&
 const details = rights ? action.details ?? [] : reviewed ? [action.audience, action.criteria, action.exceptions, ...action.details ?? []].filter(Boolean) : [];
 ---
 <section class="card-action" role="group" aria-label="Ação"><h4>{action.title}</h4><p>{action.summary}</p>
+  {action.transition && <p>{action.transition}</p>}
   {action.sources && <details class="row-details"><summary>Saiba mais</summary>
     {details.map(text => <p>{text}</p>)}
     <slot />
