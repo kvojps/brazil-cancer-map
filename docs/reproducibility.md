@@ -225,20 +225,22 @@ checked = differences = 0
 for path in sorted((contract / "treatment_flow").glob("*.json")):
     flow = json.loads(path.read_text())
     first, last = flow["period"]["value_years"]
-    own, regional, travels = {}, {}, {}
+    own, regional = {}, {}
+    own_travels, regional_travels = {}, {}
     for residence, destination, cases in duckdb.execute(
             """SELECT residence, destination, sum(cases) FROM read_parquet(?)
                WHERE cancer_type = ? AND year BETWEEN ? AND ? GROUP BY ALL""",
             [str(state / "painel/treatment_flows.parquet"), path.stem, first, last]).fetchall():
         if residence in region:
-            for group, origin in ((own, residence), (regional, region[residence])):
+            for group, travels, origin in ((own, own_travels, residence),
+                                           (regional, regional_travels, region[residence])):
                 counts = group.setdefault(origin, {})
                 counts[destination] = counts.get(destination, 0) + cases
                 if centers:
                     travels.setdefault(origin, []).append((kilometres(residence, destination), cases))
-    published = [(code, own[code], m) for code, m in flow["municipalities"].items() if "destinations" in m]
-    published += [(code, regional[code], r) for code, r in flow["immediate_regions"].items()]
-    for origin, counts, entry in published:
+    published = [(own[code], own_travels.get(code), m) for code, m in flow["municipalities"].items() if "destinations" in m]
+    published += [(regional[code], regional_travels.get(code), r) for code, r in flow["immediate_regions"].items()]
+    for counts, travels, entry in published:
         total = sum(counts.values())
         named = {d["municipality"]: d["percent"] for d in entry["destinations"]}
         rest = sum(cases for code, cases in counts.items() if code not in named)
@@ -250,7 +252,7 @@ for path in sorted((contract / "treatment_flow").glob("*.json")):
         else:
             ok = ok and others == ({"less_than": 100 * rest // total + 1} if rest else {})
         if "typical_distance_km" in entry:
-            typical = median(travels[origin])
+            typical = median(travels)
             band = ("up_to_50" if typical <= 50 else "from_50_to_100" if typical <= 100
                     else "from_100_to_200" if typical <= 200 else "over_200")
             ok = ok and abs(entry["typical_distance_km"] - typical) <= 0.001 and entry["distance_band"] == band
