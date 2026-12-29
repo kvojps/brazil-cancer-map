@@ -445,6 +445,15 @@ test('estimated cases say they are of the UF even closed, and open add the capit
   assert.match(df.sight, /Brasília: os números são os do Distrito Federal/);
 });
 
+test('both rows of Panorama explain the definition of "Todos os cânceres" only in that selection', () => {
+  const municipality = listing.municipalities.find(m => m.code === '261160');
+  for (const subject of ['mortality', 'estimated_cases']) {
+    const explained = cancerType => readable(panoramaRow(municipality, cancerType, subject).body.split('Entenda este número')[1]);
+    assert.match(explained('all'), /não reúne exatamente os mesmos tipos em todos os eixos/, subject);
+    assert.doesNotMatch(explained('breast'), /não reúne exatamente os mesmos tipos/, subject);
+  }
+});
+
 test('Panorama opens the mortality of each type and says the notice of the Ações once', () => {
   const axis = page(listing.municipalities.find(m => m.code === '261160')).split('id="panorama"')[1];
   assert.equal(axis.split('Informação geral. A equipe de saúde orienta o cuidado indicado para você.').length, 2);

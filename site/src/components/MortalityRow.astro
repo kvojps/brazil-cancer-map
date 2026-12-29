@@ -63,7 +63,7 @@ const nationalTrend = data && (data.national_trend ? TREND_LABELS[data.national_
       <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{point.value === null && cancerType === 'cervix' ? ADJUSTMENT_LABEL : formatIndicatorValue(INDICATOR, point.value)}</td></tr>)}</tbody>
     </table>
   </RowEvolution>}
-  {published ? <RowExplanation title={INDICATORS[INDICATOR]!.name} period={published.data.period} source={published.data.source} updatedAt={updatedAt} methodology="mortalidade">
+  {published ? <RowExplanation title={INDICATORS[INDICATOR]!.name} cancerType={cancerType} period={published.data.period} source={published.data.source} updatedAt={updatedAt} methodology="mortalidade">
     {published.entry.trend && <p>{TREND_LABELS[published.entry.trend]}: {trendDescriptions(INDICATORS[INDICATOR]!)[published.entry.trend]}</p>}
     {published.shown.adjustment && <p>{ADJUSTMENT_LABEL}: faltam registros de colo e corpo do útero para estimar a proporção estadual e nacional em pelo menos um ano e faixa etária.</p>}
     {GOALS[cancerType] && <p>{GOALS[cancerType]}</p>}
