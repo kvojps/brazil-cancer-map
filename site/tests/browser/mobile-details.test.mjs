@@ -96,7 +96,7 @@ test('Forward restores the details reading axis and internal position after clos
     await page.goto(base + RECIFE + '?visualizacao=lista');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
     await page.locator('#prevencao > summary').click();
-    await page.locator('#prevencao [data-cancer-type="all"] .card-action').last().scrollIntoViewIfNeeded();
+    await page.locator('#prevencao [data-cancer-type="all"] [data-profile-row][open] .card-action').scrollIntoViewIfNeeded();
     const reading = await page.locator('.panel-reading').evaluate(el => el.scrollTop);
     assert.ok(reading > 100);
     const previous = page.url();

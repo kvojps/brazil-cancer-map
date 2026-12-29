@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flowLine, nearbyServices, servicesLine } from '../../src/profile/access-rows.ts';
+import { smokingLine } from '../../src/profile/prevention-rows.ts';
 import { indicatorLine } from '../../src/profile/row-line.ts';
 import { presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
 
@@ -82,4 +83,23 @@ test('the closed row of Onde se tratar says the nearest service and its distance
   assert.deepEqual(servicesLine(services([['1706'], 0]), '260600'), { figure: 'No seu município', notes: [{ text: 'SERVICO 0' }] });
   assert.deepEqual(servicesLine(services([['1706'], 82.2]), '260600'), { figure: '82 km', notes: [{ text: 'SERVICO 0' }] });
   assert.deepEqual(servicesLine(undefined, '260600'), { figure: 'Lista indisponível', notes: [] });
+});
+
+const smoking = { capital_name: 'Recife', value: 10.38, status: 'above_reference', trend: { trend_class: 'no_clear_direction', first_year: 2015, last_year: 2024 } };
+
+test('the closed row of smoking names the capital before its classes, and above the goal takes no class color', () => {
+  const line = smokingLine(smoking);
+  assert.equal(line.figure, '10,4%');
+  assert.deepEqual(texts(line), ['Recife', 'Acima da meta', 'Sem direção clara']);
+  assert.equal(line.notes[1].swatch, 'var(--soft)');
+  assert.deepEqual(texts(smokingLine({ ...smoking, value: 5.84, status: 'reached' })), ['Recife', 'Atingiu a meta', 'Sem direção clara']);
+  assert.deepEqual(texts(smokingLine({ ...smoking, trend: null })), ['Recife', 'Acima da meta', 'Dado insuficiente']);
+});
+
+test('the closed row of the HPV has the Situação and says the series is short', () => {
+  const data = { period: { first_year: 2020, last_year: 2026, latest: 2025, trend: [], provisional: [2026] }, has_status: true, reference: { value: 90, label: 'meta para 2030' } };
+  const entry = { origin: 'municipality', value: 73.47, trend: null, status: 'from_50_to_reference', status_note: null, without_treatment_info: null, quality_band: null };
+  const line = indicatorLine('hpv', data, entry);
+  assert.equal(line.figure, '73%');
+  assert.deepEqual(texts(line), ['50% até a meta', 'Série curta, ainda sem direção']);
 });

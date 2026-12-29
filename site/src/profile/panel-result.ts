@@ -1,11 +1,12 @@
 import {
   CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, NO_STATUS_NOTE, QUALITY_WARNING,
-  SMOKING_STATUS_LABELS, statusSwatch, TREND_LABELS, trendSwatch, valuePeriodText,
-  type ClassMode, type MunicipalityIndicator, type MunicipalityListing,
+  TREND_LABELS, valuePeriodText,
+  type MunicipalityIndicator, type MunicipalityListing,
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
-import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
+import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
 import { TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
+import { smokingReadings } from './prevention-rows.ts';
 import type { UfProfile } from './profile.ts';
 
 type Place = MunicipalityListing['municipalities'][number];
@@ -46,7 +47,6 @@ interface IndicatorData extends SharedData { municipalities: Record<string, Muni
 type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 
 const TREATMENT = 'within_60_days';
-const UNAVAILABLE_LABEL = 'Sem dado neste recorte';
 const EMPTY = {
   notice: null, question: null, phrase: null, destinations: [], headline: null, readings: [], explanation: null, note: null,
   basis: null, withoutInformation: null, warning: null, caveat: null,
@@ -144,16 +144,10 @@ function indicatorLine(place: Place, profile: UfProfile, state: MapState, indica
 function smokingLine(profile: UfProfile, state: MapState): AxisResultLine[] {
   const data = profile.indicators.smoking?.[state.cancerType];
   if (!data) return [];
-  const trend = data.trend?.trend_class ?? 'insufficient';
-  const classes: Record<ClassMode, { text: string; swatch: string }> = {
-    // Above the goal is none of the percentage classes, so it takes none of their colors.
-    status: { text: SMOKING_STATUS_LABELS[data.status], swatch: data.status === 'reached' ? statusSwatch('reached') : NO_CLASS_SWATCH },
-    trend: { text: TREND_LABELS[trend], swatch: trendSwatch(trend) },
-  };
-  const { text, swatch } = classes[state.mode === 'treatment_flow' ? 'status' : state.mode];
+  const { label, swatch } = smokingReadings(data)[state.mode === 'treatment_flow' ? 'status' : state.mode];
   return [{
     label: 'Fumantes na capital',
-    text: `${formatPercent(data.value)} · ${text}`,
+    text: `${formatPercent(data.value)} · ${label}`,
     swatch,
     current: false,
   }];

@@ -1,0 +1,19 @@
+---
+import RowAction from './RowAction.astro';
+import SubjectRow from './SubjectRow.astro';
+import type { earlyDetectionActions } from '../content/actions';
+import { CANCER_TYPES } from '../map/indicator-layer';
+/** The row of a cancer type without an Indicador in the Eixo: its orientation. */
+interface Props {
+  cancerType: keyof typeof CANCER_TYPES;
+  action: typeof earlyDetectionActions.prostate;
+  /** Why there is no Indicador; left out where the Eixo says it once for all its types. */
+  reason?: string;
+  open?: boolean;
+}
+const { cancerType, action, reason, open } = Astro.props;
+---
+<SubjectRow subject={`guidance-${cancerType}`} title={CANCER_TYPES[cancerType]} line={{ figure: 'Sem indicador', notes: [{ text: 'Veja a orientação' }] }} open={open}>
+  {reason && <p>{reason}</p>}
+  <RowAction action={action} />
+</SubjectRow>
