@@ -17,7 +17,7 @@ import {
   type Period,
 } from "../map/indicator-layer";
 import { legendTitle } from "../map/legend";
-import { DISTANCE_LABELS, DISTANCE_STATES, distanceSwatch } from "../map/treatment-flow";
+import { DIMMED_COLOR, DISTANCE_LABELS, DISTANCE_STATES, distanceSwatch } from "../map/treatment-flow";
 
 interface Props {
   indicator: string;
@@ -72,6 +72,9 @@ const qualityPeriod = qualityPeriodText(period);
       {DISTANCE_STATES.map((state) => (
         <li><span class="swatch" style={`background: ${distanceSwatch(state)}`} aria-hidden="true" />{DISTANCE_LABELS[state]}</li>
       ))}
+    </ul>
+    <ul data-filter-legend hidden>
+      <li><span class="swatch" style={`background: ${DIMMED_COLOR}`} aria-hidden="true" /><span>Não atende aos filtros. O ponto de serviço desses municípios também fica mais claro. A faixa filtrada é a do Tipo de câncer escolhido.</span></li>
     </ul>
     <ul data-service-legend hidden>
       <li><FlowSwatch kind="service" /><span>Município com serviço habilitado (CNES) para quimioterapia, radioterapia ou as duas, em qualquer Tipo de câncer. Não garante vaga: a regulação define o serviço.</span></li>

@@ -1,4 +1,5 @@
 import { homeMapContainer, onHomeAddressChange } from '../map/address.ts';
+import { readFilters, writeFilters } from '../map/displacement-filters.ts';
 import { readMapState, writeMapState } from '../map/map-state.ts';
 import { readTheme } from './theme-url.ts';
 
@@ -14,7 +15,7 @@ export function navigationUrl(destination: URL, current: URL): URL {
   result.searchParams.delete('visualizacao');
   if (current.searchParams.get('visualizacao') === 'lista') result.searchParams.set('visualizacao', 'lista');
   for (const key of ['indicador', 'tipo', 'modo']) result.searchParams.delete(key);
-  result.search = writeMapState({ ...state, cancerType }, result.searchParams).toString();
+  result.search = writeFilters(readFilters(current.searchParams, state.mode), state.mode, writeMapState({ ...state, cancerType }, result.searchParams)).toString();
   result.searchParams.delete('municipio');
   const indexDestination = result.hash === '#municipality-index-heading' || result.hash.startsWith('#municipalities-');
   if (['/', '/metodologia/', '/municipios/'].includes(result.pathname) && !indexDestination) {

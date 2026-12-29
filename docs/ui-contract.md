@@ -63,6 +63,7 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Deslocamento: 50 a 100 km | `#f79f6c` | `#8b4b24` |
 | Deslocamento: 100 a 200 km | `#bd5700` | `#db804a` |
 | Deslocamento: Mais de 200 km | `#5f2901` | `#ffd8c3` |
+| Deslocamento: Não atende aos filtros | `#e4ecf4` | `#35414d` |
 | Setas e anéis do Fluxo de tratamento | `#374151` | `#dfe3e8` |
 | Contorno das setas e dos anéis | `#fff` | `#12171d` |
 | Ponto de serviço habilitado | `#0b4f8a` | `#7cc0ff` |
@@ -91,6 +92,14 @@ As faixas do Deslocamento são quatro tons de um só matiz, perto de 50° em
 OKLCH. Ficam a pelo menos 8 entre si, do âmbar de “piorando” e do amarelo de
 “menos de 25%”, e a pelo menos 6 de Dado insuficiente, que tem pontos. Esta leitura não tem hachura: a
 ressalva da Faixa C vem em texto.
+
+O município que não atende aos filtros troca a cor da faixa por um só tom
+neutro e azulado, sem os pontos de Dado insuficiente, e mantém as divisas. O
+tom fica a pelo menos 8 de todas as faixas. Um véu transparente não serve: sob
+ele, uma faixa escura passa por outra mais clara (de “100 a 200 km” para “Até
+50 km”, distância de 1 a 3). O ponto de serviço desse município fica com 35%
+de opacidade. O tom vale por município, mesmo dentro de um território unido, e
+a legenda ganha “Não atende aos filtros” enquanto houver filtro aplicado.
 
 Cada município com serviço habilitado tem um ponto azul com contorno de 1 px,
 de 2,4 px de raio no Brasil inteiro a 7 px de perto. Em cada faixa, o ponto ou
@@ -141,6 +150,13 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
   a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Deslocamento para tratamento”, mostra a pergunta, o período, as quatro faixas, Dado insuficiente e o ponto “Serviço habilitado”, sem Faixa C, e a frase da linha reta fica no ⓘ, que com seleção explica também as setas. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
+- Em “Deslocamento para tratamento”, a mesma folha traz, depois dos três
+  seletores, as quatro faixas em caixas de seleção com a cor do mapa, a UF e
+  “Sem serviço habilitado a até 50 km”, com alvos de 44 px. A folha continua com
+  até 50% da altura e rola por dentro. “Limpar filtros” aparece ao lado de “Ver
+  mapa”, sempre à vista, quando há filtro. O botão Filtros, que fica acima da
+  folha, mostra quantos municípios atendem. Com zero, a mensagem e “Limpar
+  filtros” aparecem também sobre o mapa, no lugar da legenda, e acima da Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
   visível ao fechar. Estado da consulta e histórico seguem a
@@ -160,6 +176,11 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   em uma linha a partir de 1280 px, com seletores de 40 px e Mapa/Lista à
   direita. De 768 a 1023 px, o cabeçalho usa menu e os filtros têm duas linhas.
   “Panorama territorial” e o nome do Indicador ficam disponíveis a leitores de tela.
+- Em “Deslocamento para tratamento”, os filtros ocupam mais uma linha da barra,
+  uma só a 1280 px, e o mapa perde essa altura. O país inteiro, se ninguém moveu
+  o mapa, é enquadrado de novo. A quantidade de municípios que atendem e “Limpar
+  filtros” ficam sob a barra, no lugar das ressalvas, e não mudam o tamanho do
+  mapa; na Lista, entram no fluxo.
 - O mapa tem 653 px de altura a 1280 × 800 e 753 px a 1440 × 900, com ou
   sem JavaScript. Selecionar um município reduz apenas a largura do mapa.
 - Legenda no canto inferior esquerdo, com período, classes, acesso à
@@ -303,6 +324,17 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   insuficiente” e “—”, e mantém o serviço mais próximo. A ordem continua por UF e
   nome, nunca por distância. Sem o documento de serviços, a coluna dele não aparece.
   O aviso de poucas regiões com dado aparece só no Mapa.
+- **Filtros do Deslocamento:** a faixa filtrada é a do Tipo de câncer escolhido,
+  a que pinta o mapa. Um município com Dado insuficiente nesse tipo não atende a
+  nenhuma faixa, mesmo que a linha dele mostre “Todos os cânceres”, mas pode
+  atender à UF e ao serviço. O Mapa e a Lista mostram sempre o mesmo número. A
+  Lista tira as linhas que não atendem. A UF dela é a mesma dos filtros: no
+  celular os dois seletores andam juntos e, a partir de 768 px, fica só o da
+  barra. A frase “N municípios atendem aos filtros” é anunciada por uma única
+  região de status, com a folha aberta ou fechada. Depois de limpar, o foco vai
+  para a primeira faixa ou, com a folha fechada, para Filtros. Sem o documento de
+  serviços, a caixa do serviço fica desabilitada e desmarcada, com
+  “Indisponível: os serviços habilitados não foram carregados.”
 - A barra mantém UF e contagem, com período da Tendência ou Referência e
   ano do valor à vista. “Como ler esta lista” reúne as notas e a Faixa C.
   No celular, a rolagem é interna e permite alcançar a última linha e

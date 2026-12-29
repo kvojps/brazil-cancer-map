@@ -46,7 +46,7 @@ import { roomyPaddings, type Padding } from "./framing";
 import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
 import { createTerritories, type MeshTopology, type Origins, type Point, type Territories } from "./territories";
 import {
-  DISTANCE_BAND_NAME, DISTANCE_COLORS, DISTANCE_LABELS, distanceState, mainDestinations, presentTreatmentFlow, type FlowDocuments,
+  DIMMED_COLOR, DISTANCE_BAND_NAME, DISTANCE_COLORS, DISTANCE_LABELS, distanceState, mainDestinations, presentTreatmentFlow, type FlowDocuments,
 } from "./treatment-flow";
 import { presentDisplacement, type DisplacementDocuments, type NearestServices } from "./nearest-service";
 import { drawTreatmentFlow } from "./treatment-flow-arrows";
@@ -56,6 +56,10 @@ import { mountFlowPaint } from "./treatment-flow-map";
 const meshes = new WeakMap<MapLibreMap, GeoJSON.FeatureCollection>();
 const meshTerritories = new WeakMap<MapLibreMap, Territories>();
 const selectionPoints = new WeakMap<MapLibreMap, { code: string; point: LngLat }>();
+
+/** Where the country was last fitted on a desktop, to tell whether the map still shows it as it was. */
+const countryViews = new WeakMap<MapLibreMap, { center: LngLat; zoom: number }>();
+const rememberCountry = (map: MapLibreMap) => { countryViews.set(map, { center: map.getCenter(), zoom: map.getZoom() }); };
 
 const NO_TERRITORY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -102,15 +106,15 @@ const statusFill = (): ExpressionSpecification => [
   themeColor(STATUS_COLORS.insufficient),
 ];
 
-/** The band of the typical distance, in the Deslocamento para tratamento. */
-const distanceFill = (): ExpressionSpecification => [
+/** The band of the typical distance, in the Deslocamento para tratamento, or the one tone of the municipalities left out by its filters. */
+const distanceFill = (): ExpressionSpecification => ["case", ["boolean", ["feature-state", "dimmed"], false], themeColor(DIMMED_COLOR), [
   "match", ["coalesce", ["feature-state", "distance"], "insufficient"],
   "up_to_50", themeColor(DISTANCE_COLORS.up_to_50),
   "from_50_to_100", themeColor(DISTANCE_COLORS.from_50_to_100),
   "from_100_to_200", themeColor(DISTANCE_COLORS.from_100_to_200),
   "over_200", themeColor(DISTANCE_COLORS.over_200),
   themeColor(DISTANCE_COLORS.insufficient),
-];
+]];
 
 /** The fill of the municipalities in each reading with classes. */
 const MODE_FILLS: Record<ClassMode, () => ExpressionSpecification> = { trend: trendFill, status: statusFill };
@@ -161,6 +165,8 @@ export async function mountMunicipalityMap(
     pitchWithRotate: false,
   });
   try {
+    rememberCountry(map);
+    keepCountryInHeight(map);
     map.touchZoomRotate.disableRotation();
     map.addControl(new NavigationControl({ showCompass: false }));
     map.addControl(
@@ -246,6 +252,8 @@ export interface IndicatorPaint {
   showFlow(documents: FlowDocuments | undefined, selection?: string): void;
   /** Marks the municipalities with a qualified service; none without their document. */
   showServices(services: NearestServices | undefined): void;
+  /** Dims every municipality but the ones that match the filters of the Deslocamento, one by one even inside a territory; none without a match list. */
+  showMatches(matches: Set<string> | undefined): void;
   /** What the map has to show of a municipality in the flow shown now: its origin and destinations, if it has any. */
   flowExtent(code: string): Point[] | undefined;
 }
@@ -273,6 +281,8 @@ export function mountIndicatorPaint(
   let currentMode: MapMode = "status";
   let currentFlow: FlowDocuments | undefined;
   let currentServices: NearestServices | undefined;
+  let currentMatches: Set<string> | undefined;
+  const isShown = (code: string) => !currentMatches || currentMatches.has(code);
   const places = new Map(listing.municipalities.map((m) => [m.code, m]));
   const names = Object.fromEntries(places);
   const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "26rem", className: 'municipality-tooltip' });
@@ -341,7 +351,7 @@ export function mountIndicatorPaint(
     const hatched: string[] = [];
     if (currentMode === "treatment_flow") {
       for (const code of Object.keys(currentFlow?.chosen.municipalities ?? {})) {
-        if (distanceState(currentFlow!.chosen, code) === "insufficient") insufficient.push(code);
+        if (isShown(code) && distanceState(currentFlow!.chosen, code) === "insufficient") insufficient.push(code);
       }
     } else for (const [code, entry] of Object.entries(current?.municipalities ?? {})) {
       if (stateIn(entry, currentMode) === "insufficient") insufficient.push(code);
@@ -383,8 +393,23 @@ export function mountIndicatorPaint(
     paintTextures();
     requestAnimationFrame(drawBoundaries);
   };
+  const showPoints = () => paintServices((currentServices?.municipalities_with_service ?? []).flatMap(code => {
+    const at = territories.municipalityPoint(code);
+    return at ? [{ at, dimmed: !isShown(code) }] : [];
+  }));
   return {
     show,
+    showMatches(matches) {
+      if (matches === currentMatches) return;
+      const before = currentMatches;
+      currentMatches = matches;
+      for (const { code } of listing.municipalities) {
+        const dimmed = !isShown(code);
+        if (dimmed !== !!(before && !before.has(code))) map.setFeatureState({ source: SOURCE_ID, id: code }, { dimmed });
+      }
+      paintTextures();
+      showPoints();
+    },
     showFlow(documents, selection) {
       if (!documents && !currentFlow) return;
       if (documents !== currentFlow) showBands(documents);
@@ -401,7 +426,7 @@ export function mountIndicatorPaint(
       if (services === currentServices) return;
       clearHover();
       currentServices = services;
-      paintServices((services?.municipalities_with_service ?? []).map(territories.municipalityPoint).filter(point => point !== undefined));
+      showPoints();
     },
     flowExtent: code => currentFlow && drawTreatmentFlow({ flows: currentFlow, points: territories, selection: code })?.extent,
   };
@@ -575,14 +600,17 @@ function addQualityHatch(map: MapLibreMap): void {
 /**
  * The points of the qualified services, over the fills and their boundaries and under every outline and arrow, for a
  * selection to stay on top. Clicks and the mouse belong to the fill, so a point never stands in their way.
+ * The point of a municipality left out by the filters fades with it.
  */
-function addServicePoints(map: MapLibreMap): (points: Point[]) => void {
+function addServicePoints(map: MapLibreMap): (points: { at: Point; dimmed: boolean }[]) => void {
+  const opacity: ExpressionSpecification = ["case", ["get", "dimmed"], .35, 1];
   map.addSource(SERVICE_SOURCE, { type: "geojson", data: NO_TERRITORY });
   map.addLayer({
     id: SERVICE_LAYER, type: "circle", source: SERVICE_SOURCE,
     paint: {
       "circle-color": themeColor(SERVICE_COLORS.point), "circle-stroke-color": themeColor(SERVICE_COLORS.edge),
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 2.4, 8, 7], "circle-stroke-width": 1,
+      "circle-opacity": opacity, "circle-stroke-opacity": opacity,
     },
   }, HOVER_CASING_LAYER);
   onThemeChange(map, () => {
@@ -590,7 +618,8 @@ function addServicePoints(map: MapLibreMap): (points: Point[]) => void {
     map.setPaintProperty(SERVICE_LAYER, "circle-stroke-color", themeColor(SERVICE_COLORS.edge));
   });
   return points => map.getSource<GeoJSONSource>(SERVICE_SOURCE)!.setData({
-    type: "Feature", properties: {}, geometry: { type: "MultiPoint", coordinates: points },
+    type: "FeatureCollection",
+    features: points.map(({ at, dimmed }) => ({ type: "Feature", properties: { dimmed }, geometry: { type: "Point", coordinates: at } })),
   });
 }
 
@@ -661,7 +690,30 @@ function frameCountry(map: MapLibreMap, overlays: MapOverlays): void {
 function resetCountry(map: MapLibreMap, overlays: MapOverlays): void {
   map.resize();
   if (isPhone()) frameCountry(map, overlays);
-  else map.fitBounds(BRAZIL_BOUNDS, { padding: 16, duration: 0 });
+  else fitCountry(map);
+}
+
+function fitCountry(map: MapLibreMap): void {
+  map.fitBounds(BRAZIL_BOUNDS, { padding: 16, duration: 0 });
+  rememberCountry(map);
+}
+
+/**
+ * The row of filters of the Deslocamento takes height from the map: a country nobody moved is fitted again, not cut.
+ * A change of width is another matter, as when the panel of a selection opens beside the map and the zoom must stay.
+ */
+function keepCountryInHeight(map: MapLibreMap): void {
+  const size = () => ({ width: map.getContainer().clientWidth, height: map.getContainer().clientHeight });
+  let last = size();
+  map.on('resize', () => {
+    const before = last;
+    last = size();
+    const country = countryViews.get(map);
+    if (isPhone() || !last.width || last.width !== before.width || last.height === before.height || !country) return;
+    const { lng, lat } = map.getCenter();
+    const still = Math.abs(lng - country.center.lng) < 1e-6 && Math.abs(lat - country.center.lat) < 1e-6 && Math.abs(map.getZoom() - country.zoom) < 1e-6;
+    if (still) fitCountry(map);
+  });
 }
 
 function municipalityBounds(map: MapLibreMap, code: string): LngLatBounds {

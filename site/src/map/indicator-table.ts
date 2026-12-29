@@ -70,13 +70,16 @@ const CLASS_COLUMNS = ["name", "uf", "trend", "status", "origin", "value", "note
 const TREATMENT_COLUMNS = new Set(["missing", "quality"]);
 const FLOW_COLUMNS = ["name", "uf", "origin", "distance-band", "value", "service", "volume", "destinations", "basis", "more"];
 
-/** What the rows show: the classes of a layer, or the Deslocamento, whose nearest services may be missing. */
-export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments };
+/** What the rows show: the classes of a layer, or the Deslocamento, whose nearest services may be missing,
+ * with the UF of its filters and the municipalities that match them, all of them when undefined. */
+export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments; uf: string; matches: Set<string> | undefined };
 
-/** Where the visitor was reading in the List. */
+/** Where the visitor was reading in the List. The UF is the one of the readings with classes: the Deslocamento keeps its own in the address. */
 export interface ListContext { uf: string; open: string[]; top: number }
 
 export interface IndicatorTable {
+  /** The UF chosen in the readings with classes. */
+  readonly uf: string;
   /** Shows a content, or no results while it loads. */
   show(content: ListContent | undefined): void;
   restoreReading(context: ListContext | undefined): void;
@@ -87,6 +90,7 @@ export interface IndicatorTable {
  * and name (never by value: the map is not a ranking). A UF filter keeps the
  * 5,570 rows navigable by keyboard. Returns how to fill it with a layer, called
  * again whenever the map switches layers or readings, and how to restore a reading context.
+ * In the Deslocamento the UF is one of the filters of the map: `chooseUf` is told of it.
  *
  * Below 640 px of its own width the table is laid out as rows that open. CSS then
  * drops the table semantics, so roles and column indexes are explicit: a closed
@@ -96,6 +100,7 @@ export function mountIndicatorTable(
   root: HTMLElement,
   listing: MunicipalityListing,
   address: Address<{ list: ListContext }>,
+  chooseUf: (uf: string) => void,
 ): IndicatorTable {
   const body = root.querySelector("tbody")!;
   const filter = root.querySelector<HTMLSelectElement>("select")!;
@@ -112,11 +117,12 @@ export function mountIndicatorTable(
 
   // By code, so a row stays open when the filters rebuild the rows.
   const open = new Set<string>();
+  let ownUf = '';
   const scroll = root.querySelector<HTMLElement>('.scroll')!;
   let lastTop = scroll.scrollTop;
   scroll.addEventListener('scroll', () => { if (!root.hidden) lastTop = scroll.scrollTop; }, { passive: true });
   let restoredTop: number | undefined;
-  address.registerContext('list', () => ({ uf: filter.value, open: [...open], top: root.hidden ? lastTop : scroll.scrollTop }));
+  address.registerContext('list', () => ({ uf: ownUf, open: [...open], top: root.hidden ? lastTop : scroll.scrollTop }));
   body.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-row-toggle]") : null;
     if (!button) return;
@@ -141,7 +147,9 @@ export function mountIndicatorTable(
     }
     const labels = Object.fromEntries(headers.map((th) => [th.dataset.column!, th.textContent ?? ""]));
     const columnIndex = Object.fromEntries(headers.filter((th) => !th.hidden).map((th) => [th.dataset.column!, th.getAttribute("aria-colindex")!]));
-    const listed = rows.filter((m) => !filter.value || m.uf === filter.value);
+    const listed = rows.filter('displacement' in content
+      ? ({ code }) => !content.matches || content.matches.has(code)
+      : ({ uf }) => !ownUf || uf === ownUf);
     body.replaceChildren(
       ...listed.map((m) => {
         const row = document.createElement("tr");
@@ -182,23 +190,36 @@ export function mountIndicatorTable(
         return row;
       }),
     );
-    count.textContent = `${listed.length.toLocaleString("pt-BR")} municípios`;
+    count.textContent = `${listed.length.toLocaleString("pt-BR")} ${listed.length === 1 && 'displacement' in content ? 'município' : 'municípios'}`;
     if (restoredTop !== undefined) {
       scroll.scrollTop = restoredTop;
       restoredTop = undefined;
     }
   };
-  filter.addEventListener("change", render);
-  new MutationObserver(render).observe(root, { attributes: true, attributeFilter: ['hidden'] });
+  // Back can change the filters, the open rows and the visualization at once: the rows are built a single time.
+  let scheduled = false;
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => { scheduled = false; render(); });
+  };
+  const ofFlow = () => !!current && 'displacement' in current;
+  filter.addEventListener("change", () => {
+    if (ofFlow()) return chooseUf(filter.value);
+    ownUf = filter.value;
+    render();
+  });
+  new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['hidden'] });
 
   const restoreReading = (context: ListContext | undefined) => {
     if (!context) return;
-    filter.value = context.uf;
+    ownUf = context.uf;
+    if (!ofFlow()) filter.value = ownUf;
     open.clear();
     for (const code of context.open) open.add(code);
     lastTop = restoredTop = context.top;
     // The home map applied the map state and the visualization first.
-    render();
+    schedule();
   };
   const text = (selector: string, value: string) => { root.querySelector(selector)!.textContent = value; };
   const showColumns = (columns: readonly string[]) => {
@@ -216,6 +237,10 @@ export function mountIndicatorTable(
       return;
     }
     const ofFlow = 'displacement' in content;
+    filter.value = 'displacement' in content ? content.uf : ownUf;
+    root.toggleAttribute('data-shared-uf', ofFlow);
+    // There the filters of the map announce the count.
+    count.setAttribute('aria-live', ofFlow ? 'off' : 'polite');
     const question = root.querySelector<HTMLElement>('.list-question')!;
     question.textContent = 'displacement' in content ? DISPLACEMENT_QUESTION : mapQuestion(content.layer.indicator, content.mode);
     question.hidden = !question.textContent;
@@ -227,7 +252,7 @@ export function mountIndicatorTable(
     text('caption', ofFlow ? 'Distância típica, faixa, serviço mais próximo e destinos por município' : 'Valores, classes e origem por município');
     if (ofFlow) showFlowTexts(content.displacement);
     else showClassTexts(content.layer, content.mode);
-    render();
+    schedule();
   };
   const showFlowTexts = ({ chosen: flow, services }: DisplacementDocuments) => {
     // Without its document the services have no column: an empty one would read as no service.
@@ -262,7 +287,7 @@ export function mountIndicatorTable(
       : "";
     root.querySelector(".status-note")!.textContent = `${noStatusNote(layer)} `;
   };
-  return { show, restoreReading };
+  return { get uf() { return ownUf; }, show, restoreReading };
 }
 
 /** Builds a cell with the index of its column; a column the content does not have gets none in the row. */

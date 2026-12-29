@@ -111,7 +111,12 @@ const period = manifest.indicators[indicator].all;
     /* In the list the message hangs below the bar of the UF, which wraps when the list is narrow. */
     .map-with-legend:has(:global(.indicator-table:not([hidden]))) .data-feedback { top: 7rem; }
     /* The arrows stay when the layer fails, and so does their notice: the message hangs below it. */
-    .home:has(:global(#indicator-caveat[data-map-only]:not([hidden]))) .data-feedback { top: 8rem; }
+    .home:has(:global(:is(#indicator-caveat[data-map-only], #filter-result):not([hidden]))) .data-feedback { top: 8rem; }
+    .home:has(:global(#indicator-caveat[data-map-only]:not([hidden]))):has(:global(#filter-result:not([hidden]))) .data-feedback { top: 13rem; }
+  }
+  /* Here the filters of the Deslocamento take two rows: with less map, the message stands beside the legend, not over it. */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .home:has(:global(.displacement-filters:not([hidden]))):has(#municipality-preview[hidden]) .data-feedback { left: auto; right: 1rem; max-width: calc(100% - 15.5rem); transform: none; }
   }
   @media (min-width: 1920px) {
     .home { --panel-width: 30rem; }
@@ -161,7 +166,7 @@ const period = manifest.indicators[indicator].all;
       .data-feedback p { margin: 0; }
       .data-feedback button { margin-top: .5rem; }
       /* Below the notice of the arrows, as on larger screens. In the list that notice is hidden. */
-      .home:has(:global(#indicator-caveat[data-map-only]:not([hidden]))):not(:has(:global(.indicator-table:not([hidden])))) .data-feedback { top: 15rem; }
+      .home:has(:global(:is(#indicator-caveat[data-map-only]:not([hidden]), #filter-result[data-empty]))):not(:has(:global(.indicator-table:not([hidden])))) .data-feedback { top: 15rem; }
       /* The sheet: edge to edge at the bottom, opening up to the notice, which always paints above it. */
       #municipality-preview[data-enhanced] { position: fixed; inset: auto 0 var(--dashboard-bottom, 0px); z-index: 25; max-height: calc(var(--dashboard-height, 100dvh) - var(--notice-height, 6rem)); overflow: auto; overscroll-behavior: contain; border-radius: var(--card-radius) var(--card-radius) 0 0; box-shadow: var(--card-shadow); }
       #municipality-preview[data-enhanced][data-collapsed] .panel-bar { position: static; top: 0; z-index: 2; }

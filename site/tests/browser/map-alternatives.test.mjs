@@ -562,3 +562,131 @@ test('the bands paint the map in both themes, and the arrows are only those of a
     assert.ok(await painted(page, SERVICE.dark, count => count < 20), 'nor points');
   } finally { await page.close(); }
 });
+
+test('the filters dim the map and shorten the List to the same count, without loading anything again', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const DIMMED = [0xe4, 0xec, 0xf4];
+  const LONGEST = [0x5f, 0x29, 0x01];
+  const SHORTEST = [0xf9, 0xcd, 0xb4];
+  try {
+    // Cervix: many rows of the List show the band of "Todos os cânceres", which the map never paints.
+    await page.goto(`${base}/?tipo=cervix&modo=fluxo&theme=light`);
+    await waitForData(page);
+    assert.ok(await painted(page, SHORTEST, count => count > 300));
+    assert.ok(await painted(page, DIMMED, count => count < 3000), 'nothing dimmed without a filter');
+    const requests = [];
+    page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
+    const length = await page.evaluate(() => history.length);
+    await page.locator('[data-filter-band]').last().focus();
+    await page.keyboard.press('Space');
+    await page.waitForURL(/faixa=mais-200/);
+    assert.ok(await painted(page, SHORTEST, count => count < 100), 'the other bands are dimmed');
+    assert.ok(await painted(page, LONGEST, count => count > 100), 'the band stays');
+    assert.ok(await painted(page, DIMMED, count => count > 30000), 'and the others are still there');
+    const shown = async () => Number((await page.locator('#filter-result').innerText()).match(/^([\d.]+) municípios? atende/)[1].replaceAll('.', ''));
+    for (const change of [
+      () => page.locator('[data-filter-band]').nth(2).check(),
+      () => page.locator('#filter-service').check(),
+      () => page.locator('#filter-uf').selectOption('MG'),
+    ]) {
+      await change();
+      const onMap = await shown();
+      assert.match(await page.locator('#filter-status').textContent(), new RegExp(`^${onMap.toLocaleString('pt-BR')} `));
+      await page.locator('[data-view="lista"]').click();
+      await page.waitForFunction(count => document.querySelector('.indicator-table tbody').children.length === count, onMap);
+      assert.equal(await shown(), onMap);
+      await page.locator('[data-view="mapa"]').click();
+    }
+    assert.equal(await page.evaluate(() => history.length), length + 10);
+    assert.deepEqual(requests, []);
+    // A selection that does not match stays, with its whole panel.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '261160' })));
+    await page.locator('.panel-result .flow-destinations').waitFor();
+    assert.match(new URL(page.url()).search, /faixa=100-200&faixa=mais-200&uf=MG&servico=sem-ate-50$/);
+    // Leaving the reading takes the filters away; Back brings them again.
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    assert.equal(new URL(page.url()).search, '?theme=light&tipo=cervix&modo=tendencia');
+    assert.equal(await page.locator('.displacement-filters').isVisible(), false);
+    assert.equal(await page.locator('#filter-result').isVisible(), false);
+    await page.goBack();
+    await page.locator('.displacement-filters').waitFor();
+    assert.equal(await page.locator('#filter-uf').inputValue(), 'MG');
+    assert.equal(await page.locator('#filter-service').isChecked(), true);
+  } finally { await page.close(); }
+});
+
+test('a municipality is dimmed on its own inside the territory it shares', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    const read = async file => (await page.request.get(`${base}/dados/${file}`)).json();
+    const flow = await read('treatment_flow/all.json');
+    const services = await read('nearest_services.json');
+    // A region whose municipalities share the data, with a service near some of them only.
+    const regions = Map.groupBy(Object.entries(flow.municipalities).filter(([, { origin }]) => origin === 'immediate_region'), ([, entry]) => entry.immediate_region);
+    const near = code => services.municipalities[code].up_to_50_km;
+    const mixed = [...regions.values()].find(all => all.some(([code]) => near(code)) && all.some(([code]) => !near(code)));
+    assert.ok(mixed, 'there is such a region');
+    // Framed close on one of them in another reading, then left there: the camera stays.
+    await page.goto(`${base}/?municipio=${mixed[0][0]}&theme=light&modo=tendencia`);
+    await waitForData(page);
+    await page.locator('.map-status').waitFor({ state: 'hidden' });
+    await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
+    await page.waitForTimeout(500);
+    await page.locator('[data-clear-profile]').click();
+    for (let step = 0; step < 2; step++) {
+      await page.locator('.maplibregl-ctrl-zoom-out').click();
+      await page.waitForTimeout(500);
+    }
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await waitForData(page);
+    await page.locator('#filter-service').check();
+    await page.waitForTimeout(1000);
+    const image = (await page.screenshot()).toString('base64');
+    const points = [];
+    for (let y = 300; y < 780; y += 40) for (let x = 320; x < 1180; x += 40) points.push([x, y]);
+    const colors = await page.evaluate(async ([image, points]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      return points.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3).join());
+    }, [image, points]);
+    const seen = new Map();
+    for (const [index, [x, y]] of points.entries()) {
+      const dimmed = colors[index] === '228,236,244';
+      if (!dimmed && !['249,205,180', '247,159,108', '189,87,0', '95,41,1'].includes(colors[index])) continue;
+      await page.mouse.move(x - 2, y);
+      await page.mouse.move(x, y);
+      const text = await page.locator('.map-tooltip').innerText();
+      assert.equal(dimmed, /(^|\n)Há serviço habilitado/.test(text), `${colors[index]}: ${text}`);
+      const region = text.match(/toda a região de ([^.]+)\./)?.[1];
+      if (region) seen.set(region, (seen.get(region) ?? new Set()).add(dimmed));
+    }
+    assert.ok([...seen.values()].some(states => states.size === 2), 'both tones in a single territory');
+  } finally { await page.close(); }
+});
+
+test('without the services only their filter is out of reach, with the reason, and the retry brings it back', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    let failing = true;
+    await page.route('**/dados/nearest_services.json', route => failing ? route.abort() : route.continue());
+    await page.goto(`${base}/?modo=fluxo&faixa=mais-200&servico=sem-ate-50`);
+    await page.locator('#retry-services').waitFor();
+    const service = page.locator('#filter-service');
+    assert.equal(await service.isDisabled(), true);
+    assert.equal(await service.isChecked(), false, 'it does not count');
+    assert.match(await page.locator('#filter-service-reason').innerText(), /Indisponível/);
+    const without = await page.locator('#filter-status').textContent();
+    await page.locator('#filter-uf').selectOption('BA');
+    assert.match(new URL(page.url()).search, /servico=sem-ate-50/, 'the address still asks for it');
+    await page.locator('#filter-uf').selectOption('');
+    assert.equal(await page.locator('#filter-status').textContent(), without);
+    failing = false;
+    await page.locator('#retry-services').click();
+    await page.waitForFunction(() => document.querySelector('#filter-service').checked);
+    assert.equal(await service.isDisabled(), false);
+    assert.equal(await page.locator('#filter-service-reason').isVisible(), false);
+    assert.notEqual(await page.locator('#filter-status').textContent(), without);
+  } finally { await page.close(); }
+});

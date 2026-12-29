@@ -1,5 +1,6 @@
 import type { Address, Navigation } from './address';
 import { placeName, type MunicipalityListing } from './indicator-layer';
+import { writeFilters } from './displacement-filters';
 import { writeMapState, type MapState } from './map-state';
 import type { UfProfile } from '../profile/profile';
 import { municipalityPath } from '../profile/profile';
@@ -53,7 +54,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     const { place: selected, state } = query;
     if (!selected) return;
     const url = new URL(municipalityPath(selected), location.origin);
-    url.search = writeMapState(state).toString();
+    url.search = writeFilters(address.filters, state.mode, writeMapState(state)).toString();
     return { title: heading.textContent, url: url.href };
   });
   let shownCode = '';
@@ -204,6 +205,13 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
       camera.sheetChanged(!sheet.matches ? 'none' : expanded ? 'open' : 'collapsed');
     },
     onGesture: () => camera.userTookOver(),
+  });
+  let sharedFilters = writeFilters(address.filters, initialState.mode).toString();
+  address.onChange(() => {
+    // A link already on the screen would open other filters.
+    const filters = writeFilters(address.filters, 'treatment_flow').toString();
+    if (filters !== sharedFilters) resetShare();
+    sharedFilters = filters;
   });
   address.registerContext('municipality', () => reading.capture(shownCode));
   address.onChange(({ url }) => {

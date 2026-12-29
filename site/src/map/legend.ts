@@ -104,6 +104,11 @@ export function updateServiceLegend({ corner, full }: LegendParts, shown: boolea
   for (const part of [corner, full]) for (const element of part.querySelectorAll<HTMLElement>('[data-service-legend]')) element.hidden = !shown;
 }
 
+/** The tone of what the filters leave out is explained only while they leave something out. */
+export function updateFilterLegend({ corner, full }: LegendParts, shown: boolean): void {
+  for (const part of [corner, full]) for (const element of part.querySelectorAll<HTMLElement>('[data-filter-legend]')) element.hidden = !shown;
+}
+
 /** The arrows are explained only while a selection draws them, from the `origin` of its data: the municipality or a whole region. */
 export function updateFlowLegend({ corner, full }: LegendParts, origin: Origin | undefined): void {
   for (const part of [corner, full]) {

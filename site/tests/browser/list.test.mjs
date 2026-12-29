@@ -27,7 +27,8 @@ const open = async (viewport, { path = '/', query = '', uf = 'MA', colorScheme =
   page.on('close', () => { void context.close(); });
   await page.goto(`${base}${path}?visualizacao=lista${query}`);
   await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
-  if (uf) await page.locator('.indicator-table select').selectOption(uf);
+  // From 768 px the Deslocamento has its UF among the filters of the bar, not in the List.
+  if (uf) await page.locator(!touch && query.includes('modo=fluxo') ? '#filter-uf' : '.indicator-table select').selectOption(uf);
   return page;
 };
 const row = (page, name) => page.locator('.indicator-table tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) });
@@ -672,5 +673,64 @@ test('in the reading of the arrows, Mapa/Lista keeps the reading, the selection,
     assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
     assert.equal(await toggle(page, 'Olinda').getAttribute('aria-expanded'), 'true');
     assert.equal(await row(page, 'Olinda').locator('[data-column="destinations"]').isVisible(), true);
+  } finally { await page.close(); }
+});
+
+const rowCodes = page => page.locator('.indicator-table tbody tr').evaluateAll(all => all.map(({ dataset }) => dataset.code));
+const spokenCount = page => page.locator('#filter-status').textContent();
+
+test('in the Deslocamento the UF of the List is the one of the filters, and the other readings keep theirs', async () => {
+  const page = await open(PHONE, { uf: 'MA' });
+  const listUf = page.locator('.indicator-table select');
+  const reading = async mode => {
+    await page.locator('#map-reading').evaluate((element, mode) => { element.value = mode; element.dispatchEvent(new Event('change', { bubbles: true })); }, mode);
+    await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length > 0 && !document.querySelector('.indicator-table select').disabled);
+  };
+  try {
+    await reading('treatment_flow');
+    assert.equal(new URL(page.url()).searchParams.get('uf'), 'MA', 'the UF in sight comes along');
+    assert.equal(await listUf.inputValue(), 'MA');
+    assert.equal(await page.locator('#filter-uf').inputValue(), 'MA');
+    await listUf.selectOption('PE');
+    await page.waitForURL(/uf=PE/);
+    assert.equal(await page.locator('#filter-uf').inputValue(), 'PE');
+    assert.equal((await rowCodes(page)).length, 185);
+    assert.match(await spokenCount(page), /^185 municípios atendem aos filtros\.$/, 'announced with the sheet closed');
+    await page.goBack();
+    await page.waitForURL(/uf=MA/);
+    await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length === 217);
+    await page.goForward();
+    await page.waitForURL(/uf=PE/);
+    await reading('status');
+    assert.equal(new URL(page.url()).searchParams.has('uf'), false);
+    assert.equal(await listUf.inputValue(), 'MA');
+    assert.equal((await rowCodes(page)).length, 217);
+  } finally { await page.close(); }
+});
+
+test('the List drops what does not match, in the same order, and with nothing left says so and offers the way out', async () => {
+  const page = await open(DESKTOP, { query: '&modo=fluxo&tipo=cervix&faixa=mais-200&faixa=100-200&servico=sem-ate-50', uf: '' });
+  try {
+    const { municipalities } = await (await page.request.get(`${base}/dados/municipalities.json`)).json();
+    const flow = await (await page.request.get(`${base}/dados/treatment_flow/cervix.json`)).json();
+    const services = await (await page.request.get(`${base}/dados/nearest_services.json`)).json();
+    const { compare } = new Intl.Collator('pt-BR');
+    const expected = municipalities.filter(({ code }) => {
+      const entry = flow.municipalities[code];
+      const band = (entry.origin === 'immediate_region' ? flow.immediate_regions[entry.immediate_region] : entry).distance_band;
+      return ['from_100_to_200', 'over_200'].includes(band) && !services.municipalities[code].up_to_50_km;
+    }).toSorted((a, b) => compare(a.uf, b.uf) || compare(a.name, b.name)).map(({ code }) => code);
+    assert.ok(expected.length > 0);
+    assert.deepEqual(await rowCodes(page), expected);
+    assert.equal(await page.locator('.indicator-table select').isVisible(), false, 'one UF on the screen');
+    await page.locator('#filter-uf').selectOption('DF');
+    assert.deepEqual(await rowCodes(page), []);
+    assert.equal(await spokenCount(page), 'Nenhum município atende aos filtros.');
+    const result = page.locator('#filter-result');
+    assert.match(await result.innerText(), /Nenhum município atende aos filtros/);
+    await result.getByRole('button', { name: 'Limpar filtros' }).press('Enter');
+    await page.waitForFunction(total => document.querySelector('.indicator-table tbody').children.length === total, municipalities.length);
+    assert.equal(new URL(page.url()).search, '?visualizacao=lista&tipo=cervix&modo=fluxo');
+    assert.equal(await page.locator('[data-filter-band]').first().evaluate(element => element === document.activeElement), true);
   } finally { await page.close(); }
 });

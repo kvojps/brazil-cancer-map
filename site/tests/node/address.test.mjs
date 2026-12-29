@@ -421,3 +421,49 @@ test('the axis anchor and saved reading are both delivered to the consultation',
   assert.equal(navigations.at(-1).anchor, 'deteccao');
   assert.deepEqual(navigations.at(-1).context.municipality, { axis: 'acesso' });
 });
+
+const DISPLACEMENT = { indicator: 'within_60_days', cancerType: 'all', mode: 'treatment_flow' };
+const FAR_IN_PE = { bands: ['over_200'], uf: 'PE', noServiceNearby: false };
+
+test('each change of the filters is an entry that Back and Forward bring back, and repeating it adds none', () => {
+  const { history, address, navigations } = setup(memoryHistory(`${HOME}?modo=fluxo&theme=dark`));
+  address.setFilters(FAR_IN_PE);
+  assert.equal(new URL(history.url).searchParams.toString(), 'theme=dark&modo=fluxo&faixa=mais-200&uf=PE');
+  address.setFilters(FAR_IN_PE);
+  assert.equal(history.length, 2);
+  assert.deepEqual(address.filters, FAR_IN_PE);
+  history.back();
+  assert.deepEqual(address.filters, { bands: [], uf: '', noServiceNearby: false });
+  assert.deepEqual(navigations.at(-1).mapState, DISPLACEMENT);
+  history.forward();
+  assert.deepEqual(address.filters, FAR_IN_PE);
+});
+
+test('the filters stay with the view, the municipality and the cancer type, and leave with the reading and the logo', () => {
+  const { history, address } = setup(memoryHistory(`${HOME}?modo=fluxo&faixa=mais-200&uf=PE`));
+  address.chooseView('list');
+  address.selectMunicipality('/municipio/261160-recife/', { left: 0, top: 0 });
+  address.setMapState({ ...DISPLACEMENT, cancerType: 'lung' });
+  address.closeMunicipality();
+  assert.deepEqual(address.filters, FAR_IN_PE);
+  address.setMapState({ ...DISPLACEMENT, mode: 'status' });
+  assert.equal(history.url, `${HOME}?visualizacao=lista`);
+  history.back();
+  assert.deepEqual(address.filters, FAR_IN_PE);
+  address.reset(HOME);
+  assert.equal(history.url, HOME);
+});
+
+test('a reading can be entered with filters in a single entry', () => {
+  const { history, address } = setup();
+  address.setMapState(DISPLACEMENT, { bands: [], uf: 'PE', noServiceNearby: false });
+  assert.equal(history.length, 2);
+  assert.equal(history.url, `${HOME}?modo=fluxo&uf=PE`);
+});
+
+test('an address with invalid filters, or filters of another reading, is corrected in place', () => {
+  const corrected = query => setup(memoryHistory(HOME + query)).history;
+  assert.equal(corrected('?modo=fluxo&faixa=x&faixa=50-100&uf=ZZ&servico=nao').url, `${HOME}?modo=fluxo&faixa=50-100`);
+  assert.equal(corrected('?faixa=50-100&uf=PE&servico=sem-ate-50').url, HOME);
+  assert.equal(corrected('?modo=fluxo&faixa=x').length, 1);
+});

@@ -15,6 +15,8 @@ const TREND_TOKENS = ['--trend-improving', '--trend-worsening', '--trend-stable'
 const STATUS_TOKENS = ['--status-below-25', '--status-from-25-to-50', '--status-from-50-to-reference', '--status-reached', '--insufficient'];
 /** The bands of the Deslocamento: a scale that also keeps apart from the amber and the yellow of the other readings, its neighbours in hue. */
 const DISTANCE_TOKENS = ['--distance-up-to-50', '--distance-from-50-to-100', '--distance-from-100-to-200', '--distance-over-200'];
+/** What the filters leave out must not read as any band. */
+const DIMMED_TOKEN = '--distance-dimmed';
 /** The two readings share a page over time: "menos de 25%" must not read as "piorando" after a mode change. */
 const ACROSS_READINGS = ['--status-below-25', '--trend-worsening'];
 /** Insufficient data always carries its dots, so it may sit on the floor. */
@@ -151,13 +153,14 @@ function checkMark(tokens, mark, minimum) {
 
 /**
  * Every tone that falls short of the decision: classes shown together, the yellow against
- * the amber, each band against both, the hatch over each class,
+ * the amber, each band against both and against the tone of the filters, the hatch over each class,
  * the arrows and the services over each band and these two against each other. Empty when all pass.
  */
 export function checkMapTones(tokens) {
   const failures = [...checkHatch(tokens), ...checkMark(tokens, ARROW_TOKENS, ARROW_CONTRAST), ...checkMark(tokens, SERVICE_TOKENS, SERVICE_CONTRAST)];
   const groups = [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS, [SERVICE_TOKENS[0], ARROW_TOKENS[0]], [...DISTANCE_TOKENS, TEXTURED_TOKEN],
-    ...DISTANCE_TOKENS.map(token => [token, '--status-below-25']), ...DISTANCE_TOKENS.map(token => [token, '--trend-worsening'])];
+    ...DISTANCE_TOKENS.map(token => [token, '--status-below-25']), ...DISTANCE_TOKENS.map(token => [token, '--trend-worsening']),
+    ...DISTANCE_TOKENS.map(token => [token, DIMMED_TOKEN])];
   for (const group of groups) {
     group.forEach((first, index) => {
       for (const second of group.slice(index + 1)) {

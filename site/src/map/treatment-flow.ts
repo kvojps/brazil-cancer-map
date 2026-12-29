@@ -35,6 +35,9 @@ export const DISTANCE_COLORS: Record<DistanceState, string> = {
   insufficient: TREND_COLORS.insufficient,
 };
 
+/** What the filters leave out: a neutral of its own, because a band under a veil reads as a lighter band. */
+export const DIMMED_COLOR = 'var(--distance-dimmed)';
+
 /** The swatch of a band in the legend and beside a result. */
 export const distanceSwatch = (state: DistanceState) => state === 'insufficient' ? INSUFFICIENT_CSS : DISTANCE_COLORS[state];
 

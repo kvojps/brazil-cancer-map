@@ -79,6 +79,21 @@ test('a shared link opens the arrows of the same municipality and cancer type', 
   assert.match(await page.locator('.flow-label').first().textContent(), /^Recife \(PE\) (mais de )?\d+%$/);
 });
 
+test('a shared link carries the filters of the Deslocamento and opens them', async t => {
+  const filters = 'modo=fluxo&faixa=100-200&faixa=mais-200&uf=BA&servico=sem-ate-50';
+  const page = await openConsultation(t, phone, { share: 'success', clipboard: 'success' }, `${recife}?${filters}&faixa=perto`);
+  await page.locator('.panel-result .flow-destinations').waitFor();
+  const count = await page.locator('#filter-status').textContent();
+  await shareButton(page).click();
+  await page.waitForFunction(() => window.shareCalls.length === 1);
+  const shared = await page.evaluate(() => window.shareCalls[0].url);
+  assert.equal(shared, `${base}${recife}?${filters}`);
+  await page.goto(shared);
+  await page.locator('.panel-result .flow-destinations').waitFor();
+  assert.equal(await page.locator('#filter-status').textContent(), count);
+  assert.equal(await page.locator('#filter-uf').inputValue(), 'BA');
+});
+
 test('without native sharing, mobile details copy the normalized selection after changing cancer type', async t => {
   const page = await openConsultation(t, phone, { share: null, clipboard: 'success' },
     recife + '?indicador=mammography&tipo=breast&modo=hoje&visualizacao=lista&theme=light#deteccao');
