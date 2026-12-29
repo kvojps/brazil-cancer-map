@@ -211,12 +211,13 @@ test('a closed Eixo title says when the value is of the region, before the value
 /** What the panel says of the Fluxo de tratamento of Balsas, from published documents. */
 function flowOf(chosen, all = chosen) {
   const document = (cancer_type, entry) => ({ cancer_type, period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 210140: entry }, immediate_regions: { 1: REGION } });
-  const names = { 210140: { name: 'Balsas', uf: 'MA' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  const names = { 210140: { name: 'Balsas', uf: 'MA', immediate_region: '1' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
   return flowResult(presentTreatmentFlow('210140', { chosen: document('lung', chosen), all: document('all', all) }, names, 'Balsas'));
 }
-const REGION = { typical_distance_km: 310.2, distance_band: 'over_200', destinations: [{ municipality: '210530', percent: 80, distance_km: 280, on_national_map: true }], others: { less_than: 21 } };
+const REGION = { typical_distance_km: 310.2, distance_band: 'over_200', volume_band: 'under_50', destinations: [{ municipality: '210530', percent: 80, distance_km: 280, on_national_map: true }], others: { less_than: 21 } };
 const REGIONAL = { origin: 'immediate_region', immediate_region: '1' };
 
+const VOLUME = 'Na região, menos de 50 casos por ano começaram o tratamento a mais de 50 km.';
 const TYPICAL = 'Distância típica: 300 km. Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.';
 
 test('the Fluxo de tratamento takes the place of the number: question, typical distance, destinations, origin and period', () => {
@@ -229,10 +230,11 @@ test('the Fluxo de tratamento takes the place of the number: question, typical d
   assert.equal(result.notice, null);
   assert.equal(result.basis, 'Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
   assert.equal(phraseText(result.phrase), TYPICAL, 'nothing of the 60 dias');
+  assert.equal(result.volume, VOLUME, 'of the region, beside the distance of the municipality');
   assert.deepEqual(result.readings, []);
   assert.equal(result.band.label, 'Mais de 200 km');
   assert.equal(result.warning, null);
-  assert.equal(spokenResult('Balsas (MA)', result), `Balsas (MA): ${TYPICAL} Faixa de distância: Mais de 200 km. Imperatriz (MA), a 300 km: 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.`);
+  assert.equal(spokenResult('Balsas (MA)', result), `Balsas (MA): ${TYPICAL} Faixa de distância: Mais de 200 km. ${VOLUME} Imperatriz (MA), a 300 km: 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.`);
 });
 
 test('a regional flow and one of "Todos os cânceres" say so before the destinations', () => {
@@ -246,7 +248,7 @@ test('a regional flow and one of "Todos os cânceres" say so before the destinat
 });
 
 test('the caveat of the band C, which the Deslocamento does not hatch, is said in text and only over a result', () => {
-  const names = { 210140: { name: 'Balsas', uf: 'MA' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  const names = { 210140: { name: 'Balsas', uf: 'MA', immediate_region: '1' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
   const document = entry => ({ cancer_type: 'all', period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 210140: entry }, immediate_regions: { 1: REGION } });
   const shown = entry => presentTreatmentFlow('210140', { chosen: document(entry), all: document(entry) }, names, 'Balsas');
   assert.match(flowResult(shown(REGIONAL), 'C').warning, /^Faixa C\. Muitos casos estão sem informação de tratamento/);

@@ -197,6 +197,20 @@ test('the typical distance is read in every cancer type, with the distance of ea
   if (main.municipality !== code) assert.ok(text.includes(`${placeName(main.municipality)}, a ${km(main.distance_km)}`));
 });
 
+test('the volume is read in the band of the region, "na região" also beside a distance of the municipality', () => {
+  const flow = flowOf('all');
+  const words = { under_50: 'menos de 50', from_50_to_100: 'de 50 a 100', from_100_to_300: 'de 100 a 300', from_300: '300 ou mais' };
+  for (const origin of ['municipality', 'immediate_region']) for (const [band, text] of Object.entries(words)) {
+    const place = listing.municipalities.find(m => flow.municipalities[m.code].origin === origin && flow.immediate_regions[m.immediate_region].volume_band === band);
+    const shown = readable(flowRow(place.code, 'all').body.split('<details')[0]);
+    const sentence = `Na região, ${text} casos por ano começaram o tratamento a mais de 50 km.`;
+    assert.ok(shown.includes(sentence), `${place.name}: ${sentence}`);
+    assert.ok(shown.indexOf(sentence) > shown.search(/Distância típica: |Pelo menos metade dos casos/), 'after the distance');
+  }
+  const none = listing.municipalities.find(m => flow.municipalities[m.code].origin === 'insufficient');
+  assert.doesNotMatch(readable(flowRow(none.code, 'all').body), /casos por ano começaram/);
+});
+
 const nearestServices = JSON.parse(readFileSync(new URL('../../public/dados/nearest_services.json', import.meta.url)));
 
 test('the nearest service is read beside the typical distance, always of the municipality itself', () => {
@@ -298,6 +312,8 @@ test('the published flows follow the origins of the 60 dias and carry whole perc
     const layer = JSON.parse(readFileSync(new URL(`../../public/dados/map/within_60_days/${cancerType}.json`, import.meta.url)));
     assert.equal(Object.keys(flow.municipalities).length, codes.size);
     const shares = Object.values(flow.immediate_regions);
+    for (const { volume_band } of shares) assert.ok(['under_50', 'from_50_to_100', 'from_100_to_300', 'from_300'].includes(volume_band));
+    assert.ok(Object.values(flow.municipalities).every(entry => !('volume_band' in entry)), 'the volume is only of regions');
     for (const [code, entry] of Object.entries(flow.municipalities)) {
       assert.equal(entry.origin, layer.municipalities[code].origin);
       if (entry.origin === 'immediate_region') assert.ok(flow.immediate_regions[entry.immediate_region]);
@@ -438,7 +454,7 @@ test('methodology documents all nine steps and links from the cards resolve', ()
   assert.equal((treatment.match(/<h3/g) ?? []).length, 9);
   assert.match(html, /id="onde-se-tratar"/);
   const flow = readable(html.split('id="onde-comecam-o-tratamento"')[1].split('</section>')[0]);
-  for (const term of ['MUN_RESID', 'MUN_TRATAM', '10 casos ou mais', '2022–2024', 'mediana', 'linha reta', 'Portaria de Consolidação SAES/MS 1/2022', 'Por que não medimos o abandono do tratamento', 'falta de registro']) assert.ok(flow.includes(term), term);
+  for (const term of ['MUN_RESID', 'MUN_TRATAM', '10 casos ou mais', '2022–2024', 'mediana', 'linha reta', 'menos de 50 casos por ano', 'não é a demanda por um serviço', 'Portaria de Consolidação SAES/MS 1/2022', 'Por que não medimos o abandono do tratamento', 'falta de registro']) assert.ok(flow.includes(term), term);
   for (const term of ['CMPT_INI', 'CMPT_FIM', 'haversine', 'CADGERBR', '27 UFs', 'SP 40–300']) assert.ok(html.includes(term));
   const manifest = JSON.parse(readFileSync(new URL('../../public/dados/manifest.json', import.meta.url)));
   for (const term of ['quasi-Poisson', 'TRATAMENTO', 'Região imediata', 'TabNet', manifest.pipeline_version]) assert.ok(html.includes(term));

@@ -29,6 +29,7 @@ const { period } = nearestServices;
     <p class="in-result">{shown.regional ? <strong>{shown.origin}</strong> : shown.origin}</p>
     <p class="row-phrase in-result">{shown.distance!.before}<span class="row-value">{shown.distance!.figure}</span>{shown.distance!.after}{shown.distance!.detail}</p>
     <p>{[nearest.sentence, nearest.note].filter(Boolean).join(' ')}</p>
+    {shown.volume && <p class="in-result">{shown.volume}</p>}
     <ul class="flow-destinations in-result">{shown.destinations.map(({ name, distance, percent }) => <li><span>{name}{awayText({ distance })}</span> <strong>{percent}</strong></li>)}</ul>
     {shown.distanceNote && <p class="in-result">{shown.distanceNote}</p>}
     <p class="in-result">{shown.basis}</p>

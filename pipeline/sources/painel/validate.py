@@ -5,7 +5,7 @@ from collections.abc import Mapping, Sequence, Set
 from pipeline.shared.statistics.cascade import Origin
 from pipeline.shared.territory import MAXIMUM_DISTANCE_KM
 
-from .displacement import band_agrees
+from .displacement import Centers, band_agrees, cases_by_distance, volume_band
 from .models import (
     CANCER_TYPES,
     TABNET_CANCER_TYPE,
@@ -76,6 +76,7 @@ def check_treatment_results(
     *,
     flows: Mapping[str, TreatmentFlow],
     flow_counts: Mapping[FlowKey, int],
+    centers: Centers,
 ) -> None:
     """Raise with every problem that blocks the publication.
 
@@ -84,7 +85,8 @@ def check_treatment_results(
     within 60 days, the value). The layers must cover the mesh with shares between 0 and
     100%. The treatment flows must agree with the cases by municipality of treatment and
     with the origins of the layers, and every origin with data needs a typical distance, in
-    its band and possible within Brazil.
+    its band and possible within Brazil. The volume must be the one of the counts, only in
+    the regions.
     """
     problems = _tabnet_problems(rows, tables)
     for cancer_type in CANCER_TYPES:
@@ -96,6 +98,7 @@ def check_treatment_results(
             flow_counts,
             rows,
             immediate_region_of,
+            centers,
             cancer_type=cancer_type,
         )
     if problems:
@@ -186,6 +189,7 @@ def _treatment_flow_problems(
     flow_counts: Mapping[FlowKey, int],
     rows: Sequence[CleanRow],
     immediate_region_of: Mapping[str, str],
+    centers: Centers,
     *,
     cancer_type: str,
 ) -> list[str]:
@@ -246,6 +250,19 @@ def _treatment_flow_problems(
         if shares.typical_distance_km is not None
         and not band_agrees(shares.distance_band, shares.typical_distance_km)
     ]
+    _, regional_distances = cases_by_distance(
+        by_municipality, immediate_region_of, centers.municipalities
+    )
+    wrong_volume = [
+        code
+        for code, shown in flow.municipalities.items()
+        if shown.shares is not None and shown.shares.volume_band is not None
+    ]
+    wrong_volume += [
+        region
+        for region, shares in flow.immediate_regions.items()
+        if shares.volume_band is not volume_band(regional_distances[region], years)
+    ]
     return [
         f"treatment flow '{cancer_type}' has {problem}: {', '.join(sorted(codes)[:10])}"
         for problem, codes in (
@@ -257,6 +274,7 @@ def _treatment_flow_problems(
             ("origins or destinations without a distance", without_distance),
             ("distances that are negative or too long", impossible),
             ("bands that are not the ones of the distance", wrong_band),
+            ("volumes that do not agree with the counts", wrong_volume),
         )
         if codes
     ]

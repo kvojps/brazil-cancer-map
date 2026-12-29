@@ -41,13 +41,16 @@ export const distanceSwatch = (state: DistanceState) => state === 'insufficient'
 /** The Deslocamento of an origin. The band comes from the distance before it was rounded. */
 export interface Displacement { typical_distance_km: number; distance_band: DistanceBand }
 
+/** The cases a year that start treatment beyond 50 km, in a whole immediate region: only the band is published (ADR 13). */
+export type VolumeBand = 'under_50' | 'from_50_to_100' | 'from_100_to_300' | 'from_300';
+
 /** The destinations below the minimum of cases, pooled: their percentage or, when they are too few, only a limit. */
 export type FlowOthers = { percent: number } | { less_than: number } | null;
 
 export interface FlowShares<Destination = FlowDestination> extends Displacement { destinations: Destination[]; others: FlowOthers }
 
 /** Destinations of a whole immediate region. The mark of the main ones comes from the time the map of Brazil drew arrows, and stays in the contract. */
-export type RegionalFlow = FlowShares<FlowDestination & { on_national_map: boolean }>;
+export type RegionalFlow = FlowShares<FlowDestination & { on_national_map: boolean }> & { volume_band: VolumeBand };
 
 export type MunicipalFlow =
   | { origin: Extract<Origin, 'municipality'> } & FlowShares
@@ -73,6 +76,7 @@ export const TREATMENT_FLOW_QUESTION = 'Onde os moradores daqui começam o trata
 export const TREATMENT_FLOW_NOTES = [
   'Mostra onde o tratamento começou, com quimioterapia ou radioterapia, e não o percurso inteiro. Cirurgias não entram.',
   'A distância típica é a mediana dos casos: metade começou o tratamento a essa distância ou mais. É medida em linha reta entre os centros dos municípios, e o caminho por estrada ou rio é maior. Não conta quantas viagens foram feitas.',
+  'O número de casos por ano é da Região imediata inteira, mesmo quando a distância típica é só do município. É a média dos anos somados e aparece em faixa. Conta os casos registrados que começaram com quimioterapia ou radioterapia, e não quantas pessoas precisam de um serviço.',
   'Os destinos não são indicação de onde se tratar: a regulação define o serviço.',
 ];
 
@@ -105,6 +109,8 @@ export interface TreatmentFlowPresentation {
   band: DistanceBand | null;
   /** The same in a closed row: the figure and what it is. */
   distanceLine: { figure: string; label: string } | null;
+  /** How many cases a year start treatment beyond 50 km, in a band and always of the region; null with Dado insuficiente. */
+  volume: string | null;
   /** Where the distances of the destinations start, when it is not the municipality. */
   distanceNote: string | null;
   /** The largest first and the others last; empty with Dado insuficiente. `code` is null for the others, as `distance` is for them and for the municipality itself in its own data. */
@@ -153,6 +159,13 @@ function typicalDistance({ typical_distance_km: km, distance_band: band }: Displ
   };
 }
 
+const VOLUMES: Record<VolumeBand, string> = {
+  under_50: 'menos de 50', from_50_to_100: 'de 50 a 100', from_100_to_300: 'de 100 a 300', from_300: '300 ou mais',
+};
+
+/** The volume in words, "na região" also where the distance is of the municipality itself. */
+const volumeText = ({ volume_band }: Pick<RegionalFlow, 'volume_band'>) => `Na região, ${VOLUMES[volume_band]} casos por ano começaram o tratamento a mais de 50 km.`;
+
 function sharesOf(flow: TreatmentFlow, code: string): FlowShares | undefined {
   const entry = flow.municipalities[code]!;
   if (entry.origin === 'municipality') return entry;
@@ -180,6 +193,7 @@ export function presentTreatmentFlow(
   const { flow, substituted, entry, shares } = publishedFlow(code, flows);
   const regional = entry.origin === 'immediate_region';
   const noneNearby = !regional && nearest?.up_to_50_km === false;
+  const regionalFlow = shares && flow.immediate_regions[municipalities[code]!.immediate_region];
   const destinations: PresentedDestination[] = (shares?.destinations ?? []).map(({ municipality, percent, distance_km }) => {
     const alone = shares!.destinations.length === 1 && !shares!.others;
     const name = placeName(municipalities[municipality]!) + (municipality === code ? ', seu município' : '');
@@ -200,6 +214,7 @@ export function presentTreatmentFlow(
     origin: shares ? origin : `${origin} ${INSUFFICIENT[INDICATOR]!.reassurance}`,
     ...(shares ? typicalDistance(shares) : { distance: null, distanceLine: null }),
     band: shares?.distance_band ?? null,
+    volume: regionalFlow ? volumeText(regionalFlow) : null,
     distanceNote: regional && shares?.destinations.length ? 'As distâncias dos destinos são medidas do centro da região, e não do seu município.' : null,
     destinations,
     basis: valueBasisText(valuePeriod(flow)),

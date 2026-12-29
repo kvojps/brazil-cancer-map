@@ -46,6 +46,7 @@ from .models import (
     TreatmentProfiles,
     UfQuality,
     UfShare,
+    VolumeBand,
 )
 
 CASES = "cases.parquet"
@@ -307,11 +308,13 @@ def _flow(document: Mapping[str, Any]) -> TreatmentFlow:
 def _shares(document: Mapping[str, Any]) -> DestinationShares:
     others = document["others"]
     band = document.get("distance_band")
+    volume = document.get("volume_band")
     return DestinationShares(
         destinations=[Destination(**destination) for destination in document["destinations"]],
         others=OtherDestinations(**others) if others else None,
         typical_distance_km=document.get("typical_distance_km"),
         distance_band=DistanceBand(band) if band else None,
+        volume_band=VolumeBand(volume) if volume else None,
     )
 
 

@@ -13,6 +13,7 @@ from .displacement import (
     band_of,
     cases_by_distance,
     typical_distance,
+    volume_band,
 )
 from .models import (
     Destination,
@@ -80,11 +81,14 @@ def treatment_flow(
         period=period,
         municipalities=municipalities,
         immediate_regions={
-            region: _with_distances(
-                _regional_shares(by_region[region]),
-                regional_distances[region],
-                origin=centers.immediate_regions[region],
-                centers=centers.municipalities,
+            region: replace(
+                _with_distances(
+                    _regional_shares(by_region[region]),
+                    regional_distances[region],
+                    origin=centers.immediate_regions[region],
+                    centers=centers.municipalities,
+                ),
+                volume_band=volume_band(regional_distances[region], period.value_years),
             )
             for region in sorted(regions)
             if by_region[region]

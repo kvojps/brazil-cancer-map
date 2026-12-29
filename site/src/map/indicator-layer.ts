@@ -127,8 +127,11 @@ export interface IndicatorLayer {
 /** A municipality as the public reads it. */
 export interface MunicipalityName { name: string; uf: string }
 
+/** The same with the code of its immediate region, whose volume of Deslocamento it shows. */
+export interface MunicipalityPlace extends MunicipalityName { immediate_region: string }
+
 /** Municipalities by code, to name the destinations of the Fluxo de tratamento. */
-export type MunicipalityNames = Record<string, MunicipalityName>;
+export type MunicipalityNames = Record<string, MunicipalityPlace>;
 
 /** "Recife (PE)": many municipalities share a name. */
 export const placeName = ({ name, uf }: MunicipalityName) => `${name} (${uf})`;

@@ -35,6 +35,7 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
       children.push(distance);
     } else children.push(phrase);
   }
+  note(result.volume, 'result-note result-extra');
   if (result.destinations.length) {
     const list = element('ul', 'flow-destinations');
     // The collapsed summary of a phone lists only the main ones.
