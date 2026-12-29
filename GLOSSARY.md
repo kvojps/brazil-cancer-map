@@ -30,7 +30,9 @@
 
 **Dado insuficiente**: O estado de um indicador quando nem o município nem a sua Região imediata têm casos suficientes para calcular a Situação e a Tendência. Não é uma classe de Tendência, e a Ação continua aparecendo.
 
-**Fluxo de tratamento**: Os municípios onde os moradores de um lugar começam o tratamento do câncer. É contexto do Acesso ao tratamento e uma das leituras do Mapa inicial, em setas, sem Situação nem Tendência: tratar-se fora do próprio município não é, por si, bom nem ruim. Descreve onde o tratamento começou, não o percurso inteiro nem o abandono. _Evitar_: "navegação do paciente", que é o acompanhamento individual previsto em lei.
+**Fluxo de tratamento**: Os municípios onde os moradores de um lugar começam o tratamento do câncer. É contexto do Acesso ao tratamento e uma das leituras do Mapa inicial, em setas, sem Situação nem Tendência: tratar-se fora do próprio município não é, por si, bom nem ruim. O peso está na distância, que é o Deslocamento. Descreve onde o tratamento começou, não o percurso inteiro nem o abandono. _Evitar_: "navegação do paciente", que é o acompanhamento individual previsto em lei.
+
+**Deslocamento**: A distância em linha reta entre o município onde os moradores de um lugar vivem e aquele onde começam o tratamento do câncer, resumida pela distância típica (a mediana dos casos). Quanto maior, maior o peso para quem se trata. Não tem Referência nem Situação, porque não há meta oficial de distância, e não conta quantas viagens foram feitas. _Evitar_: "trajeto" ou "distância percorrida", que supõem a estrada.
 
 **Fonte**: O provedor oficial de onde vem um dado (por exemplo SISCAN ou IBGE), aquele que o site identifica e que deve ser citado junto com o Observatório. Uma Fonte pode alimentar mais de um Indicador. _Evitar_: "fonte" para a unidade de processamento do pipeline, que é a `source`, sempre escrita como código.
 
