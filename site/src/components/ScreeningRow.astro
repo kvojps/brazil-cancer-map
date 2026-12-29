@@ -62,7 +62,7 @@ const chartTitle = `${indicator}-series-${cancerType}`;
       <tbody>{series.map(point => <tr><th scope="row">{point.year}{point.provisional ? ' (provisório)' : ''}</th><td>{formatIndicatorValue(indicator, point.value)}</td></tr>)}</tbody>
     </table>
   </RowEvolution>}
-  {data && <RowExplanation title={fullTitle} period={data.period} source={data.source} updatedAt={updatedAt} methodology={methodology}>
+  {data && <RowExplanation title={fullTitle} cancerType={cancerType} period={data.period} source={data.source} updatedAt={updatedAt} methodology={methodology}>
     <p>Comparamos o número anual de exames com {comparedWith}. Razão 1 equivale a 100% {expected}.</p>
     {!cervical && <p>{MAMMOGRAPHY_AGES}</p>}
     {entry?.trend && <p>{TREND_LABELS[entry.trend]}: {trendDescriptions(INDICATORS[indicator]!)[entry.trend]}</p>}
