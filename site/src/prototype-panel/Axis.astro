@@ -1,0 +1,77 @@
+---
+// PROTOTYPE: variants A, B and C of one Eixo for one Tipo de câncer.
+import { earlyDetectionActions, referralAction, travelAction } from '../content/actions';
+import { CANCER_TYPES } from '../map/indicator-layer';
+import { presentTreatmentFlow, TREATMENT_FLOW_QUESTION } from '../map/treatment-flow';
+import { buildItem } from './items';
+import Result from './Result.astro';
+import Evolution from './Evolution.astro';
+import Explain from './Explain.astro';
+import Action from './Action.astro';
+import Places from './Places.astro';
+import Flow from './Flow.astro';
+const { axis, type, profile, code, region, flows, municipalities, sources } = Astro.props;
+const access = axis === 'acesso';
+const ind = profile.indicators;
+const items = (access
+  ? [buildItem('within_60_days', ind.within_60_days[type], code, region, type, sources.painel.extracted_at)]
+  : [buildItem('mammography', ind.mammography?.[type], code, region, type, sources.siscan?.extracted_at), buildItem('cytopathology', ind.cytopathology?.[type], code, region, type, sources.siscan_cytopathology?.extracted_at)]
+).filter(Boolean);
+const flow = access ? presentTreatmentFlow(code, { chosen: flows[type], all: flows.all }, municipalities, region) : null;
+const guidance = access ? [] : Object.entries(earlyDetectionActions).filter(([t]) => type === 'all' || t === type) as [keyof typeof CANCER_TYPES, any][];
+const services = profile.where_to_treat;
+const flowProps = { flow, source: flows[type].source, updatedAt: sources.painel.extracted_at };
+const id = `proto-${axis}-${type}`;
+const main = flow?.destinations[0];
+const nearest = services?.municipalities[code]?.[0];
+const reason = 'Não há rastreamento organizado com indicador aberto para:';
+const NOTE = 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.';
+---
+<div data-proto="A">
+  {items.map((item: any) => <article data-indicator={item.indicator}>
+    <Result item={item} /><Action action={item.action} />
+    {item.series.length > 0 && <details><summary>Ver a evolução</summary><Evolution item={item} id={`${id}-A-${item.indicator}`} /></details>}
+    <details><summary>Entenda este número</summary><Explain item={item} /></details>
+  </article>)}
+  {flow && <article data-indicator="treatment_flow"><Flow {...flowProps} /><Action action={travelAction} more={false} /></article>}
+  {access && <article><Places services={services} code={code} /><Action action={referralAction} /></article>}
+  {guidance.length > 0 && (type === 'all' ? <article><h3>Outros tipos de câncer</h3><p class="proto-note">{reason}</p>
+    {guidance.map(([t, action]) => <details><summary>{CANCER_TYPES[t]}</summary><Action action={action} /></details>)}</article>
+    : <article><p>Este eixo não tem indicador para este tipo de câncer: não há rastreamento organizado com indicador aberto.</p><Action action={guidance[0]![1]} /></article>)}
+  <p class="proto-note">{NOTE}</p>
+</div>
+
+<div data-proto="B">
+  {items.map((item: any, i: number) => <details class="proto-row" open={i === 0} name={`${id}-B`} data-indicator={item.indicator}>
+    <summary><span>{item.title}</span><strong>{item.figure ?? 'Dado insuficiente'}</strong><small>{item.shown.regional && 'Dado da região · '}{item.insufficient ? '' : item.shown.readings.map((r: any) => r.label).join(' · ')}</small></summary>
+    <Result item={item} title={false} /><Action action={item.action} />
+    {item.series.length > 0 && <details><summary>Ver a evolução</summary><Evolution item={item} id={`${id}-B-${item.indicator}`} /></details>}
+    <details><summary>Entenda este número</summary><Explain item={item} /></details>
+  </details>)}
+  {flow && <details class="proto-row" name={`${id}-B`}><summary><span>{TREATMENT_FLOW_QUESTION}</span><strong>{main?.percent ?? ''}</strong><small>{flow.substitution && 'Todos os cânceres · '}{flow.regional && 'Dado da região · '}{main?.name ?? 'Dado insuficiente'}</small></summary>
+    <Flow {...flowProps} title={false} /><Action action={travelAction} more={false} /></details>}
+  {access && nearest && <details class="proto-row" name={`${id}-B`}><summary><span>Onde se tratar</span><strong>{Math.round(nearest.distance_km)} km</strong><small>{services.facilities[nearest.cnes].name}</small></summary>
+    <Places services={services} code={code} title={false} /><Action action={referralAction} /></details>}
+  {guidance.map(([t, action], i) => <details class="proto-row" open={!items.length && i === 0} name={`${id}-B`}><summary><span>{CANCER_TYPES[t]}</span><strong></strong><small>Sem indicador · ver orientação</small></summary>
+    <Action action={action} /></details>)}
+  <p class="proto-note">{NOTE}</p>
+</div>
+
+<div data-proto="C" class="proto-tabs">
+  {['Como está', 'O que fazer', 'Dados e fontes'].map((label, i) => <label><input type="radio" name={`${id}-C`} value={i} checked={i === 0} />{label}</label>)}
+  <div data-tab="0">
+    {items.map((item: any) => <article data-indicator={item.indicator}><Result item={item} /></article>)}
+    {flow && <article data-indicator="treatment_flow"><h3>{TREATMENT_FLOW_QUESTION}</h3>{(flow.substitution || flow.regional || !main) && <p>{flow.substitution} {flow.origin}</p>}
+      <ul class="flow-destinations">{flow.destinations.map(d => <li><span>{d.name}</span> <strong>{d.percent}</strong></li>)}</ul><p class="proto-note">Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar.</p></article>}
+    {guidance.length > 0 && <p class="proto-note">{reason} {guidance.map(([t]) => CANCER_TYPES[t]).join(', ')}. Veja “O que fazer”.</p>}
+  </div>
+  <div data-tab="1">
+    {items.map((item: any) => <Action action={item.action} />)}
+    {access && <><Action action={travelAction} more={false} /><Places services={services} code={code} /><Action action={referralAction} /></>}
+    {guidance.map(([t, action]) => <><h4>{CANCER_TYPES[t]}</h4><Action action={action} /></>)}
+    <p class="proto-note">{NOTE}</p>
+  </div>
+  <div data-tab="2">
+    {items.map((item: any) => <article><h3>{item.title}</h3>{item.series.length > 0 && <Evolution item={item} id={`${id}-C-${item.indicator}`} />}<Explain item={item} /></article>)}
+  </div>
+</div>

@@ -1,0 +1,20 @@
+---
+import SeriesChart from '../components/SeriesChart.astro';
+const { item, id } = Astro.props;
+const s = item.series, first = s[0]?.year, last = s.at(-1)?.year;
+const max = Math.max(item.floorMax, ...s.map((p: any) => p.value ?? 0));
+const x = (y: number) => 42 + 500 * (y - first) / Math.max(1, last - first), y = (v: number) => 160 - 130 * v / max;
+const provisional = s.filter((p: any) => p.provisional).map((p: any) => p.year);
+---
+<SeriesChart titleId={id}>
+  <title id={id}>{item.title}, por ano. Valores na tabela.</title>
+  <line x1="42" x2="542" y1="160" y2="160" stroke="var(--muted)" />
+  <text x="0" y="160">{item.format(0)}</text><text x="0" y="30">{item.format(max)}</text>
+  {s.map((p: any, i: number) => { const q = s[i - 1]; return <>
+    {q?.value != null && p.value != null && <line x1={x(q.year)} y1={y(q.value)} x2={x(p.year)} y2={y(p.value)} stroke="var(--chart)" stroke-width="2" stroke-dasharray={p.provisional || q.provisional ? '6 4' : undefined} />}
+    {p.value != null && <circle cx={x(p.year)} cy={y(p.value)} r="3" fill="var(--chart)" />}</>; })}
+  <text x="42" y="185">{first}</text><text data-series-end x="505" y="185">{last}</text>
+</SeriesChart>
+{provisional.length > 0 && <p class="proto-note">Anos provisórios: {provisional.join(', ')} (tracejados). Não entram na Tendência.</p>}
+<table><thead><tr><th scope="col">Ano</th><th scope="col">Valor</th></tr></thead>
+  <tbody>{s.map((p: any) => <tr><th scope="row">{p.year}{p.provisional ? ' (provisório)' : ''}</th><td>{item.format(p.value)}</td></tr>)}</tbody></table>

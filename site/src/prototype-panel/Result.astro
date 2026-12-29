@@ -1,0 +1,15 @@
+---
+const { item, title = true } = Astro.props;
+const { shown, entry } = item;
+---
+{title && <h3>{item.title}</h3>}
+{shown.regional && <p class="in-result result-notice">{shown.origin}</p>}
+{shown.phrase ? <p class="in-result card-figure">{shown.phrase.before}<span class="card-value">{shown.phrase.figure}</span>{shown.phrase.after}</p>
+  : <><p class="in-result"><strong>Dado insuficiente.</strong> {[shown.origin, shown.reassurance].filter(Boolean).join(' ')}</p><p>{item.ufTrend}</p></>}
+{shown.readings.map((r: any) => !item.insufficient && <p class="in-result result-class proto-reading"><span class="result-context">{r.name}: </span><span class="result-label">{r.swatch && <span class="result-swatch" aria-hidden="true" style={`background:${r.swatch}`} />}<strong>{r.label}</strong></span></p>)}
+{entry.value !== null && item.max && <meter min="0" max={item.max} value={entry.value} aria-label={item.title} />}
+{!item.insufficient && item.reference && <p class="proto-note">{item.reference}</p>}
+{shown.phrase && <p class="in-result proto-note">{[!shown.regional && shown.origin, shown.basis].filter(Boolean).join(' ')}</p>}
+{item.warning && <p class:list={['proto-warning', { 'in-result': !item.insufficient }]}>{item.warning}</p>}
+{item.noStatus && <p class="in-result proto-warning">{item.noStatus}</p>}
+{item.caveat && <p class="proto-warning">{item.caveat}</p>}

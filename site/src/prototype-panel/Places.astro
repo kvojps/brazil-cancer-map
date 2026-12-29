@@ -1,0 +1,19 @@
+---
+const { services, code, title = true } = Astro.props;
+const all = (services?.municipalities[code] ?? []).map((e: any) => ({ ...e, ...services.facilities[e.cnes] }));
+const radio = (f: any) => f.habilitations.some((h: any) => h.label.includes('radioterapia') || h.label.startsWith('CACON'));
+const near = all.slice(0, 3);
+const extra = near.some(radio) ? null : all.slice(3).find(radio);
+const top = extra ? [...near, extra] : near;
+const rest = all.filter((f: any) => !top.includes(f));
+const km = (f: any) => f.distance_km === 0 ? 'no seu município' : `${f.municipality_name} (${f.uf}), a ${Math.round(f.distance_km)} km`;
+---
+{title && <h3>Onde se tratar</h3>}
+<ul class="proto-places">{top.map((f: any) => <li><strong>{f.name}</strong><span>{km(f)}{radio(f) && ' · com radioterapia'}</span></li>)}</ul>
+<p class="proto-note">Distância em linha reta. A regulação define o serviço.</p>
+<details><summary>{rest.length ? `Ver mais ${rest.length} e entender a lista` : 'Entenda esta lista'}</summary>
+  {rest.length > 0 && <ul class="proto-places">{rest.map((f: any) => <li><strong>{f.name}</strong><span>{km(f)}{radio(f) && ' · com radioterapia'}</span></li>)}</ul>}
+  <p>CACON e UNACON são centros e unidades habilitados para o tratamento do câncer no SUS. A habilitação não garante vagas disponíveis.</p>
+  <p>{all.map((f: any) => `${f.name}: ${f.habilitations.map((h: any) => h.label).join('; ')}, CNES ${f.cnes}`).join('. ')}.</p>
+  <p>Fonte: <a href={services.source.url}>{services.source.name}</a>, competência {services.period.slice(4)}/{services.period.slice(0, 4)}. <a href="/metodologia/#onde-se-tratar">Como calculamos</a></p>
+</details>

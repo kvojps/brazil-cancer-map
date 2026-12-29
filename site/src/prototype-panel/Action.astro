@@ -1,0 +1,9 @@
+---
+const { action, more = true } = Astro.props;
+const details = [action.details].flat().filter(Boolean);
+const reviewed = !('reviewer' in action) || (action.reviewer && action.reviewedVersion === action.version);
+---
+<section class="card-action" role="group" aria-label="Ação"><h4>{action.title}</h4><p>{action.summary}</p>
+  {more && <details><summary>Saiba mais</summary>{reviewed && details.map((t: string) => <p>{t}</p>)}
+    {action.sources && <ul>{action.sources.map((s: any) => <li><a href={s.url}>{s.title}</a></li>)}</ul>}</details>}
+</section>
