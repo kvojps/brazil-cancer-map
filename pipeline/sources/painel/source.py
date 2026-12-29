@@ -127,14 +127,16 @@ class PainelSource:
         flows: Mapping[str, TreatmentFlow],
     ) -> None:
         """The checks that block the publication."""
+        immediate_region_of = self._immediate_region_of()
         years = {row.year for row in rows if row.cancer_type == TABNET_CANCER_TYPE}
         check_treatment_results(
             rows,
             layers,
             state.read_tabnet_tables(self._clean_dir, years),
-            self._immediate_region_of(),
+            immediate_region_of,
             flows=flows,
             flow_counts=flow_counts,
+            centers=self._centers(immediate_region_of),
         )
 
     def _centers(self, immediate_region_of: Mapping[str, str]) -> Centers:

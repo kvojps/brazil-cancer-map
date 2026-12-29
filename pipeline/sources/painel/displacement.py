@@ -5,7 +5,7 @@ from typing import NamedTuple
 
 from pipeline.shared.territory import NEARBY_KM, Coordinates, distance_km
 
-from .models import DistanceBand
+from .models import DistanceBand, VolumeBand
 
 BAND_LIMITS_KM = (
     (NEARBY_KM, DistanceBand.UP_TO_50),
@@ -13,6 +13,13 @@ BAND_LIMITS_KM = (
     (200, DistanceBand.FROM_100_TO_200),
 )
 """The farthest distance of each band, itself included; beyond the last one it is `over_200`."""
+
+VOLUME_LIMITS = (
+    (50, VolumeBand.UNDER_50),
+    (100, VolumeBand.FROM_50_TO_100),
+    (300, VolumeBand.FROM_100_TO_300),
+)
+"""The cases a year that each band stays below; from the last limit on it is `from_300` (ADR 13)."""
 
 TYPICAL_DECIMALS = 3
 """The typical distance is published to the metre."""
@@ -63,6 +70,18 @@ def band_of(distance: float) -> DistanceBand:
         if distance <= limit:
             return band
     return DistanceBand.OVER_200
+
+
+def volume_band(distances: Distances, years: tuple[int, int]) -> VolumeBand:
+    """The band of the yearly mean, over the pooled years, of the cases that start treatment
+    beyond 50 km. Only the band leaves this function: the number is not published."""
+    first, last = years
+    cases = sum(cases for distance, cases in distances.items() if distance > NEARBY_KM)
+    for limit, band in VOLUME_LIMITS:
+        # The sum against the limit of all the years, in integers.
+        if cases < limit * (last - first + 1):
+            return band
+    return VolumeBand.FROM_300
 
 
 def band_agrees(band: DistanceBand | None, published_km: float) -> bool:

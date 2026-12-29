@@ -157,6 +157,8 @@ def test_each_origin_publishes_the_destinations_of_its_cases_as_whole_percentage
         "110001": {
             "typical_distance_km": 0.0,
             "distance_band": "up_to_50",
+            # 66 cases beyond 50 km in the three years: 22 a year.
+            "volume_band": "under_50",
             # From the center of the region, 20 km north of Porto Velho.
             "destinations": [
                 {
@@ -295,6 +297,50 @@ def test_the_band_comes_from_the_distance_before_it_is_rounded(
     assert displacement(flow["municipalities"][PORTO_VELHO]) == (distance, band)
 
 
+@pytest.mark.parametrize(
+    ("cases", "band"),
+    [
+        ((0, 0, 0), "under_50"),
+        ((49, 50, 50), "under_50"),  # 49.7 a year
+        ((150, 0, 0), "from_50_to_100"),
+        ((99, 100, 100), "from_50_to_100"),  # 99.7
+        ((100, 100, 100), "from_100_to_300"),
+        ((299, 300, 300), "from_100_to_300"),  # 299.7
+        ((300, 300, 300), "from_300"),
+    ],
+)
+def test_the_volume_of_a_region_is_the_yearly_mean_of_the_cases_beyond_50_km(tmp_path, cases, band):
+    flows = {(PORTO_VELHO, PORTO_VELHO): (40, 40, 40), (PORTO_VELHO, ARIQUEMES): cases}
+
+    region = published(tmp_path, flows)["immediate_regions"]["110001"]
+
+    assert region["volume_band"] == band
+
+
+def test_the_volume_counts_each_case_from_its_own_residence_and_leaves_50_km_out(tmp_path):
+    flows = {
+        # 50 km is not beyond 50 km.
+        (PORTO_VELHO, BURITIS): (300, 300, 300),
+        # 45 km from Guajará-Mirim, but 55 from the center of the region.
+        (GUAJARA, ARIQUEMES): (300, 300, 300),
+        (PORTO_VELHO, VILHENA): (50, 50, 49),
+        # A municipality too small for data of its own counts in the region too.
+        (BURITIS, VILHENA): (0, 0, 1),
+    }
+    north_km = {**NORTH_KM, BURITIS: 50, ARIQUEMES: 75}
+
+    flow = published(tmp_path, flows, north_km=north_km)
+
+    assert flow["immediate_regions"]["110001"]["volume_band"] == "from_50_to_100"
+
+
+def test_no_municipality_has_a_volume_not_even_with_data_of_its_own(tmp_path):
+    flow = published(tmp_path)
+
+    assert flow["municipalities"][PORTO_VELHO]["origin"] == "municipality"
+    assert not any("volume_band" in entry for entry in flow["municipalities"].values())
+
+
 def blocked(tmp_path, match, *, flows=FLOWS, damage=None):
     """The publication stops and nothing reaches the site. `damage`
     changes the calculated document."""
@@ -401,6 +447,21 @@ def test_a_destination_without_a_possible_distance_publishes_nothing(tmp_path, d
         flow["immediate_regions"]["110001"]["destinations"][1]["distance_km"] = distance
 
     blocked(tmp_path, f"{problem}.*110001", damage=damage)
+
+
+@pytest.mark.parametrize("band", ["from_50_to_100", None])
+def test_a_volume_that_does_not_agree_with_the_counts_publishes_nothing(tmp_path, band):
+    def damage(flow):
+        flow["immediate_regions"]["110001"]["volume_band"] = band
+
+    blocked(tmp_path, "'all' has volumes that do not agree with the counts: 110001", damage=damage)
+
+
+def test_a_volume_of_a_municipality_publishes_nothing(tmp_path):
+    def damage(flow):
+        flow["municipalities"][PORTO_VELHO]["volume_band"] = "under_50"
+
+    blocked(tmp_path, f"volumes that do not agree.*{PORTO_VELHO}", damage=damage)
 
 
 @pytest.mark.parametrize("missing", ["centers.geojson", "region_centers.json"])

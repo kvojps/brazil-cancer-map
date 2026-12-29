@@ -930,7 +930,8 @@
           ],
           "others": null,
           "typical_distance_km": 0.0,
-          "distance_band": "up_to_50"
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -969,7 +970,8 @@
           ],
           "others": null,
           "typical_distance_km": 0.0,
-          "distance_band": "up_to_50"
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -1008,7 +1010,8 @@
           ],
           "others": null,
           "typical_distance_km": 0.0,
-          "distance_band": "up_to_50"
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -1047,7 +1050,8 @@
           ],
           "others": null,
           "typical_distance_km": 0.0,
-          "distance_band": "up_to_50"
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -1086,7 +1090,8 @@
           ],
           "others": null,
           "typical_distance_km": 0.0,
-          "distance_band": "up_to_50"
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -1125,7 +1130,8 @@
           ],
           "others": null,
           "typical_distance_km": 0.0,
-          "distance_band": "up_to_50"
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
