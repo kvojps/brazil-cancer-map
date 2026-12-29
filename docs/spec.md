@@ -399,7 +399,7 @@ O Contrato de dados é a única fronteira entre `pipeline/` e `site/`. O Astro �
 - **Serviço mais próximo** (`nearest_services.json`). Um documento só, porque não depende do Tipo de câncer, gerado por `cnes` com `source`, `period` (competência) e `extracted_at`. Em `municipalities`, cada município traz `distance_km`, a distância do serviço habilitado mais próximo, inclusive os só de radioterapia; `up_to_50_km`; e `radiotherapy_distance_km`. As distâncias têm três casas, e `up_to_50_km` vem da distância antes do arredondamento. `municipalities_with_service` lista os municípios com serviço. São os mesmos serviços e distâncias de Onde se tratar, sempre do próprio município. O site só junta este documento ao do Fluxo de tratamento para exibir.
 - **Metadados e geografia**. `manifest.json` reúne versão do pipeline, extrações e períodos publicados. `municipalities.json` indexa os municípios e `municipalities.topojson` traz a malha.
 
-A Versão de dados é identificada por uma tag datada como `data-2026-12-28`. A Release leva o Contrato de dados completo em Parquet e CSV, com Fonte, período e condições de reutilização, e permite restaurar os JSON do site sem recalcular os Indicadores. Veja o [guia do pesquisador](reproducibility.md).
+A Versão de dados é identificada por uma tag datada como `data-2026-12-28`. A Release leva o Contrato de dados completo em Parquet e CSV, com Fonte, período, condições de reutilização e a UF de cada município e Região imediata, e permite restaurar os JSON do site sem recalcular os Indicadores. Veja o [guia do pesquisador](reproducibility.md).
 
 ## 16. Atualização e operação
 

@@ -26,6 +26,8 @@ Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicado
 | `inca` | INCA, Estimativa 2026–2028 | Fichas | Casos novos estimados |
 | `vigitel` | Vigitel (MS/SVSA) | Fichas | Tabagismo na capital |
 
+Os mesmos campos saem em CSV e Parquet na Release, com a UF, a Fonte e o período. O [guia do pesquisador](reproducibility.md#fluxo-de-tratamento) descreve cada um e mostra como repetir os filtros.
+
 **Dependências:** as `source` de Indicador leem a malha publicada, e `siscan`, `siscan_cytopathology` e `sim` leem o POPSVS. `inca` é a exceção: valida e publica só o insumo versionado. Em `update`, escolher `mesh` recalcula todas as `source` selecionadas juntas, e escolher `popsvs` inclui `siscan`, `siscan_cytopathology` e `sim` no mesmo grupo. Uma falha descarta o grupo todo.
 
 ## Calendário
@@ -113,7 +115,8 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
   - toda UF com faixa de qualidade;
   - no Fluxo de tratamento: destinos dentro da malha, com 10 casos ou mais e somando o total de casos da origem; porcentagens entre 0 e 100; fluxo para toda origem com dado no até 60 dias;
   - no Deslocamento: distância típica em toda origem com dado e distância em todo destino, entre 0 e 20.040 km; faixa igual à da distância; faixa de volume em toda região com dado, igual à das contagens, e em nenhum município.
-- **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/painel/treatment_flows.parquet`.
+- **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/painel/treatment_flows.parquet`, junto dos centros usados nas distâncias, `centers.geojson` e `region_centers.json`.
+- **Campos do Deslocamento:** em `treatment_flow/<tipo>.json`, `typical_distance_km` e `distance_band` por município com dado próprio e por região, `distance_km` por destino e `volume_band` só por região.
 - **Cobertura do Fluxo de tratamento** (extração de 17/10/2026, 2022–2024): 538.629 casos de "Todos os cânceres" e 204 municípios de destino, todos na malha. O Fluxo segue a cascata do até 60 dias, que exige média de 20 casos por ano na janela da Tendência (200 em 2015–2024). O protótipo da [issue #100](https://github.com/kvojps/brazil-cancer-map/issues/100) usava 60 casos em 2022–2024. Aplicada às mesmas contagens, a regra do protótipo reproduz os números dele, então a diferença vem só do mínimo: como os casos registrados cresceram, parte das regiões passa de 60 nos três anos sem chegar a 200 nos dez.
 
   | Tipo | Regiões com dado | Regra do protótipo | Municípios com dado próprio | Dado da região | Dado insuficiente |
@@ -165,6 +168,7 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Validações, que bloqueiam:** competência comum às 27 UFs, sem misturar meses; nome presente para cada estabelecimento; ST coerente com HB em competência e município; município conhecido; listas sem repetição para todos os municípios; distância entre 0 e 20.040 km; serviço mais próximo em todo município, com distância igual à das listas; "até 50 km" conforme a distância sem arredondar; contagem de pares estabelecimento × habilitação ativa dentro da faixa da UF.
 - **Limiares operacionais:** faixas amplas por UF, que não são metas: AC 1–10; AL 2–25; AM 1–20; AP 1–10; BA 10–100; CE 5–70; DF 2–30; ES 4–50; GO 5–60; MA 2–35; MG 20–180; MS 3–35; MT 3–35; PA 3–40; PB 3–35; PE 5–70; PI 2–30; PR 15–130; RJ 15–130; RN 3–35; RO 1–20; RR 1–10; RS 15–140; SC 10–90; SE 2–25; SP 40–300; TO 1–20.
 - **Resultado:** competência 202609, extração de 03/11/2026: 364 estabelecimentos, 480 habilitações ativas, listas para os 5.571 municípios; 208 municípios com serviço e 2.387 com serviço a até 50 km. Três ficam a 50 km e poucos metros (260640, 316520 e 410670) e contam como mais de 50 km.
+- **Campos do serviço mais próximo:** em `nearest_services.json`, `distance_km`, `up_to_50_km` e `radiotherapy_distance_km` por município, e a lista `municipalities_with_service`.
 - **Estado:** `facilities.parquet`, `centers.geojson`, `nearby.json` e, com as distâncias sem arredondar, `nearest_services.json`. Um estado anterior a esse arquivo pede só `run --source cnes --step compute`.
 - **Método:** códigos, proximidade e limites em [`/metodologia/#onde-se-tratar`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#onde-se-tratar).
 - **Referências:** [INCA, Onde tratar pelo SUS](https://www.gov.br/inca/pt-br/assuntos/cancer/tratamento/onde-tratar-pelo-sus); Portaria SAES/MS 1.399/2019.
