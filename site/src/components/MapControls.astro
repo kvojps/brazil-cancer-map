@@ -146,7 +146,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
   }
   @media (max-width: 767px) {
     .map-controls { position: relative; padding: .75rem; }
-    .filters-sheet:popover-open { position: fixed; inset: auto 0 0; display: flex; flex-direction: column; gap: .5rem; width: 100%; max-width: none; max-height: 50dvh; margin: 0; padding: .75rem; overflow: auto; color: var(--text); background: var(--surface); border: 0; border-radius: var(--card-radius) var(--card-radius) 0 0; box-shadow: var(--card-shadow); }
+    .filters-sheet:popover-open { position: fixed; inset: auto 0 0; display: flex; flex-direction: column; gap: .5rem; width: 100%; max-width: none; max-height: 50dvh; margin: 0; padding: .75rem; overflow: auto; scroll-padding-bottom: 4.5rem; color: var(--text); background: var(--surface); border: 0; border-radius: var(--card-radius) var(--card-radius) 0 0; box-shadow: var(--card-shadow); }
     .filters-sheet:popover-open > label, .filters-sheet:popover-open > .cancer-type { flex: none; }
     .filters-sheet:popover-open > .displacement-filters:not([hidden]) { display: flex; flex-direction: column; flex: none; gap: .5rem; }
     .filter-uf { flex: none; }
