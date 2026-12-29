@@ -532,6 +532,8 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       await page.locator('#indicator-caveat', { hasText: 'só 91 das 510 regiões' }).waitFor();
       await page.locator('.filters-toggle').focus();
       await page.keyboard.press('Enter');
+      // Opening moves the focus into the sheet a moment later: wait for it, or it takes the key meant for the band.
+      await page.locator('#map-filters :focus').waitFor();
       const sheet = await box(page, '#map-filters');
       assert.ok(sheet.height <= height / 2);
       const last = page.locator('[data-filter-band]').last();
