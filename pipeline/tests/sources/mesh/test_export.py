@@ -3,7 +3,7 @@ import json
 import pytest
 
 from pipeline.sources.mesh import MeshSource
-from pipeline.sources.mesh.source import MeshValidationError
+from pipeline.sources.mesh.validate import MeshValidationError
 
 PELOTAS = ("431440", "Pelotas", "RS", "430018", "Pelotas")
 CAPAO = ("430463", "Capão do Leão", "RS", "430018", "Pelotas")
@@ -68,13 +68,15 @@ def test_complete_mesh_is_published_with_the_municipality_list(tmp_path):
     source.export()
 
     topology = json.loads((site / "municipalities.topojson").read_text())
-    assert [g["properties"]["CD_MUN"] for g in topology["objects"]["municipalities"]["geometries"]] == [
+    assert [
+        g["properties"]["CD_MUN"] for g in topology["objects"]["municipalities"]["geometries"]
+    ] == [
         "431440",
         "430463",
     ]
     assert "IBGE" in topology["source"]["name"]
     assert topology["source"]["period"] == "2025"
-    listing =json.loads((site / "municipalities.json").read_text())
+    listing = json.loads((site / "municipalities.json").read_text())
     assert listing["municipalities"] == [
         {"code": "431440", "name": "Pelotas", "uf": "RS", "immediate_region": "430018"},
         {"code": "430463", "name": "Capão do Leão", "uf": "RS", "immediate_region": "430018"},
@@ -113,7 +115,9 @@ def test_wrong_immediate_region_fails_validation(tmp_path):
 
 
 def test_municipality_without_geometry_fails_validation(tmp_path):
-    source, _ = make_source(tmp_path, mesh=[PELOTAS, CAPAO], reference=[PELOTAS, CAPAO], empty={"430463"})
+    source, _ = make_source(
+        tmp_path, mesh=[PELOTAS, CAPAO], reference=[PELOTAS, CAPAO], empty={"430463"}
+    )
 
     with pytest.raises(MeshValidationError, match="430463"):
         source.validate()

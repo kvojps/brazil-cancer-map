@@ -2,18 +2,21 @@ import json
 
 import pytest
 
-from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
 from pipeline.sources.painel import PainelSource
-from pipeline.sources.painel.validation import PainelValidationError
-from pipeline.sources.painel.persistence import write_clean
-from pipeline.tests.sources.painel.helpers import tabnet_page
+from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
+from pipeline.sources.painel.validate import PainelValidationError
+from pipeline.tests.sources.painel.helpers import tabnet_page, write_clean
 
 YEARS = range(2014, 2027)
 
 
 def steady_months():
     """The same national cases every month: 30 surgeries, 40 chemo/radio, 30 without information."""
-    per_month = {FirstTreatment.SURGERY: 30, FirstTreatment.CHEMO_RADIO: 40, FirstTreatment.WITHOUT_INFO: 30}
+    per_month = {
+        FirstTreatment.SURGERY: 30,
+        FirstTreatment.CHEMO_RADIO: 40,
+        FirstTreatment.WITHOUT_INFO: 30,
+    }
     return {
         (f"{year}-{month:02d}", treatment): n
         for year in YEARS
@@ -31,7 +34,8 @@ def build_source(
 ):
     """A Painel source whose clean step already ran: one municipality in Rondônia,
     with, for every cancer type, 1000 cases a year, 600 of them within 60 days and 100 without
-    treatment information; 500 treated with chemotherapy or radiotherapy, 200 of them within 60 days."""
+    treatment information; 500 treated with chemotherapy or radiotherapy, 200 of them within
+    60 days."""
     raw, clean, site = tmp_path / "raw", tmp_path / "clean", tmp_path / "site"
     counts = {
         (year, "110020", cancer_type): CaseCounts(
@@ -45,19 +49,32 @@ def build_source(
         for cancer_type in CANCER_TYPES
     }
     flows = {
-        (year, code, "110020", cancer_type): entry.chemo_radio for (year, code, cancer_type), entry in counts.items()
+        (year, code, "110020", cancer_type): entry.chemo_radio
+        for (year, code, cancer_type), entry in counts.items()
     }
-    write_clean(clean, counts, steady_months() if months is None else months, flows, extracted_at="2026-10-17")
+    write_clean(
+        clean,
+        counts,
+        steady_months() if months is None else months,
+        flows,
+        extracted_at="2026-10-17",
+    )
     (clean / "tabnet" / "chemo_radio").mkdir(parents=True)
     for year in YEARS:
         on_time = tabnet_on_time_in_2020 if year == 2020 else 600
         without_info = tabnet_without_info_in_2020 if year == 2020 else 100
-        page = tabnet_page({"11 Rondônia": (on_time, 0, 1000 - on_time - without_info, without_info)})
+        page = tabnet_page(
+            {"11 Rondônia": (on_time, 0, 1000 - on_time - without_info, without_info)}
+        )
         (clean / "tabnet" / f"{year}.html").write_text(page)
         on_time = chemo_radio_on_time_in_2020 if year == 2020 else 200
         page = tabnet_page({"11 Rondônia": (on_time, 0, 500 - on_time, 0)})
         (clean / "tabnet" / "chemo_radio" / f"{year}.html").write_text(page)
-    listing = {"municipalities": [{"code": "110020", "name": "Porto Velho", "uf": "RO", "immediate_region": "110001"}]}
+    listing = {
+        "municipalities": [
+            {"code": "110020", "name": "Porto Velho", "uf": "RO", "immediate_region": "110001"}
+        ]
+    }
     (site).mkdir()
     (site / "municipalities.json").write_text(json.dumps(listing))
     return PainelSource(raw_dir=raw, clean_dir=clean, site_data_dir=site), site
@@ -77,7 +94,9 @@ def test_a_mismatch_in_the_share_without_information_publishes_nothing(tmp_path)
     source, site = build_source(tmp_path, tabnet_without_info_in_2020=150)
     source.compute()
 
-    with pytest.raises(PainelValidationError, match="all cases, 2020, UF 11: 10.0% without treatment information"):
+    with pytest.raises(
+        PainelValidationError, match="all cases, 2020, UF 11: 10.0% without treatment information"
+    ):
         source.export()
 
     assert sorted(p.name for p in site.rglob("*")) == ["municipalities.json"]
@@ -98,7 +117,9 @@ def test_a_chemo_radio_mismatch_with_tabnet_publishes_nothing(tmp_path):
 def test_a_mismatch_in_any_year_of_the_value_publishes_nothing(tmp_path, year, folder):
     source, site = build_source(tmp_path)
     source.compute()
-    (tmp_path / "clean" / "tabnet" / folder / f"{year}.html").write_text(tabnet_page({"11 Rondônia": (300, 0, 600, 100)}))
+    (tmp_path / "clean" / "tabnet" / folder / f"{year}.html").write_text(
+        tabnet_page({"11 Rondônia": (300, 0, 600, 100)})
+    )
 
     with pytest.raises(PainelValidationError, match=f"{year}, UF 11"):
         source.export()
@@ -106,7 +127,9 @@ def test_a_mismatch_in_any_year_of_the_value_publishes_nothing(tmp_path, year, f
     assert sorted(p.name for p in site.rglob("*")) == ["municipalities.json"]
 
 
-@pytest.mark.parametrize(("field", "wrong"), [("ci_low", 41.0), ("ci_high", 39.0), ("ci_high", 100.1), ("ci_low", None)])
+@pytest.mark.parametrize(
+    ("field", "wrong"), [("ci_low", 41.0), ("ci_high", 39.0), ("ci_high", 100.1), ("ci_low", None)]
+)
 def test_a_value_outside_its_margin_publishes_nothing(tmp_path, field, wrong):
     source, site = build_source(tmp_path)
     source.compute()
@@ -121,7 +144,9 @@ def test_a_value_outside_its_margin_publishes_nothing(tmp_path, field, wrong):
     assert sorted(p.name for p in site.rglob("*")) == ["municipalities.json"]
 
 
-def test_the_published_layer_says_the_trend_and_the_value_are_measured_on_chemo_radio_cases(tmp_path):
+def test_the_published_layer_says_the_trend_and_the_value_are_measured_on_chemo_radio_cases(
+    tmp_path,
+):
     source, site = build_source(tmp_path)
     source.compute()
 
@@ -132,7 +157,8 @@ def test_the_published_layer_says_the_trend_and_the_value_are_measured_on_chemo_
     assert layer["period"]["value_cases"] == "chemo_radio"
     assert layer["source"]["period"] == (
         "Anos de diagnóstico 2014–2026 (2025, 2026 provisórios). "
-        "Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia ou radioterapia; "
+        "Tendência 2015–2024 e valor de 2022–2024 medidos nos casos tratados com quimioterapia "
+        "ou radioterapia; "
         "margem do valor: intervalo de 95% de Wilson; "
         "% sem informação de 2022–2024 sobre todos os casos diagnosticados; "
         "faixa de qualidade 2020–2024, por UF, sobre todos os casos diagnosticados"
@@ -154,7 +180,11 @@ def test_a_valid_run_publishes_the_layer_and_the_manifest(tmp_path):
     # 600 of the 1500 chemo/radio cases of 2022–2024 on time.
     assert layer["period"]["value_years"] == [2022, 2024]
     porto_velho = layer["municipalities"]["110020"]
-    assert (porto_velho["value"], porto_velho["ci_low"], porto_velho["ci_high"]) == (40.0, 37.5, 42.5)
+    assert (porto_velho["value"], porto_velho["ci_low"], porto_velho["ci_high"]) == (
+        40.0,
+        37.5,
+        42.5,
+    )
     manifest = json.loads((site / "manifest.json").read_text())
     assert manifest["pipeline_version"]
     assert manifest["sources"]["painel"]["extracted_at"] == "2026-10-17"
@@ -172,13 +202,16 @@ def test_a_monthly_drop_alerts_the_maintainer_and_still_publishes(tmp_path, caps
 
     assert (site / "map" / "within_60_days" / "all.json").exists()
     assert capsys.readouterr().err == (
-        "painel: alert: surgery, 2024-04: 10 cases, 33% of the median of the 12 months before (30)\n"
+        "painel: alert: surgery, 2024-04: 10 cases, 33% of the median of the 12 "
+        "months before (30)\n"
     )
 
 
 def test_the_manifest_keeps_what_other_sources_wrote(tmp_path):
     source, site = build_source(tmp_path)
-    (site / "manifest.json").write_text(json.dumps({"sources": {"mesh": {"extracted_at": "2026-02-26"}}}))
+    (site / "manifest.json").write_text(
+        json.dumps({"sources": {"mesh": {"extracted_at": "2026-02-26"}}})
+    )
     source.compute()
 
     source.export()
@@ -205,7 +238,9 @@ def test_the_published_layer_carries_the_quality_band_and_its_period(tmp_path):
 def test_a_uf_without_a_quality_band_publishes_nothing(tmp_path):
     source, site = build_source(tmp_path)
     listing = json.loads((site / "municipalities.json").read_text())
-    listing["municipalities"].append({"code": "120040", "name": "Rio Branco", "uf": "AC", "immediate_region": "120001"})
+    listing["municipalities"].append(
+        {"code": "120040", "name": "Rio Branco", "uf": "AC", "immediate_region": "120001"}
+    )
     (site / "municipalities.json").write_text(json.dumps(listing))
     source.compute()
 
@@ -240,12 +275,19 @@ def test_prostate_has_value_and_margin_but_no_status(tmp_path):
     source.export()
 
     def has_status(cancer_type):
-        return json.loads((site / "map" / "within_60_days" / f"{cancer_type}.json").read_text())["has_status"]
+        return json.loads((site / "map" / "within_60_days" / f"{cancer_type}.json").read_text())[
+            "has_status"
+        ]
 
     assert not has_status("prostate")
     prostate = json.loads((site / "map" / "within_60_days" / "prostate.json").read_text())
     entry = prostate["municipalities"]["110020"]
-    assert (entry["status"], entry["value"], entry["ci_low"], entry["ci_high"]) == (None, 40.0, 37.5, 42.5)
+    assert (entry["status"], entry["value"], entry["ci_low"], entry["ci_high"]) == (
+        None,
+        40.0,
+        37.5,
+        42.5,
+    )
     assert prostate["period"]["value_years"] == [2022, 2024]
     assert all(has_status(t) for t in ("all", "breast", "cervix", "colorectal", "lung"))
 
@@ -283,7 +325,9 @@ def test_profiles_use_the_region_series_and_hide_insufficient_local_series(tmp_p
     source.compute()
     source.export()
 
-    treatment = json.loads((site / "profiles" / "RO.json").read_text())["indicators"]["within_60_days"]["all"]
+    treatment = json.loads((site / "profiles" / "RO.json").read_text())["indicators"][
+        "within_60_days"
+    ]["all"]
     neighbor = treatment["municipalities"]["110001"]
     assert neighbor["origin"] == "immediate_region"
     assert neighbor["value"] == 40.0
@@ -291,6 +335,12 @@ def test_profiles_use_the_region_series_and_hide_insufficient_local_series(tmp_p
     small = treatment["municipalities"]["110002"]
     assert small["origin"] == "insufficient"
     assert small["series_id"] is None
-    assert small["value"] is small["ci_low"] is small["ci_high"] is small["without_treatment_info"] is None
+    assert (
+        small["value"]
+        is small["ci_low"]
+        is small["ci_high"]
+        is small["without_treatment_info"]
+        is None
+    )
     assert "110002" not in treatment["series"]
     assert treatment["uf_trend"] == "stable"

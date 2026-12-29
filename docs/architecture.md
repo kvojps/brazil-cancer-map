@@ -10,22 +10,35 @@ Na raiz do repositório, execute a pipeline completa com
 mostra os pré-requisitos e como listar ou selecionar `source`s e etapas.
 
 A entrada [`python -m pipeline`](../pipeline/__main__.py)
-passa o [registro de `source`s](../pipeline/registry.py) ao
-[CLI](../pipeline/cli.py), que executa as etapas do
-[protocolo `Source`](../pipeline/source.py).
+passa o [registro de `source`s](../pipeline/sources/registry.py) ao
+[CLI](../pipeline/cli.py), que só interpreta os argumentos e chama o fluxo do
+comando em [`pipeline/commands/`](../pipeline/commands/):
 
-O apoio que várias `source`s usam fica em [`pipeline/steps/`](../pipeline/steps/),
-agrupado pela etapa a que serve: [`download`](../pipeline/steps/download.py)
-(transportes FTP e HTTP, cache incremental e novas tentativas),
-[`compute`](../pipeline/steps/compute/) (Tendência, Situação, cascata
-territorial e denominadores de população) e
-[`export`](../pipeline/steps/export.py) (escrita atômica, `manifest.json` e
-versão do pipeline). `steps/` não importa `sources` nem `operations`, e
-nenhuma `source` importa outra; o teste de arquitetura verifica as duas regras.
+| Comando | Fluxo |
+| --- | --- |
+| `run` | [`run.py`](../pipeline/commands/run.py) executa as etapas do [protocolo `Source`](../pipeline/sources/base.py). |
+| `update` | [`update.py`](../pipeline/commands/update.py), com os grupos definidos em [`update_plan.py`](../pipeline/commands/update_plan.py). |
+| `export-release`, `release`, `restore-release` e `restore-state` | [`release.py`](../pipeline/commands/release.py) |
+| `hpv-audit` | [`hpv_audit.py`](../pipeline/commands/hpv_audit.py), que chama a auditoria guardada no pacote `hpv`. |
+
+O apoio que várias `source`s usam fica em [`pipeline/shared/`](../pipeline/shared/):
+[`download`](../pipeline/shared/download.py) (transportes FTP e HTTP, cache
+incremental e novas tentativas),
+[`statistics`](../pipeline/shared/statistics/) (Tendência, Situação, cascata
+territorial, intervalo e denominadores de população),
+[`contract`](../pipeline/shared/contract.py) (lista de municípios, fichas por UF,
+escrita atômica do Contrato de dados, `manifest.json` e versão do pipeline) e
+[`territory`](../pipeline/shared/territory.py) (tabela territorial). `shared/`
+importa só os caminhos da raiz e os próprios módulos, e nenhuma `source`
+importa outra. O teste de arquitetura verifica a [direção de todos os
+imports](development.md#organização-do-pacote).
 
 Cada `source` é um pacote em [`pipeline/sources/<nome>/`](../pipeline/sources/), com a
 classe em `source.py`, reexportada pelo pacote, e os arquivos de dados versionados
-que só ela lê. `siscan` e `siscan_cytopathology` compartilham o pacote `siscan`.
+que só ela lê. Todas têm o [mesmo formato](development.md#formato-de-uma-source), com
+um módulo para cada etapa que faz algo. `siscan` e `siscan_cytopathology` compartilham o pacote `siscan`.
+O [README do pacote](../pipeline/README.md) traz o nome por extenso de cada
+`source` e o que ela gera.
 
 ## Da Fonte ao Contrato de dados
 
@@ -82,7 +95,7 @@ O [Contrato de dados](spec.md#15-contrato-de-dados) é a fronteira entre
 pipeline e site. O Astro usa os JSON commitados para exibir valores, classes
 de Tendência e Situação, origem na cascata e faixas A/B/C já calculados.
 A Situação é classificada num só módulo,
-[`status.py`](../pipeline/steps/compute/status.py), usado por todas as
+[`status.py`](../pipeline/shared/statistics/status.py), usado por todas as
 `source`s ([ADR 11](adr/0011-four-fixed-status-classes.md)).
 O [guia de desenvolvimento](development.md) mostra como rodar o site com
 esses arquivos.
@@ -95,9 +108,9 @@ Os caminhos abaixo são relativos à raiz do repositório.
 | Etapa | Onde seguir o Indicador |
 | --- | --- |
 | `download` | O [download](../pipeline/sources/painel/download.py) baixa `POBR<ano>.dbc` do FTP do DATASUS, de 2014 em diante, e duas tabelas anuais do TabNet em HTML. Os arquivos ficam em `data/raw/painel/`. |
-| `clean` | Os DBC são lidos e agregados. A [persistência](../pipeline/sources/painel/persistence.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento, `treatment_flows.parquet` por ano, residência, município de tratamento e tipo (só quimio e radio) e `extract.json` com a data da extração. A etapa também copia as tabelas do TabNet para `data/clean/painel/tabnet/`. |
+| `clean` | A [contagem](../pipeline/sources/painel/clean.py) lê e agrega os DBC. O [estado local](../pipeline/sources/painel/state.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento, `treatment_flows.parquet` por ano, residência, município de tratamento e tipo (só quimio e radio) e `extract.json` com a data da extração. A etapa também copia as tabelas do TabNet para `data/clean/painel/tabnet/`. |
 | `compute` | A etapa lê os Parquet e a relação entre municípios e Regiões imediatas de [`municipalities.json`](../site/public/dados/municipalities.json). Passa os dados a [`calculate`](../pipeline/sources/painel/compute.py) e grava `layers/<tipo>.json`, `layers/<tipo>-profiles.json`, `layers/<tipo>-treatment-flow.json` e `monthly_alerts.json` em `data/clean/painel/`. |
-| `validate` | A [validação](../pipeline/sources/painel/validation.py) compara agregados do recorte Todos os cânceres por UF e ano com as duas tabelas do TabNet. Também verifica cobertura da malha, percentuais plausíveis e presença de faixa nas UFs. Confere o Fluxo de tratamento com as contagens e com a origem das camadas. Quedas mensais por modalidade geram alertas informativos. |
+| `validate` | A [validação](../pipeline/sources/painel/validate.py) compara agregados do recorte Todos os cânceres por UF e ano com as duas tabelas do TabNet. Também verifica cobertura da malha, percentuais plausíveis e presença de faixa nas UFs. Confere o Fluxo de tratamento com as contagens e com a origem das camadas. Quedas mensais por modalidade geram alertas informativos. |
 | `export` | A [montagem dos documentos](../pipeline/sources/painel/export.py) usa os resultados calculados para gerar as camadas do mapa e os documentos do Fluxo de tratamento e incorporar o Indicador aos perfis por UF. `PainelSource.export` repete as verificações que bloqueiam a exportação, inclusive quando acionada isoladamente, e atualiza o manifesto. |
 
 **Valor, Situação e Tendência** usam casos cujo primeiro tratamento foi
@@ -105,7 +118,7 @@ quimioterapia, radioterapia ou ambos (`TRATAMENTO` 2, 3 ou 4). O valor é a
 proporção desses casos com tratamento em até 60 dias, somando os três
 últimos anos consolidados (`value_years` no período). A margem (`ci_low` e
 `ci_high`) é o intervalo de 95% de Wilson sobre as somas, calculado em
-[`interval.py`](../pipeline/steps/compute/interval.py). A tabela do TabNet
+[`interval.py`](../pipeline/shared/statistics/interval.py). A tabela do TabNet
 filtrada por modalidade confere a contagem e essa proporção ano a ano.
 
 **Percentual sem informação e faixa A/B/C** usam todos os casos

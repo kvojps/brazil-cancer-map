@@ -1,31 +1,70 @@
-"""Assemble map and profile documents without recalculating coverage or origin."""
+"""Assemble the map layers and the UF profiles, without recalculating coverage or origin."""
 
-from copy import deepcopy
-from dataclasses import asdict
+from collections.abc import Mapping
 from typing import Any
 
-from pipeline.sources.hpv.models import HpvResult, SOURCE
+from .models import HpvResult
+
+INDICATOR = "hpv"
+
+CANCER_TYPES = ("all", "cervix")
+"""The cancer types that show the vaccination, with the same content."""
+
+SOURCE = {
+    "name": "Coortes vacinais HPV — Ministério da Saúde (SI-PNI/RNDS e TabNet)",
+    "url": "https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao/hpv",
+    "conditions": "Dados abertos; reutilização com citação da fonte.",
+    "period": "Coorte de 9–14 anos; ao menos uma dose de HPV quadrivalente ou nonavalente.",
+}
+"""Attribution carried by every exported file (spec, section 2)."""
 
 
-def documents(result: HpvResult, listing: dict[str, Any],
-              existing_profiles: dict[str, dict[str, Any]]) -> dict[str, object]:
-    data = asdict(result)
-    files: dict[str, object] = {}
-    common = {'period': data['period'], 'reference': data['reference'],
-              'source': SOURCE, 'has_status': True, 'has_trend': False}
-    for cancer_type in ('all', 'cervix'):
-        files[f'map/hpv/{cancer_type}.json'] = {
-            **common, 'indicator': 'hpv', 'cancer_type': cancer_type,
-            'municipalities': {code: {k: v for k, v in entry.items() if k != 'series_id'}
-                               for code, entry in data['municipalities'].items()}}
-    for uf in {m['uf'] for m in listing['municipalities']}:
-        name = f'profiles/{uf}.json'
-        profile = deepcopy(existing_profiles[uf]) if uf in existing_profiles else {'uf': uf, 'indicators': {}}
-        codes = {m['code'] for m in listing['municipalities'] if m['uf'] == uf}
-        entries = {code: data['municipalities'][code] for code in sorted(codes)}
-        keys = {entry['series_id'] for entry in entries.values()} - {None}
-        published = {**common, 'municipalities': entries, 'uf_trend': None,
-                     'series': {key: data['series'][key] for key in sorted(keys)}}
-        profile['indicators']['hpv'] = {cancer_type: published for cancer_type in ('all', 'cervix')}
-        files[name] = profile
-    return files
+def map_layers(result: HpvResult) -> dict[str, object]:
+    """The files of the map, one for each cancer type."""
+    document = result.document()
+    municipalities = {
+        code: {field: value for field, value in shown.items() if field != "series_id"}
+        for code, shown in document["municipalities"].items()
+    }
+    return {
+        f"map/{INDICATOR}/{cancer_type}.json": {
+            **_common(document),
+            "indicator": INDICATOR,
+            "cancer_type": cancer_type,
+            "municipalities": municipalities,
+        }
+        for cancer_type in CANCER_TYPES
+    }
+
+
+def profile_entries(
+    result: HpvResult, codes_by_uf: Mapping[str, list[str]]
+) -> dict[str, dict[str, Any]]:
+    """The indicator in each UF's profile, by cancer type."""
+    document = result.document()
+    return {
+        uf: dict.fromkeys(CANCER_TYPES, _uf_part(document, codes))
+        for uf, codes in codes_by_uf.items()
+    }
+
+
+def _uf_part(document: Mapping[str, Any], codes: list[str]) -> dict[str, Any]:
+    """Only these municipalities and the series that they show."""
+    municipalities = {code: document["municipalities"][code] for code in codes}
+    areas = {shown["series_id"] for shown in municipalities.values()} - {None}
+    return {
+        **_common(document),
+        "municipalities": municipalities,
+        "uf_trend": None,
+        "series": {area: document["series"][area] for area in sorted(areas)},
+    }
+
+
+def _common(document: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "period": document["period"],
+        "reference": document["reference"],
+        "source": SOURCE,
+        "has_status": True,
+        "has_trend": False,
+    }

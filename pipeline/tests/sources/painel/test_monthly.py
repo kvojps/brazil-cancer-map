@@ -1,5 +1,5 @@
-from pipeline.sources.painel.models import FirstTreatment
 from pipeline.sources.painel.compute import monthly_drops
+from pipeline.sources.painel.models import FirstTreatment
 
 SURGERY, CHEMO_RADIO = FirstTreatment.SURGERY, FirstTreatment.CHEMO_RADIO
 
@@ -67,7 +67,7 @@ def test_a_month_without_any_case_of_a_treatment_raises_an_alert():
 
 
 def test_a_month_missing_from_all_treatments_is_counted_as_zero():
-    counts = months({treatment: 100 for treatment in FirstTreatment})
+    counts = months(dict.fromkeys(FirstTreatment, 100))
     for treatment in FirstTreatment:
         del counts[("2024-04", treatment)]
 

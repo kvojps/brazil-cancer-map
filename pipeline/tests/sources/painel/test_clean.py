@@ -1,5 +1,5 @@
-from pipeline.sources.painel.models import CaseCounts, FirstTreatment, provisional_years
-from pipeline.sources.painel.download import count_cases
+from pipeline.sources.painel.clean import count_cases, provisional_years
+from pipeline.sources.painel.models import CaseCounts, CountKey, FirstTreatment
 from pipeline.tests.sources.painel.helpers import record
 
 
@@ -9,7 +9,7 @@ def test_all_cancers_for_treatment_leaves_out_c44_c73_and_c76_to_c80():
 
     counts = count_cases(record(cid=cid) for cid in kept + dropped).by_municipality
 
-    assert counts[(2020, "261160", "all")].cases == len(kept)
+    assert counts[CountKey(2020, "261160", "all")].cases == len(kept)
 
 
 def test_buckets_follow_the_tabnet_edges():
@@ -23,10 +23,14 @@ def test_buckets_follow_the_tabnet_edges():
         record(treatment="5", days=""),
     ]
 
-    counts = count_cases(rows).by_municipality[(2020, "261160", "all")]
+    counts = count_cases(rows).by_municipality[CountKey(2020, "261160", "all")]
 
     assert counts == CaseCounts(
-        cases=7, within_60_days=3, without_treatment_info=2, chemo_radio=5, chemo_radio_within_60_days=3
+        cases=7,
+        within_60_days=3,
+        without_treatment_info=2,
+        chemo_radio=5,
+        chemo_radio_within_60_days=3,
     )
 
 
@@ -62,7 +66,7 @@ def test_chemo_radio_cases_are_counted_apart_with_the_same_60_day_rule():
         record(treatment="5", days=""),  # no treatment information
     ]
 
-    counts = count_cases(rows).by_municipality[(2020, "261160", "all")]
+    counts = count_cases(rows).by_municipality[CountKey(2020, "261160", "all")]
 
     assert counts == CaseCounts(
         cases=5,
@@ -74,7 +78,21 @@ def test_chemo_radio_cases_are_counted_apart_with_the_same_60_day_rule():
 
 
 def test_each_cancer_type_takes_its_icd10_codes():
-    cids = ["C50", "C53", "C61", "C18", "C19", "C20", "C21", "C33", "C34", "C16", "C54", "C17", "C22"]
+    cids = [
+        "C50",
+        "C53",
+        "C61",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C33",
+        "C34",
+        "C16",
+        "C54",
+        "C17",
+        "C22",
+    ]
 
     counts = count_cases(record(cid=cid) for cid in cids).by_municipality
 
@@ -116,9 +134,13 @@ def test_treatment_flows_count_chemo_radio_cases_by_residence_and_destination():
         record(cid="C50", municipality="260005", destination="261160", treatment="3"),
         record(cid="C50", municipality="260005", treatment="4", days="+0300"),  # late, and at home
         record(cid="C50", municipality="260005", destination="261160", year="2021"),
-        record(cid="C50", municipality="260005", destination="261160", treatment="1"),  # surgery stays out
+        record(
+            cid="C50", municipality="260005", destination="261160", treatment="1"
+        ),  # surgery stays out
         record(cid="C50", municipality="260005", treatment="5", days=""),  # no destination to count
-        record(cid="C44", municipality="260005", destination="261160"),  # outside "Todos" for treatment
+        record(
+            cid="C44", municipality="260005", destination="261160"
+        ),  # outside "Todos" for treatment
     ]
 
     flows = count_cases(rows).by_destination

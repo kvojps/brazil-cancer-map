@@ -4,14 +4,14 @@ Referência por `source` e por Fonte: insumos, pré-requisitos, calendário, end
 
 **De onde vem cada informação:**
 
-- **Validações e limiares:** lidos no código em 06/11/2026, em `pipeline/sources/` e `pipeline/steps/download.py`. A lista de `source` foi conferida com `run --list`.
+- **Validações e limiares:** lidos no código em 06/11/2026, em `pipeline/sources/` e `pipeline/shared/download.py`. A lista de `source` foi conferida com `run --list`.
 - **Calendário e volumes:** listagens feitas em 02/11/2026, salvo outra data indicada. São uma foto: só uma listagem não mostra se uma regravação é rotina.
 - **Resultados:** da carga real indicada em cada seção. A carga completa não foi repetida para escrever este documento.
 - **Endereços:** como usados no código ou anotados na data da listagem. A última conferência dos links da metodologia está em [`data/methodology-links.md`](data/methodology-links.md).
 
 ## Fonte e `source`
 
-Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicador. A ordem é a do registro em `pipeline/registry.py`.
+Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicador. A ordem é a do registro em `pipeline/sources/registry.py`.
 
 | `source` | Fonte | O que gera | Indicador ou uso |
 |---|---|---|---|
@@ -77,14 +77,14 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/` e [TabNet](http://tabnet.datasus.gov.br/cgi/deftohtm.exe?ibge/cnv/popsvs2024br.def), que recusou HTTPS e respondeu por HTTP.
 - **Volumes:** ~3,4 MB por ano, 8,33 MB em 2025 (duas versões), 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
 - **Revisão de 2025:** os dados publicados usam o `POP25.dbf` de 09/11/2026, do `POPSBR25.zip` publicado em 16/12/2026. O mesmo ZIP guarda a versão anterior, `POP25_2510.dbf`, idêntica ao arquivo de 29/10/2025 usado até a Versão de dados `data-2026-12-25`. A revisão muda 648 das 902.502 células, em quatro municípios: Goioerê e Moreira Sales (PR), Aracaju e São Cristóvão (SE). Ela só redistribui a população dentro de cada par, da mesma Região imediata, então os totais das regiões, das UFs e do Brasil não mudam.
-- **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (lido em `pipeline/sources/popsvs/source.py`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
+- **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (`download.py` e `validate.py` em `pipeline/sources/popsvs/`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
 - **Validações, que bloqueiam:**
   - 162 células distintas por município × ano;
   - domínios válidos de código, ano, sexo, idade e população;
   - as 27 UFs em cada ano;
   - total nacional entre 160 e 230 milhões em cada ano;
   - cada UF entre 45% e 155% do total aproximado de 2022 (`STATE_BASELINES`).
-- **Consulta no código:** `pipeline.steps.compute.population.Population.get` e `get_many` consultam município de seis dígitos, ano, sexo (1 masculino, 2 feminino) e idade, com limites inclusivos. Retornam o ano usado e a indicação de provisório. Só arquivo anual ausente permite usar o ano imediatamente anterior; município ausente gera erro, sem reconstruir sua história nem alterar o de origem. Em lote, anos anteriores ao primeiro registro municipal são omitidos; ausências posteriores e recortes incompletos geram erro.
+- **Consulta no código:** `pipeline.shared.statistics.population.Population.get` e `get_many` consultam município de seis dígitos, ano, sexo (1 masculino, 2 feminino) e idade, com limites inclusivos. Retornam o ano usado e a indicação de provisório. Só arquivo anual ausente permite usar o ano imediatamente anterior; município ausente gera erro, sem reconstruir sua história nem alterar o de origem. Em lote, anos anteriores ao primeiro registro municipal são omitidos; ausências posteriores e recortes incompletos geram erro.
 - **Limiares operacionais:** as faixas acima são amplas para 2000–2025. Detectam cargas incompletas e duplicações, sem pretender reproduzir taxas oficiais.
 - **Conferência manual** (arquivos lidos em 02/11/2026). Totais do Brasil: 2014 = 200.811.131; 2022 = 210.862.983; 2023 = 211.695.158; 2024 = 212.583.750; 2025 = 213.421.037. O de 2025 é igual à estimativa do IBGE no DOU. Recife (2611606):
 
@@ -132,7 +132,7 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 ## `cnes`
 
 - **Insumos:** `HB<UF><aamm>.dbc` e `ST<UF><aamm>.dbc` das 27 UFs, na competência mais recente comum a todos, e `TAB_CNES.zip`, de onde vêm os nomes (`CADGERBR.dbf`), que os DBC não trazem.
-- **Habilitações usadas:** 1704, 1706–1713 e 1715 (`HABILITATIONS`, em `pipeline/sources/cnes/source.py`). Contam como radioterapia 1704, 1707, 1712, 1713 e 1715 (lido no código).
+- **Habilitações usadas:** 1704, 1706–1713 e 1715 (`HABILITATIONS`, em `pipeline/sources/cnes/models.py`). Contam como radioterapia 1704, 1707, 1712, 1713 e 1715 (lido no código).
 - **Pré-requisitos:** malha publicada. Node.js e `npm ci --prefix pipeline`, porque o mapshaper calcula os centroides.
 - **Calendário:** mensal. `HBSP2606` saiu em 15/07/2026, `2607` em 17/08, `2608` em 15/09 e `2609` em 15/10/2026.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/HB/`, `.../Dados/ST/` e `.../Auxiliar/TAB_CNES.zip`.

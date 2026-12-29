@@ -1,4 +1,7 @@
-"""Public entry point for the INCA cancer estimate source."""
+"""INCA: Instituto Nacional de Câncer, the national cancer estimate.
+
+Generates the estimated new cases by state and capital.
+"""
 
 from .source import IncaSource
 

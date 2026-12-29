@@ -56,27 +56,70 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 
 | Lugar | O que guarda |
 | --- | --- |
-| Raiz | O núcleo e o que mais de um módulo usa: entrada e CLI, protocolo `Source` com `STEPS`, registro de `source`s, caminhos e tabela territorial. |
-| `steps/` | O apoio compartilhado, agrupado pela etapa a que serve: `download`, `compute` (toda a estatística compartilhada) e `export`. |
-| `sources/` | Uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. |
-| `operations/` | Os fluxos sobre várias `source`s: atualização, plano de atualização e Release. |
+| Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
+| `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado e `hpv-audit`. |
+| `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
+| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (tabela territorial). |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
-As dependências seguem uma direção só. `sources` importa do núcleo e de
-`steps`. `steps` importa só do núcleo. `operations` importa do núcleo e do
-registro. O CLI importa do núcleo, do registro e de `operations`. Nenhuma
-`source` importa outra. O teste de arquitetura falha quando uma `source`
-importa outra ou quando `steps/` importa `sources` ou `operations`.
+As dependências seguem uma direção só:
+
+| Parte | Pode importar do pacote |
+| --- | --- |
+| `shared/` | Os caminhos e outros módulos de `shared/`. |
+| Cada `source` | Os caminhos, `shared/`, a base e o próprio pacote. Nunca outra `source`, o registro ou `commands/`. |
+| Registro | Os caminhos, a base e as `source`s. |
+| `commands/` | Os caminhos, `shared/`, a base, o registro e outros módulos de `commands/`. Só `hpv_audit.py` importa diretamente o pacote de uma `source`, o `hpv`. |
+| CLI | Os caminhos, a base, o registro e `commands/`. |
+
+Os caminhos, a base e o `__init__.py` de `sources/` não importam nada do
+pacote. O [teste de arquitetura](../pipeline/tests/test_architecture.py) falha
+quando um import foge dessa direção ou quando surge um módulo fora dessas partes.
 
 Uma `source` nova entra como pacote em `pipeline/sources/<nome>/` e no
-registro, como descrito em [Contribuir](#contribuir). Divida a `source` em
-módulos com os nomes das etapas (`download`, `compute`, `export`) só quando
-ela crescer. Se uma regra servir a mais de uma `source`, mova-a para
-`steps/<etapa>` ou, quando não for de uma etapa, para a raiz. Os testes
-dela ficam em `pipeline/tests/sources/<nome>/`.
+registro, como descrito em [Contribuir](#contribuir). Se uma regra servir a mais
+de uma `source`, mova-a para o módulo de `shared/` que trata do assunto. Os
+testes dela ficam em `pipeline/tests/sources/<nome>/`.
 
-Em `tests/`, os testes do núcleo ficam na raiz, e os de `steps`,
-`operations` e de cada `source` ficam na pasta correspondente. Nenhum teste
+### Formato de uma `source`
+
+Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
+[`sim`](../pipeline/sources/sim/).
+
+| Módulo | Papel |
+| --- | --- |
+| `source` | A classe: conhece os caminhos, lê, chama a etapa e grava. |
+| `download`, `clean`, `compute`, `validate`, `export` | O trabalho da etapa. Etapa sem efeito não tem módulo. |
+| `state` | A leitura e a escrita dos arquivos em `data/clean/`, quando necessário. |
+| `models` | Os tipos e as constantes que mais de um módulo usa, quando necessário. |
+
+- `compute` e `validate` têm só funções puras: recebem dados e devolvem o
+  resultado ou levantam erro, sem ler nem gravar arquivos. Um relatório de
+  validação é gravado pela classe, também quando a validação falha.
+- A estatística fica em `compute`, com duas exceções: a redistribuição do C55, no
+  `clean` de `sim` ([ADR 9](adr/0009-c55-redistribution-cervix-only.md)), e as somas
+  ponderadas e os desvios quadráticos das entrevistas de `vigitel`, feitos pelo DuckDB
+  em `read_sums`, no `state`. Levar essas somas para `compute` mudaria os últimos
+  dígitos dos resultados ou carregaria todas as entrevistas na memória. A prevalência,
+  o erro padrão e o intervalo continuam em `compute`.
+- Uma tabela que não cabe na memória passa entre as funções como iterador.
+- Os dados que passam entre etapas são `dataclass`, e as chaves compostas são
+  `NamedTuple`. Isso inclui o registro da extração. Em uma `source`, só a edição
+  transcrita de `inca`, usada como foi lida, é descrita por um `TypedDict`. Só o
+  Contrato de dados é montado como dicionário.
+- A leitura da lista de municípios, o mapa de município para Região imediata e
+  a atualização das fichas por UF vêm de
+  [`contract`](../pipeline/shared/contract.py).
+- Um módulo além desses leva o nome de um assunto do domínio, como
+  `treatment_flow` em `painel`, e entra em `EXTRA_MODULES` no
+  [teste de arquitetura](../pipeline/tests/test_architecture.py), que recusa
+  qualquer outro nome.
+
+### Organização dos testes
+
+Em `tests/`, os testes do CLI e da arquitetura ficam na raiz, e os de
+`shared`, de `commands`, do registro e de cada `source` ficam na pasta
+correspondente. Nenhum teste
 importa de outro arquivo de teste: o que vários testes usam fica em um
 módulo `helpers.py`, na raiz de `tests/` quando serve a mais de uma parte
 ou na pasta da `source` quando serve só a ela.
@@ -87,14 +130,22 @@ Da raiz do repositório:
 
 | Comando | Cobertura |
 | --- | --- |
+| `uv run ruff check` | Lint, ordem dos imports e complexidade do pipeline Python. |
+| `uv run ruff format --check` | Formatação do pipeline Python. |
 | `uv run mypy` | Tipos do pipeline Python. |
 | `uv run pytest` | Pipeline com fixtures e serviços simulados. |
 | `npm run check --prefix site` | Tipos e diagnósticos de Astro e TypeScript. |
 | `npm test --prefix site` | Testes Node, dados publicados, build e servidor de desenvolvimento. |
 
+Para corrigir em vez de só verificar, use `uv run ruff format` e
+`uv run ruff check --fix`. As regras ficam em `pyproject.toml`: linha de 100
+colunas, aspas duplas, imports ordenados e complexidade máxima de 10 por
+função. Uma função acima do limite é dividida: não há exceção de complexidade
+no pipeline. O `ruff check` também falha quando um `# noqa` deixa de ser necessário.
+
 Use `uv run pytest pipeline/tests/<caminho>` para testar uma parte do
 pipeline, por exemplo `pipeline/tests/sources/painel/` ou
-`pipeline/tests/steps/compute/test_trend.py`. O
+`pipeline/tests/shared/statistics/test_trend.py`. O
 [guia de testes do site](../site/tests/README.md) reúne os
 pré-requisitos de Chromium e os comandos para arquivos individuais, prévia
 estática e verificações automatizadas de acessibilidade.
@@ -127,9 +178,10 @@ e o [glossário](../GLOSSARY.md). Use inglês no código e nos commits e
 português nos documentos e nos textos públicos.
 
 Para trabalhar em uma `source`, comece pela [arquitetura da pipeline](architecture.md).
-Crie a unidade como pacote em `pipeline/sources/<nome>/`, com a classe em
-`source.py` reexportada pelo `__init__.py` e os dados versionados que só ela lê.
-Registre-a em [`pipeline/registry.py`](../pipeline/registry.py),
+Crie a unidade como pacote em `pipeline/sources/<nome>/`, no
+[formato comum](#formato-de-uma-source), com a classe reexportada pelo
+`__init__.py` e os dados versionados que só ela lê.
+Registre-a em [`pipeline/sources/registry.py`](../pipeline/sources/registry.py),
 com caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<nome>/`, o Contrato de dados e a preservação da
 saída vigente em caso de falha. Veja os exemplos de registro, validação e
 fixtures na [verificação da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).

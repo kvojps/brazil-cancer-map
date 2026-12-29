@@ -351,7 +351,7 @@ A hospedagem usa Cloudflare Workers gratuito com assets estáticos em `workers.d
 
 Python e DuckDB, com pandas onde já usado. Cada `source` passa por `download` → `clean` → `compute` → `validate` → `export`. O dado bruto fica em `data/raw/`, fora do Git, com cache incremental e novas tentativas de FTP. SISCAN e a auditoria SI-PNI processam um arquivo por vez e apagam o bruto.
 
-`clean` padroniza os insumos em `data/clean/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. Lê DBC com `datasus_dbc` e `dbfread` e CSVs grandes com DuckDB. Aplica exclusões de CID e marcas de ano provisório. A estatística fica em `compute`, com a única exceção da [redistribuição de C55](#62-mortalidade) em `clean`. `export` produz o Contrato de dados após aprovação em `validate`.
+`clean` padroniza os insumos em `data/clean/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. Lê DBC com `datasus_dbc` e `dbfread` e CSVs grandes com DuckDB. Aplica exclusões de CID e marcas de ano provisório. A estatística fica em `compute`, com duas exceções: a [redistribuição de C55](#62-mortalidade), em `clean`, e as somas ponderadas e os desvios quadráticos das entrevistas do Vigitel, feitos pelo DuckDB ao ler o Parquet, para não carregar as entrevistas na memória nem mudar os últimos dígitos dos resultados. `export` produz o Contrato de dados após aprovação em `validate`.
 
 A validação confere cobertura e plausibilidade e usa referências oficiais quando disponíveis:
 
@@ -365,7 +365,7 @@ A validação confere cobertura e plausibilidade e usa referências oficiais qua
 | `siscan`, `siscan_cytopathology` | Presença dos municípios e valores plausíveis |
 | `cnes`, `popsvs`, `inca` | Consistência interna de cobertura, faixas e totais, conforme a `source` |
 
-O pacote `pipeline/` separa o núcleo na raiz (CLI, protocolo `Source`, registro, caminhos e tabela territorial), o apoio compartilhado por etapa em `steps/`, uma `source` por pacote em `sources/` e os fluxos sobre várias `source`s em `operations/`. `tests/` espelha essa árvore. As dependências vão de `sources` para `steps` e o núcleo, e de `steps` só para o núcleo. Nenhuma `source` importa outra. A regra completa e onde entra uma `source` nova ficam no [guia de desenvolvimento](development.md#organização-do-pacote).
+O pacote `pipeline/` tem na raiz só a entrada, o CLI, os caminhos e um [README](../pipeline/README.md) com o mapa das pastas e o significado das siglas. `commands/` guarda o fluxo de cada comando do terminal (`run`, atualização, Release e auditoria do HPV). `sources/` guarda o ETL: uma `source` por pacote, a base que todas implementam (protocolo `Source` e etapas) e o registro. `shared/` guarda o apoio que várias `source`s usam (`download`, `statistics`, `contract` e tabela territorial). `tests/` espelha essa árvore. As dependências vão do CLI para `commands`, de `commands` para o registro, do registro para as `source`s e delas para `shared`, que importa só os caminhos da raiz e os próprios módulos. Nenhuma `source` importa outra. Em `commands`, só a auditoria do HPV importa diretamente o pacote de uma `source`. A regra completa e onde entra uma `source` nova ficam no [guia de desenvolvimento](development.md#organização-do-pacote).
 
 Insumos, referências e limiares específicos ficam em [Fontes de dados](data-sources.md). Os comandos de processamento e seleção por `source` ou etapa ficam no [guia de desenvolvimento](development.md).
 
