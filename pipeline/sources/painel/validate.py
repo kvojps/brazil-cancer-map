@@ -3,7 +3,9 @@
 from collections.abc import Mapping, Sequence, Set
 
 from pipeline.shared.statistics.cascade import Origin
+from pipeline.shared.territory import MAXIMUM_DISTANCE_KM
 
+from .displacement import band_agrees
 from .models import (
     CANCER_TYPES,
     TABNET_CANCER_TYPE,
@@ -81,7 +83,8 @@ def check_treatment_results(
     within 60 days and % without information) and over the chemo/radio cases (counts and %
     within 60 days, the value). The layers must cover the mesh with shares between 0 and
     100%. The treatment flows must agree with the cases by municipality of treatment and
-    with the origins of the layers.
+    with the origins of the layers, and every origin with data needs a typical distance, in
+    its band and possible within Brazil.
     """
     problems = _tabnet_problems(rows, tables)
     for cancer_type in CANCER_TYPES:
@@ -227,6 +230,22 @@ def _treatment_flow_problems(
         for origin, shares, counted in published
         if any(counted.get(d.municipality, 0) < MINIMUM_CASES for d in shares.destinations)
     ]
+    without_distance = [
+        origin
+        for origin, shares, _ in published
+        if shares.typical_distance_km is None or None in _distances(shares)
+    ]
+    impossible = [
+        origin
+        for origin, shares, _ in published
+        if any(km is not None and not 0 <= km <= MAXIMUM_DISTANCE_KM for km in _distances(shares))
+    ]
+    wrong_band = [
+        origin
+        for origin, shares, _ in published
+        if shares.typical_distance_km is not None
+        and not band_agrees(shares.distance_band, shares.typical_distance_km)
+    ]
     return [
         f"treatment flow '{cancer_type}' has {problem}: {', '.join(sorted(codes)[:10])}"
         for problem, codes in (
@@ -235,6 +254,9 @@ def _treatment_flow_problems(
             ("origins without a flow", without_flow),
             ("percentages outside 0–100%", implausible),
             (f"destinations with fewer than {MINIMUM_CASES} cases", too_few),
+            ("origins or destinations without a distance", without_distance),
+            ("distances that are negative or too long", impossible),
+            ("bands that are not the ones of the distance", wrong_band),
         )
         if codes
     ]
@@ -249,6 +271,10 @@ def _has_flow(
     if origin is Origin.MUNICIPALITY:
         return shown.shares is not None
     return origin is Origin.INSUFFICIENT or shown.immediate_region in regions
+
+
+def _distances(shares: DestinationShares) -> list[float | None]:
+    return [shares.typical_distance_km, *(d.distance_km for d in shares.destinations)]
 
 
 def _plausible(shares: DestinationShares) -> bool:

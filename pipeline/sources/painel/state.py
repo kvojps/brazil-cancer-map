@@ -15,7 +15,9 @@ from typing import Any
 import duckdb
 
 from pipeline.shared.statistics.cascade import Origin
+from pipeline.shared.territory import CENTERS, REGION_CENTERS, read_centers, read_region_centers
 
+from .displacement import Centers
 from .download import parse_tabnet
 from .models import (
     CANCER_TYPES,
@@ -23,6 +25,7 @@ from .models import (
     CleanRow,
     Destination,
     DestinationShares,
+    DistanceBand,
     Extract,
     FirstTreatment,
     FlowKey,
@@ -143,6 +146,18 @@ def read_flow_counts(clean_dir: Path) -> dict[FlowKey, int]:
         FlowKey(year, residence, destination, cancer_type): n
         for year, residence, destination, cancer_type, n in rows
     }
+
+
+def read_displacement_centers(clean_dir: Path) -> Centers:
+    """The centers that `clean` took from the mesh, kept so that the distances can be
+    calculated again without the mesh or mapshaper."""
+    missing = [name for name in (CENTERS, REGION_CENTERS) if not (clean_dir / name).exists()]
+    if missing:
+        raise FileNotFoundError(
+            f"no {' and '.join(missing)} in {clean_dir}: this state predates the displacement; "
+            "run the clean step again"
+        )
+    return Centers(read_centers(clean_dir), read_region_centers(clean_dir))
 
 
 def write_extract(clean_dir: Path, extracted_at: str) -> None:
@@ -291,9 +306,12 @@ def _flow(document: Mapping[str, Any]) -> TreatmentFlow:
 
 def _shares(document: Mapping[str, Any]) -> DestinationShares:
     others = document["others"]
+    band = document.get("distance_band")
     return DestinationShares(
         destinations=[Destination(**destination) for destination in document["destinations"]],
         others=OtherDestinations(**others) if others else None,
+        typical_distance_km=document.get("typical_distance_km"),
+        distance_band=DistanceBand(band) if band else None,
     )
 
 

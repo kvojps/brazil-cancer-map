@@ -41,6 +41,23 @@ def documents(directory):
     }
 
 
+def write_mesh(path, arcs, municipalities):
+    """A published mesh: lines of [longitude, latitude] and, for each municipality, its code, its
+    immediate region and its lands, each one the indexes of the lines around it."""
+    geometries = [
+        {
+            "type": "MultiPolygon",
+            "arcs": [[land] for land in lands],
+            "properties": {"CD_MUN": code, "CD_RGI": region},
+        }
+        for code, region, lands in municipalities
+    ]
+    mesh = {"type": "GeometryCollection", "geometries": geometries}
+    path.write_text(
+        json.dumps({"type": "Topology", "arcs": arcs, "objects": {"municipalities": mesh}})
+    )
+
+
 def intermediate_state(clean):
     result = {"json": documents(clean), "parquet": {}}
     with duckdb.connect() as db:

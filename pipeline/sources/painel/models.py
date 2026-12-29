@@ -311,12 +311,24 @@ class TreatmentProfiles:
         }
 
 
+class DistanceBand(StrEnum):
+    """The bands of the typical distance, in km; the upper limit belongs to the band."""
+
+    UP_TO_50 = "up_to_50"
+    FROM_50_TO_100 = "from_50_to_100"
+    FROM_100_TO_200 = "from_100_to_200"
+    OVER_200 = "over_200"
+
+
 @dataclass(frozen=True, slots=True)
 class Destination:
     """A municipality of treatment named in a flow."""
 
     municipality: str
     percent: int
+    distance_km: float | None = None
+    """In a straight line, from the municipality of residence or from the center of the region.
+    Without a value only when a center is missing, which blocks the publication."""
     on_national_map: bool | None = None
     """Only decided for the destinations of an immediate region."""
 
@@ -338,11 +350,17 @@ class OtherDestinations:
 
 @dataclass(frozen=True, slots=True)
 class DestinationShares:
+    """The destinations of an origin and its Deslocamento."""
+
     destinations: list[Destination]
     others: OtherDestinations | None
+    typical_distance_km: float | None = None
+    distance_band: DistanceBand | None = None
 
     def document(self) -> dict[str, Any]:
         return {
+            "typical_distance_km": self.typical_distance_km,
+            "distance_band": self.distance_band.value if self.distance_band else None,
             "destinations": [destination.document() for destination in self.destinations],
             "others": self.others.document() if self.others else None,
         }

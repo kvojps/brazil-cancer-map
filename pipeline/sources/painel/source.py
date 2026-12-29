@@ -15,6 +15,7 @@ from pipeline.shared.contract import (
     updated_manifest,
     updated_profiles,
 )
+from pipeline.shared.territory import write_centers, write_region_centers
 
 from . import state
 from .clean import (
@@ -26,6 +27,7 @@ from .clean import (
     read_records,
 )
 from .compute import calculate
+from .displacement import Centers
 from .download import download_cases
 from .export import (
     INDICATOR,
@@ -70,13 +72,18 @@ class PainelSource:
         state.write_flow_counts(self._clean_dir, counts.by_destination)
         state.write_extract(self._clean_dir, extracted_at)
         state.write_tabnet_pages(self._clean_dir, pages)
+        topology = self._site_data_dir / "municipalities.topojson"
+        write_centers(self._clean_dir, topology)
+        write_region_centers(self._clean_dir, topology)
 
     def compute(self) -> None:
+        immediate_region_of = self._immediate_region_of()
         result = calculate(
             state.read_cases(self._clean_dir),
             state.read_months(self._clean_dir),
             state.read_flow_counts(self._clean_dir),
-            self._immediate_region_of(),
+            immediate_region_of,
+            self._centers(immediate_region_of),
         )
         state.write_result(self._clean_dir, result)
 
@@ -129,6 +136,19 @@ class PainelSource:
             flows=flows,
             flow_counts=flow_counts,
         )
+
+    def _centers(self, immediate_region_of: Mapping[str, str]) -> Centers:
+        """The centers of the state, which must be of the mesh the counts are read with."""
+        centers = state.read_displacement_centers(self._clean_dir)
+        without = (immediate_region_of.keys() - centers.municipalities.keys()) | (
+            set(immediate_region_of.values()) - centers.immediate_regions.keys()
+        )
+        if without:
+            raise ValueError(
+                f"places of the mesh without a center in {self._clean_dir}: "
+                f"{', '.join(sorted(without)[:10])}; run the clean step again"
+            )
+        return centers
 
     def _immediate_region_of(self) -> dict[str, str]:
         return immediate_region_of(read_municipalities(self._site_data_dir))

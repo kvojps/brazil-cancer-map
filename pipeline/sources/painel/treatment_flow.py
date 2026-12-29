@@ -4,7 +4,16 @@ from collections.abc import Mapping
 from dataclasses import replace
 
 from pipeline.shared.statistics.cascade import Origin
+from pipeline.shared.territory import Coordinates, distance_km
 
+from .displacement import (
+    TYPICAL_DECIMALS,
+    Centers,
+    Distances,
+    band_of,
+    cases_by_distance,
+    typical_distance,
+)
 from .models import (
     Destination,
     DestinationShares,
@@ -30,6 +39,7 @@ def treatment_flow(
     flows: Mapping[FlowKey, int],
     layer: TreatmentLayer,
     immediate_region_of: Mapping[str, str],
+    centers: Centers,
     *,
     cancer_type: str,
 ) -> TreatmentFlow:
@@ -38,11 +48,14 @@ def treatment_flow(
     The origins are the ones the 60 dias layer already decided: there is no second
     minimum. A region sums all its municipalities, those with data of their own
     included, and is published whenever one of its municipalities has data, because
-    the region then reaches the same minimum.
+    the region then reaches the same minimum. The Deslocamento follows the same origins.
     """
     period = FlowPeriod(layer.period.value_years, layer.period.value_cases)
     by_municipality, by_region = destinations_by_origin(
         flows, immediate_region_of, cancer_type=cancer_type, years=period.value_years
+    )
+    municipal_distances, regional_distances = cases_by_distance(
+        by_municipality, immediate_region_of, centers.municipalities
     )
     municipalities = {}
     regions = set()
@@ -52,7 +65,12 @@ def treatment_flow(
             regions.add(region)
         shares = None
         if entry.origin is Origin.MUNICIPALITY and by_municipality[code]:
-            shares = _shares(by_municipality[code])
+            shares = _with_distances(
+                _shares(by_municipality[code]),
+                municipal_distances[code],
+                origin=centers.municipalities[code],
+                centers=centers.municipalities,
+            )
         municipalities[code] = MunicipalityFlow(
             origin=entry.origin,
             shares=shares,
@@ -62,7 +80,12 @@ def treatment_flow(
         period=period,
         municipalities=municipalities,
         immediate_regions={
-            region: _regional_shares(by_region[region])
+            region: _with_distances(
+                _regional_shares(by_region[region]),
+                regional_distances[region],
+                origin=centers.immediate_regions[region],
+                centers=centers.municipalities,
+            )
             for region in sorted(regions)
             if by_region[region]
         },
@@ -120,6 +143,29 @@ def _regional_shares(destinations: Destinations) -> DestinationShares:
             )
             for destination in shares.destinations
         ],
+    )
+
+
+def _with_distances(
+    shares: DestinationShares,
+    distances: Distances,
+    *,
+    origin: Coordinates,
+    centers: Mapping[str, Coordinates],
+) -> DestinationShares:
+    """The same shares with the typical distance, its band, taken before any rounding, and
+    how far each destination is from the origin."""
+    typical = typical_distance(distances)
+    return replace(
+        shares,
+        destinations=[
+            replace(destination, distance_km=round(distance_km(origin, center), 1))
+            if (center := centers.get(destination.municipality))
+            else destination
+            for destination in shares.destinations
+        ],
+        typical_distance_km=None if typical is None else round(typical, TYPICAL_DECIMALS),
+        distance_band=None if typical is None else band_of(typical),
     )
 
 

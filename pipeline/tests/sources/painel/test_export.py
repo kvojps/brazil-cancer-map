@@ -5,7 +5,7 @@ import pytest
 from pipeline.sources.painel import PainelSource
 from pipeline.sources.painel.models import CANCER_TYPES, CaseCounts, FirstTreatment
 from pipeline.sources.painel.validate import PainelValidationError
-from pipeline.tests.sources.painel.helpers import tabnet_page, write_clean
+from pipeline.tests.sources.painel.helpers import tabnet_page, write_centers, write_clean
 
 YEARS = range(2014, 2027)
 
@@ -59,6 +59,7 @@ def build_source(
         flows,
         extracted_at="2026-10-17",
     )
+    write_centers(clean, {"110020": [-63.5, -8.5]}, {"110001": [-63.5, -8.5]})
     (clean / "tabnet" / "chemo_radio").mkdir(parents=True)
     for year in YEARS:
         on_time = tabnet_on_time_in_2020 if year == 2020 else 600
@@ -242,6 +243,11 @@ def test_a_uf_without_a_quality_band_publishes_nothing(tmp_path):
         {"code": "120040", "name": "Rio Branco", "uf": "AC", "immediate_region": "120001"}
     )
     (site / "municipalities.json").write_text(json.dumps(listing))
+    write_centers(
+        tmp_path / "clean",
+        {"110020": [-63.5, -8.5], "120040": [-68, -10]},
+        {"110001": [-63.5, -8.5], "120001": [-68, -10]},
+    )
     source.compute()
 
     with pytest.raises(PainelValidationError, match="without a quality band: 12"):
@@ -322,6 +328,11 @@ def test_profiles_use_the_region_series_and_hide_insufficient_local_series(tmp_p
         {"code": "110002", "name": "Small", "uf": "RO", "immediate_region": "110002"},
     ]
     listing_path.write_text(json.dumps(listing))
+    write_centers(
+        tmp_path / "clean",
+        {"110020": [-63.5, -8.5], "110001": [-63, -8], "110002": [-62, -9]},
+        {"110001": [-63.5, -8.5], "110002": [-62, -9]},
+    )
     source.compute()
     source.export()
 
