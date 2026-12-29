@@ -64,24 +64,37 @@ function example(origin, cancerType = 'all', band, indicator = 'within_60_days')
 function card(municipality, cancerType) {
   return page(municipality).split(`data-cancer-type="${cancerType}"`)[1].split('data-cancer-type=')[0];
 }
-/** One row of Acesso ao tratamento: `line` is what it says closed, and `body` what it adds open. */
-function row(municipality, cancerType, subject) {
-  const html = page(municipality).split(`id="tipo-${cancerType}"`)[1].split(`data-profile-row="${subject}"`)[1].split(/data-profile-row=|id="deteccao"/)[0];
+/** One row out of the HTML that starts at it: `line` is what it says closed, and `body` what it adds open. */
+function rowParts(html) {
   const end = html.indexOf('</summary>');
   return { line: readable(html.slice(html.indexOf('<summary>'), end)).replace(/\s+/g, ' ').trim(), body: html.slice(end) };
+}
+/** One row of Acesso ao tratamento. */
+function row(municipality, cancerType, subject) {
+  return rowParts(page(municipality).split(`id="tipo-${cancerType}"`)[1].split(`data-profile-row="${subject}"`)[1].split(/data-profile-row=|id="deteccao"/)[0]);
+}
+/** What Prevenção shows for a cancer type: its rows by subject, in order, and the HTML of them all. */
+function prevention(municipality, cancerType) {
+  const html = page(municipality).split('id="prevencao"')[1].split('id="panorama"')[0].split(`data-cancer-type="${cancerType}"`)[1].split(/data-cancer-type=|class="axis-notice"/)[0];
+  const rows = html.split(/(?=<details class="subject-row")/).slice(1);
+  return {
+    html, rows: Object.fromEntries(rows.map(text => [text.match(/data-profile-row="([^"]+)"/)[1], rowParts(text)])),
+    open: rows.filter(text => /^<details[^>]* open/.test(text)).map(text => text.match(/data-profile-row="([^"]+)"/)[1]),
+  };
 }
 const percent = (value) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
 test('the static page has the Situação and the Tendência together, with the HPV explaining its short series', () => {
-  const html = page(listing.municipalities.find(m => m.code === '261160'));
   const { line, body } = row(listing.municipalities.find(m => m.code === '261160'), 'all', 'within_60_days');
   assert.match(line, /^Tratamento em até 60 dias \d+% em 2022–2024 · 25% a 50% · \S/);
   assert.match(readable(body), /Situação: 25% a 50%/);
   assert.match(readable(body), /Tendência 2015–2024: /);
-  const hpv = readable(html.split('aria-label="Cobertura da vacina HPV — 9–14 anos"')[1].split('</article>')[0]);
-  assert.match(hpv, /Quantas crianças e adolescentes tomaram a vacina contra o HPV\?\d+(,\d)?% das crianças e adolescentes de 9 a 14 anos receberam a vacina\. A meta é 90%\./);
-  assert.match(hpv, /Situação em \d{4}: /);
-  assert.match(hpv, /Tendência: Série curta, ainda sem direção/);
+  const hpv = prevention(listing.municipalities.find(m => m.code === '261160'), 'all').rows.hpv;
+  assert.match(hpv.line, /^Vacina HPV, 9 a 14 anos \d+% .+ · Série curta, ainda sem direção$/);
+  const text = readable(hpv.body);
+  assert.match(text, /\d+(,\d)?% das crianças e adolescentes de 9 a 14 anos receberam a vacina\. A meta é 90%\./);
+  assert.match(text, /Situação: /);
+  assert.match(text, /Tendência: Série curta, ainda sem direção/);
 });
 
 test('where to treat shows published facilities and explains regulated access without JavaScript', () => {
@@ -395,23 +408,64 @@ test('smoking shows the state capital for capital and inland municipalities, onl
   for (const code of ['261160', '260410', '530010']) {
     const municipality = listing.municipalities.find(m => m.code === code);
     const profile = JSON.parse(readFileSync(new URL(`../../public/dados/profiles/${municipality.uf}.json`, import.meta.url)));
-    const html = page(municipality);
-    const cards = [...html.matchAll(/<section data-cancer-type="([^"]+)"[^>]*>\s*<article[^>]*aria-label="Tabagismo na capital"[^>]*>([\s\S]*?)<\/article>/g)];
-    assert.deepEqual(cards.map(match => match[1]), ['all', 'lung']);
+    const rows = Object.keys(cancerTypeNames).map(type => [type, prevention(municipality, type).rows.smoking]).filter(([, row]) => row);
+    assert.deepEqual(rows.map(([type]) => type), ['all', 'lung']);
     const data = profile.indicators.smoking.all;
-    for (const [, , card] of cards) {
-      assert.ok(card.includes(data.capital_name));
-      assert.match(card, /na capital do seu estado/);
-      assert.ok(card.includes(percent(data.value)));
-      assert.match(card, /5,9% — meta do Brasil para 2030/);
-      assert.match(card, /Quer parar de fumar\? Procure apoio/);
-      assert.match(card, /Pergunte na UBS onde encontrar atendimento para parar de fumar/);
-      assert.match(card, /\/metodologia\/#tabagismo/);
-      assert.match(card, /IC 95%/);
-      assert.doesNotMatch(card, /pontos percentuais|annual_percent_change/);
-      for (const point of data.series) assert.ok(card.includes(`<th scope="row">${point.year}</th>`));
+    for (const [, { line, body }] of rows) {
+      assert.ok(line.startsWith(`Fumantes na capital do estado ${percent(data.value)} ${data.capital_name} · ${data.status === 'reached' ? 'Atingiu a meta' : 'Acima da meta'} · `), line);
+      const [sight] = body.split('<details');
+      assert.ok(readable(sight).includes(`Na capital do seu estado: ${data.capital_name}.`));
+      assert.match(sight, /Este dado da capital não estima o percentual de fumantes do seu município/);
+      assert.ok(sight.includes(percent(data.value)));
+      assert.match(sight, /5,9% — meta do Brasil para 2030/);
+      assert.match(sight, /Quer parar de fumar\? Procure apoio/);
+      assert.match(sight, /Pergunte na UBS onde encontrar atendimento para parar de fumar/);
+      assert.match(body, /\/metodologia\/#tabagismo/);
+      assert.match(body, /IC 95%/);
+      assert.match(body, /Não há coleta em 2022/);
+      assert.doesNotMatch(body, /pontos percentuais|annual_percent_change/);
+      for (const point of data.series) assert.ok(body.includes(`<th scope="row">${point.year}</th>`));
     }
   }
   const index = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(index, /<option value="smoking"/);
+});
+
+test('Prevenção has a row for each subject of the cancer type, with the guidance open only for a type of its own', () => {
+  const municipality = listing.municipalities.find(m => m.code === '260600');
+  const expected = {
+    all: [['hpv', 'smoking', 'guidance-breast', 'guidance-prostate', 'guidance-colorectal'], ['hpv']],
+    cervix: [['hpv'], ['hpv']], lung: [['smoking'], ['smoking']],
+    breast: [['guidance-breast'], ['guidance-breast']], prostate: [['guidance-prostate'], ['guidance-prostate']], colorectal: [['guidance-colorectal'], ['guidance-colorectal']],
+  };
+  for (const [cancerType, [subjects, open]] of Object.entries(expected)) {
+    const shown = prevention(municipality, cancerType);
+    assert.deepEqual([Object.keys(shown.rows), shown.open], [subjects, open], cancerType);
+    assert.equal(shown.html.split('indicador com dado aberto').length - 1, subjects.some(subject => subject.startsWith('guidance')) ? 1 : 0, 'the reason is said once');
+  }
+  const { line, body } = prevention(municipality, 'all').rows['guidance-prostate'];
+  assert.equal(line, 'Próstata Sem indicador Veja a orientação');
+  assert.match(body, /Conheça os fatores de risco do câncer de próstata\./);
+  const axis = page(municipality).split('id="prevencao"')[1].split('id="panorama"')[0];
+  assert.equal(axis.split('Informação geral. A equipe de saúde orienta o cuidado indicado para você.').length, 2, 'the notice appears once');
+});
+
+test('the row of the HPV keeps the detail by sex, the single dose and the notes of the Censo 2022', () => {
+  const profile = JSON.parse(readFileSync(new URL('../../public/dados/profiles/PE.json', import.meta.url)));
+  const { by_sex: { F, M } } = profile.indicators.hpv.all.municipalities['260600'];
+  const { body } = prevention(listing.municipalities.find(m => m.code === '260600'), 'cervix').rows.hpv;
+  const [sight, , evolution, explanation] = body.split('<details');
+  assert.match(readable(sight), /Referência: 90% — meta para 2030/);
+  assert.match(sight, /Confira sua vacinação contra o HPV/);
+  assert.match(evolution, />Ver a evolução</);
+  assert.match(readable(evolution), new RegExp(`meninas ${Math.round(F.value)}% \\(.+\\); meninos ${Math.round(M.value)}% \\(`));
+  assert.match(evolution, /2024: dose única/);
+  assert.match(evolution, /mudança para dose única em 2024/);
+  assert.match(evolution, /<th scope="col">Meninas<\/th><th scope="col">Meninos<\/th>/);
+  assert.match(explanation, />Entenda este número</);
+  assert.match(explanation, /população do Censo 2022 como referência fixa/);
+  // Boa Esperança do Norte was created after the Censo: its number is of the region, and the reason stays in sight.
+  const created = prevention(listing.municipalities.find(m => m.code === '510183'), 'all').rows.hpv;
+  assert.match(created.line, / Dado da região · /);
+  assert.match(created.body.split('<details')[0], /Município criado após o Censo 2022; usamos a população de toda a região\./);
 });

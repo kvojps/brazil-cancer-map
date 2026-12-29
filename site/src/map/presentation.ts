@@ -40,6 +40,8 @@ export interface Presentation {
 
 /** Says briefly that a value is of the whole region, where the full origin does not fit. */
 export const REGIONAL_MARK = 'Dado da região';
+/** Takes the place of a result the profile does not have for a cancer type. */
+export const UNAVAILABLE_LABEL = 'Sem dado neste recorte';
 export const ADJUSTMENT_LABEL = 'Ajuste não calculável';
 const ADJUSTMENT_TEXT = `${ADJUSTMENT_LABEL}: faltam registros para estimar a redistribuição do C55.`;
 /** Neither a class nor Dado insuficiente, whose dots mean something else (spec, section 11.1). */
