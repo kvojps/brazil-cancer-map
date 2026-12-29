@@ -1,6 +1,6 @@
 # Guia do pesquisador
 
-Para analisar os dados, baixe os CSV ou Parquet da [Versão de dados](https://github.com/kvojps/brazil-cancer-map/releases) que pretende citar. Cada tabela preserva uma parte do Contrato de dados. A coluna `file` identifica o JSON, `path` indica onde inserir o registro e `value` guarda o valor codificado em JSON. Os metadados de Fonte e período aparecem na primeira linha de cada combinação. Consulte as [fórmulas, ressalvas e orientações de citação](https://brazil-cancer-map.kvojps.workers.dev/metodologia/).
+Para analisar os dados, baixe os CSV ou Parquet da [Versão de dados](https://github.com/kvojps/brazil-cancer-map/releases) que pretende citar. Cada tabela preserva uma parte do Contrato de dados. A coluna `file` identifica o JSON, `path` indica onde inserir o registro e `value` guarda o valor codificado em JSON. Os metadados de Fonte e período aparecem na primeira linha de cada combinação. Nas versões posteriores a `data-2026-12-28`, a coluna `uf` traz a UF em toda linha de um município ou de uma Região imediata, e fica vazia nas demais. Consulte as [fórmulas, ressalvas e orientações de citação](https://brazil-cancer-map.kvojps.workers.dev/metodologia/).
 
 ```mermaid
 flowchart TD
@@ -289,6 +289,55 @@ As versões posteriores a `data-2026-12-28` trazem `nearest_services.csv` e `nea
 | `["municipalities_with_service"]` | Códigos dos municípios com serviço habilitado. |
 
 O valor é sempre do próprio município, mesmo quando a distância típica é da região. Para refazer, use o estado de `cnes`: `facilities.parquet` traz os serviços e `centers.geojson`, os centros dos municípios.
+
+## Repetir os filtros do Deslocamento
+
+Com as tabelas de uma versão posterior a `data-2026-12-28`, dá para filtrar por faixa de distância, UF e falta de serviço a até 50 km sem restaurar os JSON nem rodar o pipeline. Como no mapa do site, o município sem dado próprio usa a distância típica da sua Região imediata, e o serviço mais próximo é sempre o do próprio município. O exemplo lista os municípios de Pernambuco com distância típica acima de 100 km e sem serviço habilitado a até 50 km:
+
+```bash
+uv run --locked python - "$WORK/assets" all PE from_100_to_200,over_200 <<'FILTER'
+import sys
+
+import duckdb
+
+assets, cancer_type, uf, bands = sys.argv[1:]
+rows = duckdb.sql(
+    f"""
+    WITH flow AS (
+        SELECT uf, path->>0 AS level, path->>1 AS code, path->>2 AS field, value
+        FROM '{assets}/treatment_flow.parquet' WHERE file = 'treatment_flow/{cancer_type}.json'
+    ), typical AS (
+        SELECT level, code,
+               max(value->>'$') FILTER (field = 'distance_band') AS band,
+               max(TRY_CAST(value AS DOUBLE)) FILTER (field = 'typical_distance_km') AS km
+        FROM flow WHERE field IN ('distance_band', 'typical_distance_km') GROUP BY ALL
+    ), shown AS (
+        SELECT code, band, km, 'município' AS origin FROM typical WHERE level = 'municipalities'
+        UNION ALL
+        SELECT flow.code, band, km, 'região' FROM flow JOIN typical
+        ON typical.level = 'immediate_regions' AND typical.code = value->>'immediate_region'
+        WHERE flow.level = 'municipalities' AND field IS NULL
+    ), names AS (
+        SELECT place->>'code' AS code, place->>'name' AS name
+        FROM (SELECT unnest(value::JSON[]) AS place FROM '{assets}/contract.parquet'
+              WHERE file = 'municipalities.json' AND path = '["municipalities"]')
+    )
+    SELECT nearest.uf, name, origin, km, band, (value->>'distance_km')::DOUBLE AS nearest_km
+    FROM shown JOIN names USING (code) JOIN '{assets}/nearest_services.parquet' AS nearest
+    ON nearest.path->>0 = 'municipalities' AND nearest.path->>1 = code
+    WHERE nearest.uf = $uf AND list_contains(string_split($bands, ','), band)
+          AND value->>'up_to_50_km' = 'false'
+    ORDER BY name
+    """,
+    params={"uf": uf, "bands": bands},
+).fetchall()
+for row in rows:
+    print(*row, sep="; ")
+print(f"{len(rows)} municípios")
+FILTER
+```
+
+Os códigos de algumas Regiões imediatas são iguais aos de municípios: separe sempre as linhas `municipalities` das `immediate_regions`. Os CSV têm as mesmas linhas. No DuckDB, leia-os com `read_csv(arquivo, all_varchar = true, max_line_size = 67108864)`, porque a linha da malha em `contract.csv` passa do limite padrão.
 
 ## Nível 3 — Refazer a partir das Fontes
 

@@ -13,7 +13,9 @@ from typing import Any
 
 import duckdb
 
-COLUMNS = ("file", "path", "value", "source", "period", "conditions", "citation")
+from pipeline.shared.contract import MUNICIPALITIES, read_municipalities
+
+COLUMNS = ("file", "path", "value", "source", "period", "conditions", "citation", "uf")
 CITATION = "Ao citar o Observatório do Câncer no Brasil, cite também as fontes originais."
 DEFAULT_CONDITIONS = (
     "Dados de terceiros; "
@@ -54,11 +56,37 @@ def export_release(directory: Path, output: Path) -> list[Path]:
     Paths are JSON arrays of object keys and integer array indexes. Values are
     JSON records, arrays or scalars; this preserves nulls, types and nesting.
     Source metadata is recorded on the first row for each source and period in each table.
+    Every row inside a municipality or immediate region carries its UF.
     """
     manifest = json.loads((directory / "manifest.json").read_text())
     output.mkdir(parents=True, exist_ok=True)
-    tables = _write_csv_tables(_contract_rows(directory, manifest), output)
+    tables = _write_csv_tables(_contract_rows(directory, manifest), _read_ufs(directory), output)
     return tables + _convert_to_parquet(tables)
+
+
+@dataclass(frozen=True)
+class _Ufs:
+    """The UF of each place, by code. Some municipalities and regions share the same code."""
+
+    municipalities: dict[str, str]
+    immediate_regions: dict[str, str]
+
+    def of(self, path: list[str]) -> str:
+        """The UF of the municipality or region a path goes into, or empty when in neither."""
+        for key, code in pairwise(path):
+            if key == "municipalities":
+                return self.municipalities.get(code, "")
+            if key == "immediate_regions":
+                return self.immediate_regions.get(code, "")
+        return ""
+
+
+def _read_ufs(directory: Path) -> _Ufs:
+    listing = read_municipalities(directory) if (directory / MUNICIPALITIES).exists() else []
+    return _Ufs(
+        municipalities={m["code"]: m["uf"] for m in listing},
+        immediate_regions={m["immediate_region"]: m["uf"] for m in listing},
+    )
 
 
 @dataclass(frozen=True)
@@ -143,7 +171,7 @@ def _profile_blocks(indicators: _Fragment, manifest: Any) -> Iterator[_Fragment]
             )
 
 
-def _write_csv_tables(fragments: Iterable[_Fragment], output: Path) -> list[Path]:
+def _write_csv_tables(fragments: Iterable[_Fragment], ufs: _Ufs, output: Path) -> list[Path]:
     """Write each fragment to the CSV of its table, created when its first row arrives."""
     writers: dict[str, Any] = {}
     tables: list[Path] = []
@@ -165,7 +193,13 @@ def _write_csv_tables(fragments: Iterable[_Fragment], output: Path) -> list[Path
                 metadata = (source, period, _conditions(fragment.source), CITATION)
             value = json.dumps(fragment.value, ensure_ascii=False)
             writers[fragment.table].writerow(
-                (fragment.file, json.dumps(fragment.path), value, *metadata)
+                (
+                    fragment.file,
+                    json.dumps(fragment.path),
+                    value,
+                    *metadata,
+                    ufs.of(fragment.path),
+                )
             )
     return tables
 

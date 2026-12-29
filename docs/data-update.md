@@ -58,6 +58,12 @@ uv run python -m pipeline export-release --data-dir "$WORK/proposal/dados" \
   --state-dir "$WORK/proposal/clean" --output "$WORK/assets"
 ```
 
+Confira, antes de publicar:
+
+- **Deslocamento:** há `treatment_flow` e `nearest_services` em CSV e Parquet, com a coluna `uf`, que vem do `municipalities.json` da mesma proposta. O trecho [Repetir os filtros](reproducibility.md#repetir-os-filtros-do-deslocamento) precisa listar os municípios esperados.
+- **Contagens:** as tabelas do Deslocamento trazem só porcentagens, distâncias e faixas. As contagens ficam no estado de `painel`.
+- **Restauração e recálculo:** em um clone separado, siga os níveis 1 e 2 do [guia do pesquisador](reproducibility.md) com os assets gerados, sem rede e sem `data/raw/`. As duas comparações precisam dar zero diferenças.
+
 Para publicar, use o GitHub CLI autenticado (`gh auth login`), com permissão no repositório, e substitua `data-AAAA-MM-DD` por uma versão inédita. `release` reexporta os assets e chama `gh release create`. Para outro repositório, use `--repository owner/repo`.
 
 ```bash
