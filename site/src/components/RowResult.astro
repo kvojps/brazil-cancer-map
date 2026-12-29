@@ -23,7 +23,7 @@ const readings = shown.phrase ? { status: readingIn(shown, 'status'), trend: rea
 const basis = [!shown.regional && shown.origin, shown.basis, context].filter(Boolean).join(' ');
 ---
 {shown.regional && <p class="in-result result-notice">{shown.origin}</p>}
-{shown.phrase && <p class="in-result card-figure">{shown.phrase.before}<span class="card-value">{shown.phrase.figure}</span>{shown.phrase.after}</p>}
+{shown.phrase && <p class="in-result row-phrase">{shown.phrase.before}<span class="row-value">{shown.phrase.figure}</span>{shown.phrase.after}</p>}
 {shown.phrase && <p class="in-result">{basis}</p>}
 {insufficient && <p class="in-result"><strong>{TREND_LABELS.insufficient}.</strong> {[shown.origin, shown.reassurance].filter(Boolean).join(' ')}</p>}
 {note && <p class="in-result">{note}</p>}

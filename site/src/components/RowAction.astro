@@ -14,7 +14,7 @@ const { action, rights = false } = Astro.props;
 const reviewed = action.reviewedVersion === action.version && action.reviewer && action.reviewedAt;
 const details = rights ? action.details ?? [] : reviewed ? [action.audience, action.criteria, action.exceptions, ...action.details ?? []].filter(Boolean) : [];
 ---
-<section class="card-action" role="group" aria-label="Ação"><h4>{action.title}</h4><p>{action.summary}</p>
+<section class="row-action" role="group" aria-label="Ação"><h4>{action.title}</h4><p>{action.summary}</p>
   <slot name="links" />
   {action.sources && <details class="row-details"><summary>Saiba mais</summary>
     {details.map(text => <p>{text}</p>)}

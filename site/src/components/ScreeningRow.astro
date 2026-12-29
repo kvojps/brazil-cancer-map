@@ -11,7 +11,7 @@ import { CYTOPATHOLOGY_TRANSITION, MAMMOGRAPHY_AGES, SCREENING_SCOPE } from '../
 import { formatIndicatorValue, INDICATORS, TREND_LABELS, trendDescriptions } from '../map/indicator-layer';
 import { present, referenceText, stateTrendText } from '../map/presentation';
 import type { ScreeningProfile } from '../profile/profile';
-import { indicatorLine } from '../profile/row-line';
+import { indicatorLine, UNAVAILABLE_LINE } from '../profile/row-line';
 interface Props { indicator: 'mammography' | 'cytopathology'; data?: ScreeningProfile; code: string; cancerType: string; regionName: string; updatedAt?: string; open?: boolean }
 const { indicator, data, code, cancerType, regionName, updatedAt, open } = Astro.props;
 const cervical = indicator === 'cytopathology';
@@ -25,7 +25,7 @@ const { title, fullTitle, exams, comparedWith, methodology, action } = cervical 
 const expected = INDICATORS[indicator]!.status!.measure;
 const entry = data?.municipalities[code];
 const shown = data && entry && present(indicator, data, entry, regionName, 'status');
-const line = data && entry ? indicatorLine(indicator, data, entry) : { figure: 'Dados indisponíveis', notes: [] };
+const line = data && entry ? indicatorLine(indicator, data, entry) : UNAVAILABLE_LINE;
 const insufficient = entry?.value === null;
 const series = entry?.series_id ? data!.series[entry.series_id]! : [];
 const comparison = data?.reference && entry && entry.value !== null

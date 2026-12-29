@@ -7,7 +7,8 @@ import SeriesChart from './SeriesChart.astro';
 import SubjectRow from './SubjectRow.astro';
 import { seriesScale } from '../profile/series-scale';
 import type { SmokingProfile } from '../profile/profile';
-import { smokingLine, smokingReadings, UNAVAILABLE_LINE } from '../profile/prevention-rows';
+import { smokingLine, smokingReadings } from '../profile/prevention-rows';
+import { UNAVAILABLE_LINE } from '../profile/row-line';
 import { formatPercent } from '../map/indicator-layer';
 import { smokingAction } from '../content/actions';
 interface Props { data?: SmokingProfile; cancerType: string; open?: boolean }
@@ -19,7 +20,7 @@ const scale = data && seriesScale(data.period, maximum);
 ---
 <SubjectRow subject="smoking" title="Fumantes na capital do estado" line={data ? smokingLine(data) : UNAVAILABLE_LINE} open={open}>
   {data && readings ? <>
-    <p class="card-figure"><span class="card-value">{formatPercent(data.value)}</span> dos adultos fumavam em {data.period.latest}.</p>
+    <p class="row-phrase"><span class="row-value">{formatPercent(data.value)}</span> dos adultos fumavam em {data.period.latest}.</p>
     <p>Na capital do seu estado: {data.capital_name}.</p>
     <RowReading reading={readings.status} />
     <meter min="0" max="100" low={data.reference.value} optimum="0" value={data.value} aria-label={`Percentual de fumantes em relação à meta de ${formatPercent(data.reference.value)}; menor é melhor`} />

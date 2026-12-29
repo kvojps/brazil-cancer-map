@@ -39,7 +39,7 @@ export function nearbyServices(services: WhereToTreat | undefined, code: string)
     const facility = services!.facilities[cnes]!;
     return {
       facility,
-      distance: facility.municipality === code ? 'No seu município' : `${Math.max(1, Math.round(distance_km)).toLocaleString('pt-BR')} km`,
+      distance: facility.municipality === code ? 'No seu município' : `${distance_km.toLocaleString('pt-BR')} km`,
       radiotherapy: facility.habilitations.some(({ code }) => RADIOTHERAPY.has(code)),
     };
   });

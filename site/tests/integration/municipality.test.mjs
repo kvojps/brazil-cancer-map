@@ -139,7 +139,7 @@ test('three services are in sight, and a fourth with radiotherapy when none of t
   const garanhuns = services('260600');
   assert.equal(garanhuns.length, 3);
   assert.match(garanhuns[0], /CASA DE SAUDE PERPETUO SOCORRO\s+Garanhuns \(PE\) · No seu município$/m);
-  assert.match(garanhuns[2], /CHAMA\s+Arapiraca \(AL\) · 9\d km · Com radioterapia/);
+  assert.match(garanhuns[2], /CHAMA\s+Arapiraca \(AL\) · 9\d,\d km · Com radioterapia/);
   const triunfo = services('261570');
   assert.deepEqual(triunfo.map(text => text.includes('Com radioterapia')), [false, false, false, true]);
 });
@@ -472,6 +472,9 @@ test('published mortality rows render the standardized series', {
     const data = profile.indicators.mortality[cancerType];
     const entry = data.municipalities[municipality.code];
     const { body } = panoramaRow(municipality, cancerType, 'mortality');
+    const explanation = body.split('Entenda este número')[1];
+    const people = { breast: 'mulheres', cervix: 'mulheres', prostate: 'homens' }[cancerType] ?? 'pessoas';
+    assert.ok(explanation.includes(`A taxa é o número de mortes por ano a cada 100 mil ${people}, calculado como se todos os lugares tivessem a mesma proporção de jovens e idosos.`), cancerType);
     if (data.series[entry.series_id]) {
       assert.match(body, new RegExp(`data-series-end[^>]*>${data.period.last_year}</text>`));
       const positions = [...body.matchAll(/<circle cx="([\d.]+)"/g)].map(match => Number(match[1]));

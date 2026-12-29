@@ -111,9 +111,9 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
       reading.prepareSections();
       shownCode = selected.code;
     } else reading.changeSections(hideOtherTypes);
-    // The number appears once: the block above already says what this card would open with.
+    // The number appears once: the block above already says what this row would open with.
     const shownAbove = state.mode === 'treatment_flow' && flow !== 'failed' ? 'treatment_flow' : state.indicator;
-    for (const card of content.querySelectorAll<HTMLElement>('[data-indicator]')) card.toggleAttribute('data-in-result', card.dataset.indicator === shownAbove);
+    for (const row of content.querySelectorAll<HTMLElement>('[data-indicator]')) row.toggleAttribute('data-in-result', row.dataset.indicator === shownAbove);
     const lines = axisResults(selected, profile, state);
     for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) renderAxisResults(axis, lines[axis.id] ?? []);
     // The message of the loading destinations has a status of its own.

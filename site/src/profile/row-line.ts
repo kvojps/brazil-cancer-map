@@ -1,5 +1,5 @@
 import { TREND_LABELS, valuePeriodText, type MunicipalityIndicator } from '../map/indicator-layer.ts';
-import { ADJUSTMENT_LABEL, figureText, present, REGIONAL_MARK, type IndicatorData } from '../map/presentation.ts';
+import { ADJUSTMENT_LABEL, figureText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData } from '../map/presentation.ts';
 
 /** What a closed row of an Eixo says beside its name. */
 export interface RowLine {
@@ -10,6 +10,9 @@ export interface RowLine {
 }
 
 export const INSUFFICIENT_LINE: RowLine = { figure: TREND_LABELS.insufficient, notes: [] };
+
+/** The closed row of an Indicador whose data the profile does not have. */
+export const UNAVAILABLE_LINE: RowLine = { figure: UNAVAILABLE_LABEL, notes: [] };
 
 /** The closed row of an Indicador, with the texts and the colors of the map. */
 export function indicatorLine(indicator: string, data: IndicatorData, entry: MunicipalityIndicator): RowLine {

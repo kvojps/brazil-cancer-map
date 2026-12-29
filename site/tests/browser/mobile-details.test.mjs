@@ -96,7 +96,7 @@ test('Forward restores the details reading axis and internal position after clos
     await page.goto(base + RECIFE + '?visualizacao=lista');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
     await page.locator('#prevencao > summary').click();
-    await page.locator('#prevencao [data-cancer-type="all"] [data-profile-row][open] .card-action').scrollIntoViewIfNeeded();
+    await page.locator('#prevencao [data-cancer-type="all"] [data-profile-row][open] .row-action').scrollIntoViewIfNeeded();
     const reading = await page.locator('.panel-reading').evaluate(el => el.scrollTop);
     assert.ok(reading > 100);
     const previous = page.url();
@@ -274,7 +274,7 @@ test('Garanhuns: "Ver detalhes" shows the Situação and the first Ação in ful
     await page.goto(base + '/municipio/260600-garanhuns/');
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
     await page.evaluate(() => document.fonts.ready);
-    const action = page.locator('#acesso .card-action:visible').first();
+    const action = page.locator('#acesso .row-action:visible').first();
     for (const [name, target] of [['Situação', page.locator('.panel-result [data-reading="status"]')], ['title of the Ação', action.locator('h4')], ['text of the Ação', action.locator('p').first()]]) {
       const { y, height } = await target.boundingBox();
       assert.ok(y >= 0 && y + height <= 844, `${name}: ${y} to ${y + height}`);
@@ -456,7 +456,7 @@ for (const [width, height] of [[390, 568], [390, 664], [390, 740], [390, 844], [
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       const toggle = page.getByRole('button', { name: 'Ver detalhes', exact: true });
       await toggle.press('Enter');
-      await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"] .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"] .row-action').scrollIntoViewIfNeeded();
       await page.setViewportSize({ width: 390, height: 360 });
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), true);
@@ -511,7 +511,7 @@ for (const height of [568, 844]) {
       await page.locator('.result-value').waitFor();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
-      await page.locator('#acesso [data-cancer-type="breast"] [data-profile-row="within_60_days"] .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="breast"] [data-profile-row="within_60_days"] .row-action').scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
       await page.waitForFunction(position => document.querySelector('#municipality-preview').hasAttribute('data-collapsed') && Math.abs(document.querySelector('.indicator-table .scroll').scrollTop - position) < 3, position);
       assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
@@ -582,7 +582,7 @@ test('Back to an anchored entry restores the reading left there', async () => {
     await page.goto(base + RECIFE + '#prevencao');
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
     await page.locator('#panorama > summary').click();
-    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] .card-action').scrollIntoViewIfNeeded();
+    await page.locator('#panorama [data-cancer-type="all"] [data-profile-row="mortality"] .row-action').scrollIntoViewIfNeeded();
     const position = await page.locator('.panel-reading').evaluate(el => el.scrollTop);
     assert.ok(position > 100);
     await page.locator('[data-panel-cancer-type]').selectOption('breast');
@@ -613,7 +613,7 @@ test('Back and Forward restore the open row and its position, and opening a row 
     const bounds = await row('where_to_treat').locator('summary').first().boundingBox();
     assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 568, 'the activated title stays in view');
     assert.equal(await page.evaluate(() => history.length), length);
-    await row('where_to_treat').locator('.card-action').scrollIntoViewIfNeeded();
+    await row('where_to_treat').locator('.row-action').scrollIntoViewIfNeeded();
     const position = await top();
     assert.ok(position > 100);
 
@@ -793,7 +793,7 @@ for (const theme of ['light', 'dark']) test(`extreme height with 200% CSS text k
     await page.locator('#legend-full button').last().scrollIntoViewIfNeeded();
     await page.keyboard.press('Escape');
     const reading = page.locator('.panel-reading');
-    await page.locator('#acesso [data-cancer-type="prostate"] .card-action').last().scrollIntoViewIfNeeded();
+    await page.locator('#acesso [data-cancer-type="prostate"] .row-action').last().scrollIntoViewIfNeeded();
     const position = await reading.evaluate(el => el.scrollTop);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight + 1);

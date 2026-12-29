@@ -2,7 +2,6 @@
 
   h3 { margin-top: 0; } h4 { margin-bottom: .5rem; }
   .warning { border-radius: var(--control-radius); padding: .75rem; background: var(--soft); }
-  .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1rem; }
   meter { width: 100%; height: 1.5rem; accent-color: var(--chart); }
   meter::-webkit-meter-optimum-value { background: var(--chart); }
   meter::-moz-meter-bar { background: var(--chart); }
@@ -29,10 +28,10 @@
   li + li { margin-top: .5rem; }
 }
 
-/* The phrase that opens a card. In the panel the block above says it, along with the rest of .in-result. */
-.card-value { font-size: var(--text-24); font-weight: 600; line-height: 1.2; }
-.card-action { margin-block: .75rem; padding: .75rem; background: var(--soft); border-radius: var(--control-radius); }
-.card-action h4 { margin-top: 0; }
+/* The phrase that opens a row. In the panel the block above says it, along with the rest of .in-result. */
+.row-value { font-size: var(--text-24); font-weight: 600; line-height: 1.2; }
+.row-action { margin-block: .75rem; padding: .75rem; background: var(--soft); border-radius: var(--control-radius); }
+.row-action h4 { margin-top: 0; }
 /* Whatever display the line has of its own. */
 [data-in-result] .in-result { display: none !important; }
 
@@ -75,7 +74,7 @@
 .panel-result .flow-destinations { margin: 0; }
 .panel-result .flow-destinations li { padding-block: .25rem; line-height: 1.35; }
 
-/* Inside the panel the surface is continuous, with hairlines between the Eixos and no card inside a card. */
+/* Inside the panel the surface is continuous, with hairlines between the Eixos and no boxes. */
 #municipality-preview {
   .profile { max-width: none; }
   [data-profile-axis] { margin: 0; border-top: 1px solid var(--border); }
@@ -84,7 +83,7 @@
   [data-cancer-type] { margin-block: 0 1rem; }
   h3 { font-size: var(--text-16); }
   h4 { margin: 1rem 0 .25rem; font-size: var(--text-14); }
-  .card-action h4 { margin-top: 0; font-size: var(--text-16); }
+  .row-action h4 { margin-top: 0; font-size: var(--text-16); }
   details:not([data-profile-axis], .subject-row) > summary { display: flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-14); color: var(--link); }
   meter { height: .5rem; }
   .warning { margin-block: .5rem; }
@@ -94,7 +93,7 @@
 .profile .subject-row {
   margin: 0;
   border-bottom: 1px solid var(--border);
-  > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: .125rem .75rem; min-height: 44px; padding: .5rem 0; color: var(--text); scroll-margin-block: 3.5rem 1rem; }
+  > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: .25rem .75rem; min-height: 44px; padding: .5rem 0; color: var(--text); scroll-margin-block: 3.5rem 1rem; }
   > summary::before { content: '›' / ''; grid-area: 1 / 2 / span 2; align-self: center; width: 1rem; font-size: var(--text-20); font-weight: 400; line-height: 1; text-align: center; color: var(--muted); transform: rotate(90deg); }
   &[open] > summary::before { transform: rotate(-90deg); }
   &[open] .row-line { display: none; }
@@ -106,12 +105,12 @@
   .row-body { padding-bottom: .5rem; }
   .row-body p { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
   .row-body ul { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
-  .result-class { display: flex; flex-wrap: wrap; align-items: center; column-gap: .375rem; }
-  .card-action { margin-block: .5rem; padding-bottom: .25rem; }
+  .result-class { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; }
+  .row-action { margin-block: .5rem; padding-bottom: .25rem; }
   .row-details { margin: 0; }
   .row-details > summary { min-height: 44px; }
   .service-list { padding: 0; list-style: none; }
-  .service-list li { display: grid; padding-block: .375rem; border-bottom: 1px solid var(--border); }
+  .service-list li { display: grid; padding-block: .5rem; border-bottom: 1px solid var(--border); }
   .service-list li + li { margin-top: 0; }
   .service-list span { color: var(--muted); }
 }
@@ -124,5 +123,5 @@
 .axis-result[data-current] .axis-result-label { font-weight: 500; color: var(--text); }
 .axis-result[data-current] .axis-result-value { font-weight: 600; }
 
-/* With the select above, the type would be said twice where a card repeats it under its Eixo. */
+/* With the select above, the type would be said twice where a heading repeats it under its Eixo. */
 #municipality-preview[data-enhanced] [data-profile-axis] > [data-cancer-type] > h3 { display: none; }

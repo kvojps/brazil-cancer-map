@@ -1,5 +1,5 @@
 import { formatPercent, SMOKING_STATUS_LABELS, statusSwatch, TREND_LABELS, trendSwatch, type ClassMode } from '../map/indicator-layer.ts';
-import { NO_CLASS_SWATCH, UNAVAILABLE_LABEL, type Reading } from '../map/presentation.ts';
+import { NO_CLASS_SWATCH, type Reading } from '../map/presentation.ts';
 import type { SmokingProfile } from './profile.ts';
 import type { RowLine } from './row-line.ts';
 
@@ -18,6 +18,3 @@ export function smokingLine(data: SmokingProfile): RowLine {
   const { status, trend } = smokingReadings(data);
   return { figure: formatPercent(data.value), notes: [{ text: data.capital_name }, ...[status, trend].map(({ label, swatch }) => ({ text: label, swatch }))] };
 }
-
-/** The closed row of a subject whose data the profile does not have yet. */
-export const UNAVAILABLE_LINE: RowLine = { figure: UNAVAILABLE_LABEL, notes: [] };

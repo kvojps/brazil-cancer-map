@@ -262,7 +262,7 @@ Eixo, histórico e posições internas, limitadas somente ao novo máximo roláv
 Os documentos de leitura e a consulta sem JavaScript continuam com rolagem normal.
 Rotação preserva seleção, filtros, Eixo, zoom e histórico, com correção mínima de
 posição apenas para revelar seleção encoberta. As séries adaptam os eixos à
-largura do cartão e mantêm texto de 16 px; abaixo de 240 px de largura útil,
+largura da linha e mantêm texto de 16 px; abaixo de 240 px de largura útil,
 rolam localmente. Sem JavaScript, conservam a série original com rolagem local.
 A tabela permanece disponível.
 
@@ -291,7 +291,7 @@ A tabela permanece disponível.
 - **Texturas:** pontos só para Dado insuficiente; hachura diagonal só para a faixa C, e só no indicador de tratamento correspondente. O município que usa o dado da Região imediata recebe a cor da região, sem pontos, e recebe a hachura se a sua UF estiver na faixa C. O município com Dado insuficiente fica só com os pontos, sem hachura: ele não mostra resultado a ressalvar, e assim as duas texturas nunca se sobrepõem.
 - **Territórios:** municípios que usam o dado da mesma Região imediata aparecem como um só território. A divisa entre dois municípios some apenas quando os dois usam o dado regional e pertencem à mesma Região imediata. Todas as outras permanecem: entre regiões diferentes, mesmo com a mesma cor, e em volta de quem tem dado próprio ou Dado insuficiente, mesmo dentro da região. Uma região sem resultado a mostrar, como na mortalidade com ajuste não calculável, conta como Dado insuficiente. A regra vale nos dois modos e se refaz ao trocar indicador ou tipo. As divisas são derivadas no navegador da malha e da origem já publicadas, sem arquivo geográfico próprio. A origem continua em texto no tooltip, na Lista e no painel.
 - **Legendas:**
-  - Tendência: "A cor mostra como o indicador mudou ao longo dos anos. Não é um ranking entre municípios." (5 entradas). Entre elas: "**Estável**: quase não mudou, menos de 1% por ano em relação ao próprio valor." e "**Sem direção clara**: pode ter subido ou caído; os dados não bastam para dizer." Os mesmos textos valem no cartão, que mostra a classe e a série, sem o número da variação.
+  - Tendência: "A cor mostra como o indicador mudou ao longo dos anos. Não é um ranking entre municípios." (5 entradas). Entre elas: "**Estável**: quase não mudou, menos de 1% por ano em relação ao próprio valor." e "**Sem direção clara**: pode ter subido ou caído; os dados não bastam para dizer." Os mesmos textos valem na linha do Indicador, que mostra a classe e a série, sem o número da variação.
   - Situação: "A cor mostra a porcentagem alcançada. Não é um ranking entre municípios." (4 classes, da menor para a maior, e Dado insuficiente).
   - Onde começam o tratamento: o significado da seta e do ponto, o período e "As setas ligam os municípios em linha reta; não mostram o trajeto."
 - **Título:** em “Como está hoje”, é a pergunta do Indicador (seção 9), visível no alto da legenda do mapa, no alto da Lista e no painel. Em Tendência, é o nome do Indicador. Em “Onde começam o tratamento”, é “Onde os moradores de cada região começam o tratamento?” no mapa e “Onde os moradores daqui começam o tratamento?” na Lista.
@@ -324,7 +324,7 @@ A tabela permanece disponível.
 - **Tipo sem Indicador na Detecção precoce e na Prevenção:** a linha fechada diz "Sem indicador" e abre a orientação do tipo. Em "Todos os cânceres", as três vêm fechadas, depois da justificativa, dita uma vez. Com um desses tipos escolhido, a orientação vem aberta.
 - **Mortalidade:** com o indicador de mortalidade, o painel mostra a taxa de mortalidade em destaque, ao lado da classe da Tendência, sem contagem de óbitos e sem Situação.
 - **Linhas do Panorama:**
-  - **Mortalidade:** fechada, mostra a taxa e a classe da Tendência. Aberta, mostra também a Tendência do Brasil, apenas como contexto. As metas nacionais de mama e colo do útero ficam em "Entenda este número", porque valem para 30–69 anos. No colo do útero, a nota do ajuste do C55 e o caso "Ajuste não calculável", que ocupa o lugar do número ou da classe na linha fechada, ficam visíveis na linha aberta ou no bloco do topo.
+  - **Mortalidade:** fechada, mostra a taxa e a classe da Tendência. Aberta, mostra também a Tendência do Brasil, apenas como contexto. As metas nacionais de mama e colo do útero ficam em "Entenda este número", porque valem para 30–69 anos. O mesmo lugar explica o que é a taxa. No colo do útero, a nota do ajuste do C55 e o caso "Ajuste não calculável", que ocupa o lugar do número ou da classe na linha fechada, ficam visíveis na linha aberta ou no bloco do topo.
   - **Casos novos estimados:** mesmo fechada, diz que o número é da UF ("Na sua UF (PE)"). Aberta, acrescenta a edição, a capital do estado, o que a estimativa abrange e, no DF, a nota de que os números de Brasília são os do Distrito Federal.
   - As Ações levam aos Eixos de prevenção e cuidado: na mortalidade, com os links à vista; nos casos estimados, em "Saiba mais".
 - **Situação e Tendência juntas:** a consulta mostra as duas quando existem, com a leitura do mapa primeiro. O HPV mostra a Situação e, na Tendência, "Série curta, ainda sem direção".

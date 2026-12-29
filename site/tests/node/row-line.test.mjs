@@ -81,7 +81,8 @@ test('without radiotherapy among the three, the nearest service that has it is t
 
 test('the closed row of Onde se tratar says the nearest service and its distance', () => {
   assert.deepEqual(servicesLine(services([['1706'], 0]), '260600'), { figure: 'No seu município', notes: [{ text: 'SERVICO 0' }] });
-  assert.deepEqual(servicesLine(services([['1706'], 82.2]), '260600'), { figure: '82 km', notes: [{ text: 'SERVICO 0' }] });
+  assert.deepEqual(servicesLine(services([['1706'], 82.2]), '260600'), { figure: '82,2 km', notes: [{ text: 'SERVICO 0' }] });
+  assert.equal(servicesLine(services([['1706'], 1234.5]), '260600').figure, '1.234,5 km');
   assert.deepEqual(servicesLine(undefined, '260600'), { figure: 'Lista indisponível', notes: [] });
 });
 

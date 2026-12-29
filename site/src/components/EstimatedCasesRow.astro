@@ -10,7 +10,7 @@ const { data, uf, cancerType } = Astro.props;
 ---
 <SubjectRow subject="estimated_cases" title="Casos novos estimados" line={estimatedCasesLine(data, uf)}>
   {data ? <>
-    <p class="card-figure">Na sua UF ({uf}): <span class="card-value">{data.state_cases.toLocaleString('pt-BR')}</span> casos por ano</p>
+    <p class="row-phrase">Na sua UF ({uf}): <span class="row-value">{data.state_cases.toLocaleString('pt-BR')}</span> casos por ano</p>
     <p>Edição {data.edition}: estimativas por ano, apresentadas para {data.annual_year}.</p>
     <p>Na capital do seu estado ({data.capital_name}): <strong>{data.capital_cases.toLocaleString('pt-BR')} casos por ano</strong>.</p>
     {data.capital_is_df && <p>Brasília: os números são os do Distrito Federal. Os dois recortes coincidem; não devem ser somados.</p>}

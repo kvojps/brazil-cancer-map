@@ -97,7 +97,7 @@ As classes da Situação têm o mesmo nome no mapa, na Lista, na legenda e no
 painel. A última segue o Indicador: “100% no prazo” (até 60 dias), “100% ou
 mais” (mamografia e Papanicolau) e “Atingiu a meta (90%)” (HPV). O tabagismo,
 fora do mapa, mostra “Atingiu a meta” ou “Acima da meta”; acima da meta não
-usa cor de classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
+usa cor de classe. A barra da linha usa a cor dos gráficos, não a de uma classe.
 [Verificação de tons](../site/tests/README.md#tons-do-mapa).
 
 O exame do colo do útero se chama “Papanicolau” no seletor, na legenda, no

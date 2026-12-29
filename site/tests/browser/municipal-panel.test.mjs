@@ -53,7 +53,7 @@ for (const colorScheme of ['light', 'dark']) {
       assert.equal(await page.locator('.result-value').evaluate(element => getComputedStyle(element).fontSize), '32px');
       await toggle(page).click();
       assert.equal(await blockText(page), collapsed, 'opening the details changes nothing in the block');
-      assert.equal(await page.locator('[data-in-result] .card-figure').first().isVisible(), false, 'the number appears once');
+      assert.equal(await page.locator('[data-in-result] .row-phrase').first().isVisible(), false, 'the number appears once');
     } finally { await page.close(); }
   });
 }
@@ -610,7 +610,7 @@ test('native 200% zoom on a phone keeps internal reading and the warning in both
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       await toggle(page).click();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), true);
-      await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"] .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"] .row-action').scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
     } finally { await context.close(); }
@@ -675,7 +675,7 @@ for (const [path, expected] of [
     assert.match(await blockText(page), expected);
     if (path === ALCANTARA || path === BALSAS) assert.ok((await blockText(page)).includes(WARNING));
     await toggle(page).click();
-    await page.locator('details[open] [data-cancer-type="' + (path.includes('prostate') ? 'prostate' : 'all') + '"] .card-action').last().scrollIntoViewIfNeeded();
+    await page.locator('details[open] [data-cancer-type="' + (path.includes('prostate') ? 'prostate' : 'all') + '"] .row-action').last().scrollIntoViewIfNeeded();
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
     await page.getByRole('button', { name: 'Limpar seleção', exact: true }).click();
     await page.locator('.filters-toggle').click();

@@ -318,7 +318,7 @@ export const INDICATORS: Record<string, IndicatorText> = {
     regionReason: "Poucos exames no seu município.",
     status: { goal: '100%', reached: '100% ou mais', reachedRange: '100% ou mais', measure: 'dos exames esperados' },
     improving: 'a razão de Papanicolaus aumentou; a transição para DNA-HPV exige cautela na leitura.',
-    worsening: 'a razão de Papanicolaus diminuiu; menos exames não quer dizer menos cuidado com a transição para DNA-HPV.',
+    worsening: 'a razão de exames diminuiu; menos Papanicolaus não quer dizer menos cuidado com a transição para DNA-HPV.',
   },
 
   mammography: {
