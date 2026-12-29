@@ -1,0 +1,37 @@
+---
+import RowReading from './RowReading.astro';
+import { TREND_LABELS } from '../map/indicator-layer';
+import { readingIn, type Presentation } from '../map/presentation';
+/**
+ * How the open row of an Indicador begins. The block of the panel says the lines marked `in-result` when the
+ * Indicador is the one on the map. The slot holds the caveats that must stay in sight, after the classes.
+ */
+interface Props {
+  shown: Presentation;
+  /** The published note on a value above what is possible. */
+  note: string | null;
+  /** What goes with the origin and the period of the number. */
+  context?: string | null;
+  /** The bar of the Situação and the Referência it is measured against. */
+  comparison?: { value: number; reference: number; label: string; text: string } | null;
+  /** The Tendência of the state, in place of a result with Dado insuficiente. */
+  stateTrend?: string | null;
+}
+const { shown, note, context, comparison, stateTrend } = Astro.props;
+const insufficient = !shown.phrase && !shown.adjustment;
+const readings = shown.phrase ? { status: readingIn(shown, 'status'), trend: readingIn(shown, 'trend') } : {};
+const basis = [!shown.regional && shown.origin, shown.basis, context].filter(Boolean).join(' ');
+---
+{shown.regional && <p class="in-result result-notice">{shown.origin}</p>}
+{shown.phrase && <p class="in-result card-figure">{shown.phrase.before}<span class="card-value">{shown.phrase.figure}</span>{shown.phrase.after}</p>}
+{shown.phrase && <p class="in-result">{basis}</p>}
+{insufficient && <p class="in-result"><strong>{TREND_LABELS.insufficient}.</strong> {[shown.origin, shown.reassurance].filter(Boolean).join(' ')}</p>}
+{note && <p class="in-result">{note}</p>}
+{readings.status && <RowReading reading={readings.status} />}
+{comparison && <>
+  <meter min="0" max={comparison.reference} value={comparison.value} aria-label={comparison.label} />
+  <p>{comparison.text}</p>
+</>}
+{readings.trend && <RowReading reading={readings.trend} />}
+{stateTrend && <p>{stateTrend}</p>}
+<slot />

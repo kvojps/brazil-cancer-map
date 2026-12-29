@@ -25,7 +25,6 @@
   > [data-profile-axis] > summary { font-size: var(--text-20); }
   [data-cancer-type] { margin-block: 1rem; scroll-margin-top: 1rem; }
   article + article { margin-top: 1rem; }
-  .treatment-locations { border-radius: var(--card-radius); padding: 1rem; background: var(--surface); }
   details { max-width: 100%; }
   details:has(> table) { overflow-x: auto; }
   summary { padding: .25rem; }
@@ -36,7 +35,8 @@
 .card-value { font-size: var(--text-24); font-weight: 600; line-height: 1.2; }
 .card-action { margin-block: .75rem; padding: .75rem; background: var(--soft); border-radius: var(--control-radius); }
 .card-action h4 { margin-top: 0; }
-[data-in-result] .in-result { display: none; }
+/* Whatever display the line has of its own. */
+[data-in-result] .in-result { display: none !important; }
 
 /* The percentage stays beside the city it is of. */
 .flow-destinations { margin: .5rem 0; padding: 0; list-style: none; }
@@ -80,19 +80,48 @@
 /* Inside the panel the surface is continuous, with hairlines between the Eixos and no card inside a card. */
 #municipality-preview {
   .profile { max-width: none; }
-  .treatment-card, .indicator-card, .treatment-flow, .treatment-locations { padding: 0; background: none; border-radius: 0; }
+  .treatment-card, .indicator-card { padding: 0; background: none; border-radius: 0; }
   [data-profile-axis] { margin: 0; border-top: 1px solid var(--border); }
   [data-profile-axis] > summary { min-height: 44px; padding: .75rem 0; font-size: var(--text-16); font-weight: 600; scroll-margin-block: 3.5rem 1rem; }
   [data-profile-axis][open] .axis-results { display: none; }
   [data-cancer-type] { margin-block: 0 1rem; }
   h3 { font-size: var(--text-16); }
   h4 { margin: 1rem 0 .25rem; font-size: var(--text-14); }
-  :is(.treatment-card, .treatment-flow) p { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
+  .treatment-card p { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
   .card-action h4 { margin-top: 0; font-size: var(--text-16); }
-  details:not([data-profile-axis]) > summary { display: flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-14); color: var(--link); }
+  details:not([data-profile-axis], .subject-row) > summary { display: flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-14); color: var(--link); }
   meter { height: .5rem; }
   .warning { margin-block: .5rem; }
 }
+
+/* The rows of an Eixo: closed, the name, the number and its classes; open, the subject in full. */
+.profile .subject-row {
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+  > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: .125rem .75rem; min-height: 44px; padding: .5rem 0; color: var(--text); scroll-margin-block: 3.5rem 1rem; }
+  > summary::before { content: '›' / ''; grid-area: 1 / 2 / span 2; align-self: center; width: 1rem; font-size: var(--text-20); font-weight: 400; line-height: 1; text-align: center; color: var(--muted); transform: rotate(90deg); }
+  &[open] > summary::before { transform: rotate(-90deg); }
+  &[open] .row-line { display: none; }
+  .row-title { margin: 0; font-size: var(--text-16); font-weight: 600; line-height: 1.3; }
+  .row-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5rem; font-size: var(--text-14); font-weight: 400; line-height: 1.4; color: var(--muted); }
+  .row-figure { font-size: var(--text-16); font-weight: 600; color: var(--text); }
+  .row-note { white-space-collapse: preserve; }
+  .row-note .result-swatch { width: .75rem; height: .75rem; margin-inline-end: .25rem; vertical-align: -.0625rem; }
+  .row-body { padding-bottom: .5rem; }
+  .row-body p { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
+  .row-body ul { margin: .25rem 0; font-size: var(--text-14); line-height: 1.45; }
+  .result-class { display: flex; flex-wrap: wrap; align-items: center; column-gap: .375rem; }
+  .card-action { margin-block: .5rem; padding-bottom: .25rem; }
+  .row-details { margin: 0; }
+  .row-details > summary { min-height: 44px; }
+  .service-list { padding: 0; list-style: none; }
+  .service-list li { display: grid; padding-block: .375rem; border-bottom: 1px solid var(--border); }
+  .service-list li + li { margin-top: 0; }
+  .service-list span { color: var(--muted); }
+}
+/* Without scripting the types follow one another, apart. */
+#municipality-preview[data-enhanced] [data-cancer-type]:has(> .subject-row) { margin-block: 0; }
+.axis-notice { margin: .75rem 0; font-size: var(--text-14); line-height: 1.45; color: var(--muted); }
 .axis-results { display: grid; gap: .25rem; margin-top: .5rem; font-weight: 400; }
 .axis-result { display: grid; grid-template-columns: minmax(0, 7.5rem) 1rem minmax(0, 1fr); align-items: center; gap: .5rem; font-size: var(--text-14); color: var(--muted); }
 .axis-result-value { color: var(--text); }

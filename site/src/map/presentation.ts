@@ -115,6 +115,11 @@ export function readingIn(shown: Presentation, mode: ClassMode): Reading | undef
   return shown.readings.find(reading => reading.mode === mode);
 }
 
+/** How many cases have no treatment on record, beside the value of the 60 dias and over the same years. */
+export function missingTreatmentText({ without_treatment_info: percent }: Pick<MunicipalityIndicator, 'without_treatment_info'>): string | null {
+  return percent === null ? null : `${formatPercent(percent)} dos casos estão sem informação de tratamento.`;
+}
+
 export function phraseText({ before, figure, after }: Phrase): string {
   return before + figure + after;
 }

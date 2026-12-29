@@ -175,10 +175,25 @@ classe. A barra do cartão usa a cor dos gráficos, não a de uma classe.
   nos títulos fechados. A hachura da Faixa C no título vale para o 60 dias,
   que traz ali também o período somado do valor. Um valor regional começa
   por “Dado da região:”.
-  No Eixo aberto, a ordem é título, período, Situação e Referência,
-  Tendência, % sem informação, Ação, série, fonte e método, conforme o
-  Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
+  Nos Eixos em cartões, a ordem é título, período, Situação e Referência,
+  Tendência, Ação, série, fonte e método, conforme o Indicador. O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
   Os valores vêm prontos do [Contrato de dados](spec.md#15-contrato-de-dados).
+- **Linhas do Eixo** (Acesso ao tratamento): `details` nativo por assunto,
+  com título de 16 px, alvo de pelo menos 44 px, filete entre linhas e seta
+  à direita. Fechada, a segunda linha traz o número em 16 px e, em 14 px,
+  “Dado da região”, período somado e classes com cor e textura. Aberta, esse
+  resumo sai, e o conteúdo segue a ordem da
+  [spec](spec.md#112-meu-município-consulta-integrada), com a Ação à vista e
+  os controles “Ver a evolução” e “Entenda este número”. No Indicador do
+  mapa, ficam só a barra, a Referência e o que o bloco do topo não diz. Uma
+  linha aberta por vez em cada Eixo. Abrir uma fecha a anterior e mantém o
+  título acionado à vista. Voltar e Avançar restauram linha e posição. O aviso
+  “Informação geral…” fecha o Eixo, uma vez. Sem JavaScript, as linhas abrem
+  de forma independente.
+- **Onde se tratar:** cada serviço ocupa duas linhas, nome e depois
+  município, distância e “Com radioterapia”. Os demais ficam recolhidos.
+- Em Garanhuns, “Todos os cânceres”, a 390 px, o Acesso aberto tem no máximo
+  1575 px.
 - **Anúncio da seleção:** só para leitores de tela. Selecionar um município não muda a altura do cabeçalho nem dos controles.
 - Busca foca o nome sem rolar o documento. Abrir detalhes foca o nome nos
   detalhes e recolher devolve o foco a “Ver detalhes”. Conteúdo recolhido

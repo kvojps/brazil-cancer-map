@@ -1,8 +1,11 @@
+/** The notice beside every Ação (spec, section 10.1). */
+export const ACTION_NOTICE = 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.';
+
 /** Editorial registry: clinical review remains pending until a reviewer is appointed. */
 export const mammographyAction = {
   title: 'Converse na UBS sobre quando fazer a mamografia.',
   summary: 'Informe sua idade, seu histórico e qualquer alteração nas mamas.',
-  disclaimer: 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.',
+  disclaimer: ACTION_NOTICE,
   details: [
     'A orientação atual do SUS é o rastreamento de mulheres de 50 a 74 anos, a cada dois anos (NT 626/2025). O indicador acompanha 50–69 anos para preservar a comparação histórica.',
     'Entre 40 e 49 anos e acima de 74 anos, mulheres sem sintomas podem conversar com a equipe sobre o exame por demanda e seus possíveis benefícios e riscos.',
@@ -20,8 +23,8 @@ export const mammographyAction = {
 export const referralAction = {
   title: 'Saiba como chegar ao atendimento especializado.',
   summary: 'Pergunte à equipe que acompanha você sobre o encaminhamento e o serviço de referência.',
-  disclaimer: 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.',
-  details: 'A entrada no SUS é pela UBS ou pela equipe que acompanha você. A regulação municipal ou estadual define o hospital conforme a rede de atendimento e a necessidade de cuidado; o paciente não escolhe o hospital. A lista de proximidade ajuda a conhecer a rede, mas não é um encaminhamento e não garante vaga ou disponibilidade de tratamento.',
+  disclaimer: ACTION_NOTICE,
+  details: ['A entrada no SUS é pela UBS ou pela equipe que acompanha você. A regulação municipal ou estadual define o hospital conforme a rede de atendimento e a necessidade de cuidado; o paciente não escolhe o hospital. A lista de proximidade ajuda a conhecer a rede, mas não é um encaminhamento e não garante vaga ou disponibilidade de tratamento.'],
   audience: 'Pessoas com suspeita ou diagnóstico de câncer e quem as acompanha no SUS.',
   criteria: 'Acesso ao serviço especializado por encaminhamento e regulação do SUS.',
   exceptions: 'A habilitação não significa que o serviço atende todos os tipos de câncer ou todas as idades. A equipe e a regulação orientam o serviço adequado.',
@@ -41,7 +44,7 @@ export const referralAction = {
 export const travelAction = {
   title: 'Vai se tratar em outra cidade?',
   summary: 'Pergunte sobre o Tratamento Fora de Domicílio (TFD).',
-  disclaimer: 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.',
+  disclaimer: ACTION_NOTICE,
   version: '1',
   checkedAt: null,
   verificationNote: 'Texto curto aprovado na spec, seção 10.2. Critérios e detalhes aguardam a conferência das fontes oficiais.',
@@ -51,7 +54,7 @@ export const travelAction = {
 export const treatmentAction = {
   title: 'Conheça seus direitos e acompanhe seu encaminhamento.',
   summary: 'Se estiver esperando para começar o tratamento, veja os prazos e os canais de ajuda.',
-  disclaimer: 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.',
+  disclaimer: ACTION_NOTICE,
   details: [
     'A Lei 12.732/2012 prevê o primeiro tratamento no SUS em até 60 dias do diagnóstico firmado em laudo patológico, ou em prazo menor conforme a necessidade terapêutica registrada.',
     'A Lei 13.896/2019 prevê até 30 dias para exames necessários ao diagnóstico quando a principal hipótese é câncer, mediante solicitação fundamentada do médico.',
@@ -80,7 +83,7 @@ export const cervicalScreeningAction = {
   title: 'Confira na UBS se seu exame está em dia.',
   summary: 'Pergunte sobre o exame indicado e a disponibilidade do teste de HPV ou do Papanicolau.',
   transition: 'A partir de 2025 o SUS está trocando o Papanicolau pelo teste de DNA-HPV, feito a cada 5 anos. Menos Papanicolaus não quer dizer menos cuidado.',
-  disclaimer: 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.',
+  disclaimer: ACTION_NOTICE,
   details: [
     'O rastreamento é indicado para mulheres e pessoas com colo do útero de 25 a 64 anos que já tiveram atividade sexual. Após resultado negativo, o teste de DNA-HPV é repetido em cinco anos.',
     'Onde o DNA-HPV ainda não foi implantado, o Papanicolau continua a cada três anos após dois exames normais anuais consecutivos. Resultados alterados e situações especiais exigem orientação da equipe.',
@@ -97,7 +100,7 @@ export const cervicalScreeningAction = {
 export const hpvAction = {
   title: 'Confira sua vacinação contra o HPV.',
   summary: 'Leve sua caderneta à UBS para verificar se há dose indicada para você.',
-  disclaimer: 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.',
+  disclaimer: ACTION_NOTICE,
   details: ['A equipe da UBS confere as doses registradas e orienta a vacinação conforme sua idade e condição de saúde.'],
   audience: 'Pessoas que procuram orientação sobre a vacinação contra o HPV no SUS.',
   criteria: 'Indicação verificada pela equipe da UBS conforme o calendário do Ministério da Saúde.',
@@ -135,7 +138,7 @@ const cancerSources = {
 function alternativeAction(cancerType: keyof typeof cancerSources, content: Pick<AlternativeAction, 'title' | 'summary' | 'details' | 'criteria' | 'exceptions'>): AlternativeAction {
   return {
     ...content,
-    disclaimer: treatmentAction.disclaimer,
+    disclaimer: ACTION_NOTICE,
     audience: `Pessoas que procuram orientação sobre ${cancerSources[cancerType].title.replace('INCA — ', '').toLowerCase()} e quem as acompanha.`,
     version: '1', checkedAt: '2026-11-04',
     sources: [cancerSources[cancerType]],

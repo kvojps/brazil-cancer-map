@@ -42,6 +42,9 @@ export const TREATMENT_FLOW_NOTES = [
   'Os destinos não são indicação de onde se tratar: a regulação define o serviço.',
 ];
 
+/** The same in one line, under the destinations of Meu município. */
+export const TREATMENT_FLOW_NOTE = 'Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar.';
+
 /** What the ficha, the summary and the List say about where the residents of a municipality start treatment. */
 export interface TreatmentFlowPresentation {
   /** The type the destinations are of: "all" when the chosen one has no data. */

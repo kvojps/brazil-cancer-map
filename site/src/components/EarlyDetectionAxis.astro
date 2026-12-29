@@ -1,0 +1,23 @@
+---
+import AlternativeActionCard from './AlternativeActionCard.astro';
+import ScreeningCard from './ScreeningCard.astro';
+import { earlyDetectionActions } from '../content/actions';
+import manifest from '../../public/dados/manifest.json';
+import { CANCER_TYPES } from '../map/indicator-layer';
+import type { UfProfile } from '../profile/profile';
+/** The contents of Detecção precoce. */
+interface Props { profile: UfProfile; code: string; regionName: string; }
+const { profile, code, regionName } = Astro.props;
+const sources: Record<string, { extracted_at: string }> = manifest.sources;
+---
+{['all', 'breast'].map(cancerType => <section data-cancer-type={cancerType}>
+  <h3>Mama</h3>
+  <ScreeningCard indicator="mammography" data={profile.indicators.mammography?.[cancerType]} code={code} cancerType={cancerType} regionName={regionName} updatedAt={sources.siscan?.extracted_at} />
+</section>)}
+{['all', 'cervix'].map(cancerType => <section data-cancer-type={cancerType}>
+  <h3>Colo do útero</h3>
+  <ScreeningCard indicator="cytopathology" data={profile.indicators.cytopathology?.[cancerType]} code={code} cancerType={cancerType} regionName={regionName} updatedAt={sources.siscan_cytopathology?.extracted_at} />
+</section>)}
+{Object.entries(earlyDetectionActions).map(([cancerType, action]) => ['all', cancerType].map(selection => <section data-cancer-type={selection}>
+  <AlternativeActionCard label={CANCER_TYPES[cancerType as keyof typeof CANCER_TYPES]} reason="Este eixo não tem indicador para este tipo de câncer: não há rastreamento organizado com indicador aberto no MVP." action={action} />
+</section>))}

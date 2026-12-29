@@ -64,13 +64,20 @@ function example(origin, cancerType = 'all', band, indicator = 'within_60_days')
 function card(municipality, cancerType) {
   return page(municipality).split(`data-cancer-type="${cancerType}"`)[1].split('data-cancer-type=')[0];
 }
+/** One row of Acesso ao tratamento: `line` is what it says closed, and `body` what it adds open. */
+function row(municipality, cancerType, subject) {
+  const html = page(municipality).split(`id="tipo-${cancerType}"`)[1].split(`data-profile-row="${subject}"`)[1].split(/data-profile-row=|id="deteccao"/)[0];
+  const end = html.indexOf('</summary>');
+  return { line: readable(html.slice(html.indexOf('<summary>'), end)).replace(/\s+/g, ' ').trim(), body: html.slice(end) };
+}
 const percent = (value) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
 test('the static page has the Situação and the Tendência together, with the HPV explaining its short series', () => {
   const html = page(listing.municipalities.find(m => m.code === '261160'));
-  const treatment = readable(card(listing.municipalities.find(m => m.code === '261160'), 'all'));
-  assert.match(treatment, /Situação em 2022–2024: 25% a 50%/);
-  assert.match(treatment, /Tendência 2015–2024: /);
+  const { line, body } = row(listing.municipalities.find(m => m.code === '261160'), 'all', 'within_60_days');
+  assert.match(line, /^Tratamento em até 60 dias \d+% em 2022–2024 · 25% a 50% · \S/);
+  assert.match(readable(body), /Situação: 25% a 50%/);
+  assert.match(readable(body), /Tendência 2015–2024: /);
   const hpv = readable(html.split('aria-label="Cobertura da vacina HPV — 9–14 anos"')[1].split('</article>')[0]);
   assert.match(hpv, /Quantas crianças e adolescentes tomaram a vacina contra o HPV\?\d+(,\d)?% das crianças e adolescentes de 9 a 14 anos receberam a vacina\. A meta é 90%\./);
   assert.match(hpv, /Situação em \d{4}: /);
@@ -84,23 +91,36 @@ test('where to treat shows published facilities and explains regulated access wi
   assert.match(html, /Saiba como chegar ao atendimento especializado/);
   assert.match(html, /A regulação.*define o hospital/);
   assert.match(html, /paciente não escolhe/);
-  assert.match(html, /aproximada.*municípios/s);
-  assert.ok(profile.where_to_treat.municipalities['261160'].length > 0);
-  for (const entry of profile.where_to_treat.municipalities['261160']) {
+  const { line, body } = row(municipality, 'all', 'where_to_treat');
+  const nearby = profile.where_to_treat.municipalities['261160'];
+  assert.equal(line, `Onde se tratar No seu município ${profile.where_to_treat.facilities[nearby[0].cnes].name}`);
+  assert.match(body, /aproximada.*municípios/s);
+  assert.ok(nearby.length > 0);
+  for (const entry of nearby) {
     const facility = profile.where_to_treat.facilities[entry.cnes];
-    assert.ok(html.includes(facility.name));
-    assert.ok(html.includes(facility.municipality_name));
-    for (const habilitation of facility.habilitations) assert.ok(html.includes(habilitation.label));
+    assert.ok(body.includes(facility.name));
+    assert.ok(body.includes(facility.municipality_name));
+    assert.ok(body.includes(`CNES ${facility.cnes}`));
+    for (const habilitation of facility.habilitations) assert.ok(body.includes(habilitation.label));
   }
-  const section = html.split('aria-label="Onde se tratar"')[1].split('</aside>')[0];
-  assert.doesNotMatch(section, /<meter|Referência:|Tendência:/);
+  const sight = body.split('<details')[0];
+  assert.match(sight, /Distância em linha reta\. A regulação define o serviço\./);
+  assert.doesNotMatch(body, /<meter|Referência:|Tendência:/);
+});
+
+test('three services are in sight, and a fourth with radiotherapy when none of them has it', () => {
+  // Garanhuns has it in the third (UNACON 1707); Triunfo's nearest with radiotherapy comes after the three.
+  const services = code => row(listing.municipalities.find(m => m.code === code), 'all', 'where_to_treat').body.split('Distância em linha reta')[0].match(/<li>.*?<\/li>/gs).map(readable);
+  const garanhuns = services('260600');
+  assert.equal(garanhuns.length, 3);
+  assert.match(garanhuns[0], /CASA DE SAUDE PERPETUO SOCORRO\s+Garanhuns \(PE\) · No seu município$/m);
+  assert.match(garanhuns[2], /CHAMA\s+Arapiraca \(AL\) · 9\d km · Com radioterapia/);
+  const triunfo = services('261570');
+  assert.deepEqual(triunfo.map(text => text.includes('Com radioterapia')), [false, false, false, true]);
 });
 
 const flowOf = type => JSON.parse(readFileSync(new URL(`../../public/dados/treatment_flow/${type}.json`, import.meta.url)));
-function flowCard(code, cancerType) {
-  const html = page(listing.municipalities.find(m => m.code === code));
-  return html.split(`aria-label="Onde os moradores daqui começam o tratamento? — ${cancerTypeNames[cancerType]}"`)[1].split('</article>')[0];
-}
+const flowRow = (code, cancerType) => row(listing.municipalities.find(m => m.code === code), cancerType, 'treatment_flow');
 const cancerTypeNames = { all: 'Todos os cânceres', breast: 'Mama', cervix: 'Colo do útero', prostate: 'Próstata', colorectal: 'Colorretal', lung: 'Pulmão' };
 const placeName = code => { const { name, uf } = listing.municipalities.find(m => m.code === code); return `${name} (${uf})`; };
 const TFD = /<h4>Vai se tratar em outra cidade\?<\/h4>\s*<p>Pergunte sobre o Tratamento Fora de Domicílio \(TFD\)\.<\/p>/;
@@ -108,31 +128,39 @@ const TFD = /<h4>Vai se tratar em outra cidade\?<\/h4>\s*<p>Pergunte sobre o Tra
 test('every cancer type says where the residents start treatment, beside where to treat, with the TFD action', () => {
   for (const cancerType of Object.keys(cancerTypeNames)) {
     const flow = flowOf(cancerType);
-    const html = flowCard('261160', cancerType);
+    const { line, body: html } = flowRow('261160', cancerType);
     const text = readable(html);
     const recife = flow.municipalities['261160'];
     assert.equal(recife.origin, 'municipality');
+    assert.match(line, /^Onde os moradores daqui começam o tratamento\? (mais de )?\d+% Recife \(PE\), seu município$/);
     for (const { municipality, percent } of recife.destinations) {
       assert.ok(text.includes(placeName(municipality)));
       if (percent > 0 && percent < 100) assert.ok(text.includes(`${percent}%`));
     }
     assert.ok(text.includes(`Casos tratados com quimioterapia ou radioterapia em ${flow.period.value_years.join('–')}.`));
-    assert.match(text, /Mostra onde o tratamento começou.*Cirurgias não entram\./);
+    assert.ok(readable(html.split('<details')[0]).includes('Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar.'), 'in sight');
+    assert.match(text, /Mostra onde o tratamento começou, com quimioterapia ou radioterapia.*Cirurgias não entram\./);
     assert.match(text, /Os destinos não são indicação de onde se tratar: a regulação define o serviço\./);
     assert.match(html, TFD);
-    assert.doesNotMatch(html, /<details|<meter|Situação|Tendência|Referência/);
+    assert.doesNotMatch(html, /Ver a evolução|<meter|Situação:|Tendência:|Referência:/);
   }
   const html = page(listing.municipalities.find(m => m.code === '261160'));
   const axis = html.slice(html.indexOf('id="acesso"'), html.indexOf('id="deteccao"'));
-  assert.ok(axis.lastIndexOf('Onde os moradores daqui') < axis.indexOf('aria-label="Onde se tratar"'));
+  assert.ok(axis.lastIndexOf('data-profile-row="treatment_flow"') < axis.indexOf('data-profile-row="where_to_treat"'));
+  assert.equal(axis.split('Informação geral. A equipe de saúde orienta o cuidado indicado para você.').length, 2, 'the notice appears once');
+  assert.equal(axis.split('data-profile-row="within_60_days"').length, 7);
+  assert.equal((axis.match(/<details class="subject-row"[^>]* open/g) ?? []).length, 6, 'each type opens its 60 dias');
 });
 
 test('regional destinations say they are of the whole region', () => {
   const flow = flowOf('all');
   const [code, { immediate_region: region }] = Object.entries(flow.municipalities).find(([, entry]) => entry.origin === 'immediate_region');
-  const text = readable(flowCard(code, 'all'));
+  const { line, body } = flowRow(code, 'all');
+  const text = readable(body);
   const notice = `Este dado é de toda a região de ${listing.immediate_regions[region]}.`;
   const first = placeName(flow.immediate_regions[region].destinations[0].municipality);
+  assert.ok(line.includes('Dado da região · '));
+  assert.ok(line.endsWith(first));
   assert.ok(text.includes(notice));
   assert.ok(text.indexOf(notice) < text.indexOf(first), 'the origin comes before the destinations');
 });
@@ -141,15 +169,19 @@ test('a type without data shows "Todos os cânceres", and Dado insuficiente only
   const [all, lung] = [flowOf('all'), flowOf('lung')];
   const codes = Object.keys(all.municipalities);
   const substituted = codes.find(code => lung.municipalities[code].origin === 'insufficient' && all.municipalities[code].origin === 'municipality');
-  const text = readable(flowCard(substituted, 'lung'));
+  const { line, body } = flowRow(substituted, 'lung');
+  const text = readable(body);
+  assert.match(line, /% Todos os cânceres · /, 'said before opening');
   assert.ok(text.includes('Poucos casos neste tipo de câncer (Pulmão). Estes destinos são de “Todos os cânceres”.'));
   assert.ok(text.includes(placeName(all.municipalities[substituted].destinations[0].municipality)));
   const none = codes.find(code => all.municipalities[code].origin === 'insufficient');
   for (const cancerType of ['all', 'lung']) {
-    const html = flowCard(none, cancerType);
+    const { line, body } = flowRow(none, cancerType);
+    const html = body.split('<details')[0];
+    assert.match(line, /\? Dado insuficiente$/);
     assert.match(readable(html), /Dado insuficiente\. Poucos casos aqui para mostrar um resultado confiável/);
     assert.doesNotMatch(html, /<li|“Todos os cânceres”/);
-    assert.match(html, TFD);
+    assert.match(body, TFD);
   }
 });
 
@@ -199,6 +231,7 @@ test('treatment cards show the three years of the value and its margin, prostate
     assert.match(readable(html), new RegExp(`${Math.round(entry.value)}% dos casos começaram o tratamento em até 60 dias\\.`));
     assert.equal(html.includes('A lei garante esse prazo a todos.'), cancerType === 'all', 'prostate is not compared to the law');
     assert.ok(html.includes(`Casos tratados com quimioterapia ou radioterapia em ${period}.`));
+    assert.ok(html.split('Saiba mais')[0].includes(`${percent(entry.without_treatment_info)} dos casos estão sem informação de tratamento.`), 'beside the result');
     assert.ok(html.includes(`Sem informação de tratamento em ${period}: ${percent(entry.without_treatment_info)}`));
     assert.ok(html.includes(`O valor provável está entre ${percent(entry.ci_low)} e ${percent(entry.ci_high)}.`));
     assert.match(html, /A margem considera só a variação do acaso, não os problemas de registro\./);
@@ -208,13 +241,14 @@ test('treatment cards show the three years of the value and its margin, prostate
 test('insufficient cards retain the action and show state trend only as context', () => {
   const { municipality } = example('insufficient');
   const html = card(municipality, 'all');
-  assert.match(html, /Poucos casos aqui para mostrar um resultado confiável/);
+  assert.match(readable(html), /Dado insuficiente\. Poucos casos aqui para mostrar um resultado confiável/);
   assert.match(html, /Tendência no seu estado/);
   assert.match(html, /Conheça seus direitos/);
-  assert.doesNotMatch(html, /<meter|<svg|Ver a série em tabela|valor provável/);
+  assert.doesNotMatch(html, /<meter|<svg|Ver a evolução|valor provável/);
+  assert.equal(row(municipality, 'all', 'within_60_days').line, 'Tratamento em até 60 dias Dado insuficiente');
 });
 
-for (const [indicator, cancerType] of [['within_60_days', 'all'], ['mammography', 'all'], ['mortality', 'all']]) {
+for (const [indicator, cancerType] of [['mammography', 'all'], ['mortality', 'all']]) {
   test(`the static card without data names Dado insuficiente: ${indicator}`, () => {
     const { municipality } = example('insufficient', cancerType, undefined, indicator);
     const html = page(municipality).split(`data-indicator="${indicator}"`)[1].split('</article>')[0];
@@ -222,13 +256,13 @@ for (const [indicator, cancerType] of [['within_60_days', 'all'], ['mammography'
   });
 }
 
-test('quality C warns before the result and prostate has no status bar', () => {
+test('the band C and prostate caveats are in sight before the Ação, and prostate has no status bar', () => {
   const { municipality } = example('municipality', 'all', 'C');
-  const html = card(municipality, 'all');
-  assert.ok(html.indexOf('Muitos casos estão sem informação') < html.indexOf('Situação em'));
-  const prostate = card(municipality, 'prostate');
+  const sight = body => body.split('Conheça seus direitos')[0];
+  assert.match(sight(row(municipality, 'all', 'within_60_days').body), /Muitos casos estão sem informação/);
+  const prostate = sight(row(municipality, 'prostate', 'within_60_days').body);
   assert.match(prostate, /vigilância ativa/);
-  assert.doesNotMatch(prostate, /<meter|Situação em/);
+  assert.doesNotMatch(prostate, /<meter|Situação:/);
 });
 
 test('methodology documents all nine steps and links from the cards resolve', () => {

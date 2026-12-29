@@ -552,7 +552,7 @@ test('regional data, the change to "Todos os cânceres" and Dado insuficiente re
       const ficha = await page.context().newPage();
       await ficha.route('**/*.js', route => route.abort());
       await ficha.goto(new URL(new URL(href, base).pathname, base).href);
-      const card = ficha.locator('#tipo-cervix .treatment-flow');
+      const card = ficha.locator('#tipo-cervix [data-profile-row="treatment_flow"]');
       const cardText = (await card.textContent()).replace(/\s+/g, ' ');
       const fichaItems = (await card.locator('.flow-destinations li').allTextContents()).map(item => item.replace(/\s+/g, ' ').trim());
       await ficha.close();

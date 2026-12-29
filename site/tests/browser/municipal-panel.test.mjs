@@ -97,7 +97,7 @@ test('Araioses: Dado insuficiente takes the place of the number, and the warning
     assert.ok(!text.includes(WARNING));
     assert.match(await page.locator('.result-swatch').first().evaluate(element => element.style.background), /radial-gradient/);
     await toggle(page).click();
-    const card = page.locator('#acesso [data-cancer-type="all"] .treatment-card');
+    const card = page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"]');
     const open = await card.innerText();
     assert.ok(open.includes(WARNING));
     assert.match(open, /Tendência no seu estado/);
@@ -113,7 +113,7 @@ test('prostate: the whole caveat is visible collapsed and open', async () => {
     await toggle(page).click();
     assert.match(await blockText(page), /Na próstata, acompanhar o câncer antes de tratar \(vigilância ativa\) pode ser a conduta correta/);
     assert.doesNotMatch(await blockText(page), /Sem comparação com o prazo/);
-    assert.doesNotMatch(await page.locator('#acesso [data-cancer-type="prostate"] .treatment-card').innerText(), /Situação em/);
+    assert.doesNotMatch(await page.locator('#acesso [data-cancer-type="prostate"] [data-profile-row="within_60_days"]').innerText(), /Situação/);
     await page.setViewportSize({ width: 1280, height: 800 });
     assert.match(await blockText(page), /Na próstata/, 'the column has no short form');
     assert.equal(await page.locator('#indicator-caveat').isVisible(), true, 'on a desktop it hangs from the bar, clear of the map');
@@ -146,12 +146,86 @@ test('a C55 adjustment keeps its number and origin in the block, without the dot
   } finally { await empty.close(); }
 });
 
-test('the period of the data stays in evidence in the open card, and the record quality beside the result', async () => {
+/** The rows an Eixo shows, by subject. */
+const rows = (page, axis) => page.locator(`#${axis} [data-profile-row]:visible`);
+const row = (page, subject) => page.locator(`[data-profile-row="${subject}"]:visible`);
+const openSubjects = (page, axis) => rows(page, axis).evaluateAll(all => all.filter(({ open }) => open).map(({ dataset }) => dataset.profileRow));
+const NOTICE = 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.';
+
+test('Garanhuns: the Acesso shows three rows with the first open, one at a time, within half its former height', async () => {
+  const page = await openPanel('/municipio/260600-garanhuns/', PHONE);
+  try {
+    await toggle(page).click();
+    assert.deepEqual(await rows(page, 'acesso').evaluateAll(all => all.map(({ dataset }) => dataset.profileRow)), ['within_60_days', 'treatment_flow', 'where_to_treat']);
+    assert.deepEqual(await openSubjects(page, 'acesso'), ['within_60_days']);
+    const line = subject => row(page, subject).locator('summary').first().innerText();
+    assert.match(await line('treatment_flow'), /^Onde os moradores daqui começam o tratamento\?\s+57%\s+Garanhuns \(PE\), seu município$/);
+    assert.match(await line('where_to_treat'), /^Onde se tratar\s+No seu município\s+CASA DE SAUDE PERPETUO SOCORRO$/);
+    const actions = { within_60_days: 'Conheça seus direitos', treatment_flow: 'Pergunte sobre o Tratamento Fora de Domicílio', where_to_treat: 'Saiba como chegar' };
+    for (const [subject, action] of Object.entries(actions)) {
+      if (subject !== 'within_60_days') await row(page, subject).locator('summary').first().click();
+      assert.deepEqual(await openSubjects(page, 'acesso'), [subject]);
+      const text = await page.locator('#acesso').innerText();
+      assert.ok(text.includes(action), subject);
+      assert.equal(text.split(NOTICE).length, 2, 'the notice appears once');
+      const { height } = await box(page, '#acesso');
+      assert.ok(height <= 1575, `${subject}: ${height}px`);
+    }
+    assert.match(await line('within_60_days'), /^Tratamento em até 60 dias\s+41%\s+em 2022–2024 ·\s+25% a 50% ·\s+Sem direção clara$/);
+    await row(page, 'where_to_treat').locator('summary').first().click();
+    assert.deepEqual(await openSubjects(page, 'acesso'), [], 'the open row also closes');
+  } finally { await page.close(); }
+});
+
+test('the open row of the Indicador on the map leaves the phrase and the classes to the block above', async () => {
+  const page = await openPanel(BALSAS, PHONE);
+  try {
+    await toggle(page).click();
+    const treatment = await row(page, 'within_60_days').innerText();
+    assert.doesNotMatch(treatment, /dos casos começaram|Situação|Tendência|estão sem informação/);
+    assert.match(treatment, /Referência: 100%/);
+    await page.goto(`${base}${BALSAS}?modo=fluxo`);
+    await page.locator('.panel-result .flow-destinations').waitFor();
+    await toggle(page).click();
+    assert.deepEqual(await openSubjects(page, 'acesso'), ['treatment_flow'], 'the reading of the arrows opens its row');
+    assert.equal(await page.locator('[data-profile-row="treatment_flow"] .flow-destinations:visible').count(), 0);
+    await row(page, 'within_60_days').locator('summary').first().click();
+    assertOrder(await row(page, 'within_60_days').innerText(), [/47% dos casos começaram/, /Dado do próprio município\. .* em 2022–2024\. 24,4% dos casos estão sem informação de tratamento\./, /Situação:\s+25% a 50%/, /Referência: 100%/, /Tendência 2015–2024:\s/, /Muitos casos estão sem informação/, /Conheça seus direitos/, /Ver a evolução/, /Entenda este número/], '60 dias');
+  } finally { await page.close(); }
+});
+
+test('both controls of a row open its evidence, with the chart and the table together', async () => {
   const page = await openPanel(BALSAS, { width: 1280, height: 800 });
   try {
-    const card = await page.locator('#acesso [data-cancer-type="all"] .treatment-card').innerText();
-    assertOrder(card, [/Período dos dados: \d{4}–\d{4}\. Último ano consolidado: 2024\./, /Situação em/, /Qualidade do registro no estado/, /Conheça seus direitos/], '60 dias');
+    const treatment = row(page, 'within_60_days');
+    await treatment.getByText('Ver a evolução', { exact: true }).click();
+    assert.equal(await treatment.locator('svg[role="img"]').isVisible(), true);
+    assert.equal(await treatment.locator('table').isVisible(), true);
+    assert.match(await treatment.innerText(), /Anos provisórios: \d{4}/);
+    await treatment.getByText('Entenda este número', { exact: true }).click();
+    assertOrder(await treatment.innerText(), [/% que começou em até 60 dias/, /O valor provável está entre 39,5% e 55,3%/, /Falta de registro não significa falta de tratamento/, /Qualidade do registro no estado/, /Período dos dados: \d{4}–\d{4}\. Último ano consolidado: 2024\./, /Fonte:/, /extração/, /Como calculamos/], 'explanation');
   } finally { await page.close(); }
+});
+
+test('away from the Indicador on the map, the rows of Acesso keep every caveat in sight', async () => {
+  const cases = [
+    [`${ALCANTARA}?indicador=mammography`, 'within_60_days', /Dado da região ·/, [/toda a região de São Luís/, /Muitos casos estão sem informação/]],
+    [`${ARAIOSES}?indicador=mammography`, 'within_60_days', /Dado insuficiente$/, [/Dado insuficiente\. Poucos casos aqui/, /Tendência no seu estado/, /Muitos casos estão sem informação/, /Conheça seus direitos/]],
+    [`${RECIFE}?indicador=mortality&tipo=prostate`, 'within_60_days', /Sem direção clara|Melhorando|Piorando|Estável/, [/vigilância ativa/]],
+    ['/municipio/520540-ceres/?indicador=mortality&tipo=lung', 'treatment_flow', /Todos os cânceres · Dado da região ·/, [/Estes destinos são de “Todos os cânceres”/, /toda a região de/, /Não é indicação de onde se tratar/]],
+  ];
+  for (const [path, subject, closed, open] of cases) {
+    const page = await openPanel(path, { width: 1280, height: 800 });
+    try {
+      await page.locator('#acesso > summary').click();
+      const title = row(page, subject).locator('summary').first();
+      if (await row(page, subject).getAttribute('open') !== null) await title.click();
+      assert.match((await title.innerText()).replace(/\s+/g, ' ').trim(), closed, path);
+      await title.click();
+      const text = await row(page, subject).innerText();
+      for (const caveat of open) assert.match(text, caveat, path);
+    } finally { await page.close(); }
+  }
 });
 
 test('the number keeps its 32 px on an ordinary phone and on the low screen of the compact form', async () => {
@@ -285,8 +359,9 @@ test('every card follows the order of the decision: result, Action, series, then
   const page = await openPanel(BALSAS, { width: 1280, height: 800 }, { javaScriptEnabled: false });
   try {
     const card = selector => page.locator(selector).first().innerText();
-    assertOrder(await card('[data-indicator="within_60_days"]'), [/Casos tratados com quimioterapia ou radioterapia: % que começou/, /Situação em/, /Referência/, /Tendência \d{4}/, /Sem informação de tratamento em/, /Conheça seus direitos/, /Série \d{4}/, /Ver a série em tabela/, /O que é este número/, /Como calculamos/], '60 dias');
-    assertOrder(await card('.treatment-flow'), [/Onde os moradores daqui começam o tratamento\?/, /\([A-Z]{2}\)/, /Outros municípios/, /2022–2024/, /Cirurgias não entram/, /não são indicação de onde se tratar/, /Vai se tratar em outra cidade\?/, /Fonte:/, /Como calculamos/], 'treatment flow');
+    assertOrder(await card('[data-indicator="within_60_days"]'), [/Tratamento em até 60 dias/, /dos casos começaram/, /Situação:/, /Referência/, /Tendência \d{4}/, /Conheça seus direitos/, /Ver a evolução/, /Entenda este número/], '60 dias');
+    await page.locator('[data-profile-row="treatment_flow"] > summary').first().click();
+    assertOrder(await card('[data-profile-row="treatment_flow"]'), [/Onde os moradores daqui começam o tratamento\?/, /\([A-Z]{2}\)/, /Outros municípios/, /2022–2024/, /sem contar cirurgias\. Não é indicação de onde se tratar/, /Vai se tratar em outra cidade\?/, /Entenda este número/], 'treatment flow');
     for (const indicator of ['mammography', 'cytopathology']) assertOrder(await card(`[data-indicator="${indicator}"]`), [/Situação em/, /Referência/, /Tendência \d{4}/, /Saiba mais/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], indicator);
     assertOrder(await card('[data-indicator="hpv"]'), [/Cobertura da vacina HPV/, /Situação em/, /Referência/, /Tendência: Série curta/, /Saiba mais/, /Série \d{4}/, /Como calculamos/], 'HPV');
     assertOrder(await card('[data-indicator="mortality"]'), [/Tendência \d{4}/, /Tendência do Brasil/, /Veja os caminhos/, /Série \d{4}/, /Ver a série em tabela/, /Fonte:/, /Como calculamos/], 'mortality');
@@ -400,7 +475,7 @@ test('native 200% zoom on a phone keeps internal reading and the warning in both
       assert.equal(await page.locator('[data-preview-content]').isVisible(), false);
       await toggle(page).click();
       assert.equal(await page.locator('[data-preview-content]').isVisible(), true);
-      await page.locator('#acesso [data-cancer-type="all"] .treatment-card .card-action').scrollIntoViewIfNeeded();
+      await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"] .card-action').scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
     } finally { await context.close(); }
@@ -421,9 +496,9 @@ for (const colorScheme of ['light', 'dark']) {
         assert.equal(await page.locator('[data-profile-axis][open]').count(), 4, 'all the Eixos, as anchors reach them');
         assert.equal(await page.locator('[data-toggle-profile]').isVisible(), false);
         assert.equal(await page.locator('[data-clear-profile]').isVisible(), false);
-        assert.ok((await page.locator('#acesso [data-cancer-type="all"] .treatment-card').innerText()).includes(WARNING));
-        const card = await page.locator('#acesso [data-cancer-type="all"] .treatment-card').innerText();
-        assertOrder(card, [/Este dado é de toda a região de São Luís/, /Dos casos tratados, quantos/, /57% dos casos começaram/, /em 2022–2024/, /O valor provável está entre/, /Situação em/, /Tendência 2015–2024/], 'without JavaScript');
+        assert.ok((await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"]').innerText()).includes(WARNING));
+        const card = await page.locator('#acesso [data-cancer-type="all"] [data-profile-row="within_60_days"]').innerText();
+        assertOrder(card, [/Este dado é de toda a região de São Luís/, /57% dos casos começaram/, /em 2022–2024/, /estão sem informação de tratamento/, /Situação:/, /Tendência 2015–2024/], 'without JavaScript');
         assert.equal(await noHorizontalScroll(page), true);
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await page.waitForFunction(() => scrollY > 0);
