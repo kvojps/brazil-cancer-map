@@ -1,4 +1,5 @@
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
+import { BAND_STARTS, cutPassed, distanceText } from './distance.ts';
 import {
   CANCER_TYPES, DEFAULT_CANCER_TYPE, INSUFFICIENT_CSS, placeName, TREND_COLORS, TREND_LABELS, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
 } from './indicator-layer.ts';
@@ -133,29 +134,13 @@ function percentText(percent: number, alone: boolean): string {
   return percent === 100 && !alone ? 'mais de 99%' : `${percent}%`;
 }
 
-const kilometres = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-
-/** Where each band starts. A distance on the start itself belongs to the band before. */
-const BAND_STARTS: Record<DistanceBand, number> = { up_to_50: 0, from_50_to_100: 50, from_100_to_200: 100, over_200: 200 };
-
-/**
- * A distance as the public reads it: whole kilometres, with one decimal only when the whole number would read as not
- * being beyond `start`, the cut that the pipeline says it passed, and in words when even that would.
- */
-export function distanceText(km: number, start = 0): string {
-  const whole = Math.round(km);
-  if (whole > start) return `${kilometres.format(whole)} km`;
-  if (start === 0) return km > 0 ? 'menos de 1 km' : '0 km';
-  return Math.round(km * 10) / 10 > start ? `${kilometres.format(km)} km` : `pouco mais de ${start} km`;
-}
-
 /** The typical distance in words: with half of the cases in the municipality of residence there is no distance to say. */
 function typicalDistance({ typical_distance_km: km, distance_band: band }: Displacement): Pick<TreatmentFlowPresentation, 'distance' | 'distanceLine'> {
   if (km === 0) return {
     distance: { before: 'Pelo menos ', figure: 'metade', after: ' dos casos começou o tratamento no próprio município.' },
     distanceLine: { figure: 'No próprio município', label: 'pelo menos metade dos casos' },
   };
-  const figure = distanceText(km, BAND_STARTS[band]);
+  const figure = distanceText(km, { beyond: BAND_STARTS[band] });
   return {
     distance: { before: 'Distância típica: ', figure, after: '.', detail: ' Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.' },
     distanceLine: { figure, label: 'distância típica' },
@@ -187,7 +172,7 @@ export function publishedFlow(code: string, { chosen, all }: FlowDocuments) {
 
 /**
  * The one presentation of a published flow. `region` is the name of the municipality's immediate region.
- * With `nearest`, a destination of the municipality's own data does not read as being at 50 km where no service is that near.
+ * A destination published on a cut reads as the typical distance and the nearest service do, `nearest`, when they are of the same place.
  */
 export function presentTreatmentFlow(
   code: string, flows: FlowDocuments, municipalities: MunicipalityNames, region: string | undefined, nearest?: NearestService,
@@ -195,13 +180,15 @@ export function presentTreatmentFlow(
   const { chosen } = flows;
   const { flow, substituted, entry, shares } = publishedFlow(code, flows);
   const regional = entry.origin === 'immediate_region';
-  const noneNearby = !regional && nearest?.up_to_50_km === false;
   const regionalFlow = shares && flow.immediate_regions[municipalities[code]!.immediate_region];
+  // Regional data is measured from the center of the region, where the figures of the municipality say nothing.
+  const figures = regional || !shares ? [] : [shares.typical_distance_km, ...(nearest ? [nearest.distance_km, nearest.radiotherapy_distance_km] : [])];
+  const noneNearby = !regional && nearest?.up_to_50_km === false;
   const destinations: PresentedDestination[] = (shares?.destinations ?? []).map(({ municipality, percent, distance_km }) => {
     const alone = shares!.destinations.length === 1 && !shares!.others;
     const name = placeName(municipalities[municipality]!) + (municipality === code ? ', seu município' : '');
     // Data of the municipality itself: "seu município" already says that nobody left it.
-    const distance = municipality === code && !regional ? null : distanceText(distance_km, noneNearby && distance_km >= 50 ? 50 : 0);
+    const distance = municipality === code && !regional ? null : distanceText(distance_km, { beyond: Math.max(noneNearby ? BAND_STARTS.from_50_to_100 : 0, cutPassed(distance_km, figures)) });
     return { code: municipality, name, distance, percent: percentText(percent, alone) };
   });
   const others = shares?.others;

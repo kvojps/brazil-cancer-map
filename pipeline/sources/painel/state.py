@@ -17,11 +17,11 @@ import duckdb
 from pipeline.shared.statistics.cascade import Origin
 from pipeline.shared.territory import CENTERS, REGION_CENTERS, read_centers, read_region_centers
 
-from .displacement import Centers
 from .download import parse_tabnet
 from .models import (
     CANCER_TYPES,
     TABNET_TABLES,
+    Centers,
     CleanRow,
     Destination,
     DestinationShares,

@@ -13,14 +13,14 @@ export const CORNER_CAVEAT: Record<MapMode, string> = {
   treatment_flow: FLOW_CAVEAT,
 };
 
-const flowTitle = (years: string) => `Distância típica ${years}`;
+const displacementTitle = (years: string) => `Distância típica ${years}`;
 
 /** What the legend names in each reading, with its years. */
 export function legendTitle(period: Period, mode: MapMode): string {
   switch (mode) {
     case 'trend': return `Tendência ${trendPeriodText(period)}`.trim();
     case 'status': return `Situação em ${valuePeriodText(period)}`;
-    case 'treatment_flow': return flowTitle(valuePeriodText(period));
+    case 'treatment_flow': return displacementTitle(valuePeriodText(period));
   }
 }
 
@@ -66,8 +66,8 @@ function showReading({ corner, full }: LegendParts, indicator: string, mode: Map
 }
 
 /** The legend of the Deslocamento from its own documents alone: it is on the map even when the layer of the classes fails. */
-export function showFlowLegend(parts: LegendParts, indicator: string, flow: TreatmentFlow): void {
-  showReading(parts, indicator, 'treatment_flow', flowTitle(flowYears(flow)));
+export function showDisplacementLegend(parts: LegendParts, indicator: string, flow: TreatmentFlow): void {
+  showReading(parts, indicator, 'treatment_flow', displacementTitle(flowYears(flow)));
 }
 
 /** Keep the reading, the classes, the periods, the units and their meaning in sync with the layer shown. */

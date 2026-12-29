@@ -1,7 +1,6 @@
 """Deslocamento: how far the residents of a place go to start treatment (ADR 12)."""
 
 from collections.abc import Mapping
-from typing import NamedTuple
 
 from pipeline.shared.territory import NEARBY_KM, Coordinates, distance_km
 
@@ -26,11 +25,6 @@ TYPICAL_DECIMALS = 3
 
 type Distances = dict[float, int]
 """Kilometres in a straight line → cases, of one origin."""
-
-
-class Centers(NamedTuple):
-    municipalities: Mapping[str, Coordinates]
-    immediate_regions: Mapping[str, Coordinates]
 
 
 def cases_by_distance(

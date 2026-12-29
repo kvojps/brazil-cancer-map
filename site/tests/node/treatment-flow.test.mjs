@@ -92,12 +92,23 @@ test('a destination in the very center of the region is not at 0 km', () => {
 });
 
 test('without a service up to 50 km, no destination of the municipality reads as being at 50 km', () => {
-  const nearest = up_to_50_km => ({ distance_km: 50.01, up_to_50_km, radiotherapy_distance_km: 50.01 });
+  const nearest = up_to_50_km => ({ distance_km: up_to_50_km ? 49.99 : 50.01, up_to_50_km, radiotherapy_distance_km: up_to_50_km ? 49.99 : 50.01 });
   const entry = { ...OWN, destinations: [{ municipality: '261160', percent: 60, distance_km: 50 }, { municipality: '260410', percent: 25, distance_km: 50.3 }, { municipality: '251080', percent: 15, distance_km: 30.2 }], others: null };
   const distances = service => presentTreatmentFlow('260005', { chosen: flow('all', entry), all: flow('all', entry) }, NAMES, 'Recife', service).destinations.map(({ distance }) => distance);
   assert.deepEqual(distances(nearest(false)), ['pouco mais de 50 km', '50,3 km', '30 km']);
-  assert.deepEqual(distances(nearest(true)), ['50 km', '50 km', '30 km']);
-  assert.deepEqual(distances(undefined), ['50 km', '50 km', '30 km']);
+  assert.deepEqual(distances(nearest(true)), ['50 km', '50,3 km', '30 km']);
+  assert.deepEqual(distances(undefined), ['50 km', '50,3 km', '30 km']);
+});
+
+test('beyond a cut, a destination reads as beyond it, like the typical distance and the nearest service', () => {
+  const entry = (typical_distance_km, distance_band, ...distances) => ({ ...OWN, typical_distance_km, distance_band, destinations: distances.map(distance_km => ({ municipality: '261160', percent: 30, distance_km })), others: null });
+  const read = (own, nearest) => { const shown = presentTreatmentFlow('260005', { chosen: flow('all', own), all: flow('all', own) }, NAMES, 'Recife', nearest); return [shown.distance.figure, ...shown.destinations.map(({ distance }) => distance)]; };
+  assert.deepEqual(read(entry(50.402, 'from_50_to_100', 50.4, 100.3, 200.4)), ['50,4 km', '50,4 km', '100,3 km', '200,4 km']);
+  assert.deepEqual(read(entry(100.021, 'from_100_to_200', 100, 200)), ['pouco mais de 100 km', 'pouco mais de 100 km', '200 km'], 'the decimal hides that the first passed the cut');
+  assert.deepEqual(read(entry(30, 'up_to_50', 100), { distance_km: 60, up_to_50_km: false, radiotherapy_distance_km: 100.021 }), ['30 km', 'pouco mais de 100 km']);
+  assert.deepEqual(read(entry(99.96, 'from_50_to_100', 100)), ['100 km', '100 km']);
+  const regional = present(flow('all', REGIONAL, { ...REGION, destinations: [{ municipality: '261160', percent: 88, distance_km: 100.3, on_national_map: true }] }));
+  assert.equal(regional.destinations[0].distance, '100,3 km');
 });
 
 test('a type without data shows "Todos os cânceres", clearly labelled, with the origin of that data', () => {

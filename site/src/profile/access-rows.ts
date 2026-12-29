@@ -1,7 +1,8 @@
 import { CANCER_TYPES } from '../map/indicator-layer.ts';
 import { REGIONAL_MARK } from '../map/presentation.ts';
-import { distanceStart, type NearestService } from '../map/nearest-service.ts';
-import { distanceText, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
+import { cutPassed, distanceText } from '../map/distance.ts';
+import { serviceCut, type NearestService } from '../map/nearest-service.ts';
+import type { TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import type { WhereToTreat } from './profile.ts';
 import { INSUFFICIENT_LINE, type RowLine } from './row-line.ts';
 
@@ -35,10 +36,10 @@ export interface NearbyService {
   radiotherapy: boolean;
 }
 
-/** The listed distance, with one decimal, unless it reads as 50 km where the pipeline says that none is that near. */
+/** The listed distance, with one decimal, on the side of the cuts where the distances of `nearest`, to the metre, put it. */
 function listedDistance(km: number, nearest: NearestService | undefined): string {
-  const start = nearest ? distanceStart(nearest) : 0;
-  return km <= start ? distanceText(km, start) : `${km.toLocaleString('pt-BR')} km`;
+  const beyond = nearest ? Math.max(serviceCut(nearest), cutPassed(km, [nearest.distance_km, nearest.radiotherapy_distance_km])) : 0;
+  return distanceText(km, { beyond, decimals: 1 });
 }
 
 /** The services of a municipality, nearest first: the ones in sight, with at least one of radiotherapy when there is any, and the others. */

@@ -2,7 +2,7 @@
 import RowAction from './RowAction.astro';
 import ServiceList from './ServiceList.astro';
 import SubjectRow from './SubjectRow.astro';
-import type { NearestService } from '../map/nearest-service';
+import { cnesPeriodText, type NearestService } from '../map/nearest-service';
 import type { WhereToTreat } from '../profile/profile';
 import { nearbyServices, servicesLine } from '../profile/access-rows';
 import { referralAction as action } from '../content/actions';
@@ -27,7 +27,7 @@ const { shown, others } = nearbyServices(services, code, nearest);
       <p><strong>Habilitação e CNES de cada serviço</strong></p>
       <ul>{[...shown, ...others].map(({ facility }) => <li>{facility.name}: {facility.habilitations.map(({ label }) => label).join('; ')}. CNES {facility.cnes}.</li>)}</ul>
     </>}
-    <p>Competência do CNES: {services.period.slice(4)}/{services.period.slice(0, 4)}. A habilitação é um registro administrativo e não garante capacidade ou vagas disponíveis.</p>
+    <p>Competência do CNES: {cnesPeriodText(services.period)}. A habilitação é um registro administrativo e não garante capacidade ou vagas disponíveis.</p>
     <p>Fonte: <a href={services.source.url}>{services.source.name}</a>. Extração: <time datetime={services.extracted_at}>{services.extracted_at.slice(0, 10)}</time>.</p>
     <p><a href="/metodologia/#onde-se-tratar">Como calculamos a proximidade</a></p>
   </details>}

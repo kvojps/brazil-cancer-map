@@ -240,7 +240,7 @@ export function qualityText(quality: UfQuality | undefined): string {
 }
 
 /** The quality of a municipality's UF, looked up by the UF part of its code. */
-export function ufQuality(layer: IndicatorLayer, code: string): UfQuality | undefined {
+export function ufQuality(layer: Pick<IndicatorLayer, "quality">, code: string): UfQuality | undefined {
   return layer.quality?.[code.slice(0, 2)];
 }
 

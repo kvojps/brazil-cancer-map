@@ -2,7 +2,8 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { DISPLACEMENT_QUESTION, figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { presentDisplacement, type DisplacementDocuments, type NearestServicePresentation } from "./nearest-service.ts";
+import { UFS } from "./displacement-filters.ts";
+import { cnesPeriodText, presentDisplacement, type DisplacementDocuments, type NearestServicePresentation } from "./nearest-service.ts";
 import { awayText, DISTANCE_LABELS, distanceSwatch, flowYears, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
   CANCER_TYPES,
@@ -60,19 +61,41 @@ export function listDistance(shown: TreatmentFlowPresentation): { figure: string
   return { figure: shown.distanceLine?.figure ?? "—", band: DISTANCE_LABELS[state], swatch: distanceSwatch(state), mark: marks.join(" · ") || null };
 }
 
+/**
+ * The quality of the records behind a typical distance, with the caveat of the band C, which the map does not hatch here.
+ * The layer is of the chosen type: it says nothing of the records of "Todos os cânceres".
+ */
+export function recordQuality(shown: Pick<TreatmentFlowPresentation, "band" | "substitution">, layer: Pick<IndicatorLayer, "quality"> | undefined, code: string): string | null {
+  const quality = shown.band && !shown.substitution && layer ? ufQuality(layer, code) : undefined;
+  if (!quality?.band) return null;
+  return `${qualityText(quality)}.${quality.band === "C" ? ` ${QUALITY_WARNING}` : ""}`;
+}
+
+/** What the quality of the records is and what the band C warns of; empty for the indicators without it. */
+function qualityNote({ period }: IndicatorLayer): string {
+  const years = qualityPeriodText(period);
+  return years
+    ? `A qualidade do registro é a faixa da UF, pela % de casos de ${years} sem informação de tratamento. Na faixa C: ${QUALITY_WARNING} `
+    : "";
+}
+
+/** Where the rows that show "Todos os cânceres" for the chosen type have the caveat, which the layer does not bring. */
+const SUBSTITUTED_QUALITY = "Onde “Todos os cânceres” aparece no lugar do tipo escolhido, esse aviso está na consulta do município.";
+
 /** The line kept in view above the rows of the Deslocamento. */
-export function flowLede(flow: Pick<TreatmentFlow, "period">): string {
+export function displacementLede(flow: Pick<TreatmentFlow, "period">): string {
   return `Distância típica · casos de ${flowYears(flow)}`;
 }
 
 /** The columns in the order of the header; each kind of content shows its own. */
 const CLASS_COLUMNS = ["name", "uf", "trend", "status", "origin", "value", "note", "phrase", "missing", "quality", "more"];
 const TREATMENT_COLUMNS = new Set(["missing", "quality"]);
-const FLOW_COLUMNS = ["name", "uf", "origin", "distance-band", "value", "service", "volume", "destinations", "basis", "more"];
+const DISPLACEMENT_COLUMNS = ["name", "uf", "origin", "distance-band", "value", "quality", "service", "volume", "destinations", "basis", "more"];
 
 /** What the rows show: the classes of a layer, or the Deslocamento, whose nearest services may be missing,
- * with the UF of its filters and the municipalities that match them, all of them when undefined. */
-export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments; uf: string; matches: Set<string> | undefined };
+ * with the UF of its filters and the municipalities that match them, all of them when undefined. There `layer` has only the
+ * quality of the records, the ones of the 60 dias, and the rows do not wait for it. */
+export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments; layer: IndicatorLayer | undefined; uf: string; matches: Set<string> | undefined };
 
 /** Where the visitor was reading in the List. The UF is the one of the readings with classes: the Deslocamento keeps its own in the address. */
 export interface ListContext { uf: string; open: string[]; top: number }
@@ -111,9 +134,7 @@ export function mountIndicatorTable(
   const rows = [...listing.municipalities].sort(
     (a, b) => collator.compare(a.uf, b.uf) || collator.compare(a.name, b.name),
   );
-  for (const uf of [...new Set(rows.map((m) => m.uf))]) {
-    filter.add(new Option(uf, uf));
-  }
+  for (const uf of UFS) filter.add(new Option(uf, uf));
 
   // By code, so a row stays open when the filters rebuild the rows.
   const open = new Set<string>();
@@ -184,7 +205,7 @@ export function mountIndicatorTable(
         const region = immediateRegionName(m, listing);
         if ("displacement" in content) {
           const { shown, nearest } = presentDisplacement(m.code, content.displacement, places, region);
-          addFlowCells(shown, nearest, addCell, labelled);
+          addDisplacementCells(shown, nearest, recordQuality(shown, content.layer, m.code), addCell, labelled);
         } else addClassCells(content.layer, content.mode, m.code, region, addCell, labelled);
         addCell("more", rowToggle(m.name, open.has(m.code)));
         return row;
@@ -203,9 +224,9 @@ export function mountIndicatorTable(
     scheduled = true;
     queueMicrotask(() => { scheduled = false; render(); });
   };
-  const ofFlow = () => !!current && 'displacement' in current;
+  const ofDisplacement = () => !!current && 'displacement' in current;
   filter.addEventListener("change", () => {
-    if (ofFlow()) return chooseUf(filter.value);
+    if (ofDisplacement()) return chooseUf(filter.value);
     ownUf = filter.value;
     render();
   });
@@ -214,7 +235,7 @@ export function mountIndicatorTable(
   const restoreReading = (context: ListContext | undefined) => {
     if (!context) return;
     ownUf = context.uf;
-    if (!ofFlow()) filter.value = ownUf;
+    if (!ofDisplacement()) filter.value = ownUf;
     open.clear();
     for (const code of context.open) open.add(code);
     lastTop = restoredTop = context.top;
@@ -236,33 +257,34 @@ export function mountIndicatorTable(
       count.textContent = 'Sem resultados carregados para a seleção atual.';
       return;
     }
-    const ofFlow = 'displacement' in content;
+    const ofDisplacement = 'displacement' in content;
     filter.value = 'displacement' in content ? content.uf : ownUf;
-    root.toggleAttribute('data-shared-uf', ofFlow);
+    root.toggleAttribute('data-shared-uf', ofDisplacement);
     // There the filters of the map announce the count.
-    count.setAttribute('aria-live', ofFlow ? 'off' : 'polite');
+    count.setAttribute('aria-live', ofDisplacement ? 'off' : 'polite');
     const question = root.querySelector<HTMLElement>('.list-question')!;
     question.textContent = 'displacement' in content ? DISPLACEMENT_QUESTION : mapQuestion(content.layer.indicator, content.mode);
     question.hidden = !question.textContent;
     const description = root.querySelector<HTMLElement>('.table-description')!;
     const flowDescription = root.querySelector<HTMLElement>('.flow-description')!;
-    description.hidden = ofFlow;
-    flowDescription.hidden = !ofFlow;
-    root.querySelector('table')!.setAttribute('aria-describedby', (ofFlow ? flowDescription : description).id);
-    text('caption', ofFlow ? 'Distância típica, faixa, serviço mais próximo e destinos por município' : 'Valores, classes e origem por município');
-    if (ofFlow) showFlowTexts(content.displacement);
+    description.hidden = ofDisplacement;
+    flowDescription.hidden = !ofDisplacement;
+    root.querySelector('table')!.setAttribute('aria-describedby', (ofDisplacement ? flowDescription : description).id);
+    text('caption', ofDisplacement ? 'Distância típica, faixa, serviço mais próximo e destinos por município' : 'Valores, classes e origem por município');
+    if (ofDisplacement) showDisplacementTexts(content.displacement, content.layer);
     else showClassTexts(content.layer, content.mode);
     schedule();
   };
-  const showFlowTexts = ({ chosen: flow, services }: DisplacementDocuments) => {
+  const showDisplacementTexts = ({ chosen: flow, services }: DisplacementDocuments, layer: IndicatorLayer | undefined) => {
     // Without its document the services have no column: an empty one would read as no service.
-    showColumns(FLOW_COLUMNS.filter(column => column !== 'service' || services));
-    text('.table-lede', flowLede(flow));
+    showColumns(DISPLACEMENT_COLUMNS.filter(column => column !== 'service' || services));
+    text('.table-lede', displacementLede(flow));
     text('.value-heading', 'Distância típica');
     text('.flow-cancer-type', CANCER_TYPES[flow.cancer_type] ?? flow.cancer_type);
     text('.flow-years', flowYears(flow));
+    text('.flow-quality-note', layer ? `${qualityNote(layer)}${flow.cancer_type === 'all' ? '' : SUBSTITUTED_QUALITY}` : '');
     root.querySelector<HTMLElement>('.flow-services')!.hidden = !services;
-    if (services) text('.flow-services-period', `${services.period.slice(4)}/${services.period.slice(0, 4)}`);
+    if (services) text('.flow-services-period', cnesPeriodText(services.period));
   };
   const showClassTexts = (layer: IndicatorLayer, mode: ClassMode) => {
     root.querySelector('.table-lede')!.textContent = listLede(layer, mode);
@@ -280,11 +302,7 @@ export function mountIndicatorTable(
     root.querySelector(".value-period")!.textContent = valuePeriodText(layer.period);
     const measuredCases = measuredCasesText(layer.period);
     root.querySelector(".measured-cases")!.textContent = measuredCases ? ` (${measuredCases})` : "";
-    const qualityPeriod = qualityPeriodText(layer.period);
-    root.querySelector(".quality-note")!.textContent = qualityPeriod
-      ? `A qualidade do registro é a faixa da UF, pela % de casos de ${qualityPeriod} sem informação ` +
-        `de tratamento. Na faixa C: ${QUALITY_WARNING} `
-      : "";
+    root.querySelector(".quality-note")!.textContent = qualityNote(layer);
     root.querySelector(".status-note")!.textContent = `${noStatusNote(layer)} `;
   };
   return { get uf() { return ownUf; }, show, restoreReading };
@@ -315,13 +333,14 @@ function addClassCells(layer: IndicatorLayer, mode: ClassMode, code: string, reg
   addCell("quality", ...labelled("quality", qualityText(ufQuality(layer, code))));
 }
 
-function addFlowCells(shown: TreatmentFlowPresentation, nearest: NearestServicePresentation | null, addCell: AddCell, labelled: Labelled): void {
+function addDisplacementCells(shown: TreatmentFlowPresentation, nearest: NearestServicePresentation | null, quality: string | null, addCell: AddCell, labelled: Labelled): void {
   const closed = listDistance(shown);
   const empty = !shown.destinations.length;
   addCell("origin", ...originContent(labelled("origin", [shown.substitution, shown.origin, shown.distanceNote].filter(Boolean).join(" ")), closed.mark));
   addCell("distance-band", ...classContent({ swatch: closed.swatch, bandC: false }, closed.band)).toggleAttribute("data-reading", true);
   addCell("value", closed.figure).toggleAttribute("data-words", !/\d|—/.test(closed.figure));
-  if (nearest) addCell("service", ...labelled("service", [nearest.sentence, nearest.note].filter(Boolean).join(" ")));
+  addCell("quality", ...labelled("quality", quality ?? "—")).toggleAttribute("data-empty", !quality);
+  if (nearest) addCell("service", ...labelled("service", [nearest.sentence, nearest.radiotherapy, nearest.note].filter(Boolean).join(" ")));
   addCell("volume", ...labelled("volume", shown.volume ?? "—")).toggleAttribute("data-empty", !shown.volume);
   addCell("destinations", ...labelled("destinations", empty ? "—" : destinationList(shown.destinations))).toggleAttribute("data-empty", empty);
   addCell("basis", ...labelled("basis", empty ? "—" : shown.basis)).toggleAttribute("data-empty", empty);

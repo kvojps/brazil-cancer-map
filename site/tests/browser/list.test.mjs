@@ -521,8 +521,8 @@ for (const [viewport, colorScheme] of [[PHONE, 'light'], [{ width: 320, height: 
 // The Fluxo de tratamento, whose texts are the ones of the ficha (docs/spec.md, sections 11.1 and 11.2).
 const flowOf = async (page, type) => (await page.request.get(`${base}/dados/treatment_flow/${type}.json`)).json();
 const headerNames = page => page.locator('.indicator-table thead th').evaluateAll(all => all.filter(th => !th.hidden).map(th => th.textContent.trim()));
-const FLOW_HEADERS = ['Município', 'UF', 'Origem do dado', 'Faixa de distância', 'Distância típica', 'Serviço habilitado mais próximo', 'Casos por ano na região', 'Destinos', 'Período', 'Mais dados'];
-const OPEN_CELLS = ['name', 'uf', 'origin', 'distance-band', 'value', 'service', 'volume', 'destinations', 'basis', 'more'];
+const FLOW_HEADERS = ['Município', 'UF', 'Origem do dado', 'Faixa de distância', 'Distância típica', 'Qualidade do registro na UF', 'Serviço habilitado mais próximo', 'Casos por ano na região', 'Destinos', 'Período', 'Mais dados'];
+const OPEN_CELLS = ['name', 'uf', 'origin', 'distance-band', 'value', 'quality', 'service', 'volume', 'destinations', 'basis', 'more'];
 
 test('the Deslocamento as a list, narrow: the typical distance and its band closed; the service, the volume and the destinations open', async () => {
   const page = await open(PHONE, { query: '&modo=fluxo', uf: 'PE' });
@@ -539,7 +539,7 @@ test('the Deslocamento as a list, narrow: the typical distance and its band clos
     await toggle(page, city).click();
     assert.equal(await toggle(page, city).getAttribute('aria-expanded'), 'true');
     assert.deepEqual(await visibleCells(page, city), OPEN_CELLS);
-    assert.equal(await row(page, city).locator('[data-column="service"]').innerText(), 'Serviço habilitado mais próximo: Não há serviço habilitado a até 50 km. O mais próximo fica a 89 km.');
+    assert.equal(await row(page, city).locator('[data-column="service"]').innerText(), 'Serviço habilitado mais próximo: Não há serviço habilitado a até 50 km. O mais próximo fica a 89 km. A radioterapia mais próxima fica a 183 km do seu município.');
     assert.match(await row(page, city).locator('[data-column="volume"]').innerText(), /^Casos por ano na região: Na região, .* casos por ano começaram o tratamento a mais de 50 km\.$/);
     const items = await row(page, city).locator('[data-column="destinations"] li').allInnerTexts();
     assert.equal(items.length, destinations.length + 1);
@@ -589,6 +589,26 @@ test('regional data, the change to "Todos os cânceres" and Dado insuficiente re
       for (const sentence of `${text} ${service}`.split(/(?<=\.) /)) assert.ok(cardText.includes(sentence), `${label}: ${sentence}`);
     }
   } finally { await page.close(); }
+});
+
+test('the List of the Deslocamento warns of the band C, without waiting for the layer that has it', async () => {
+  const page = await open(PHONE, { uf: '' });
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  try {
+    await page.route('**/dados/map/within_60_days/all.json', async route => { await held; await route.continue(); });
+    await page.goto(`${base}/?visualizacao=lista&modo=fluxo&uf=MA`);
+    await toggle(page, 'Balsas').click();
+    const quality = row(page, 'Balsas').locator('[data-column="quality"]');
+    assert.equal(await quality.isVisible(), false);
+    release();
+    await quality.waitFor();
+    assert.match(await quality.innerText(), /^Qualidade do registro na UF: Faixa C \([\d,]+% sem informação de tratamento\)\. Muitos casos estão sem informação de tratamento; o resultado pode não representar toda a situação\.$/);
+    assert.equal(await toggle(page, 'Balsas').getAttribute('aria-expanded'), 'true');
+    await page.getByText('Como ler esta lista').click();
+    assert.match(await page.locator('.flow-description').innerText(), /Na faixa C: Muitos casos estão sem informação/);
+    assert.equal(await noHorizontalScroll(page), true);
+  } finally { release(); await page.close(); }
 });
 
 for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {

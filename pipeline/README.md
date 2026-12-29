@@ -18,7 +18,7 @@ pré-requisitos, e a [arquitetura](../docs/architecture.md) descreve o percurso 
 | `paths.py` | Os caminhos que o pipeline lê e grava. |
 | `commands/` | O que se executa: um fluxo por comando do terminal (`run`, atualização, Release e `hpv-audit`). |
 | `sources/` | O ETL: uma pasta por `source`, a base que todas implementam (`base.py`) e o registro das que existem (`registry.py`). |
-| `shared/` | O apoio que várias `source`s usam: `download`, `statistics`, `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e distância em linha reta). |
+| `shared/` | O apoio que várias `source`s usam: `download`, `statistics`, `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). |
 | `tests/` | Os testes, no mesmo desenho das pastas acima. |
 | `package.json` e `package-lock.json` | O mapshaper, ferramenta Node que simplifica a malha. |
 

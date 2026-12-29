@@ -8,7 +8,6 @@ from pipeline.shared.territory import Coordinates, distance_km
 
 from .displacement import (
     TYPICAL_DECIMALS,
-    Centers,
     Distances,
     band_of,
     cases_by_distance,
@@ -16,6 +15,7 @@ from .displacement import (
     volume_band,
 )
 from .models import (
+    Centers,
     Destination,
     DestinationShares,
     FlowKey,
@@ -30,7 +30,8 @@ MINIMUM_CASES = 10
 """A destination is named from 10 cases on; the others are pooled as "outros municípios"."""
 
 NATIONAL_MAP_PERCENT = 10
-"""The map of Brazil draws the regional destinations with at least 10% of the region's cases."""
+"""The regional destinations with at least 10% of the region's cases are marked `on_national_map`.
+The map of Brazil no longer draws destinations; the mark stays in the contract."""
 
 type Destinations = dict[str, int]
 """Municipality of treatment → cases, of one origin."""
@@ -132,7 +133,7 @@ def _shares(destinations: Destinations) -> DestinationShares:
 
 
 def _regional_shares(destinations: Destinations) -> DestinationShares:
-    """The same shares, saying which destinations the map of Brazil draws."""
+    """The same shares, with the mark of the main destinations."""
     total = sum(destinations.values())
     shares = _shares(destinations)
     return replace(

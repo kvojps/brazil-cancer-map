@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, before } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { presentDisplacement } from '../../src/map/nearest-service.ts';
 import { municipalityPath } from '../../src/profile/profile.ts';
 
 const listing = JSON.parse(readFileSync(new URL('../../public/dados/municipalities.json', import.meta.url)));
@@ -228,16 +229,18 @@ test('the nearest service is read beside the typical distance, always of the mun
 
   for (const origin of ['municipality', 'immediate_region']) {
     const farther = find((service, from, band) => near(service) && from === origin && band === 'over_200') ?? find((service, from, band) => near(service) && from === origin && band === 'from_50_to_100');
-    assert.ok(sight(farther).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[farther].distance_km)}${but}`));
+    const from = origin === 'immediate_region' ? ' do município' : '';
+    assert.ok(sight(farther).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[farther].distance_km)}${from}${but}`));
     assert.equal(sight(farther).includes(note), origin === 'immediate_region');
     const close = find((service, from, band) => near(service) && from === origin && band === 'up_to_50');
-    assert.ok(sight(close).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[close].distance_km)}.`));
+    assert.ok(sight(close).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[close].distance_km)}${from}.`));
     assert.ok(!sight(close).includes(but));
   }
   for (const wanted of [({ distance_km: distance }) => distance > 100, ({ distance_km: distance }, origin) => distance > 100 && origin === 'insufficient']) {
     const code = find(wanted);
     const { distance_km: distance, radiotherapy_distance_km: radiotherapy } = nearestServices.municipalities[code];
-    assert.ok(sight(code).includes(`Não há serviço habilitado a até 50 km. O mais próximo fica a ${km(distance)}.`));
+    const from = flow.municipalities[code].origin === 'immediate_region' ? ' do município' : '';
+    assert.ok(sight(code).includes(`Não há serviço habilitado a até 50 km${from}. O mais próximo fica a ${km(distance)}.`));
     assert.ok(sight(code).includes(`A radioterapia mais próxima fica a ${km(radiotherapy)} do seu município.`));
   }
 });
@@ -246,9 +249,34 @@ test('at 50 km and a few metres, the row of the residents and Onde se tratar agr
   for (const code of ['260640', '316520', '410670']) {
     const { distance_km: distance, up_to_50_km: nearby } = nearestServices.municipalities[code];
     assert.ok(distance > 50 && distance < 50.05 && !nearby, code);
-    assert.ok(readable(flowRow(code, 'all').body).includes('Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.'), code);
+    assert.ok(readable(flowRow(code, 'all').body).replace('50 km do município. O mais', '50 km. O mais').includes('Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.'), code);
     assert.doesNotMatch(readable(flowRow(code, 'all').body.split('A distância do serviço é')[0]), /, a 50 km/, code);
     assert.match(row(listing.municipalities.find(m => m.code === code), 'all', 'where_to_treat').line, /^Onde se tratar pouco mais de 50 km /);
+  }
+});
+
+test('a little beyond a cut, the destination and the nearest service read as the typical distance does', () => {
+  const sight = (code, type) => readable(flowRow(code, type).body.split('<details')[0]);
+  const lencois = sight('352680', 'all');
+  assert.match(lencois, /Distância típica: 50,4 km\./);
+  assert.match(lencois, /Jaú \(SP\), a 50,4 km/);
+  const campoVerde = sight('510267', 'all');
+  assert.match(campoVerde, /Distância típica: 100,3 km\./);
+  assert.match(campoVerde, /O mais próximo fica a 100,3 km\./);
+  assert.match(campoVerde, /Cuiabá \(MT\), a 100,3 km/);
+  assert.match(sight('350760', 'breast'), /Distância típica: 50,3 km\.[\s\S]*Campinas \(SP\), a 50,3 km/);
+});
+
+test('no destination published beyond a cut reads as being on it, in any municipality and type', () => {
+  const places = Object.fromEntries(listing.municipalities.map(place => [place.code, place]));
+  for (const type of ['all', 'breast', 'cervix', 'prostate', 'colorectal', 'lung']) {
+    const chosen = flowOf(type);
+    for (const [code, { destinations = [] }] of Object.entries(chosen.municipalities)) {
+      const { shown } = presentDisplacement(code, { chosen, all: chosen, services: nearestServices }, places, undefined);
+      for (const [i, { distance_km: published }] of destinations.entries()) for (const cut of [50, 100, 200]) {
+        if (published > cut) assert.notEqual(shown.destinations[i].distance, `${cut} km`, `${type} ${code}`);
+      }
+    }
   }
 });
 

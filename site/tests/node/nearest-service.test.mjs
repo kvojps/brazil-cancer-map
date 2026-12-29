@@ -33,6 +33,8 @@ test('the distance never reads as the opposite of the 50 km fact', () => {
   const sentence = km => presentNearestService(service(km), NONE).sentence;
   for (const km of [50.004, 50.01, 50.041]) assert.equal(sentence(km), 'Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.');
   assert.match(sentence(50.284), /fica a 50,3 km\.$/);
+  assert.match(sentence(100.284), /fica a 100,3 km\.$/);
+  assert.match(sentence(200.021), /fica a pouco mais de 200 km\.$/);
   assert.equal(sentence(50), 'Há serviço habilitado a 50 km.');
   assert.equal(sentence(49.996), 'Há serviço habilitado a 50 km.');
   // Published as 50.000 but decided, before the rounding, as beyond the 50 km.
@@ -52,6 +54,13 @@ test('beside regional data, says that the service is measured from the municipal
   assert.equal(presentNearestService(service(48.2), own('over_200')).note, null);
 });
 
+test('beside regional data, the sentence alone says that the distance is of the municipality', () => {
+  const sentence = (km, band) => presentNearestService(service(km), { band, regional: true }).sentence;
+  assert.equal(sentence(188.2, 'over_200'), 'Não há serviço habilitado a até 50 km do município. O mais próximo fica a 188 km.');
+  assert.equal(sentence(48.2, 'over_200'), 'Há serviço habilitado a 48 km do município, mas pelo menos metade dos casos começou o tratamento a mais de 50 km.');
+  assert.equal(sentence(0, 'up_to_50'), 'Há serviço habilitado no seu município.');
+});
+
 test('Onde se tratar and the nearest service say the same at the 50 km', () => {
   const list = distance_km => ({
     municipalities: { 260640: [{ cnes: '1', distance_km }] },
@@ -62,4 +71,7 @@ test('Onde se tratar and the nearest service say the same at the 50 km', () => {
   assert.equal(listed(50.3, service(50.284)), '50,3 km');
   assert.equal(listed(82.2, service(82.204)), '82,2 km');
   assert.equal(listed(50, service(49.996)), '50 km');
+  assert.equal(listed(100, service(54.446, 100.023)), 'pouco mais de 100 km', 'the nearest radiotherapy');
+  assert.equal(listed(100, service(37.201, 99.973)), '100 km');
+  assert.equal(listed(0.4, service(0.41)), '0,4 km');
 });

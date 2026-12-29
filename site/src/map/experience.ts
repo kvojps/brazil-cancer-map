@@ -5,7 +5,7 @@ import { mountVisualization, type ViewContext } from './view';
 import { mountMunicipalityNavigation } from './navigation-view';
 import type { MunicipalityReading } from '../profile/panel-reading';
 import { mountIndicatorTable, type ListContext } from "../map/indicator-table";
-import { showFlowLegend, updateFilterLegend, updateFlowLegend, updateLegend, updateServiceLegend, type LegendParts } from '../map/legend';
+import { showDisplacementLegend, updateFilterLegend, updateFlowLegend, updateLegend, updateServiceLegend, type LegendParts } from '../map/legend';
 import { createMapCamera } from './camera';
 import { mapQuestion } from './presentation';
 import { coverageNotice, publishedFlow, type FlowDocuments, type TreatmentFlow } from './treatment-flow';
@@ -205,7 +205,7 @@ if (container && status) {
         paint?.showServices(flow && services);
         updateServiceLegend(legend, !!(flow && services));
       };
-      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { displacement: displacement()!, uf: address.filters.uf, matches } : mapLayer && { layer: mapLayer, mode: current.mode });
+      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { displacement: displacement()!, layer: mapLayer, uf: address.filters.uf, matches } : mapLayer && { layer: mapLayer, mode: current.mode });
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
       let layerPending = false;
@@ -214,7 +214,7 @@ if (container && status) {
         // A neutral map has no colors to explain.
         legend.corner.hidden = current.mode === 'treatment_flow' ? !flow : !mapLayer;
         if (mapLayer) updateLegend(legend, mapLayer, current.mode);
-        else if (flow) showFlowLegend(legend, current.indicator, flow.chosen);
+        else if (flow) showDisplacementLegend(legend, current.indicator, flow.chosen);
       };
       // The selection is framed with its destinations once everything over the map has its size.
       const flowSettled = () => { if (flow && !flowPending && !layerPending) camera.flowChanged('ready'); };
@@ -294,8 +294,8 @@ if (container && status) {
         showLegend();
         showNotes(shown, state.mode, flowNotice());
         layerSettled();
-        // A loaded flow is already in the List, which does not depend on the layer.
-        if (!flow) showList();
+        // A loaded flow is already in the List, which only takes the quality of the records from the layer.
+        if (!flow || shown) showList();
       };
       const showAvailability = (available: boolean) => {
         dataStatus.textContent = available ? '' : 'Os dados desta seleção não estão disponíveis. Busque um município ou use o índice por UF para acessar sua ficha.';

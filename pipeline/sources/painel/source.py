@@ -27,7 +27,6 @@ from .clean import (
     read_records,
 )
 from .compute import calculate
-from .displacement import Centers
 from .download import download_cases
 from .export import (
     INDICATOR,
@@ -37,7 +36,7 @@ from .export import (
     profile_entries,
     treatment_flow_files,
 )
-from .models import TABNET_CANCER_TYPE, CleanRow, FlowKey, TreatmentFlow, TreatmentLayer
+from .models import TABNET_CANCER_TYPE, Centers, CleanRow, FlowKey, TreatmentFlow, TreatmentLayer
 from .validate import check_treatment_results
 
 

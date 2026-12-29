@@ -16,11 +16,11 @@ from pipeline.shared.statistics.interval import wilson_interval
 from pipeline.shared.statistics.status import classify_status, status_note
 from pipeline.shared.statistics.trend import quasi_poisson_trend, trend_window
 
-from .displacement import Centers
 from .models import (
     CANCER_TYPES,
     WITHOUT_STATUS,
     CaseCounts,
+    Centers,
     CleanRow,
     FirstTreatment,
     FlowKey,

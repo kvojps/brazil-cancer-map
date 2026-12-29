@@ -1,12 +1,13 @@
 """What the Painel steps pass to each other: cancer types, counts, results and comparisons."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, astuple, dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from pipeline.shared.statistics.cascade import Origin
+from pipeline.shared.territory import Coordinates
 
 TREATMENT_ALL_CANCERS = frozenset(
     f"C{n:02d}" for n in range(98) if n != 44 and n != 73 and not 76 <= n <= 80
@@ -309,6 +310,14 @@ class TreatmentProfiles:
             },
             "uf_trends": self.uf_trends,
         }
+
+
+@dataclass(frozen=True, slots=True)
+class Centers:
+    """Where the distances of the Deslocamento are measured from and to."""
+
+    municipalities: Mapping[str, Coordinates]
+    immediate_regions: Mapping[str, Coordinates]
 
 
 class DistanceBand(StrEnum):

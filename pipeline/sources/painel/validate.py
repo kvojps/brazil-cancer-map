@@ -5,12 +5,13 @@ from collections.abc import Mapping, Sequence, Set
 from pipeline.shared.statistics.cascade import Origin
 from pipeline.shared.territory import MAXIMUM_DISTANCE_KM
 
-from .displacement import Centers, band_agrees, cases_by_distance, volume_band
+from .displacement import band_agrees, cases_by_distance, volume_band
 from .models import (
     CANCER_TYPES,
     TABNET_CANCER_TYPE,
     TABNET_TABLES,
     CaseCounts,
+    Centers,
     CleanRow,
     DestinationShares,
     FlowKey,

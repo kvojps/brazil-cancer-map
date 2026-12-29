@@ -1,5 +1,6 @@
 import type { MunicipalityNames } from './indicator-layer.ts';
-import { distanceText, presentTreatmentFlow, type DistanceBand, type FlowDocuments, type TreatmentFlowPresentation } from './treatment-flow.ts';
+import { BAND_STARTS, distanceText } from './distance.ts';
+import { presentTreatmentFlow, type DistanceBand, type FlowDocuments, type TreatmentFlowPresentation } from './treatment-flow.ts';
 
 /**
  * How far a municipality is from the nearest qualified service, isolated radiotherapy included, and from the nearest
@@ -30,18 +31,25 @@ export interface NearestServicePresentation {
 
 const NEARBY: DistanceBand = 'up_to_50';
 
-/** The distance that `distanceText` must read as being beyond, for every service of a municipality without one nearby. */
-export const distanceStart = ({ up_to_50_km }: NearestService) => up_to_50_km ? 0 : 50;
+/** The cut that every service of a municipality without one nearby is beyond. */
+export const serviceCut = ({ up_to_50_km }: Pick<NearestService, 'up_to_50_km'>) => up_to_50_km ? 0 : BAND_STARTS.from_50_to_100;
 
-/** The one presentation of the nearest service, beside the typical distance of `flow`. */
+/** The month of the CNES, `YYYYMM`, as the public reads it. */
+export const cnesPeriodText = (period: string) => `${period.slice(4)}/${period.slice(0, 4)}`;
+
+/**
+ * The one presentation of the nearest service, beside the typical distance of `flow`. Beside regional data the sentence
+ * itself says that the distance is of the municipality: the tooltip and the collapsed summary show it without the note.
+ */
 export function presentNearestService(service: NearestService, { band, regional }: Pick<TreatmentFlowPresentation, 'band' | 'regional'>): NearestServicePresentation {
-  const text = (km: number) => distanceText(km, distanceStart(service));
+  const text = (km: number) => distanceText(km, { beyond: serviceCut(service) });
   const where = service.distance_km === 0 ? 'no seu município' : `a ${text(service.distance_km)}`;
+  const from = regional ? ' do município' : '';
   const farther = band !== null && band !== NEARBY;
   return {
     sentence: service.up_to_50_km
-      ? `Há serviço habilitado ${where}${farther ? ', mas pelo menos metade dos casos começou o tratamento a mais de 50 km' : ''}.`
-      : `Não há serviço habilitado a até 50 km. O mais próximo fica ${where}.`,
+      ? `Há serviço habilitado ${where}${service.distance_km === 0 ? '' : from}${farther ? ', mas pelo menos metade dos casos começou o tratamento a mais de 50 km' : ''}.`
+      : `Não há serviço habilitado a até 50 km${from}. O mais próximo fica ${where}.`,
     radiotherapy: service.radiotherapy_distance_km === 0
       ? 'Há radioterapia habilitada no seu município.'
       : `A radioterapia mais próxima fica a ${text(service.radiotherapy_distance_km)} do seu município.`,

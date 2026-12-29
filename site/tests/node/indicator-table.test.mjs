@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { flowLede, listDistance, listLede, listReading } from '../../src/map/indicator-table.ts';
+import { displacementLede, listDistance, listLede, listReading, recordQuality } from '../../src/map/indicator-table.ts';
 
 const PERIOD = { first_year: 2014, last_year: 2025, provisional: [2025], latest: 2024, trend: [2015, 2024] };
 const layer = (indicator, overrides = {}) => ({
@@ -121,6 +121,15 @@ test('without a distance the row reads as Dado insuficiente, with its dots and n
   assert.match(swatch, DOTS);
 });
 
+test('the quality of the records goes with the distance, and the band C with its caveat', () => {
+  const quality = { quality: { 21: { band: 'C', without_treatment_info: 41 }, 26: { band: 'B', without_treatment_info: 20 } } };
+  assert.equal(recordQuality(flowShown(), quality, '210140'), 'Faixa C (41,0% sem informação de tratamento). Muitos casos estão sem informação de tratamento; o resultado pode não representar toda a situação.');
+  assert.equal(recordQuality(flowShown(), quality, '261160'), 'Faixa B (20,0% sem informação de tratamento).');
+  assert.equal(recordQuality(flowShown({ band: null }), quality, '210140'), null, 'Dado insuficiente has no result to qualify');
+  assert.equal(recordQuality(flowShown({ substitution: 'Poucos casos' }), quality, '210140'), null, 'the layer is of the chosen type');
+  assert.equal(recordQuality(flowShown(), undefined, '210140'), null, 'without the layer the row says nothing');
+});
+
 test('the line above the distances has the years they are of', () => {
-  assert.equal(flowLede({ period: { value_years: [2022, 2024], value_cases: 'chemo_radio' } }), 'Distância típica · casos de 2022–2024');
+  assert.equal(displacementLede({ period: { value_years: [2022, 2024], value_cases: 'chemo_radio' } }), 'Distância típica · casos de 2022–2024');
 });
