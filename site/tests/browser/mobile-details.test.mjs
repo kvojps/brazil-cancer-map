@@ -375,16 +375,19 @@ test('links between axes keep mobile details open without adding a step before c
     assert.equal(await page.locator('[data-preview-content]').isVisible(), true, 'the destination stays visible');
     assert.equal(await page.locator('#prevencao').getAttribute('open'), '');
     assert.equal(await page.locator('#prevencao > summary').evaluate(el => el === document.activeElement), true, 'the focus follows the link');
+    // The link scrolls two frames later. Going back before that would save the position it left.
+    const titleInSight = () => page.waitForFunction(() => {
+      const r = document.querySelector('#prevencao > summary').getBoundingClientRect();
+      return r.top >= document.querySelector('.construction-notice').getBoundingClientRect().bottom && r.bottom <= innerHeight;
+    });
+    await titleInSight();
     await page.goBack();
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
     assert.equal(new URL(page.url()).pathname, RECIFE);
     await page.goForward();
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).waitFor();
     assert.equal(await page.locator('#prevencao').getAttribute('open'), '');
-    await page.waitForFunction(() => {
-      const r = document.querySelector('#prevencao > summary').getBoundingClientRect();
-      return r.top >= document.querySelector('.construction-notice').getBoundingClientRect().bottom && r.bottom <= innerHeight;
-    });
+    await titleInSight();
     await page.getByRole('button', { name: 'Fechar detalhes', exact: true }).click();
     await page.getByRole('button', { name: 'Ver detalhes', exact: true }).waitFor();
   } finally { await page.close(); }
