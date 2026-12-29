@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { phraseText } from '../../src/map/presentation.ts';
-import { coverageNotice, presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
+import { awayText, coverageNotice, presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
 
 const NAMES = {
   '260005': { name: 'Abreu e Lima', uf: 'PE' }, '261160': { name: 'Recife', uf: 'PE' },
@@ -19,7 +19,7 @@ const REGIONAL = { origin: 'immediate_region', immediate_region: '260001' };
 const REGION = { typical_distance_km: 122.71, distance_band: 'from_100_to_200', destinations: [{ municipality: '261160', percent: 88, distance_km: 97.4, on_national_map: true }], others: { percent: 12 } };
 const INSUFFICIENT = { origin: 'insufficient' };
 const present = (chosen, all = chosen) => presentTreatmentFlow('260005', { chosen, all }, NAMES, 'Recife');
-const lines = shown => shown.destinations.map(({ place, percent }) => `${place}: ${percent}`);
+const lines = shown => shown.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`);
 const distance = shown => shown.distance && phraseText(shown.distance);
 
 test('own data names every published destination, the municipality itself included, and the limit of the others', () => {

@@ -152,6 +152,8 @@ for (const [name, path, notice] of [['own data', '355030-sao-paulo/?modo=fluxo',
       const text = await result.innerText();
       assert.match(text, /Onde os moradores daqui começam o tratamento\?/);
       assert.match(text, /2022–2024/);
+      assert.match(text, /Distância típica: [\d.,]+ km\.|Pelo menos metade dos casos/);
+      assert.doesNotMatch(text, /, a \d|centro da região/, 'the distance of each destination waits for the details');
       if (notice) assert.match(text, notice);
       else assert.match(text, /Dado do próprio município/);
       assert.ok(await result.locator('.flow-destinations li').first().isVisible());
@@ -163,6 +165,7 @@ for (const [name, path, notice] of [['own data', '355030-sao-paulo/?modo=fluxo',
       assert.ok(sheet.height < 844 / 2, `${sheet.height}px`);
       await page.getByRole('button', { name: 'Ver detalhes', exact: true }).click();
       assert.equal(await result.locator('.flow-destinations li:visible').count(), await result.locator('.flow-destinations li').count(), 'the details list them all');
+      if (notice) assert.match(await result.innerText(), /linha reta\.[\s\S]*, a [\d.]+ km[\s\S]*medidas do centro da região/);
       assert.equal(await result.locator('.result-more:visible').count(), 0);
     } finally { await page.close(); }
   });

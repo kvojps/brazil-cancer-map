@@ -2,7 +2,7 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { flowYears, presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type FlowDocuments, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
+import { awayText, flowYears, presentTreatmentFlow, TREATMENT_FLOW_QUESTION, type FlowDocuments, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
   CANCER_TYPES,
   INDICATORS,
@@ -297,11 +297,11 @@ function addFlowCells(shown: TreatmentFlowPresentation, addCell: AddCell, labell
 
 function destinationList(destinations: TreatmentFlowPresentation["destinations"]): HTMLUListElement {
   const list = document.createElement("ul");
-  list.append(...destinations.map(({ place, percent }) => {
+  list.append(...destinations.map(({ name, distance, percent }) => {
     const item = document.createElement("li");
     const share = document.createElement("strong");
     share.textContent = percent;
-    item.append(`${place}: `, share);
+    item.append(`${name}${awayText({ distance })}: `, share);
     return item;
   }));
   return list;

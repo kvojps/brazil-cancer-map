@@ -218,7 +218,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
       await page.waitForTimeout(300);
       const labels = await flowLabels(page);
       const published = await page.locator('.panel-result .flow-destinations li').evaluateAll(rows => rows.map(row => row.innerText.replace(/\s+/g, ' ').trim()));
-      assert.deepEqual(labels.map(({ text }) => text), published.filter(row => !row.startsWith('Outros municípios')), 'the same names and percentages as the panel');
+      assert.deepEqual(labels.map(({ text }) => text), published.filter(row => !row.startsWith('Outros municípios')).map(row => row.replace(/, a [\d.]+ km/, '')), 'the same names and percentages as the panel');
       assert.equal(labels.length, 2);
       const map = await page.locator('.map').boundingBox();
       const floating = await page.locator('#municipality-preview, .legend-corner, .filters-toggle, .view-controls').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()).filter(({ width }) => width));
@@ -227,7 +227,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         assert.ok(label.left >= map.x && label.right <= map.x + map.width && label.top >= map.y && label.bottom <= map.y + map.height, `${label.text} on the map`);
         for (const box of floating) assert.ok(apart(label, box), `${label.text} clear of the panel and the controls`);
       }
-      assert.ok(spread(labels) > 100, `the map came closer to the destinations: ${spread(labels)}`);
+      // Framing the whole country they are some 40 px apart on a phone, where the summary with the typical distance takes a line.
+      assert.ok(spread(labels) > 80, `the map came closer to the destinations: ${spread(labels)}`);
 
       await page.locator('[data-clear-profile]').click();
       assert.deepEqual(await flowLabels(page), []);

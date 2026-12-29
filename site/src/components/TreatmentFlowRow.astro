@@ -5,7 +5,7 @@ import SubjectRow from './SubjectRow.astro';
 import { travelAction } from '../content/actions';
 import { flowLine } from '../profile/access-rows';
 import { TREND_LABELS, type MunicipalityNames } from '../map/indicator-layer';
-import { presentTreatmentFlow, TREATMENT_FLOW_NOTE, TREATMENT_FLOW_NOTES, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
+import { awayText, presentTreatmentFlow, TREATMENT_FLOW_NOTE, TREATMENT_FLOW_NOTES, TREATMENT_FLOW_QUESTION, type TreatmentFlow } from '../map/treatment-flow';
 interface Props {
   flows: Record<string, TreatmentFlow>;
   code: string;
@@ -22,8 +22,8 @@ const shown = presentTreatmentFlow(code, { chosen, all: flows.all! }, municipali
   {shown.substitution && <p class="in-result"><strong>{shown.substitution}</strong></p>}
   {shown.destinations.length ? <>
     <p class="in-result">{shown.regional ? <strong>{shown.origin}</strong> : shown.origin}</p>
-    <p class="row-phrase in-result">{shown.distance!.before}<span class="row-value">{shown.distance!.figure}</span>{shown.distance!.after}</p>
-    <ul class="flow-destinations in-result">{shown.destinations.map(({ place, percent }) => <li><span>{place}</span> <strong>{percent}</strong></li>)}</ul>
+    <p class="row-phrase in-result">{shown.distance!.before}<span class="row-value">{shown.distance!.figure}</span>{shown.distance!.after}{shown.distance!.detail}</p>
+    <ul class="flow-destinations in-result">{shown.destinations.map(({ name, distance, percent }) => <li><span>{name}{awayText({ distance })}</span> <strong>{percent}</strong></li>)}</ul>
     {shown.distanceNote && <p class="in-result">{shown.distanceNote}</p>}
     <p class="in-result">{shown.basis}</p>
   </> : <p class="in-result"><strong>{TREND_LABELS.insufficient}.</strong> {shown.origin}</p>}

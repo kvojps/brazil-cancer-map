@@ -5,7 +5,7 @@ import {
 } from '../map/indicator-layer.ts';
 import type { MapState } from '../map/map-state.ts';
 import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
-import { TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
+import { awayText, TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import { smokingReadings } from './prevention-rows.ts';
 import type { UfProfile } from './profile.ts';
 
@@ -19,13 +19,15 @@ export interface PanelResult {
   question: string | null;
   phrase: Phrase | null;
   /** Where the residents start treatment, under the typical distance, in the reading of the Fluxo de tratamento. */
-  destinations: { name: string; percent: string }[];
+  destinations: { name: string; distance: string | null; percent: string }[];
+  /** Where those distances start, when it is not the municipality. */
+  distanceNote: string | null;
   /** What takes the place of the number. */
   headline: { label: string; swatch: string } | null;
   readings: Reading[];
   /** Why there is no number, or what a C55 adjustment that cannot be calculated means for it. */
   explanation: string | null;
-  /** The published note on a value above what is possible or, in the Fluxo de tratamento, where the distances start. */
+  /** The published note on a value above what is possible. */
   note: string | null;
   /** Whose data it is, unless the notice says it, the period and the cases. */
   basis: string | null;
@@ -48,7 +50,7 @@ type Indicators = Record<string, Record<string, IndicatorData> | undefined>;
 
 const TREATMENT = 'within_60_days';
 const EMPTY = {
-  notice: null, question: null, phrase: null, destinations: [], headline: null, readings: [], explanation: null, note: null,
+  notice: null, question: null, phrase: null, destinations: [], distanceNote: null, headline: null, readings: [], explanation: null, note: null,
   basis: null, withoutInformation: null, warning: null, caveat: null,
 } satisfies Omit<PanelResult, 'kind'>;
 
@@ -87,6 +89,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
     question: shown.question,
     phrase: shown.phrase,
     destinations: [],
+    distanceNote: null,
     headline: null,
     readings: shown.readings,
     explanation: shown.adjustment,
@@ -112,8 +115,8 @@ export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
     ...result, kind: 'value',
     notice: sentences(shown.substitution, shown.regional ? shown.origin : null),
     phrase: shown.distance,
-    destinations: shown.destinations.map(({ place, percent }) => ({ name: place, percent })),
-    note: shown.distanceNote,
+    destinations: shown.destinations.map(({ name, distance, percent }) => ({ name, distance, percent })),
+    distanceNote: shown.distanceNote,
     basis: sentences(shown.regional ? null : shown.origin, shown.basis),
   };
 }
@@ -121,7 +124,7 @@ export function flowResult(shown: TreatmentFlowPresentation): PanelResult {
 /** What a screen reader hears when the result arrives. */
 export function spokenResult(name: string, result: PanelResult): string {
   const parts = [
-    result.notice, result.phrase && phraseText(result.phrase), ...result.destinations.map(({ name, percent }) => `${name}: ${percent}`), result.headline?.label, result.note,
+    result.notice, result.phrase && phraseText(result.phrase), ...result.destinations.map(({ name, distance, percent }) => `${name}${awayText({ distance })}: ${percent}`), result.distanceNote, result.headline?.label, result.note,
     ...result.readings.map(reading => `${reading.name}: ${reading.label}`), result.explanation, (result.phrase || result.destinations.length) ? result.basis : null, result.warning,
   ];
   return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;

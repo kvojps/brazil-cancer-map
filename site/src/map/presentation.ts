@@ -12,8 +12,8 @@ export interface IndicatorData {
   reference: { value: number; label: string } | null;
 }
 
-/** The sentence of a municipality, with its figure apart so it can stand out. */
-export interface Phrase { before: string; figure: string; after: string }
+/** The sentence of a municipality, with its figure apart so it can stand out. The collapsed summary leaves `detail` for the open one. */
+export interface Phrase { before: string; figure: string; after: string; detail?: string }
 
 /** One of the two readings of a result: its name, its class and the color and texture of the map. */
 export interface Reading { mode: ClassMode; name: string; label: string; swatch: string | null }
@@ -127,8 +127,8 @@ export function stateTrendText({ uf_trend: trend, period }: { uf_trend: TrendCla
   return `Tendência no seu estado: ${TREND_LABELS[trend ?? 'insufficient']} (${trendPeriodText(period)}).`;
 }
 
-export function phraseText({ before, figure, after }: Phrase): string {
-  return before + figure + after;
+export function phraseText({ before, figure, after, detail = '' }: Phrase): string {
+  return before + figure + after + detail;
 }
 
 function phraseOf(indicator: string, data: IndicatorData, entry: MunicipalityIndicator): Phrase {

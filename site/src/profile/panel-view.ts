@@ -1,5 +1,6 @@
 import { hatchCss } from '../map/indicator-layer';
 import type { AxisResultLine, PanelResult } from './panel-result';
+import { awayText } from '../map/treatment-flow';
 
 function element(tag: string, className: string, text?: string): HTMLElement {
   const node = document.createElement(tag);
@@ -28,18 +29,22 @@ export function renderResult(block: HTMLElement, result: PanelResult): void {
   if (result.phrase) {
     const phrase = element('p', 'result-phrase');
     phrase.append(result.phrase.before, element('span', 'result-value', result.phrase.figure), result.phrase.after);
+    if (result.phrase.detail) phrase.append(element('span', 'result-extra', result.phrase.detail));
     children.push(phrase);
   }
   if (result.destinations.length) {
     const list = element('ul', 'flow-destinations');
     const hidden = result.destinations.length - SUMMARY_DESTINATIONS;
-    for (const [i, { name, percent }] of result.destinations.entries()) {
-      const item = element('li', hidden > 1 && i >= SUMMARY_DESTINATIONS ? 'destination-extra' : '');
-      item.append(element('span', '', name), ' ', element('strong', '', percent));
+    for (const [i, { name, distance, percent }] of result.destinations.entries()) {
+      const item = element('li', hidden > 1 && i >= SUMMARY_DESTINATIONS ? 'result-extra' : '');
+      const place = element('span', '', name);
+      if (distance) place.append(element('span', 'result-extra', awayText({ distance })));
+      item.append(place, ' ', element('strong', '', percent));
       list.append(item);
     }
     children.push(list);
     if (hidden > 1) children.push(element('p', 'result-note result-more', `Mais ${hidden} em “Ver detalhes”.`));
+    note(result.distanceNote, 'result-note result-extra');
   }
   if (result.headline) {
     const headline = element('p', 'result-headline');

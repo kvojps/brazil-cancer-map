@@ -224,7 +224,7 @@ test('the Fluxo de tratamento takes the place of the number: question, typical d
   assert.equal(result.kind, 'value');
   assert.equal(result.question, 'Onde os moradores daqui começam o tratamento?');
   assert.deepEqual(result.destinations, [
-    { name: 'Imperatriz (MA), a 300 km', percent: '65%' }, { name: 'Balsas (MA), seu município', percent: '33%' }, { name: 'Outros municípios', percent: 'menos de 3%' },
+    { name: 'Imperatriz (MA)', distance: '300 km', percent: '65%' }, { name: 'Balsas (MA), seu município', distance: null, percent: '33%' }, { name: 'Outros municípios', distance: null, percent: 'menos de 3%' },
   ]);
   assert.equal(result.notice, null);
   assert.equal(result.basis, 'Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
@@ -238,8 +238,8 @@ test('a regional flow and one of "Todos os cânceres" say so before the destinat
   const result = flowOf({ origin: 'insufficient' }, REGIONAL);
   assert.equal(result.notice, 'Poucos casos neste tipo de câncer (Pulmão). Estes dados são de “Todos os cânceres”. Poucos casos no seu município. Este dado é de toda a região de Balsas.');
   assert.equal(result.phrase.figure, '310 km');
-  assert.equal(result.note, 'As distâncias dos destinos são medidas do centro da região, e não do seu município.');
-  assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA), a 280 km', percent: '80%' });
+  assert.equal(result.distanceNote, 'As distâncias dos destinos são medidas do centro da região, e não do seu município.');
+  assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA)', distance: '280 km', percent: '80%' });
   assert.equal(result.basis, 'Casos tratados com quimioterapia ou radioterapia em 2022–2024.', 'the origin is not said twice');
 });
 

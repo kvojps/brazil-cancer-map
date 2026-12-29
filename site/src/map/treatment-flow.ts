@@ -53,6 +53,11 @@ export const TREATMENT_FLOW_NOTES = [
 /** The same in one line, under the destinations of Meu município. */
 export const TREATMENT_FLOW_NOTE = 'Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar. O dado não conta quantas viagens foram feitas.';
 
+export interface PresentedDestination { code: string | null; name: string; distance: string | null; percent: string }
+
+/** What the distance of a destination adds to its name. */
+export const awayText = ({ distance }: Pick<PresentedDestination, 'distance'>) => distance === null ? '' : `, a ${distance}`;
+
 /** What the ficha, the summary and the List say about where the residents of a municipality start treatment. */
 export interface TreatmentFlowPresentation {
   /** The type the destinations are of: "all" when the chosen one has no data. */
@@ -68,8 +73,8 @@ export interface TreatmentFlowPresentation {
   distanceLine: { figure: string; label: string } | null;
   /** Where the distances of the destinations start, when it is not the municipality. */
   distanceNote: string | null;
-  /** The largest first and the others last; empty with Dado insuficiente. `code` is null for the others, and `place` is the name with the distance. */
-  destinations: { code: string | null; name: string; place: string; percent: string }[];
+  /** The largest first and the others last; empty with Dado insuficiente. `code` is null for the others, as `distance` is for them and for the municipality itself in its own data. */
+  destinations: PresentedDestination[];
   /** The cases and the years the percentages are of. */
   basis: string;
 }
@@ -109,7 +114,7 @@ function typicalDistance({ typical_distance_km: km, distance_band: band }: Displ
   };
   const figure = distanceText(km, BAND_STARTS[band]);
   return {
-    distance: { before: 'Distância típica: ', figure, after: '. Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.' },
+    distance: { before: 'Distância típica: ', figure, after: '.', detail: ' Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.' },
     distanceLine: { figure, label: 'distância típica' },
   };
 }
@@ -136,21 +141,18 @@ export function presentTreatmentFlow(
   const { chosen } = flows;
   const { flow, substituted, entry, shares } = publishedFlow(code, flows);
   const regional = entry.origin === 'immediate_region';
-  const destinations: TreatmentFlowPresentation['destinations'] = (shares?.destinations ?? []).map(({ municipality, percent, distance_km }) => {
+  const destinations: PresentedDestination[] = (shares?.destinations ?? []).map(({ municipality, percent, distance_km }) => {
     const alone = shares!.destinations.length === 1 && !shares!.others;
     const name = placeName(municipalities[municipality]!) + (municipality === code ? ', seu município' : '');
     // Data of the municipality itself: "seu município" already says that nobody left it.
-    const place = municipality === code && !regional ? name : `${name}, a ${distanceText(distance_km)}`;
-    return { code: municipality, name, place, percent: percentText(percent, alone) };
+    const distance = municipality === code && !regional ? null : distanceText(distance_km);
+    return { code: municipality, name, distance, percent: percentText(percent, alone) };
   });
   const others = shares?.others;
-  if (others) {
-    const name = destinations.length ? 'Outros municípios' : 'Vários municípios, com poucos casos em cada um';
-    destinations.push({
-      code: null, name, place: name,
-      percent: 'less_than' in others ? `menos de ${others.less_than}%` : percentText(others.percent, destinations.length === 0),
-    });
-  }
+  if (others) destinations.push({
+    code: null, name: destinations.length ? 'Outros municípios' : 'Vários municípios, com poucos casos em cada um', distance: null,
+    percent: 'less_than' in others ? `menos de ${others.less_than}%` : percentText(others.percent, destinations.length === 0),
+  });
   const origin = originOf(INDICATOR, entry, region)!;
   return {
     cancerType: substituted ? DEFAULT_CANCER_TYPE : chosen.cancer_type,
