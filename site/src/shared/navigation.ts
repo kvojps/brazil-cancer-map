@@ -1,5 +1,5 @@
 import { homeMapContainer, onHomeAddressChange } from '../map/address.ts';
-import { readFilters, writeFilters } from '../map/displacement-filters.ts';
+import { readFilters, writeFilters } from '../map/filters.ts';
 import { readMapState, writeMapState } from '../map/map-state.ts';
 import { readTheme } from './theme-url.ts';
 

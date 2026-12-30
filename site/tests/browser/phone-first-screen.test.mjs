@@ -569,3 +569,33 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
     } finally { await page.close(); }
   });
 }
+
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`the UF is in the sheet of the readings with classes, with its count on Filtros, at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, '/');
+    try {
+      await filtersReady(page);
+      const toggle = page.locator('.filters-toggle');
+      for (const reading of ['status', 'trend']) {
+        await toggle.click();
+        await page.locator('#map-reading').selectOption(reading);
+        const uf = page.locator('#filter-uf');
+        await uf.focus();
+        assert.ok((await box(page, '#filter-uf')).height >= 44);
+        assert.ok((await box(page, '#filter-uf')).bottom <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
+        await uf.selectOption('PE');
+        await toggle.getByText('185 municípios atendem aos filtros').waitFor();
+        assert.ok((await box(page, '#map-filters')).height <= height / 2);
+        await page.locator('.filters-close').click();
+        assert.equal(await page.locator('.legend-corner').getByText('Não atende aos filtros').filter({ visible: true }).count(), 1);
+        for (const other of ['.filters-toggle', '.view-controls', '.site-header']) assert.equal(overlaps(await box(page, '.legend-corner'), await box(page, other)), false, other);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height);
+        assert.equal(await noHorizontalScroll(page), true);
+        await toggle.click();
+        await page.locator('.sheet-actions').getByRole('button', { name: 'Limpar filtros' }).click();
+        await page.waitForURL(url => !url.searchParams.has('uf'));
+        await page.locator('.filters-close').click();
+      }
+    } finally { await page.close(); }
+  });
+}

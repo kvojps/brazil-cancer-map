@@ -2,7 +2,7 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { DISPLACEMENT_QUESTION, figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { UFS } from "./displacement-filters.ts";
+import { UFS, type ReadingContent } from "./filters.ts";
 import { cnesPeriodText, presentDisplacement, type DisplacementDocuments, type NearestServicePresentation } from "./nearest-service.ts";
 import { awayText, DISTANCE_LABELS, distanceSwatch, flowYears, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
@@ -92,28 +92,28 @@ const CLASS_COLUMNS = ["name", "uf", "trend", "status", "origin", "value", "note
 const TREATMENT_COLUMNS = new Set(["missing", "quality"]);
 const DISPLACEMENT_COLUMNS = ["name", "uf", "origin", "distance-band", "value", "quality", "service", "volume", "destinations", "basis", "more"];
 
-/** What the rows show: the classes of a layer, or the Deslocamento, whose nearest services may be missing,
- * with the UF of its filters and the municipalities that match them, all of them when undefined. There `layer` has only the
- * quality of the records, the ones of the 60 dias, and the rows do not wait for it. */
-export type ListContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments; layer: IndicatorLayer | undefined; uf: string; matches: Set<string> | undefined };
+/** What the rows show: the classes of a layer, or the Deslocamento, whose nearest services may be missing. There `layer` has only
+ * the quality of the records, the ones of the 60 dias, and the rows do not wait for it. */
+export type ListContent = Exclude<ReadingContent, { displacement: unknown }> | { displacement: DisplacementDocuments; layer: IndicatorLayer | undefined };
 
-/** Where the visitor was reading in the List. The UF is the one of the readings with classes: the Deslocamento keeps its own in the address. */
-export interface ListContext { uf: string; open: string[]; top: number }
+/** The filters of the map as the List shows them: the UF chosen and the municipalities that match them all, every one when undefined. */
+export interface ListFilters { uf: string; matches: Set<string> | undefined }
+
+/** Where the visitor was reading in the List. */
+export interface ListContext { open: string[]; top: number }
 
 export interface IndicatorTable {
-  /** The UF chosen in the readings with classes. */
-  readonly uf: string;
-  /** Shows a content, or no results while it loads. */
-  show(content: ListContent | undefined): void;
+  /** Shows the municipalities of a content that match the filters, or no results while it loads. */
+  show(content: ListContent | undefined, filters: ListFilters): void;
   restoreReading(context: ListContext | undefined): void;
 }
 
 /**
  * Set up the table that mirrors the map: one row per municipality, ordered by UF
- * and name (never by value: the map is not a ranking). A UF filter keeps the
+ * and name (never by value: the map is not a ranking). The filters keep the
  * 5,570 rows navigable by keyboard. Returns how to fill it with a layer, called
  * again whenever the map switches layers or readings, and how to restore a reading context.
- * In the Deslocamento the UF is one of the filters of the map: `chooseUf` is told of it.
+ * The UF is the one of the filters of the map: `chooseUf` is told of it.
  *
  * Below 640 px of its own width the table is laid out as rows that open. CSS then
  * drops the table semantics, so roles and column indexes are explicit: a closed
@@ -138,12 +138,11 @@ export function mountIndicatorTable(
 
   // By code, so a row stays open when the filters rebuild the rows.
   const open = new Set<string>();
-  let ownUf = '';
   const scroll = root.querySelector<HTMLElement>('.scroll')!;
   let lastTop = scroll.scrollTop;
   scroll.addEventListener('scroll', () => { if (!root.hidden) lastTop = scroll.scrollTop; }, { passive: true });
   let restoredTop: number | undefined;
-  address.registerContext('list', () => ({ uf: ownUf, open: [...open], top: root.hidden ? lastTop : scroll.scrollTop }));
+  address.registerContext('list', () => ({ open: [...open], top: root.hidden ? lastTop : scroll.scrollTop }));
   body.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-row-toggle]") : null;
     if (!button) return;
@@ -158,6 +157,7 @@ export function mountIndicatorTable(
 
   const places = Object.fromEntries(listing.municipalities.map((m) => [m.code, m]));
   let current: ListContent | undefined;
+  let matches: Set<string> | undefined;
   const render = () => {
     const content = current;
     // Hidden rows still make document-wide style and history updates expensive on phones.
@@ -168,9 +168,7 @@ export function mountIndicatorTable(
     }
     const labels = Object.fromEntries(headers.map((th) => [th.dataset.column!, th.textContent ?? ""]));
     const columnIndex = Object.fromEntries(headers.filter((th) => !th.hidden).map((th) => [th.dataset.column!, th.getAttribute("aria-colindex")!]));
-    const listed = rows.filter('displacement' in content
-      ? ({ code }) => !content.matches || content.matches.has(code)
-      : ({ uf }) => !ownUf || uf === ownUf);
+    const listed = rows.filter(({ code }) => !matches || matches.has(code));
     body.replaceChildren(
       ...listed.map((m) => {
         const row = document.createElement("tr");
@@ -211,7 +209,7 @@ export function mountIndicatorTable(
         return row;
       }),
     );
-    count.textContent = `${listed.length.toLocaleString("pt-BR")} ${listed.length === 1 && 'displacement' in content ? 'município' : 'municípios'}`;
+    count.textContent = `${listed.length.toLocaleString("pt-BR")} ${listed.length === 1 ? 'município' : 'municípios'}`;
     if (restoredTop !== undefined) {
       scroll.scrollTop = restoredTop;
       restoredTop = undefined;
@@ -224,18 +222,11 @@ export function mountIndicatorTable(
     scheduled = true;
     queueMicrotask(() => { scheduled = false; render(); });
   };
-  const ofDisplacement = () => !!current && 'displacement' in current;
-  filter.addEventListener("change", () => {
-    if (ofDisplacement()) return chooseUf(filter.value);
-    ownUf = filter.value;
-    render();
-  });
+  filter.addEventListener("change", () => chooseUf(filter.value));
   new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['hidden'] });
 
   const restoreReading = (context: ListContext | undefined) => {
     if (!context) return;
-    ownUf = context.uf;
-    if (!ofDisplacement()) filter.value = ownUf;
     open.clear();
     for (const code of context.open) open.add(code);
     lastTop = restoredTop = context.top;
@@ -247,8 +238,10 @@ export function mountIndicatorTable(
     for (const header of headers) header.hidden = !columns.includes(header.dataset.column!);
     for (const [i, header] of headers.filter((th) => !th.hidden).entries()) header.setAttribute('aria-colindex', String(i + 1));
   };
-  const show = (content: ListContent | undefined) => {
+  const show = (content: ListContent | undefined, filters: ListFilters) => {
     current = content;
+    matches = filters.matches;
+    filter.value = filters.uf;
     root.querySelector<HTMLElement>('.scroll')!.hidden = !content;
     root.querySelector<HTMLElement>('.list-notes')!.hidden = !content;
     filter.disabled = !content;
@@ -258,10 +251,6 @@ export function mountIndicatorTable(
       return;
     }
     const ofDisplacement = 'displacement' in content;
-    filter.value = 'displacement' in content ? content.uf : ownUf;
-    root.toggleAttribute('data-shared-uf', ofDisplacement);
-    // There the filters of the map announce the count.
-    count.setAttribute('aria-live', ofDisplacement ? 'off' : 'polite');
     const question = root.querySelector<HTMLElement>('.list-question')!;
     question.textContent = 'displacement' in content ? DISPLACEMENT_QUESTION : mapQuestion(content.layer.indicator, content.mode);
     question.hidden = !question.textContent;
@@ -305,7 +294,7 @@ export function mountIndicatorTable(
     root.querySelector(".quality-note")!.textContent = qualityNote(layer);
     root.querySelector(".status-note")!.textContent = `${noStatusNote(layer)} `;
   };
-  return { get uf() { return ownUf; }, show, restoreReading };
+  return { show, restoreReading };
 }
 
 /** Builds a cell with the index of its column; a column the content does not have gets none in the row. */

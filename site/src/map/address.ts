@@ -4,7 +4,7 @@
  */
 
 import { CANCER_TYPES } from './indicator-layer.ts';
-import { FILTER_PARAMS, readFilters, writeFilters, type DisplacementFilters } from './displacement-filters.ts';
+import { FILTER_PARAMS, readFilters, writeFilters, type MapFilters } from './filters.ts';
 import { MAP_STATE_PARAMS, readMapState, writeMapState, type MapState } from './map-state.ts';
 import { readTheme } from '../shared/theme-url.ts';
 
@@ -132,13 +132,13 @@ export interface Address<Contexts = Record<string, unknown>> {
   chooseView(view: View): void;
   /**
    * Show another indicator, cancer type or mode: a new entry, which keeps the details open but was not created by opening them.
-   * The filters stay while the reading has them, unless others are given.
+   * Each filter stays while the reading has it.
    */
-  setMapState(state: MapState, filters?: DisplacementFilters): void;
-  /** The filters of the reading on the current entry; none in a reading that has no filters. */
-  readonly filters: DisplacementFilters;
+  setMapState(state: MapState): void;
+  /** The filters of the reading on the current entry. */
+  readonly filters: MapFilters;
   /** Show the same reading with other filters: a new entry, as another map state. */
-  setFilters(filters: DisplacementFilters): void;
+  setFilters(filters: MapFilters): void;
   /** Show a municipality's query at its `path`: a new entry, which remembers where the visitor was exploring the map. */
   selectMunicipality(path: string, exploration: Position): void;
   /** Back to Brazil: a new entry, keeping the map state and the visualization. */
@@ -224,7 +224,7 @@ export function createAddress<Contexts = Record<string, unknown>>(history: Addre
     active = enterAddress(url, cancerTypeOfAnchor(url.hash) ? normalized(url) : url);
     deliver(cause);
   });
-  const writeState = (state: MapState, filters?: DisplacementFilters) => {
+  const writeState = (state: MapState, filters?: MapFilters) => {
     const url = withMapState(new URL(history.url), state, filters);
     if (url.href === history.url) return;
     push(history.state?.[DETAILS] ? { ...history.state, [BY_OPENING]: false } : history.state, url);
@@ -253,7 +253,9 @@ export function createAddress<Contexts = Record<string, unknown>>(history: Addre
       push(history.state, withView(url, view));
       signal('command');
     },
-    setMapState: writeState,
+    setMapState(state) {
+      writeState(state);
+    },
     setFilters(filters) {
       writeState(mapStateOf(new URL(history.url)), filters);
     },

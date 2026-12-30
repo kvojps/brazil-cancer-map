@@ -3,6 +3,7 @@ import ContextHelp from "./ContextHelp.astro";
 import FlowSwatch from "./FlowSwatch.astro";
 import { FLOW_CAVEAT } from "../content/indicator-notes";
 import {
+  DIMMED_COLORS,
   HATCH_CSS,
   STATUS_STATES, STATUS_LEGEND, statusDescriptions, statusLabels, statusSwatch,
   INDICATORS,
@@ -17,7 +18,7 @@ import {
   type Period,
 } from "../map/indicator-layer";
 import { legendTitle } from "../map/legend";
-import { DIMMED_COLOR, DISTANCE_LABELS, DISTANCE_STATES, distanceSwatch } from "../map/treatment-flow";
+import { DISTANCE_LABELS, DISTANCE_STATES, distanceSwatch } from "../map/treatment-flow";
 
 interface Props {
   indicator: string;
@@ -48,6 +49,9 @@ const qualityPeriod = qualityPeriodText(period);
         ))
       }
     </ul>
+    <ul data-filter-legend hidden>
+      <li><span class="swatch" style={`background: ${DIMMED_COLORS.trend}`} aria-hidden="true" /><span>Não atende aos filtros.</span></li>
+    </ul>
   </div>
   <div class="status-legend">
     <h2>{legendTitle(period, 'status')}</h2>
@@ -64,6 +68,9 @@ const qualityPeriod = qualityPeriodText(period);
         </li>
       ))}
     </ul>
+    <ul data-filter-legend hidden>
+      <li><span class="swatch" style={`background: ${DIMMED_COLORS.status}`} aria-hidden="true" /><span>Não atende aos filtros.</span></li>
+    </ul>
   </div>
   <div class="flow-legend" hidden>
     <h2>{legendTitle(period, 'treatment_flow')}</h2>
@@ -74,7 +81,7 @@ const qualityPeriod = qualityPeriodText(period);
       ))}
     </ul>
     <ul data-filter-legend hidden>
-      <li><span class="swatch" style={`background: ${DIMMED_COLOR}`} aria-hidden="true" /><span>Não atende aos filtros. O ponto de serviço desses municípios também fica mais claro. A faixa filtrada é a do Tipo de câncer escolhido.</span></li>
+      <li><span class="swatch" style={`background: ${DIMMED_COLORS.treatment_flow}`} aria-hidden="true" /><span>Não atende aos filtros. O ponto de serviço desses municípios também fica mais claro. A faixa filtrada é a do Tipo de câncer escolhido.</span></li>
     </ul>
     <ul data-service-legend hidden>
       <li><FlowSwatch kind="service" /><span>Município com serviço habilitado (CNES) para quimioterapia, radioterapia ou as duas, em qualquer Tipo de câncer. Não garante vaga: a regulação define o serviço.</span></li>

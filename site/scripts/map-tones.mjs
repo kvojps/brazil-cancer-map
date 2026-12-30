@@ -15,12 +15,16 @@ const TREND_TOKENS = ['--trend-improving', '--trend-worsening', '--trend-stable'
 const STATUS_TOKENS = ['--status-below-25', '--status-from-25-to-50', '--status-from-50-to-reference', '--status-reached', '--insufficient'];
 /** The bands of the Deslocamento: a scale that also keeps apart from the amber and the yellow of the other readings, its neighbours in hue. */
 const DISTANCE_TOKENS = ['--distance-up-to-50', '--distance-from-50-to-100', '--distance-from-100-to-200', '--distance-over-200'];
-/** What the filters leave out must not read as any band. */
-const DIMMED_TOKEN = '--distance-dimmed';
+/** What the filters leave out must not read as any class or band of its reading. The Tendência, with two grays among its classes, has a tone of its own. */
+const DIMMED_TOKEN = '--dimmed';
+const TREND_DIMMED_TOKEN = '--trend-dimmed';
+/** The ground of the map, which the darker tone of the Tendência also keeps the shape of the country apart from. */
+const GROUND_TOKEN = '--mesh';
 /** The two readings share a page over time: "menos de 25%" must not read as "piorando" after a mode change. */
 const ACROSS_READINGS = ['--status-below-25', '--trend-worsening'];
 /** Insufficient data always carries its dots, so it may sit on the floor. */
 const TEXTURED_TOKEN = '--insufficient';
+const classesOf = tokens => tokens.filter(name => name !== TEXTURED_TOKEN);
 /**
  * The band C hatch crosses every class except insufficient data, which keeps only its dots.
  * Its dark line keeps the target distance from the class under it. Because the distance
@@ -127,7 +131,7 @@ export function resolveToken(value, tokens) {
 /** The classes the band C hatch does not stand out from. */
 function checkHatch(tokens) {
   const failures = [];
-  for (const token of [...TREND_TOKENS, ...STATUS_TOKENS].filter(name => name !== TEXTURED_TOKEN)) {
+  for (const token of classesOf([...TREND_TOKENS, ...STATUS_TOKENS])) {
     const [dark, light] = [HATCH_TOKEN, HATCH_EDGE_TOKEN].map(line => paintedOver(tokens[line], tokens[token]));
     for (const vision of [undefined, 'protanopia', 'deuteranopia']) {
       const distance = toneDistance(dark, tokens[token], vision);
@@ -153,14 +157,15 @@ function checkMark(tokens, mark, minimum) {
 
 /**
  * Every tone that falls short of the decision: classes shown together, the yellow against
- * the amber, each band against both and against the tone of the filters, the hatch over each class,
+ * the amber, each band against both, the tones of the filters against the classes and bands of their readings, the hatch over each class,
  * the arrows and the services over each band and these two against each other. Empty when all pass.
  */
 export function checkMapTones(tokens) {
   const failures = [...checkHatch(tokens), ...checkMark(tokens, ARROW_TOKENS, ARROW_CONTRAST), ...checkMark(tokens, SERVICE_TOKENS, SERVICE_CONTRAST)];
   const groups = [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS, [SERVICE_TOKENS[0], ARROW_TOKENS[0]], [...DISTANCE_TOKENS, TEXTURED_TOKEN],
     ...DISTANCE_TOKENS.map(token => [token, '--status-below-25']), ...DISTANCE_TOKENS.map(token => [token, '--trend-worsening']),
-    ...DISTANCE_TOKENS.map(token => [token, DIMMED_TOKEN])];
+    ...[...DISTANCE_TOKENS, ...classesOf(STATUS_TOKENS)].map(token => [DIMMED_TOKEN, token]),
+    ...[...TREND_TOKENS, GROUND_TOKEN].map(token => [TREND_DIMMED_TOKEN, token])];
   for (const group of groups) {
     group.forEach((first, index) => {
       for (const second of group.slice(index + 1)) {

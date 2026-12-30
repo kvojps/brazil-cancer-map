@@ -12,7 +12,8 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
         <option value="">Todas as UFs</option>
       </select>
     </label>
-    <p class="table-count" aria-live="polite">Carregando…</p>
+    <!-- Not announced here: the status of the filters says how many match. -->
+    <p class="table-count">Carregando…</p>
   </div>
   <div class="list-notes">
     <p class="list-question"></p>
@@ -264,8 +265,8 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
 }
   /* From 768 px the list takes the map's area: its rows scroll inside and the bars stay in view. */
   @media (min-width: 768px) {
-    /* In the Deslocamento the bar above has this same filter. */
-    .indicator-table[data-shared-uf] .list-bar label { display: none; }
+    /* The bar above has this same filter. */
+    .list-bar label { display: none; }
     .indicator-table { grid-template-rows: auto auto minmax(16rem, 1fr); height: 100%; overflow: auto; }
     .scroll { grid-row: 3; min-height: 0; max-height: none; overflow: auto; }
   }

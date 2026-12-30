@@ -17,6 +17,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { feature } from "topojson-client";
 import {
   CANCER_TYPES,
+  DIMMED_COLORS,
   STATUS_COLORS,
   type ClassMode,
   type MapMode,
@@ -46,7 +47,7 @@ import { roomyPaddings, type Padding } from "./framing";
 import { createViewMemory, type CameraRenderer, type ViewMemory } from "./camera";
 import { createTerritories, type MeshTopology, type Origins, type Point, type Territories } from "./territories";
 import {
-  DIMMED_COLOR, DISTANCE_BAND_NAME, DISTANCE_COLORS, DISTANCE_LABELS, distanceState, mainDestinations, presentTreatmentFlow, type FlowDocuments,
+  DISTANCE_BAND_NAME, DISTANCE_COLORS, DISTANCE_LABELS, distanceState, mainDestinations, presentTreatmentFlow, type FlowDocuments,
 } from "./treatment-flow";
 import { presentDisplacement, type DisplacementDocuments, type NearestServices } from "./nearest-service";
 import { drawTreatmentFlow } from "./treatment-flow-arrows";
@@ -106,18 +107,21 @@ const statusFill = (): ExpressionSpecification => [
   themeColor(STATUS_COLORS.insufficient),
 ];
 
-/** The band of the typical distance, in the Deslocamento para tratamento, or the one tone of the municipalities left out by its filters. */
-const distanceFill = (): ExpressionSpecification => ["case", ["boolean", ["feature-state", "dimmed"], false], themeColor(DIMMED_COLOR), [
+/** The band of the typical distance, in the Deslocamento para tratamento. */
+const distanceFill = (): ExpressionSpecification => [
   "match", ["coalesce", ["feature-state", "distance"], "insufficient"],
   "up_to_50", themeColor(DISTANCE_COLORS.up_to_50),
   "from_50_to_100", themeColor(DISTANCE_COLORS.from_50_to_100),
   "from_100_to_200", themeColor(DISTANCE_COLORS.from_100_to_200),
   "over_200", themeColor(DISTANCE_COLORS.over_200),
   themeColor(DISTANCE_COLORS.insufficient),
-]];
+];
 
-/** The fill of the municipalities in each reading with classes. */
-const MODE_FILLS: Record<ClassMode, () => ExpressionSpecification> = { trend: trendFill, status: statusFill };
+const MODE_FILLS: Record<MapMode, () => ExpressionSpecification> = { trend: trendFill, status: statusFill, treatment_flow: distanceFill };
+
+/** The fill of the municipalities in a reading, with one tone for the ones its filters leave out. */
+const readingFill = (mode: MapMode): ExpressionSpecification =>
+  ["case", ["boolean", ["feature-state", "dimmed"], false], themeColor(DIMMED_COLORS[mode]), MODE_FILLS[mode]()];
 
 // MapLibre looks for its worker next to its own module, which the bundler
 // does not emit; point it at the copy Vite publishes.
@@ -252,7 +256,7 @@ export interface IndicatorPaint {
   showFlow(documents: FlowDocuments | undefined, selection?: string): void;
   /** Marks the municipalities with a qualified service; none without their document. */
   showServices(services: NearestServices | undefined): void;
-  /** Dims every municipality but the ones that match the filters of the Deslocamento, one by one even inside a territory; none without a match list. */
+  /** Dims every municipality but the ones that match the filters, one by one even inside a territory; none without a match list. */
   showMatches(matches: Set<string> | undefined): void;
   /** What the map has to show of a municipality in the flow shown now: its origin and destinations, if it has any. */
   flowExtent(code: string): Point[] | undefined;
@@ -341,8 +345,8 @@ export function mountIndicatorPaint(
 
   // Without its data the mesh stays neutral: no tone may suggest a class or a distance.
   const shownFill = () => {
-    if (currentMode === "treatment_flow") return currentFlow && distanceFill();
-    return current && MODE_FILLS[currentMode]();
+    const loaded = currentMode === "treatment_flow" ? currentFlow : current;
+    return loaded && readingFill(currentMode);
   };
   const paintFill = () => map.setPaintProperty(FILL_LAYER, "fill-color", shownFill() ?? themeColor("var(--soft)"));
   // Only the readings with classes hatch the band C: the Deslocamento says it in text.
@@ -354,6 +358,7 @@ export function mountIndicatorPaint(
         if (isShown(code) && distanceState(currentFlow!.chosen, code) === "insufficient") insufficient.push(code);
       }
     } else for (const [code, entry] of Object.entries(current?.municipalities ?? {})) {
+      if (!isShown(code)) continue;
       if (stateIn(entry, currentMode) === "insufficient") insufficient.push(code);
       if (isHatched(entry, currentMode)) hatched.push(code);
     }
@@ -699,7 +704,8 @@ function fitCountry(map: MapLibreMap): void {
 }
 
 /**
- * The row of filters of the Deslocamento takes height from the map: a country nobody moved is fitted again, not cut.
+ * On a narrow window the filters of the Deslocamento take one more row, and its height from the map: a country nobody moved
+ * is fitted again, not cut.
  * A change of width is another matter, as when the panel of a selection opens beside the map and the zoom must stay.
  */
 function keepCountryInHeight(map: MapLibreMap): void {

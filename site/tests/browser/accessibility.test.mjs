@@ -55,6 +55,19 @@ for (const colorScheme of ['light', 'dark']) {
       } finally { await context.close(); }
     });
   }
+  for (const [reading, viewport] of [['hoje', { width: 390, height: 844 }], ['tendencia', { width: 1280, height: 800 }]]) {
+    test(`no serious accessibility violations with a UF filter: ${reading}, ${colorScheme}, ${viewport.width} px`, async () => {
+      const context = await browser.newContext({ colorScheme, viewport });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${base}/?modo=${reading}&uf=PE`);
+        await page.locator('[data-filter-matches]', { hasText: '185 municípios' }).filter({ visible: true }).waitFor();
+        if (viewport.width < 768) await page.locator('.filters-toggle').click();
+        const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+        assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);
+      } finally { await context.close(); }
+    });
+  }
   for (const javaScriptEnabled of [false, true]) {
     test(`no serious accessibility violations: ${colorScheme}, JavaScript ${javaScriptEnabled}`, { timeout: 240000 }, async t => {
       const context = await browser.newContext({ colorScheme, javaScriptEnabled });
@@ -70,7 +83,7 @@ for (const colorScheme of ['light', 'dark']) {
               await page.waitForFunction(() => document.querySelector('#data-status')?.textContent === '');
               await page.locator('[data-view="lista"]').click();
               await page.locator('.indicator-table tbody tr').first().waitFor();
-              await page.locator('.indicator-table select').selectOption('PE');
+              await page.locator('#filter-uf').selectOption('PE');
               if (path !== '/') {
                 await page.locator('[data-profile-result][data-kind]').waitFor({ state: 'attached' });
                 await page.locator('[data-view="mapa"]').click();

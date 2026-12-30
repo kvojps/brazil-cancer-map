@@ -27,8 +27,8 @@ const open = async (viewport, { path = '/', query = '', uf = 'MA', colorScheme =
   page.on('close', () => { void context.close(); });
   await page.goto(`${base}${path}?visualizacao=lista${query}`);
   await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
-  // From 768 px the Deslocamento has its UF among the filters of the bar, not in the List.
-  if (uf) await page.locator(!touch && query.includes('modo=fluxo') ? '#filter-uf' : '.indicator-table select').selectOption(uf);
+  // From 768 px the UF is among the filters of the bar, not in the List.
+  if (uf) await page.locator(!touch ? '#filter-uf' : '.indicator-table select').selectOption(uf);
   return page;
 };
 const row = (page, name) => page.locator('.indicator-table tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) });
@@ -407,12 +407,14 @@ test('a layer that fails to load leaves no rows and offers a new try', async () 
     let fail = true;
     try {
       await page.route('**/map/within_60_days/breast.json', route => fail ? route.fulfill({ status: 503, body: '' }) : route.continue());
-      await page.goto(`${base}/?visualizacao=lista&tipo=breast`);
+      await page.goto(`${base}/?visualizacao=lista&tipo=breast&uf=PE`);
       await page.locator('#retry-data').waitFor();
       assert.equal(await page.locator('.indicator-table tbody tr').count(), 0);
       assert.equal(await page.locator('.table-lede').isVisible(), false);
       assert.match(await page.locator('.table-count').innerText(), /Sem resultados/);
       assert.equal(await noHorizontalScroll(page), true);
+      assert.equal(await page.locator('#filter-status').textContent(), '', 'no count without the data');
+      assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
       const message = await box(page, '.data-feedback');
       const bar = await box(page, '.list-bar');
       assert.ok(message.top >= bar.bottom || message.bottom <= bar.top, 'the message leaves the bar free');
@@ -420,6 +422,7 @@ test('a layer that fails to load leaves no rows and offers a new try', async () 
       await page.locator('#retry-data').click();
       await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
       assert.equal(await page.locator('.table-lede').isVisible(), true);
+      assert.equal(await page.locator('.indicator-table tbody tr').count(), 185, 'the filter was kept');
     } finally { await page.close(); }
   }
 });
@@ -466,7 +469,7 @@ test('native 200% zoom at 1280 px, in both themes: the list fits and keeps the w
       const page = await context.newPage();
       await page.goto(`${base}/?visualizacao=lista`);
       await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
-      await page.locator('.indicator-table select').selectOption('MA');
+      await page.locator('#filter-uf').selectOption('MA');
       await worker.evaluate(async base => {
         const tabs = await chrome.tabs.query({});
         await chrome.tabs.setZoom(tabs.find(tab => tab.url.startsWith(base)).id, 2);
@@ -699,32 +702,43 @@ test('in the reading of the arrows, Mapa/Lista keeps the reading, the selection,
 const rowCodes = page => page.locator('.indicator-table tbody tr').evaluateAll(all => all.map(({ dataset }) => dataset.code));
 const spokenCount = page => page.locator('#filter-status').textContent();
 
-test('in the Deslocamento the UF of the List is the one of the filters, and the other readings keep theirs', async () => {
+test('the UF of the List and the one of the filters are the same, and it stays in every reading, indicator and cancer type', async () => {
   const page = await open(PHONE, { uf: 'MA' });
   const listUf = page.locator('.indicator-table select');
-  const reading = async mode => {
-    await page.locator('#map-reading').evaluate((element, mode) => { element.value = mode; element.dispatchEvent(new Event('change', { bubbles: true })); }, mode);
+  const choose = async (selector, value) => {
+    await page.locator(selector).evaluate((element, value) => { element.value = value; element.dispatchEvent(new Event('change', { bubbles: true })); }, value);
     await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length > 0 && !document.querySelector('.indicator-table select').disabled);
   };
+  const shows = async (uf, count) => {
+    assert.equal(new URL(page.url()).searchParams.get('uf'), uf);
+    assert.equal(await listUf.inputValue(), uf);
+    assert.equal(await page.locator('#filter-uf').inputValue(), uf);
+    assert.equal((await rowCodes(page)).length, count);
+    assert.equal(await spokenCount(page), `${count} municípios atendem aos filtros.`, 'announced with the sheet closed');
+    assert.equal(await page.locator('.table-count').innerText(), `${count} municípios`);
+  };
   try {
-    await reading('treatment_flow');
-    assert.equal(new URL(page.url()).searchParams.get('uf'), 'MA', 'the UF in sight comes along');
-    assert.equal(await listUf.inputValue(), 'MA');
-    assert.equal(await page.locator('#filter-uf').inputValue(), 'MA');
+    await shows('MA', 217);
+    await choose('#map-reading', 'treatment_flow');
+    await shows('MA', 217);
     await listUf.selectOption('PE');
     await page.waitForURL(/uf=PE/);
-    assert.equal(await page.locator('#filter-uf').inputValue(), 'PE');
-    assert.equal((await rowCodes(page)).length, 185);
-    assert.match(await spokenCount(page), /^185 municípios atendem aos filtros\.$/, 'announced with the sheet closed');
+    await shows('PE', 185);
     await page.goBack();
     await page.waitForURL(/uf=MA/);
     await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length === 217);
     await page.goForward();
     await page.waitForURL(/uf=PE/);
-    await reading('status');
-    assert.equal(new URL(page.url()).searchParams.has('uf'), false);
-    assert.equal(await listUf.inputValue(), 'MA');
-    assert.equal((await rowCodes(page)).length, 217);
+    await choose('#map-reading', 'trend');
+    await shows('PE', 185);
+    await choose('#map-indicator', 'mammography');
+    await shows('PE', 185);
+    await choose('#cancer-type', 'breast');
+    await shows('PE', 185);
+    await listUf.selectOption('');
+    await page.waitForURL(url => !url.searchParams.has('uf'));
+    assert.equal((await rowCodes(page)).length, 5571);
+    assert.equal(await spokenCount(page), 'Filtros limpos.');
   } finally { await page.close(); }
 });
 

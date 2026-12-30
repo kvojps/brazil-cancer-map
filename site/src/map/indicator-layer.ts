@@ -502,6 +502,14 @@ export function statusDescriptions(indicator: string): Record<StatusState, strin
   };
 }
 
+/**
+ * What the filters leave out in each Leitura: a neutral of its own, because a class under a veil reads as another one.
+ * The Tendência has two grays among its classes, and its neutral stands between them.
+ */
+export const DIMMED_COLORS: Record<MapMode, string> = {
+  status: "var(--dimmed)", trend: "var(--trend-dimmed)", treatment_flow: "var(--dimmed)",
+};
+
 /** The arrows of the Fluxo de tratamento: a neutral color and its outline, which stand for no class. */
 export const FLOW_COLORS = { arrow: "var(--flow-arrow)", edge: "var(--flow-arrow-edge)" };
 

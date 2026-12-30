@@ -2,11 +2,11 @@
 import FlowSwatch from './FlowSwatch.astro';
 import TrendLegend from './TrendLegend.astro';
 import {
-  HATCH_CSS, INDICATORS, STATUS_STATES,
-  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, type ClassMode, type Period,
+  DIMMED_COLORS, HATCH_CSS, INDICATORS, STATUS_STATES,
+  TREND_LABELS, TREND_STATES, qualityPeriodText, statusLabels, statusSwatch, trendSwatch, type ClassMode, type MapMode, type Period,
 } from '../map/indicator-layer';
 import { CORNER_CAVEAT, legendTitle } from '../map/legend';
-import { DIMMED_COLOR, DISTANCE_LABELS, DISTANCE_STATES, distanceSwatch } from '../map/treatment-flow';
+import { DISTANCE_LABELS, DISTANCE_STATES, distanceSwatch } from '../map/treatment-flow';
 
 interface Props { indicator: string; period: Period }
 const { indicator, period } = Astro.props;
@@ -24,11 +24,12 @@ const classes = {
     <ul data-corner-mode={mode} hidden={mode !== 'status'}>
       {items.map(item => <li><span class="swatch" style={`background: ${item.swatch}`} aria-hidden="true" /><span data-status-label={mode === 'status' ? item.state : undefined}>{item.label}</span></li>)}
       <li data-corner-quality hidden={!qualityPeriodText(period)}><span class="swatch" style={`background: ${HATCH_CSS}`} aria-hidden="true" />Faixa C</li>
+      <li data-filter-legend hidden><span class="swatch" style={`background: ${DIMMED_COLORS[mode as MapMode]}`} aria-hidden="true" />Não atende aos filtros</li>
     </ul>
   ))}
   <ul data-corner-mode="treatment_flow" hidden>
     {DISTANCE_STATES.map(state => <li><span class="swatch" style={`background: ${distanceSwatch(state)}`} aria-hidden="true" />{DISTANCE_LABELS[state]}</li>)}
-    <li data-filter-legend hidden><span class="swatch" style={`background: ${DIMMED_COLOR}`} aria-hidden="true" />Não atende aos filtros</li>
+    <li data-filter-legend hidden><span class="swatch" style={`background: ${DIMMED_COLORS.treatment_flow}`} aria-hidden="true" />Não atende aos filtros</li>
     <li data-service-legend hidden><FlowSwatch kind="service" />Serviço habilitado</li>
     <li data-flow-arrows="drawn" hidden><FlowSwatch kind="arrow" /><span data-flow-origin="immediate_region">Começam em outra região</span><span data-flow-origin="municipality" hidden>Começam em outro município</span></li>
     <li data-flow-arrows="drawn" hidden><FlowSwatch kind="marker" /><span data-flow-origin="immediate_region">Começam na própria região</span><span data-flow-origin="municipality" hidden>Começam no próprio município</span></li>

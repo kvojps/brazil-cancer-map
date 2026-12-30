@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createAddress, memoryHistory } from '../../src/map/address.ts';
+import { NO_FILTERS } from '../../src/map/filters.ts';
 
 const HOME = 'https://example.org/';
 
@@ -439,7 +440,7 @@ test('each change of the filters is an entry that Back and Forward bring back, a
   assert.deepEqual(address.filters, FAR_IN_PE);
 });
 
-test('the filters stay with the view, the municipality and the cancer type, and leave with the reading and the logo', () => {
+test('the filters stay with the view, the municipality and the cancer type; only the UF stays with another reading, and the logo clears it', () => {
   const { history, address } = setup(memoryHistory(`${HOME}?modo=fluxo&faixa=mais-200&uf=PE`));
   address.chooseView('list');
   address.selectMunicipality('/municipio/261160-recife/', { left: 0, top: 0 });
@@ -447,23 +448,41 @@ test('the filters stay with the view, the municipality and the cancer type, and 
   address.closeMunicipality();
   assert.deepEqual(address.filters, FAR_IN_PE);
   address.setMapState({ ...DISPLACEMENT, mode: 'status' });
-  assert.equal(history.url, `${HOME}?visualizacao=lista`);
+  assert.equal(history.url, `${HOME}?visualizacao=lista&uf=PE`);
   history.back();
   assert.deepEqual(address.filters, FAR_IN_PE);
   address.reset(HOME);
   assert.equal(history.url, HOME);
 });
 
-test('a reading can be entered with filters in a single entry', () => {
-  const { history, address } = setup();
-  address.setMapState(DISPLACEMENT, { bands: [], uf: 'PE', noServiceNearby: false });
-  assert.equal(history.length, 2);
-  assert.equal(history.url, `${HOME}?modo=fluxo&uf=PE`);
+test('the UF follows the visitor through indicators, cancer types, readings and municipalities, into the Deslocamento and out of it', () => {
+  const { history, address, navigations } = setup(memoryHistory(HOME));
+  address.setFilters({ ...NO_FILTERS, uf: 'PE' });
+  assert.equal(history.url, `${HOME}?uf=PE`);
+  for (const [state, search] of [
+    [{ indicator: 'mammography', cancerType: 'all', mode: 'status' }, '?indicador=mammography&uf=PE'],
+    [{ indicator: 'mammography', cancerType: 'breast', mode: 'trend' }, '?indicador=mammography&tipo=breast&modo=tendencia&uf=PE'],
+    [DISPLACEMENT, '?modo=fluxo&uf=PE'],
+    [{ ...DISPLACEMENT, mode: 'trend' }, '?modo=tendencia&uf=PE'],
+  ]) {
+    address.setMapState(state);
+    assert.equal(new URL(history.url).search, search);
+  }
+  address.selectMunicipality('/municipio/261160-recife/', { left: 0, top: 0 });
+  address.closeMunicipality();
+  address.chooseView('list');
+  assert.equal(address.filters.uf, 'PE');
+  address.setFilters(NO_FILTERS);
+  assert.equal(new URL(history.url).searchParams.has('uf'), false);
+  history.back();
+  assert.equal(navigations.at(-1).cause, 'back');
+  assert.equal(address.filters.uf, 'PE');
 });
 
 test('an address with invalid filters, or filters of another reading, is corrected in place', () => {
   const corrected = query => setup(memoryHistory(HOME + query)).history;
   assert.equal(corrected('?modo=fluxo&faixa=x&faixa=50-100&uf=ZZ&servico=nao').url, `${HOME}?modo=fluxo&faixa=50-100`);
-  assert.equal(corrected('?faixa=50-100&uf=PE&servico=sem-ate-50').url, HOME);
+  assert.equal(corrected('?faixa=50-100&uf=PE&servico=sem-ate-50').url, `${HOME}?uf=PE`);
+  assert.equal(corrected('?modo=tendencia&uf=pe').url, `${HOME}?modo=tendencia`);
   assert.equal(corrected('?modo=fluxo&faixa=x').length, 1);
 });

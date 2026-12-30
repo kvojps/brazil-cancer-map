@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { matchingMunicipalities, matchText, NO_FILTERS, readFilters, UFS, writeFilters } from '../../src/map/displacement-filters.ts';
+import { matchingMunicipalities, matchText, NO_FILTERS, readFilters, UFS, writeFilters } from '../../src/map/filters.ts';
 
 const read = query => readFilters(new URLSearchParams(query), 'treatment_flow');
 const written = (filters, mode = 'treatment_flow') => writeFilters({ ...NO_FILTERS, ...filters }, mode).toString();
@@ -20,10 +20,12 @@ test('each invalid value is ignored alone, and a repeated band counts once', () 
   assert.deepEqual(read(''), NO_FILTERS);
 });
 
-test('the filters belong to the Deslocamento: another reading neither reads nor writes them', () => {
+test('the UF belongs to every reading, and the band and the service only to the Deslocamento', () => {
   for (const mode of ['status', 'trend']) {
-    assert.deepEqual(readFilters(new URLSearchParams('faixa=50-100&uf=PE&servico=sem-ate-50'), mode), NO_FILTERS);
-    assert.equal(writeFilters({ bands: ['over_200'], uf: 'PE', noServiceNearby: true }, mode, new URLSearchParams('faixa=50-100&uf=BA&theme=dark')).toString(), 'theme=dark');
+    assert.deepEqual(readFilters(new URLSearchParams('faixa=50-100&uf=PE&servico=sem-ate-50'), mode), { ...NO_FILTERS, uf: 'PE' });
+    assert.deepEqual(readFilters(new URLSearchParams('uf=XX'), mode), NO_FILTERS);
+    assert.equal(writeFilters({ bands: ['over_200'], uf: 'PE', noServiceNearby: true }, mode, new URLSearchParams('faixa=50-100&uf=BA&theme=dark')).toString(), 'theme=dark&uf=PE');
+    assert.equal(writeFilters(NO_FILTERS, mode, new URLSearchParams('uf=BA')).toString(), '');
   }
 });
 
@@ -44,7 +46,7 @@ const flow = (cancer_type, last) => ({
 const services = { municipalities: Object.fromEntries([[1, false], [2, true], [3, false], [4, false]].map(([code, up_to_50_km]) => [code, { up_to_50_km }])) };
 const documents = { chosen: flow('lung', { origin: 'insufficient' }), all: flow('all', { origin: 'municipality', ...shares('over_200') }), services };
 const places = [['1', 'BA'], ['2', 'PE'], ['3', 'PE'], ['4', 'PE']].map(([code, uf]) => ({ code, uf }));
-const matching = (filters, from = documents) => {
+const matching = (filters, from = { displacement: documents }) => {
   const matches = matchingMunicipalities({ ...NO_FILTERS, ...filters }, from, places);
   return matches && [...matches];
 };
@@ -66,9 +68,18 @@ test('the band is of the chosen type alone: "Todos os cânceres" never fills in 
 });
 
 test('without the services only their filter stops counting', () => {
-  const without = { ...documents, services: undefined };
+  const without = { displacement: { ...documents, services: undefined } };
   assert.deepEqual(matching({ bands: ['from_50_to_100'], noServiceNearby: true }, without), ['2', '3']);
   assert.equal(matching({ noServiceNearby: true }, without), undefined);
+});
+
+test('in the readings with classes the UF asks for all its municipalities, whatever their data', () => {
+  const entry = (origin, trend, status) => ({ origin, trend, status });
+  const layer = { municipalities: { 1: entry('municipality', 'stable', 'reached'), 2: entry('immediate_region', 'worsening', 'below_25'), 3: entry('insufficient', null, null) } };
+  for (const mode of ['status', 'trend']) {
+    assert.deepEqual(matching({ uf: 'PE' }, { layer, mode }), ['2', '3', '4'], 'Dado insuficiente and a place without an entry included');
+    assert.equal(matching({}, { layer, mode }), undefined);
+  }
 });
 
 test('the count is a sentence', () => {
