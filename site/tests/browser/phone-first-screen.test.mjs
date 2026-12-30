@@ -543,7 +543,7 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       const toggle = page.locator('.filters-toggle');
       assert.match(await toggle.innerText(), /\d+ municípios atendem aos filtros/);
       assert.ok((await box(page, '.filters-toggle')).bottom <= sheet.top, 'the count stays in sight over the sheet');
-      for (const label of await page.locator('.filter-option').all()) assert.ok((await label.boundingBox()).height >= 44);
+      for (const label of await page.locator('.filter-option').filter({ visible: true }).all()) assert.ok((await label.boundingBox()).height >= 44);
       await page.locator('#filter-service').focus();
       assert.ok((await box(page, '#filter-service')).bottom <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
       await still();
