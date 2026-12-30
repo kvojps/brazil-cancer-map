@@ -155,13 +155,15 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
   a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Deslocamento para tratamento”, mostra a pergunta, o período, as quatro faixas, Dado insuficiente e o ponto “Serviço habilitado”, sem Faixa C, e a frase da linha reta fica no ⓘ, que com seleção explica também as setas. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
-- Depois dos três seletores, a mesma folha traz a UF em todas as Leituras. Em
-  “Deslocamento para tratamento”, traz também as quatro faixas em caixas de
-  seleção com a cor do mapa e “Sem serviço habilitado a até 50 km”, com alvos de 44 px. A folha continua com
+- Depois dos três seletores, a mesma folha traz a UF em todas as Leituras. Antes
+  dela vêm caixas de seleção com a cor do mapa: as quatro classes da Situação ou
+  da Tendência ou, em “Deslocamento para tratamento”, as quatro faixas, que têm
+  depois da UF também “Sem serviço habilitado a até 50 km”, com alvos de 44 px. A folha continua com
   até 50% da altura e rola por dentro. “Limpar filtros” aparece ao lado de “Ver
   mapa”, sempre à vista, quando há filtro. O botão Filtros, que fica acima da
   folha, mostra quantos municípios atendem; na Lista, quem mostra é a barra dela.
   Com zero, a mensagem e “Limpar filtros” aparecem também sobre o mapa, no lugar da legenda, e acima da Lista.
+  Em tela de menos de 640 px de altura com município selecionado, sobre o mapa fica só “Limpar filtros”: o botão Filtros, logo acima, já traz a mensagem.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
   visível ao fechar. Estado da consulta e histórico seguem a
@@ -181,10 +183,10 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   seletores de 40 px e Mapa/Lista à direita, e outra com os filtros. De 768 a
   1023 px, o cabeçalho usa menu e os seletores têm duas linhas.
   “Panorama territorial” e o nome do Indicador ficam disponíveis a leitores de tela.
-- A linha dos filtros fica sempre à vista, em todas as Leituras, com a UF e, em
-  “Deslocamento para tratamento”, também as faixas e o serviço, em uma só linha a
-  1280 px. O país é enquadrado na área que sobra. Em janelas estreitas os filtros
-  do Deslocamento ocupam mais uma linha; o país inteiro, se ninguém moveu o mapa,
+- A linha dos filtros fica sempre à vista, em todas as Leituras, com as
+  classes ou as faixas da Leitura, a UF e, em “Deslocamento para tratamento”, o
+  serviço, em uma só linha a 1280 px. O país é enquadrado na área que sobra. Em janelas estreitas os filtros
+  ocupam mais uma linha, conforme a Leitura; o país inteiro, se ninguém moveu o mapa,
   é enquadrado de novo. A quantidade de municípios que atendem e “Limpar
   filtros” ficam sob a barra, no lugar das ressalvas, e não mudam o tamanho do
   mapa; na Lista, entram no fluxo.
@@ -338,6 +340,10 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   por mudança, por uma única região de status, com a folha aberta ou fechada; a
   contagem da Lista não é anunciada. Depois de limpar, o foco vai para o primeiro
   filtro ou, com a folha fechada, para Filtros.
+- **Filtro de classe:** as quatro classes da Leitura aparecem sempre, com os nomes
+  da legenda, inclusive o de “atingiu a meta” próprio de cada Indicador. Dado
+  insuficiente não é opção e não atende a nenhuma. Mais de uma classe soma os
+  municípios, e a classe combina com a UF. Ao mudar de Leitura, a classe sai.
 - **Filtros do Deslocamento:** a faixa filtrada é a do Tipo de câncer escolhido,
   a que pinta o mapa. Um município com Dado insuficiente nesse tipo não atende a
   nenhuma faixa, mesmo que a linha dele mostre “Todos os cânceres”, mas pode

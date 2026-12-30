@@ -1,10 +1,12 @@
-import { hasFilters, matchText, NO_FILTERS, type MapFilters } from './filters';
-import type { MapMode } from './indicator-layer';
+import { hasFilters, matchText, NO_FILTERS, type FilterClass, type MapFilters } from './filters';
+import { statusLabels, type MapMode, type StatusClass } from './indicator-layer';
 import type { DistanceBand } from './treatment-flow';
 
 export interface FilterControlsState {
   /** The reading on the screen, which decides the filters there are besides the UF. */
   mode: MapMode;
+  /** The indicator on the screen, which names the classes of the Situação. */
+  indicator: string;
   filters: MapFilters;
   /** How many municipalities match, or undefined while that is not known or nothing filters. */
   count: number | undefined;
@@ -18,6 +20,8 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
   const find = <E extends HTMLElement = HTMLElement>(selector: string) => form.querySelector<E>(selector)!;
   const group = find('.municipality-filters');
   const ofReading = [...group.querySelectorAll<HTMLElement>('[data-filter-reading]')];
+  const classes = [...group.querySelectorAll<HTMLInputElement>('[data-filter-class]')];
+  const statusNames = [...group.querySelectorAll<HTMLElement>('[data-filter-status-label]')];
   const bands = [...group.querySelectorAll<HTMLInputElement>('[data-filter-band]')];
   const uf = find<HTMLSelectElement>('#filter-uf');
   const service = find<HTMLInputElement>('#filter-service');
@@ -26,12 +30,14 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
   const result = find('#filter-result');
   const announcement = find('#filter-status');
   const clearButtons = [...form.querySelectorAll<HTMLButtonElement>('[data-clear-filters]')];
-  uf.disabled = false;
+  for (const control of [uf, ...classes]) control.disabled = false;
 
   let shown: MapFilters = NO_FILTERS;
   let shownMode: MapMode | undefined;
   group.addEventListener('change', () => {
     choose({
+      // The ones of the reading out of sight are never checked.
+      classes: classes.filter(input => input.checked).map(input => input.value as FilterClass),
       bands: bands.filter(input => input.checked).map(input => input.value as DistanceBand),
       uf: uf.value,
       // Out of reach without the services, it keeps what the address asks for.
@@ -41,15 +47,18 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
   for (const button of clearButtons) button.addEventListener('click', () => {
     choose(NO_FILTERS);
     // The button that was pressed is gone: focus stays with the filters, or with what opens them.
-    [bands[0], uf, find('.filters-toggle')].find(element => element?.checkVisibility({ visibilityProperty: true }))?.focus({ preventScroll: true });
+    [...classes, bands[0], uf, find('.filters-toggle')].find(element => element?.checkVisibility({ visibilityProperty: true }))?.focus({ preventScroll: true });
   });
 
-  return ({ mode, filters, count: matches, servicesMissing }) => {
+  return ({ mode, indicator, filters, count: matches, servicesMissing }) => {
     // The ones that leave with their reading were not cleared by the visitor.
     const cleared = mode === shownMode && hasFilters(shown) && !hasFilters(filters);
     shown = filters;
     shownMode = mode;
     for (const element of ofReading) element.hidden = element.dataset.filterReading !== mode;
+    const labels = statusLabels(indicator);
+    for (const name of statusNames) name.textContent = labels[name.dataset.filterStatusLabel as StatusClass];
+    for (const input of classes) input.checked = filters.classes.includes(input.value as FilterClass);
     for (const input of bands) input.checked = filters.bands.includes(input.value as DistanceBand);
     uf.value = filters.uf;
     // Unchecked while it cannot apply, for the count never to seem to include it.

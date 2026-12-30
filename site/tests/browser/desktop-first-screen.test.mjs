@@ -323,7 +323,7 @@ test('the filters take one row of the bar at 1280 px in every reading, and using
   try {
     await page.locator('#map-reading:not([disabled])').waitFor();
     const map = await box(page, '.map-frame');
-    for (const [reading, filters] of [['status', 1], ['trend', 1], ['treatment_flow', 6]]) {
+    for (const [reading, filters] of [['status', 5], ['trend', 5], ['treatment_flow', 6]]) {
       await page.locator('#map-reading').selectOption(reading);
       const shown = page.locator('.filter-option, .filter-uf').filter({ visible: true });
       await page.waitForFunction(count => [...document.querySelectorAll('.filter-option, .filter-uf')].filter(item => item.checkVisibility()).length === count, filters);
@@ -335,8 +335,8 @@ test('the filters take one row of the bar at 1280 px in every reading, and using
       await page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' }).press('Enter');
       await page.locator('#filter-result').waitFor({ state: 'hidden' });
       assert.equal(await page.locator('#filter-status').textContent(), 'Filtros limpos.');
-      const first = reading === 'treatment_flow' ? '[data-filter-band]' : '#filter-uf';
-      assert.equal(await page.locator(first).first().evaluate(element => element === document.activeElement), true, 'the focus stays with the filters');
+      const first = page.locator('.filter-option input').filter({ visible: true }).first();
+      assert.equal(await first.evaluate(element => element === document.activeElement), true, 'the focus stays with the filters');
     }
   } finally { await page.close(); }
 });

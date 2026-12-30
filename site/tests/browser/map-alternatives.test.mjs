@@ -670,6 +670,48 @@ for (const [colorScheme, STATUS_DIMMED, TREND_DIMMED] of [['light', [0xe4, 0xec,
   });
 }
 
+test('the chosen classes keep their color on the map, the others take the neutral tone, and none left says so', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const STATUS = { below: [0xf7, 0xde, 0x72], middle: [0xe0, 0x9b, 0xb5], high: [0x1f, 0x6f, 0xb5], dimmed: [0xe4, 0xec, 0xf4] };
+  const TREND = { improving: [0x0f, 0x6e, 0x6b], worsening: [0xd6, 0x8f, 0x10], unclear: [0xd9, 0xdd, 0xe2], dimmed: [0xb2, 0xc0, 0xd2] };
+  const shown = color => painted(page, color, count => count > 1000);
+  // The borders over the neutral tone come close to the lightest class, so its absence takes a narrower match.
+  const gone = color => painted(page, color, count => count < 500, 2);
+  try {
+    await page.goto(`${base}/?theme=light`);
+    await waitForData(page);
+    for (const color of [STATUS.below, STATUS.middle, STATUS.high]) assert.ok(await shown(color), String(color));
+    const requests = [];
+    page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
+    await page.locator('[data-filter-class][value="below_25"]').check();
+    assert.ok(await gone(STATUS.middle));
+    assert.ok(await shown(STATUS.below));
+    assert.ok(await shown(STATUS.dimmed));
+    await page.locator('[data-filter-class][value="from_50_to_reference"]').check();
+    assert.ok(await shown(STATUS.high), 'the second class adds up');
+    assert.ok(await shown(STATUS.below));
+    assert.ok(await gone(STATUS.middle));
+    assert.match(await page.locator('#filter-result').innerText(), /^1\.388 municípios atendem aos filtros/);
+    assert.deepEqual(requests, []);
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    assert.equal(new URL(page.url()).search, '?theme=light&modo=tendencia');
+    assert.ok(await shown(TREND.unclear), 'the class of the Situação left');
+    await page.locator('[data-filter-class][value="worsening"]').check();
+    assert.ok(await gone(TREND.unclear));
+    assert.ok(await gone(TREND.improving));
+    assert.ok(await shown(TREND.worsening));
+    assert.ok(await shown(TREND.dimmed));
+    await page.locator('[data-filter-class][value="worsening"]').uncheck();
+    await page.locator('[data-filter-class][value="stable"]').check();
+    assert.ok(await gone(TREND.worsening));
+    assert.match(await page.locator('#filter-result').innerText(), /^Nenhum município atende aos filtros/);
+    await page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' }).click();
+    assert.ok(await shown(TREND.unclear));
+    assert.equal(new URL(page.url()).search, '?theme=light&modo=tendencia');
+  } finally { await page.close(); }
+});
+
 test('a municipality is dimmed on its own inside the territory it shares', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {

@@ -11,11 +11,11 @@ test('the filters are written once each, in the order of the bands, and the defa
   assert.equal(written({ bands: ['over_200', 'from_50_to_100'], uf: 'PE', noServiceNearby: true }),
     'faixa=50-100&faixa=mais-200&uf=PE&servico=sem-ate-50');
   assert.deepEqual(read('faixa=mais-200&faixa=ate-50&faixa=100-200&uf=PE&servico=sem-ate-50'),
-    { bands: ['up_to_50', 'from_100_to_200', 'over_200'], uf: 'PE', noServiceNearby: true });
+    { ...NO_FILTERS, bands: ['up_to_50', 'from_100_to_200', 'over_200'], uf: 'PE', noServiceNearby: true });
 });
 
 test('each invalid value is ignored alone, and a repeated band counts once', () => {
-  assert.deepEqual(read('faixa=longe&faixa=50-100&faixa=50-100&faixa=toString&uf=XX&servico=1'), { bands: ['from_50_to_100'], uf: '', noServiceNearby: false });
+  assert.deepEqual(read('faixa=longe&faixa=50-100&faixa=50-100&faixa=toString&uf=XX&servico=1'), { ...NO_FILTERS, bands: ['from_50_to_100'] });
   assert.deepEqual(read('faixa=&uf=pe&servico='), NO_FILTERS);
   assert.deepEqual(read(''), NO_FILTERS);
 });
@@ -24,9 +24,34 @@ test('the UF belongs to every reading, and the band and the service only to the 
   for (const mode of ['status', 'trend']) {
     assert.deepEqual(readFilters(new URLSearchParams('faixa=50-100&uf=PE&servico=sem-ate-50'), mode), { ...NO_FILTERS, uf: 'PE' });
     assert.deepEqual(readFilters(new URLSearchParams('uf=XX'), mode), NO_FILTERS);
-    assert.equal(writeFilters({ bands: ['over_200'], uf: 'PE', noServiceNearby: true }, mode, new URLSearchParams('faixa=50-100&uf=BA&theme=dark')).toString(), 'theme=dark&uf=PE');
+    assert.equal(writeFilters({ ...NO_FILTERS, bands: ['over_200'], uf: 'PE', noServiceNearby: true }, mode, new URLSearchParams('faixa=50-100&uf=BA&theme=dark')).toString(), 'theme=dark&uf=PE');
     assert.equal(writeFilters(NO_FILTERS, mode, new URLSearchParams('uf=BA')).toString(), '');
   }
+});
+
+const CLASSES = {
+  status: { 'menos-25': 'below_25', '25-50': 'from_25_to_50', '50-meta': 'from_50_to_reference', 'atingiu-meta': 'reached' },
+  trend: { melhorando: 'improving', piorando: 'worsening', estavel: 'stable', 'sem-direcao-clara': 'no_clear_direction' },
+};
+
+test('each class of the Situação and of the Tendência has its name in the address, repeated and in the order of the legend', () => {
+  for (const [mode, names] of Object.entries(CLASSES)) {
+    for (const [param, state] of Object.entries(names)) {
+      assert.deepEqual(readFilters(new URLSearchParams({ classe: param }), mode), { ...NO_FILTERS, classes: [state] });
+      assert.equal(written({ classes: [state] }, mode), `classe=${param}`);
+    }
+  }
+  assert.equal(written({ classes: ['reached', 'below_25'], uf: 'PE' }, 'status'), 'classe=menos-25&classe=atingiu-meta&uf=PE');
+  assert.deepEqual(readFilters(new URLSearchParams('classe=sem-direcao-clara&classe=piorando'), 'trend').classes, ['worsening', 'no_clear_direction']);
+});
+
+test('each class that is invalid or of another reading is ignored alone', () => {
+  const query = new URLSearchParams('classe=x&classe=menos-25&classe=menos-25&classe=piorando&classe=toString&classe=&classe=insufficient&uf=PE');
+  assert.deepEqual(readFilters(query, 'status'), { ...NO_FILTERS, classes: ['below_25'], uf: 'PE' });
+  assert.deepEqual(readFilters(query, 'trend'), { ...NO_FILTERS, classes: ['worsening'], uf: 'PE' });
+  assert.deepEqual(readFilters(query, 'treatment_flow'), { ...NO_FILTERS, uf: 'PE' });
+  assert.equal(writeFilters({ ...NO_FILTERS, classes: ['worsening', 'reached'] }, 'status', query).toString(), 'classe=atingiu-meta');
+  assert.equal(writeFilters({ ...NO_FILTERS, classes: ['reached'] }, 'treatment_flow', query).toString(), '');
 });
 
 test('the UFs of the address are the ones of the published municipalities', () => {
@@ -80,6 +105,20 @@ test('in the readings with classes the UF asks for all its municipalities, whate
     assert.deepEqual(matching({ uf: 'PE' }, { layer, mode }), ['2', '3', '4'], 'Dado insuficiente and a place without an entry included');
     assert.equal(matching({}, { layer, mode }), undefined);
   }
+});
+
+test('one or more classes add up, combine with the UF, and Dado insuficiente matches none of them', () => {
+  const entry = (origin, trend, status) => ({ origin, trend, status });
+  const layer = { municipalities: { 1: entry('municipality', 'stable', 'reached'), 2: entry('immediate_region', 'worsening', 'below_25'), 3: entry('insufficient', null, null) } };
+  const [status, trend] = ['status', 'trend'].map(mode => filters => matching(filters, { layer, mode }));
+  assert.deepEqual(status({ classes: ['below_25'] }), ['2']);
+  assert.deepEqual(status({ classes: ['below_25', 'reached'] }), ['1', '2']);
+  assert.deepEqual(status({ classes: ['below_25', 'reached'], uf: 'PE' }), ['2']);
+  assert.deepEqual(status({ classes: ['from_25_to_50'] }), []);
+  assert.deepEqual(status({ classes: Object.values(CLASSES.status) }), ['1', '2'], 'every class is not the same as no class');
+  assert.deepEqual(trend({ classes: ['worsening'] }), ['2']);
+  assert.deepEqual(trend({ classes: Object.values(CLASSES.trend) }), ['1', '2']);
+  assert.equal(matching({ classes: ['below_25'] }), undefined, 'the Deslocamento has no classes');
 });
 
 test('the count is a sentence', () => {

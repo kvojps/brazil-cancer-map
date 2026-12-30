@@ -704,7 +704,7 @@ function fitCountry(map: MapLibreMap): void {
 }
 
 /**
- * On a narrow window the filters of the Deslocamento take one more row, and its height from the map: a country nobody moved
+ * On a narrow window the filters take more rows in some readings, and their height from the map: a country nobody moved
  * is fitted again, not cut.
  * A change of width is another matter, as when the panel of a selection opens beside the map and the zoom must stay.
  */

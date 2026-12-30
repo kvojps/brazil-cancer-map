@@ -768,3 +768,59 @@ test('the List drops what does not match, in the same order, and with nothing le
     assert.equal(await page.locator('[data-filter-band]').first().evaluate(element => element === document.activeElement), true);
   } finally { await page.close(); }
 });
+
+test('one or more classes shorten the List to the published municipalities that have them, with the UF, never in the order of the class', async () => {
+  const page = await open(DESKTOP, { uf: '' });
+  const { municipalities } = await (await page.request.get(`${base}/dados/municipalities.json`)).json();
+  const { compare } = new Intl.Collator('pt-BR');
+  const expected = async (file, matches) => {
+    const layer = await (await page.request.get(`${base}/dados/map/${file}.json`)).json();
+    return municipalities.filter(({ code, uf }) => matches(layer.municipalities[code], uf))
+      .toSorted((a, b) => compare(a.uf, b.uf) || compare(a.name, b.name)).map(({ code }) => code);
+  };
+  const option = name => page.getByRole('checkbox', { name, exact: true });
+  const shows = async (codes, search) => {
+    await page.waitForFunction(total => document.querySelector('.indicator-table tbody').children.length === total, codes.length);
+    assert.deepEqual(await rowCodes(page), codes);
+    const text = codes.length ? `${codes.length.toLocaleString('pt-BR')} municípios atendem aos filtros` : 'Nenhum município atende aos filtros';
+    assert.equal(await spokenCount(page), `${text}.`);
+    assert.ok((await page.locator('#filter-result').innerText()).startsWith(text));
+    assert.equal(new URL(page.url()).search, search);
+  };
+  const choose = async (selector, value) => { await page.locator(selector).selectOption(value); };
+  try {
+    assert.deepEqual(await page.locator('.filter-option').filter({ visible: true }).allInnerTexts(), ['Menos de 25%', '25% a 50%', '50% até a meta', '100% no prazo']);
+    await option('25% a 50%').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+    const low = await expected('within_60_days/all', ({ status }) => ['below_25', 'from_25_to_50'].includes(status));
+    await shows(low, '?visualizacao=lista&classe=menos-25&classe=25-50');
+    await choose('#filter-uf', 'PE');
+    await shows(await expected('within_60_days/all', ({ status }, uf) => uf === 'PE' && ['below_25', 'from_25_to_50'].includes(status)), '?visualizacao=lista&classe=menos-25&classe=25-50&uf=PE');
+    // The class stays with another indicator of the reading, whose own name of the last class shows.
+    await choose('#map-indicator', 'mammography');
+    await shows(await expected('mammography/all', ({ status }, uf) => uf === 'PE' && ['below_25', 'from_25_to_50'].includes(status)), '?visualizacao=lista&indicador=mammography&classe=menos-25&classe=25-50&uf=PE');
+    assert.equal(await option('100% ou mais').count(), 1);
+    await choose('#cancer-type', 'breast');
+    await page.waitForURL(/tipo=breast/);
+    assert.equal(await option('Menos de 25%').isChecked(), true);
+    // An indicator with no Situação changes the reading, and the class leaves.
+    await choose('#cancer-type', 'all');
+    await choose('#map-indicator', 'mortality');
+    await shows(await expected('mortality/all', (_entry, uf) => uf === 'PE'), '?visualizacao=lista&indicador=mortality&uf=PE');
+    assert.deepEqual(await page.locator('.filter-option').filter({ visible: true }).allInnerTexts(), ['Melhorando', 'Piorando', 'Estável', 'Sem direção clara']);
+    assert.equal(await page.locator('[data-filter-class]:checked').count(), 0);
+    await choose('#filter-uf', '');
+    await option('Estável').check();
+    await shows(await expected('mortality/all', ({ trend }) => trend === 'stable'), '?visualizacao=lista&indicador=mortality&classe=estavel');
+    // No municipality of this one is stable: that is an answer too.
+    await choose('#map-indicator', 'within_60_days');
+    await choose('#map-reading', 'trend');
+    await option('Estável').check();
+    await shows([], '?visualizacao=lista&modo=tendencia&classe=estavel');
+    await page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' }).press('Enter');
+    await page.waitForFunction(total => document.querySelector('.indicator-table tbody').children.length === total, municipalities.length);
+    assert.equal(await option('Melhorando').evaluate(element => element === document.activeElement), true);
+  } finally { await page.close(); }
+});

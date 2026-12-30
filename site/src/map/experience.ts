@@ -187,7 +187,7 @@ if (container && status) {
         // Until the services come or fail, their filter would show a map that is not the asked one.
         const waiting = filters.noServiceNearby && flowPending && !services;
         matches = content && !waiting ? matchingMunicipalities(filters, content, listing.municipalities) : undefined;
-        showFilterControls({ mode, filters, count: matches?.size, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
+        showFilterControls({ mode, indicator: current.indicator, filters, count: matches?.size, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
         paint?.showMatches(matches);
         updateFilterLegend(legend, !!matches);
       };

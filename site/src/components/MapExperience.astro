@@ -114,9 +114,9 @@ const period = manifest.indicators[indicator].all;
     .home:has(:global(:is(#indicator-caveat[data-map-only], #filter-result):not([hidden]))) .data-feedback { top: 8rem; }
     .home:has(:global(#indicator-caveat[data-map-only]:not([hidden]))):has(:global(#filter-result:not([hidden]))) .data-feedback { top: 13rem; }
   }
-  /* Here the filters of the Deslocamento take two rows of the bar: with less map, the message stands beside the legend, not over it. */
+  /* Here the filters take two rows of the bar: with less map, the message stands beside the legend, not over it. */
   @media (min-width: 768px) and (max-width: 1023px) {
-    .home:has(:global(.filter-bands:not([hidden]))):has(#municipality-preview[hidden]) .data-feedback { left: auto; right: 1rem; max-width: calc(100% - 15.5rem); transform: none; }
+    .home:has(#municipality-preview[hidden]) .data-feedback { left: auto; right: 1rem; max-width: calc(100% - 15.5rem); transform: none; }
   }
   @media (min-width: 1920px) {
     .home { --panel-width: 30rem; }

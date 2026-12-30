@@ -599,3 +599,61 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
     } finally { await page.close(); }
   });
 }
+
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`the classes are in the sheet, by keyboard and with targets of 44 px, and none left offers the way out, at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, '/');
+    const names = { status: ['Menos de 25%', '25% a 50%', '50% até a meta', '100% no prazo'], trend: ['Melhorando', 'Piorando', 'Estável', 'Sem direção clara'] };
+    try {
+      await filtersReady(page);
+      const toggle = page.locator('.filters-toggle');
+      for (const [reading, empty] of [['status', 'atingiu-meta'], ['trend', 'estavel']]) {
+        await toggle.click();
+        await page.locator('#map-filters :focus').waitFor();
+        await page.locator('#map-reading').selectOption(reading);
+        const options = page.locator('.filter-option').filter({ visible: true });
+        await options.getByText(names[reading][0], { exact: true }).waitFor();
+        assert.deepEqual(await options.allInnerTexts(), names[reading]);
+        for (const option of await options.all()) assert.ok((await option.boundingBox()).height >= 44);
+        const [first, second] = [0, 1].map(index => options.nth(index).locator('input'));
+        await first.focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        assert.equal(await isFocused(second), true);
+        assert.ok((await second.boundingBox()).y + (await second.boundingBox()).height <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
+        await page.keyboard.press('Space');
+        await toggle.getByText(/^[\d.]+ municípios atendem aos filtros$/).waitFor();
+        assert.equal(new URL(page.url()).searchParams.getAll('classe').length, 2);
+        assert.ok((await box(page, '#map-filters')).height <= height / 2);
+        assert.equal(await noHorizontalScroll(page), true);
+        await page.keyboard.press('Space');
+        await first.uncheck();
+        await options.nth(reading === 'status' ? 3 : 2).locator('input').check();
+        assert.deepEqual(new URL(page.url()).searchParams.getAll('classe'), [empty]);
+        await page.locator('.filters-close').click();
+        const result = page.locator('#filter-result');
+        assert.match(await result.innerText(), /Nenhum município atende aos filtros/);
+        assert.equal(overlaps(await box(page, '.map-notes'), await box(page, '.view-controls')), false);
+        assert.equal(await page.locator('.legend-corner').isVisible(), false);
+        await result.getByRole('button', { name: 'Limpar filtros' }).click();
+        await page.waitForURL(url => !url.searchParams.has('classe'));
+        assert.equal(await isFocused(toggle), true);
+      }
+    } finally { await page.close(); }
+  });
+
+  test(`with a municipality selected, no result in the prostate still says so and offers the way out, at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, `${RECIFE}?tipo=prostate&classe=estavel&uf=PE`);
+    try {
+      await page.locator('.filters-toggle').getByText('Nenhum município atende aos filtros').waitFor();
+      await page.locator('#municipality-preview[data-collapsed] [data-profile-result][data-kind]').waitFor();
+      const clear = page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' });
+      await clear.waitFor();
+      assert.equal(await page.locator('#indicator-caveat').isVisible(), false, 'the panel carries the caveat');
+      for (const other of ['.view-controls', '#municipality-preview', '.filters-toggle']) assert.equal(overlaps(await box(page, '.map-notes'), await box(page, other)), false, other);
+      await clear.click();
+      await page.waitForURL(`${base}${RECIFE}?tipo=prostate`);
+      assert.match(await page.locator('#preview-heading').innerText(), /Recife/);
+    } finally { await page.close(); }
+  });
+}

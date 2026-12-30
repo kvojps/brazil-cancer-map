@@ -424,7 +424,7 @@ test('the axis anchor and saved reading are both delivered to the consultation',
 });
 
 const DISPLACEMENT = { indicator: 'within_60_days', cancerType: 'all', mode: 'treatment_flow' };
-const FAR_IN_PE = { bands: ['over_200'], uf: 'PE', noServiceNearby: false };
+const FAR_IN_PE = { ...NO_FILTERS, bands: ['over_200'], uf: 'PE' };
 
 test('each change of the filters is an entry that Back and Forward bring back, and repeating it adds none', () => {
   const { history, address, navigations } = setup(memoryHistory(`${HOME}?modo=fluxo&theme=dark`));
@@ -434,7 +434,7 @@ test('each change of the filters is an entry that Back and Forward bring back, a
   assert.equal(history.length, 2);
   assert.deepEqual(address.filters, FAR_IN_PE);
   history.back();
-  assert.deepEqual(address.filters, { bands: [], uf: '', noServiceNearby: false });
+  assert.deepEqual(address.filters, NO_FILTERS);
   assert.deepEqual(navigations.at(-1).mapState, DISPLACEMENT);
   history.forward();
   assert.deepEqual(address.filters, FAR_IN_PE);
@@ -479,10 +479,44 @@ test('the UF follows the visitor through indicators, cancer types, readings and 
   assert.equal(address.filters.uf, 'PE');
 });
 
+test('the class stays with the indicator, the cancer type, the view and the municipality, and Back undoes each change of it', () => {
+  const { history, address } = setup(memoryHistory(`${HOME}?uf=PE`));
+  address.setFilters({ ...NO_FILTERS, classes: ['from_25_to_50', 'below_25'], uf: 'PE' });
+  assert.equal(history.url, `${HOME}?classe=menos-25&classe=25-50&uf=PE`);
+  address.setMapState({ indicator: 'mammography', cancerType: 'all', mode: 'status' });
+  address.setMapState({ indicator: 'mammography', cancerType: 'breast', mode: 'status' });
+  address.chooseView('list');
+  address.selectMunicipality('/municipio/261160-recife/', { left: 0, top: 0 });
+  address.closeMunicipality();
+  assert.deepEqual(address.filters, { ...NO_FILTERS, classes: ['below_25', 'from_25_to_50'], uf: 'PE' });
+  for (let i = 0; i < 6; i++) history.back();
+  assert.deepEqual(address.filters, { ...NO_FILTERS, uf: 'PE' });
+});
+
+test('the class leaves with its reading, also when the indicator or the cancer type changes the reading, and the UF stays', () => {
+  const start = `${HOME}?classe=menos-25&uf=PE`;
+  for (const [state, search] of [
+    [{ indicator: 'within_60_days', cancerType: 'all', mode: 'trend' }, '?modo=tendencia&uf=PE'],
+    [{ indicator: 'mortality', cancerType: 'all', mode: 'trend' }, '?indicador=mortality&uf=PE'],
+    [{ indicator: 'within_60_days', cancerType: 'prostate', mode: 'trend' }, '?tipo=prostate&uf=PE'],
+    [DISPLACEMENT, '?modo=fluxo&uf=PE'],
+  ]) {
+    const { history, address } = setup(memoryHistory(start));
+    address.setMapState(state);
+    assert.equal(new URL(history.url).search, search);
+    history.back();
+    assert.deepEqual(address.filters, { ...NO_FILTERS, classes: ['below_25'], uf: 'PE' });
+  }
+  const { history } = setup(memoryHistory(start));
+  history.setHash('#tipo-prostate');
+  assert.equal(new URL(history.url).search, '?tipo=prostate&uf=PE');
+});
+
 test('an address with invalid filters, or filters of another reading, is corrected in place', () => {
   const corrected = query => setup(memoryHistory(HOME + query)).history;
   assert.equal(corrected('?modo=fluxo&faixa=x&faixa=50-100&uf=ZZ&servico=nao').url, `${HOME}?modo=fluxo&faixa=50-100`);
   assert.equal(corrected('?faixa=50-100&uf=PE&servico=sem-ate-50').url, `${HOME}?uf=PE`);
+  assert.equal(corrected('?classe=menos-25&classe=piorando&classe=x').url, `${HOME}?classe=menos-25`);
   assert.equal(corrected('?modo=tendencia&uf=pe').url, `${HOME}?modo=tendencia`);
   assert.equal(corrected('?modo=fluxo&faixa=x').length, 1);
 });
