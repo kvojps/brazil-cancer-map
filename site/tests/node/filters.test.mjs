@@ -168,10 +168,10 @@ test('the class, the UF and only the own data combine, in the address and in wha
   }
 });
 
-test('the ones that show the data of the region are counted among the matches, without the ones with no result', () => {
+test('the ones that show the data of the region are counted among the matches, the ones with no class to show included', () => {
   const { layer } = classed();
   for (const mode of ['status', 'trend']) {
-    assert.equal(regionalMatches(new Set(['1', '2', '3', '4', '6']), { layer, mode }), 1);
+    assert.equal(regionalMatches(new Set(['1', '2', '3', '4', '6']), { layer, mode }), 2);
     assert.equal(regionalMatches(new Set(['1', '5']), { layer, mode }), 0);
   }
   assert.equal(regionalMatches(new Set(['2', '3']), { displacement: documents }), 0, 'the Deslocamento does not say it');
