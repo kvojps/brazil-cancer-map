@@ -1,6 +1,6 @@
 # Guia do pesquisador
 
-Para analisar os dados, baixe os CSV ou Parquet da [Versão de dados](https://github.com/kvojps/brazil-cancer-map/releases) que pretende citar. Cada tabela preserva uma parte do Contrato de dados. A coluna `file` identifica o JSON, `path` indica onde inserir o registro e `value` guarda o valor codificado em JSON. Os metadados de Fonte e período aparecem na primeira linha de cada combinação. Nas versões posteriores a `data-2026-12-28`, a coluna `uf` traz a UF em toda linha de um município ou de uma Região imediata, e fica vazia nas demais. Consulte as [fórmulas, ressalvas e orientações de citação](https://brazil-cancer-map.kvojps.workers.dev/metodologia/).
+Para analisar os dados, baixe os CSV ou Parquet da [Versão de dados](https://github.com/kvojps/brazil-cancer-map/releases) que pretende citar. Cada tabela preserva uma parte do Contrato de dados. A coluna `file` identifica o JSON, `path` indica onde inserir o registro e `value` guarda o valor codificado em JSON. Os metadados de Fonte e período aparecem na primeira linha de cada combinação. A partir de `data-2026-12-29`, a coluna `uf` traz a UF em toda linha de um município ou de uma Região imediata, e fica vazia nas demais. Consulte as [fórmulas, ressalvas e orientações de citação](https://brazil-cancer-map.kvojps.workers.dev/metodologia/).
 
 ```mermaid
 flowchart TD
@@ -18,12 +18,12 @@ flowchart TD
 
 ## Nível 1 — Restaurar os JSON
 
-Use um clone do repositório, GitHub CLI (`gh`), Python 3.14+ e `uv`. Na raiz, baixando a Release `data-2026-12-28` como exemplo:
+Use um clone do repositório, GitHub CLI (`gh`), Python 3.14+ e `uv`. Na raiz, baixando a Release `data-2026-12-29` como exemplo:
 
 ```bash
 uv sync --locked
 WORK=$(mktemp -d)
-gh release download data-2026-12-28 --repo kvojps/brazil-cancer-map --dir "$WORK/assets"
+gh release download data-2026-12-29 --repo kvojps/brazil-cancer-map --dir "$WORK/assets"
 uv run --locked python -m pipeline restore-release --assets "$WORK/assets" --output "$WORK/reference"
 ```
 
@@ -55,7 +55,7 @@ sys.exit(bool(differences))
 COMPARE
 ```
 
-A [prova da Versão de dados](data/traceable-version-2026-12-28.md) conferiu os 54 arquivos de `data-2026-12-28` nos dois formatos e registra os checksums. Para as versões anteriores, veja as provas de [`data-2026-12-25`](data/traceable-version-2026-12-25.md) e de [`data-2026-11-06`](data/traceable-version.md).
+A [prova da Versão de dados](data/traceable-version-2026-12-29.md) conferiu os 55 arquivos de `data-2026-12-29` nos dois formatos e registra os checksums. Para as versões anteriores, veja as provas de [`data-2026-12-28`](data/traceable-version-2026-12-28.md), de [`data-2026-12-25`](data/traceable-version-2026-12-25.md) e de [`data-2026-11-06`](data/traceable-version.md).
 
 ## Nível 2 — Recalcular com o estado
 
@@ -67,11 +67,12 @@ Consulte `pipeline_version` no `manifest.json` restaurado para localizar o commi
 | `data-2026-11-06` | Traz nove assets de estado e identifica `0.1.0+a98b5fd`. Para recalcular `mesh`, forneça a lista IBGE da época em `data/raw/mesh/ibge_municipalities.json`. Para `painel`, forneça as 26 páginas TabNet usadas na publicação em `data/raw/painel/tabnet/` (todos os casos e quimio e radio para cada um dos 13 anos). Os assets públicos não incluem esses insumos. O HPV exige todos os anos até o ano corrente nesse commit. O estado vai até 2026, portanto é insuficiente para esse cálculo a partir de 2027. |
 | `data-2026-12-25` | Traz nove assets de estado e identifica `0.1.0+e8005ef`. O estado inclui a lista do IBGE e as páginas TabNet, então as dez `source`s são recalculadas só com os assets. |
 | `data-2026-12-28` | Traz nove assets de estado e identifica `0.1.0+140d07d`. O estado inclui também as contagens do Fluxo de tratamento, e as dez `source`s são recalculadas só com os assets. |
+| `data-2026-12-29` | Traz nove assets de estado e identifica `0.1.0+884d5cf`. O estado inclui também os centros do Deslocamento e o serviço habilitado mais próximo, e as dez `source`s são recalculadas só com os assets. |
 
-Para uma Release com estado, use os pré-requisitos do nível 1, um clone separado e o commit gerador. O destino `data/clean` precisa estar ausente. O exemplo usa o commit gerador de `data-2026-12-28`. Para incluir `cnes`, use Node 24 e instale o mapshaper com `npm ci --prefix pipeline`. O recálculo de `painel` dispensa os dois, porque os centros do Deslocamento já vêm no estado; só o `clean` dele usa o mapshaper. Reutilize `$WORK/assets` e `$WORK/reference` do nível 1 ou baixe os assets e restaure novamente a referência antes de prosseguir.
+Para uma Release com estado, use os pré-requisitos do nível 1, um clone separado e o commit gerador. O destino `data/clean` precisa estar ausente. O exemplo usa o commit gerador de `data-2026-12-29`. Para incluir `cnes`, use Node 24 e instale o mapshaper com `npm ci --prefix pipeline`. O recálculo de `painel` dispensa os dois, porque os centros do Deslocamento já vêm no estado; só o `clean` dele usa o mapshaper. Reutilize `$WORK/assets` e `$WORK/reference` do nível 1 ou baixe os assets e restaure novamente a referência antes de prosseguir.
 
 ```bash
-git switch --detach 140d07d2515cd98f07d92125185c75faf52d8456
+git switch --detach 884d5cff3994841327288fffca953854081777fa
 uv sync --locked
 npm ci --prefix pipeline
 uv run --locked python -m pipeline restore-release --assets "$WORK/assets" --output site/public/dados
@@ -88,7 +89,7 @@ for source in mesh popsvs painel cnes siscan siscan_cytopathology sim hpv inca v
 done
 ```
 
-Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prova da Versão de dados](data/traceable-version-2026-12-28.md) registra a igualdade dos 54 arquivos após o recálculo de `data-2026-12-28` só com os assets. Em `data-2026-11-06`, a [igualdade](data/traceable-version.md) exigiu os insumos externos, e a falha temporal do HPV foi observada com [relógio simulado](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md).
+Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prova da Versão de dados](data/traceable-version-2026-12-29.md) registra a igualdade dos 55 arquivos após o recálculo de `data-2026-12-29` só com os assets. Em `data-2026-11-06`, a [igualdade](data/traceable-version.md) exigiu os insumos externos, e a falha temporal do HPV foi observada com [relógio simulado](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md).
 
 ### Recálculo com o código atual
 
@@ -173,7 +174,7 @@ As Versões de dados posteriores a `data-2026-12-25` trazem os municípios onde 
 | `["municipalities", "<código>"]` | Município sem dado próprio: `origin` é `"immediate_region"`, com o código da região em `immediate_region`, ou `"insufficient"`. |
 | `["immediate_regions", "<código>", "destinations"]` | Destinos da Região imediata, com `distance_km` a partir do centro da região. `on_national_map` indica os que têm 10% ou mais dos casos da região. A linha com final `"others"` traz os demais. |
 
-As versões posteriores a `data-2026-12-28` trazem o Deslocamento de cada município com dado próprio e de cada região, em linhas com final `"typical_distance_km"` (distância típica, a mediana dos casos em linha reta) e `"distance_band"`:
+As versões a partir de `data-2026-12-29` trazem o Deslocamento de cada município com dado próprio e de cada região, em linhas com final `"typical_distance_km"` (distância típica, a mediana dos casos em linha reta) e `"distance_band"`:
 
 | `distance_band` | Distância típica |
 |---|---|
@@ -281,7 +282,7 @@ FLOW
 
 ## Serviço mais próximo
 
-As versões posteriores a `data-2026-12-28` trazem `nearest_services.csv` e `nearest_services.parquet`, do CNES. Não dependem do Tipo de câncer.
+As versões a partir de `data-2026-12-29` trazem `nearest_services.csv` e `nearest_services.parquet`, do CNES. Não dependem do Tipo de câncer.
 
 | `path` | `value` |
 |---|---|
@@ -292,7 +293,7 @@ O valor é sempre do próprio município, mesmo quando a distância típica é d
 
 ## Repetir os filtros do Deslocamento
 
-Com as tabelas de uma versão posterior a `data-2026-12-28`, dá para filtrar por faixa de distância, UF e falta de serviço a até 50 km sem restaurar os JSON nem rodar o pipeline. Como no mapa do site, o município sem dado próprio usa a distância típica da sua Região imediata, e o serviço mais próximo é sempre o do próprio município. O exemplo lista os municípios de Pernambuco com distância típica acima de 100 km e sem serviço habilitado a até 50 km:
+Com as tabelas de `data-2026-12-29` ou de uma versão mais nova, dá para filtrar por faixa de distância, UF e falta de serviço a até 50 km sem restaurar os JSON nem rodar o pipeline. Como no mapa do site, o município sem dado próprio usa a distância típica da sua Região imediata, e o serviço mais próximo é sempre o do próprio município. O exemplo lista os municípios de Pernambuco com distância típica acima de 100 km e sem serviço habilitado a até 50 km:
 
 ```bash
 uv run --locked python - "$WORK/assets" all PE from_100_to_200,over_200 <<'FILTER'
