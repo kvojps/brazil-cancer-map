@@ -12,7 +12,7 @@ const DECISION = {
   light: {
     improving: '#0f6e6b', worsening: '#d68f10', stable: '#9aa0a9', no_clear_direction: '#d9dde2', insufficient: '#f3f2ec',
     below_25: '#f7de72', from_25_to_50: '#e09bb5', from_50_to_reference: '#1f6fb5', reached: '#2a0d4f',
-    distances: ['#f9cdb4', '#f79f6c', '#bd5700', '#5f2901'], dimmed: '#e4ecf4', trendDimmed: '#b2c0d2', service: '#0b4f8a',
+    distances: ['#f9cdb4', '#f79f6c', '#bd5700', '#5f2901'], dimmed: '#d7dff4', trendDimmed: '#b2c0d2', service: '#0b4f8a',
     dots: '#8a9099', hatch: ['rgba(0, 0, 0, .6)', 'rgba(255, 255, 255, .4)'], background: '#f6f7f9', outline: '#fff',
     page: '#f5f5f5', surface: '#fff', soft: '#efefef', border: '#d4d4d4', text: '#171717', muted: '#525252',
     link: '#1a56b0', focus: '#1a56b0', noticeBg: '#171717', noticeText: '#fafafa', selection: '#000',
@@ -112,6 +112,8 @@ test('a tone of the filters that could pass for a band or a class of its reading
   // The band over 200 km under a white veil of 75% reads as the one up to 50 km.
   assert.ok(checkMapTones({ ...themes.light, '--dimmed': '#d7cac0' }).some(failure => failure.includes('--dimmed × --distance-up-to-50')));
   assert.ok(checkMapTones({ ...themes.light, '--dimmed': '#f0dc90' }).some(failure => failure.includes('--dimmed × --status-below-25')));
+  // The first tone of the Situação, apart from every class but not from the ground of the dots.
+  assert.ok(checkMapTones({ ...themes.light, '--dimmed': '#e4ecf4' }).some(failure => failure.includes('--dimmed × --insufficient')));
   for (const theme of ['light', 'dark']) {
     const tokens = { ...themes[theme], '--trend-dimmed': themes[theme]['--dimmed'] };
     assert.ok(checkMapTones(tokens).some(failure => failure.includes('--trend-dimmed × --trend-no-clear-direction')), 'the tone of the other readings does not serve the Tendência');

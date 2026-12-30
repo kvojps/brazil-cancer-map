@@ -157,14 +157,14 @@ function checkMark(tokens, mark, minimum) {
 
 /**
  * Every tone that falls short of the decision: classes shown together, the yellow against
- * the amber, each band against both, the tones of the filters against the classes and bands of their readings, the hatch over each class,
+ * the amber, each band against both, the tones of the filters against the classes, the bands and the insufficient data of their readings, the hatch over each class,
  * the arrows and the services over each band and these two against each other. Empty when all pass.
  */
 export function checkMapTones(tokens) {
   const failures = [...checkHatch(tokens), ...checkMark(tokens, ARROW_TOKENS, ARROW_CONTRAST), ...checkMark(tokens, SERVICE_TOKENS, SERVICE_CONTRAST)];
   const groups = [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS, [SERVICE_TOKENS[0], ARROW_TOKENS[0]], [...DISTANCE_TOKENS, TEXTURED_TOKEN],
     ...DISTANCE_TOKENS.map(token => [token, '--status-below-25']), ...DISTANCE_TOKENS.map(token => [token, '--trend-worsening']),
-    ...[...DISTANCE_TOKENS, ...classesOf(STATUS_TOKENS)].map(token => [DIMMED_TOKEN, token]),
+    ...[...DISTANCE_TOKENS, ...STATUS_TOKENS].map(token => [DIMMED_TOKEN, token]),
     ...[...TREND_TOKENS, GROUND_TOKEN].map(token => [TREND_DIMMED_TOKEN, token])];
   for (const group of groups) {
     group.forEach((first, index) => {

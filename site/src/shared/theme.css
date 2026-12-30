@@ -32,7 +32,7 @@
   --status-below-25: #f7de72; --status-from-25-to-50: #e09bb5;
   --status-from-50-to-reference: #1f6fb5; --status-reached: #2a0d4f;
   --distance-up-to-50: #f9cdb4; --distance-from-50-to-100: #f79f6c;
-  --distance-from-100-to-200: #bd5700; --distance-over-200: #5f2901; --dimmed: #e4ecf4; --trend-dimmed: #b2c0d2;
+  --distance-from-100-to-200: #bd5700; --distance-over-200: #5f2901; --dimmed: #d7dff4; --trend-dimmed: #b2c0d2;
   --service: #0b4f8a; --service-edge: #fff;
 }
 @media (prefers-color-scheme: dark) {

@@ -565,7 +565,7 @@ test('the bands paint the map in both themes, and the arrows are only those of a
 
 test('the filters dim the map and shorten the List to the same count, without loading anything again', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  const DIMMED = [0xe4, 0xec, 0xf4];
+  const DIMMED = [0xd7, 0xdf, 0xf4];
   const LONGEST = [0x5f, 0x29, 0x01];
   const SHORTEST = [0xf9, 0xcd, 0xb4];
   try {
@@ -617,7 +617,7 @@ test('the filters dim the map and shorten the List to the same count, without lo
   } finally { await page.close(); }
 });
 
-for (const [colorScheme, STATUS_DIMMED, TREND_DIMMED] of [['light', [0xe4, 0xec, 0xf4], [0xb2, 0xc0, 0xd2]], ['dark', [0x35, 0x41, 0x4d], [0x4c, 0x5a, 0x6b]]]) {
+for (const [colorScheme, STATUS_DIMMED, TREND_DIMMED] of [['light', [0xd7, 0xdf, 0xf4], [0xb2, 0xc0, 0xd2]], ['dark', [0x35, 0x41, 0x4d], [0x4c, 0x5a, 0x6b]]]) {
   test(`the UF leaves one neutral tone in the other municipalities, without dots or hatching, in Como está hoje and in Tendência: ${colorScheme}`, async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     // The two textures in colors nothing else has, to tell them from the borders of the municipalities.
@@ -672,7 +672,7 @@ for (const [colorScheme, STATUS_DIMMED, TREND_DIMMED] of [['light', [0xe4, 0xec,
 
 test('the chosen classes keep their color on the map, the others take the neutral tone, and none left says so', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  const STATUS = { below: [0xf7, 0xde, 0x72], middle: [0xe0, 0x9b, 0xb5], high: [0x1f, 0x6f, 0xb5], dimmed: [0xe4, 0xec, 0xf4] };
+  const STATUS = { below: [0xf7, 0xde, 0x72], middle: [0xe0, 0x9b, 0xb5], high: [0x1f, 0x6f, 0xb5], dimmed: [0xd7, 0xdf, 0xf4] };
   const TREND = { improving: [0x0f, 0x6e, 0x6b], worsening: [0xd6, 0x8f, 0x10], unclear: [0xd9, 0xdd, 0xe2], dimmed: [0xb2, 0xc0, 0xd2] };
   const shown = color => painted(page, color, count => count > 1000);
   // The borders over the neutral tone come close to the lightest class, so its absence takes a narrower match.
@@ -719,7 +719,7 @@ test('only the own data dims every municipality of a Território, and leaves the
     await waitForData(page);
     await page.locator('.map-status').waitFor({ state: 'hidden' });
     assert.match(await page.locator('#filter-result').innerText(), /^1\.225 municípios atendem aos filtros\s+Limpar filtros$/, 'none shows the data of the region');
-    assert.ok(await painted(page, [0xe4, 0xec, 0xf4], count => count > 50000));
+    assert.ok(await painted(page, [0xd7, 0xdf, 0xf4], count => count > 50000));
     await page.waitForTimeout(1000);
     const image = (await page.screenshot()).toString('base64');
     const points = [];
@@ -738,7 +738,7 @@ test('only the own data dims every municipality of a Território, and leaves the
     const classes = ['247,222,114', '224,155,181', '31,111,181', '42,13,79'];
     const seen = { regional: 0, own: 0 };
     for (const [index, [x, y]] of points.entries()) {
-      const dimmed = colors[index] === '228,236,244';
+      const dimmed = colors[index] === '215,223,244';
       if (!dimmed && !classes.includes(colors[index])) continue;
       await page.mouse.move(x - 2, y);
       await page.mouse.move(x, y);
@@ -838,7 +838,7 @@ test('a municipality is dimmed on its own inside the territory it shares', async
     }, [image, points]);
     const seen = new Map();
     for (const [index, [x, y]] of points.entries()) {
-      const dimmed = colors[index] === '228,236,244';
+      const dimmed = colors[index] === '215,223,244';
       if (!dimmed && !['249,205,180', '247,159,108', '189,87,0', '95,41,1'].includes(colors[index])) continue;
       await page.mouse.move(x - 2, y);
       await page.mouse.move(x, y);

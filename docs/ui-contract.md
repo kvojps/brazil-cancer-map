@@ -63,7 +63,7 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Deslocamento: 50 a 100 km | `#f79f6c` | `#8b4b24` |
 | Deslocamento: 100 a 200 km | `#bd5700` | `#db804a` |
 | Deslocamento: Mais de 200 km | `#5f2901` | `#ffd8c3` |
-| Situação e Deslocamento: Não atende aos filtros | `#e4ecf4` | `#35414d` |
+| Situação e Deslocamento: Não atende aos filtros | `#d7dff4` | `#35414d` |
 | Tendência: Não atende aos filtros | `#b2c0d2` | `#4c5a6b` |
 | Setas e anéis do Fluxo de tratamento | `#374151` | `#dfe3e8` |
 | Contorno das setas e dos anéis | `#fff` | `#12171d` |
@@ -97,9 +97,10 @@ ressalva da Faixa C vem em texto.
 O município que não atende aos filtros troca a cor da classe ou da faixa por um
 só tom neutro e azulado, sem os pontos de Dado insuficiente nem a hachura da
 Faixa C, e mantém as divisas. O tom fica a pelo menos 8 de todas as classes ou
-faixas da Leitura, nos dois temas e com simulação de daltonismo. A Tendência tem
-um tom próprio, entre “estável” e “sem direção clara”, porque o das outras
-Leituras quase coincide com “sem direção clara”. Ele também fica a pelo menos 8
+faixas da Leitura e a pelo menos 6 de Dado insuficiente, que tem pontos, nos dois
+temas e com simulação de daltonismo. A Tendência tem um tom próprio, entre
+“estável” e “sem direção clara”, porque o das outras Leituras quase coincide com
+“sem direção clara”. Ele também fica a pelo menos 8
 do fundo do mapa, para a forma do país continuar reconhecível. Um véu transparente não serve: sob
 ele, uma faixa escura passa por outra mais clara (de “100 a 200 km” para “Até
 50 km”, distância de 1 a 3). O ponto de serviço desse município fica com 35%
