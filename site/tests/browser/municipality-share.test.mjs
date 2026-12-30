@@ -94,15 +94,16 @@ test('a shared link carries the filters of the Deslocamento and opens them', asy
   assert.equal(await page.locator('#filter-uf').inputValue(), 'BA');
 });
 
-test('a shared link carries the UF in a reading with classes and opens it', async t => {
-  const page = await openConsultation(t, phone, { share: 'success', clipboard: 'success' }, `${recife}?modo=tendencia&faixa=50-100&uf=BA`);
+test('a shared link carries the UF and only the own data in a reading with classes and opens them', async t => {
+  const page = await openConsultation(t, phone, { share: 'success', clipboard: 'success' }, `${recife}?modo=tendencia&faixa=50-100&uf=BA&dado=municipio`);
   await shareButton(page).click();
   await page.waitForFunction(() => window.shareCalls.length === 1);
   const shared = await page.evaluate(() => window.shareCalls[0].url);
-  assert.equal(shared, `${base}${recife}?modo=tendencia&uf=BA`);
+  assert.equal(shared, `${base}${recife}?modo=tendencia&uf=BA&dado=municipio`);
   await page.goto(shared);
-  await page.locator('#filter-status', { hasText: '417 municípios atendem aos filtros.' }).waitFor({ state: 'attached' });
+  await page.locator('#filter-status', { hasText: '66 municípios atendem aos filtros.' }).waitFor({ state: 'attached' });
   assert.equal(await page.locator('#filter-uf').inputValue(), 'BA');
+  assert.equal(await page.locator('#filter-own-data').isChecked(), true);
 });
 
 test('without native sharing, mobile details copy the normalized selection after changing cancer type', async t => {

@@ -56,12 +56,12 @@ for (const colorScheme of ['light', 'dark']) {
     });
   }
   for (const [reading, viewport] of [['hoje', { width: 390, height: 844 }], ['tendencia', { width: 1280, height: 800 }]]) {
-    test(`no serious accessibility violations with a UF filter: ${reading}, ${colorScheme}, ${viewport.width} px`, async () => {
+    test(`no serious accessibility violations with the UF and only the own data: ${reading}, ${colorScheme}, ${viewport.width} px`, async () => {
       const context = await browser.newContext({ colorScheme, viewport });
       const page = await context.newPage();
       try {
-        await page.goto(`${base}/?modo=${reading}&uf=PE`);
-        await page.locator('[data-filter-matches]', { hasText: '185 municípios' }).filter({ visible: true }).waitFor();
+        await page.goto(`${base}/?modo=${reading}&uf=PE&dado=municipio`);
+        await page.locator('[data-filter-matches]', { hasText: '57 municípios' }).filter({ visible: true }).waitFor();
         if (viewport.width < 768) await page.locator('.filters-toggle').click();
         const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
         assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);

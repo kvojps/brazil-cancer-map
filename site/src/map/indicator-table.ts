@@ -2,7 +2,7 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { DISPLACEMENT_QUESTION, figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { UFS, type ReadingContent } from "./filters.ts";
+import { regionalText, UFS, type ReadingContent } from "./filters.ts";
 import { cnesPeriodText, presentDisplacement, type DisplacementDocuments, type NearestServicePresentation } from "./nearest-service.ts";
 import { awayText, DISTANCE_LABELS, distanceSwatch, flowYears, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
@@ -96,8 +96,11 @@ const DISPLACEMENT_COLUMNS = ["name", "uf", "origin", "distance-band", "value", 
  * the quality of the records, the ones of the 60 dias, and the rows do not wait for it. */
 export type ListContent = Exclude<ReadingContent, { displacement: unknown }> | { displacement: DisplacementDocuments; layer: IndicatorLayer | undefined };
 
-/** The filters of the map as the List shows them: the UF chosen and the municipalities that match them all, every one when undefined. */
-export interface ListFilters { uf: string; matches: Set<string> | undefined }
+/**
+ * The filters of the map as the List shows them: the UF chosen, the municipalities that match them all, every one when undefined,
+ * and how many of those show the data of the region.
+ */
+export interface ListFilters { uf: string; matches: Set<string> | undefined; regional: number }
 
 /** Where the visitor was reading in the List. */
 export interface ListContext { open: string[]; top: number }
@@ -128,6 +131,7 @@ export function mountIndicatorTable(
   const body = root.querySelector("tbody")!;
   const filter = root.querySelector<HTMLSelectElement>("select")!;
   const count = root.querySelector<HTMLElement>(".table-count")!;
+  const regionalCount = root.querySelector<HTMLElement>(".table-regional")!;
   const headers = [...root.querySelectorAll<HTMLElement>("thead th")];
 
   const collator = new Intl.Collator("pt-BR");
@@ -245,6 +249,8 @@ export function mountIndicatorTable(
     root.querySelector<HTMLElement>('.scroll')!.hidden = !content;
     root.querySelector<HTMLElement>('.list-notes')!.hidden = !content;
     filter.disabled = !content;
+    regionalCount.textContent = filters.regional ? regionalText(filters.regional) : '';
+    regionalCount.hidden = !filters.regional;
     if (!content) {
       body.replaceChildren();
       count.textContent = 'Sem resultados carregados para a seleção atual.';

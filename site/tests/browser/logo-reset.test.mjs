@@ -228,19 +228,21 @@ test('the logo clears the filters of the Deslocamento, and Back brings them agai
   } finally { await page.close(); }
 });
 
-test('the logo clears the UF of a reading with classes, and Back brings it again', async () => {
+test('the logo clears the UF and only the own data of a reading with classes, and Back brings it again', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
-    await page.goto(base + '/?modo=tendencia&uf=PE');
-    const result = page.locator('#filter-result', { hasText: '185 municípios atendem' });
+    await page.goto(base + '/?modo=tendencia&uf=PE&dado=municipio');
+    const result = page.locator('#filter-result', { hasText: '57 municípios atendem' });
     await result.waitFor();
     await page.locator('.identity').click();
     await page.waitForURL(base + '/');
     await page.locator('#filter-result').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#filter-uf').inputValue(), '');
+    assert.equal(await page.locator('#filter-own-data').isChecked(), false);
     await page.goBack();
-    await page.waitForURL(base + '/?modo=tendencia&uf=PE');
+    await page.waitForURL(base + '/?modo=tendencia&uf=PE&dado=municipio');
     await result.waitFor();
+    assert.equal(await page.locator('#filter-own-data').isChecked(), true);
     assert.equal(await page.locator('#filter-uf').inputValue(), 'PE');
   } finally { await page.close(); }
 });

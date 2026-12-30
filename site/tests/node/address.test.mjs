@@ -424,7 +424,7 @@ test('the axis anchor and saved reading are both delivered to the consultation',
 });
 
 const DISPLACEMENT = { indicator: 'within_60_days', cancerType: 'all', mode: 'treatment_flow' };
-const FAR_IN_PE = { bands: ['over_200'], uf: 'PE', noServiceNearby: false };
+const FAR_IN_PE = { ...NO_FILTERS, bands: ['over_200'], uf: 'PE', noServiceNearby: false };
 
 test('each change of the filters is an entry that Back and Forward bring back, and repeating it adds none', () => {
   const { history, address, navigations } = setup(memoryHistory(`${HOME}?modo=fluxo&theme=dark`));
@@ -434,7 +434,7 @@ test('each change of the filters is an entry that Back and Forward bring back, a
   assert.equal(history.length, 2);
   assert.deepEqual(address.filters, FAR_IN_PE);
   history.back();
-  assert.deepEqual(address.filters, { bands: [], uf: '', noServiceNearby: false });
+  assert.deepEqual(address.filters, NO_FILTERS);
   assert.deepEqual(navigations.at(-1).mapState, DISPLACEMENT);
   history.forward();
   assert.deepEqual(address.filters, FAR_IN_PE);
@@ -479,10 +479,40 @@ test('the UF follows the visitor through indicators, cancer types, readings and 
   assert.equal(address.filters.uf, 'PE');
 });
 
+test('only the own data stays with the indicator, the cancer type and between Situação and Tendência, and leaves on entering the Deslocamento', () => {
+  const { history, address } = setup(memoryHistory(HOME));
+  address.setFilters({ ...NO_FILTERS, uf: 'PE', ownDataOnly: true });
+  assert.equal(history.url, `${HOME}?uf=PE&dado=municipio`);
+  for (const [state, search] of [
+    [{ indicator: 'mammography', cancerType: 'all', mode: 'status' }, '?indicador=mammography&uf=PE&dado=municipio'],
+    [{ indicator: 'mammography', cancerType: 'breast', mode: 'trend' }, '?indicador=mammography&tipo=breast&modo=tendencia&uf=PE&dado=municipio'],
+    [{ indicator: 'mortality', cancerType: 'breast', mode: 'trend' }, '?indicador=mortality&tipo=breast&uf=PE&dado=municipio'],
+    [{ ...DISPLACEMENT, mode: 'status' }, '?uf=PE&dado=municipio'],
+  ]) {
+    address.setMapState(state);
+    assert.equal(new URL(history.url).search, search);
+  }
+  address.selectMunicipality('/municipio/261160-recife/', { left: 0, top: 0 });
+  address.closeMunicipality();
+  address.chooseView('list');
+  assert.equal(address.filters.ownDataOnly, true);
+  address.setMapState(DISPLACEMENT);
+  assert.deepEqual(address.filters, { ...NO_FILTERS, uf: 'PE' });
+  address.setMapState({ ...DISPLACEMENT, mode: 'status' });
+  assert.equal(address.filters.ownDataOnly, false, 'leaving the Deslocamento does not bring it back');
+  history.back();
+  history.back();
+  assert.equal(address.filters.ownDataOnly, true);
+  address.reset(HOME);
+  assert.equal(history.url, HOME);
+});
+
 test('an address with invalid filters, or filters of another reading, is corrected in place', () => {
   const corrected = query => setup(memoryHistory(HOME + query)).history;
   assert.equal(corrected('?modo=fluxo&faixa=x&faixa=50-100&uf=ZZ&servico=nao').url, `${HOME}?modo=fluxo&faixa=50-100`);
   assert.equal(corrected('?faixa=50-100&uf=PE&servico=sem-ate-50').url, `${HOME}?uf=PE`);
   assert.equal(corrected('?modo=tendencia&uf=pe').url, `${HOME}?modo=tendencia`);
   assert.equal(corrected('?modo=fluxo&faixa=x').length, 1);
+  assert.equal(corrected('?dado=regiao&uf=PE').url, `${HOME}?uf=PE`);
+  assert.equal(corrected('?modo=fluxo&dado=municipio').url, `${HOME}?modo=fluxo`);
 });

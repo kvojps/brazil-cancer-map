@@ -46,7 +46,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
       ))}
     </select>
   </div>
-  <!-- The UF is in every reading. What carries data-filter-reading is only in that one, and comes hidden. -->
+  <!-- The UF is in every reading. What carries data-filter-reading is only in the ones it names, and comes hidden unless the default is one. -->
   <div class="municipality-filters" role="group" aria-label="Filtros de municípios">
     <div class="filter-bands" role="group" aria-labelledby="filter-bands-label" data-filter-reading="treatment_flow" hidden>
       <span id="filter-bands-label" class="filter-label">Distância típica</span>
@@ -65,6 +65,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
       <label class="filter-option"><input id="filter-service" type="checkbox" aria-describedby="filter-service-reason" />Sem serviço habilitado a até 50 km</label>
       <p id="filter-service-reason" class="note" hidden>Indisponível: os serviços habilitados não foram carregados.</p>
     </div>
+    <label class="filter-option" data-filter-reading="status trend"><input id="filter-own-data" type="checkbox" disabled />Só dado do próprio município</label>
   </div>
   <noscript>
     <p class="filters-noscript">Os filtros mudam o mapa e precisam de JavaScript. <a href="/municipios/">Consulte os municípios por UF</a>.</p>
@@ -182,7 +183,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
       .view-controls button { min-width: 3.5rem; padding-inline: .5rem; font-size: var(--text-14); }
       /* With a municipality selected, the panel carries the long caveat of the prostate. */
       :global(.home:has(#municipality-preview[data-enhanced]:not([hidden]))) #indicator-caveat[data-in-panel] { display: none; }
-      :global(.home:has(#municipality-preview[data-enhanced]:not([hidden]))) .map-notes:has(#indicator-caveat[data-in-panel]):has(#map-selection-notice[hidden]) { display: none; }
+      :global(.home:has(#municipality-preview[data-enhanced]:not([hidden]))) .map-notes:has(#indicator-caveat[data-in-panel]):has(#map-selection-notice[hidden]):not(:has(#filter-result[data-empty])) { display: none; }
       /* In the list the column enters the flow, above the rows it would otherwise cover. */
       :global(.home:has(.indicator-table:not([hidden]))) .map-controls { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; top: auto; left: auto; right: auto; padding: 3.75rem .5rem 0; pointer-events: auto; }
       :global(.home:has(.indicator-table:not([hidden]))) .view-controls { position: static; grid-area: 1 / 2; align-self: start; }

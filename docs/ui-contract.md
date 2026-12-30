@@ -155,12 +155,14 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
   a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Deslocamento para tratamento”, mostra a pergunta, o período, as quatro faixas, Dado insuficiente e o ponto “Serviço habilitado”, sem Faixa C, e a frase da linha reta fica no ⓘ, que com seleção explica também as setas. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
-- Depois dos três seletores, a mesma folha traz a UF em todas as Leituras. Em
+- Depois dos três seletores, a mesma folha traz a UF em todas as Leituras e, em
+  “Como está hoje” e “Tendência”, a caixa “Só dado do próprio município”. Em
   “Deslocamento para tratamento”, traz também as quatro faixas em caixas de
   seleção com a cor do mapa e “Sem serviço habilitado a até 50 km”, com alvos de 44 px. A folha continua com
   até 50% da altura e rola por dentro. “Limpar filtros” aparece ao lado de “Ver
   mapa”, sempre à vista, quando há filtro. O botão Filtros, que fica acima da
-  folha, mostra quantos municípios atendem; na Lista, quem mostra é a barra dela.
+  folha, mostra quantos municípios atendem e quantos mostram o dado da região; na
+  Lista, quem mostra é a barra dela, com o dado da região em uma segunda linha de 12 px.
   Com zero, a mensagem e “Limpar filtros” aparecem também sobre o mapa, no lugar da legenda, e acima da Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
@@ -182,7 +184,8 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   1023 px, o cabeçalho usa menu e os seletores têm duas linhas.
   “Panorama territorial” e o nome do Indicador ficam disponíveis a leitores de tela.
 - A linha dos filtros fica sempre à vista, em todas as Leituras, com a UF e, em
-  “Deslocamento para tratamento”, também as faixas e o serviço, em uma só linha a
+  “Como está hoje” e “Tendência”, “Só dado do próprio município”, ou, em
+  “Deslocamento para tratamento”, as faixas e o serviço, em uma só linha a
   1280 px. O país é enquadrado na área que sobra. Em janelas estreitas os filtros
   do Deslocamento ocupam mais uma linha; o país inteiro, se ninguém moveu o mapa,
   é enquadrado de novo. A quantidade de municípios que atendem e “Limpar
@@ -334,7 +337,8 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 - **Filtros:** o Mapa e a Lista mostram sempre os mesmos municípios. A Lista tira
   as linhas que não atendem. A UF dela é a mesma dos filtros, em todas as
   Leituras: no celular os dois seletores andam juntos e, a partir de 768 px, fica
-  só o da barra. A frase “N municípios atendem aos filtros” é anunciada uma vez
+  só o da barra. A frase “N municípios atendem aos filtros”, seguida de “; M mostram
+  o dado da região” quando houver algum, é anunciada uma vez
   por mudança, por uma única região de status, com a folha aberta ou fechada; a
   contagem da Lista não é anunciada. Depois de limpar, o foco vai para o primeiro
   filtro ou, com a folha fechada, para Filtros.
