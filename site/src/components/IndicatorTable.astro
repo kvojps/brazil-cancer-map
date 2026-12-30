@@ -13,7 +13,10 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
       </select>
     </label>
     <!-- Not announced here: the status of the filters says how many match. -->
-    <p class="table-count">Carregando…</p>
+    <div class="table-counts">
+      <p class="table-count">Carregando…</p>
+      <p class="table-regional" hidden></p>
+    </div>
   </div>
   <div class="list-notes">
     <p class="list-question"></p>
@@ -98,10 +101,13 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
     white-space: nowrap;
   }
   select { width: auto; min-width: 0; }
-  .table-count { flex: none; margin: 0; font-weight: 500; white-space: nowrap; }
+  .table-counts { flex: none; line-height: 1.25; }
+  .table-count { margin: 0; font-weight: 500; white-space: nowrap; }
+  .table-regional { margin: 0; font-size: var(--text-12); color: var(--muted); white-space: nowrap; }
   /* The message of a failed load is a sentence: with no rows to cover, the bar can grow. */
   .list-bar:has(select:disabled) { flex-wrap: wrap; }
-  .list-bar:has(select:disabled) .table-count { flex: 0 1 auto; white-space: normal; }
+  .list-bar:has(select:disabled) .table-counts { flex: 0 1 auto; }
+  .list-bar:has(select:disabled) .table-count { white-space: normal; }
   .list-notes {
     display: flex;
     flex-wrap: wrap;
@@ -267,6 +273,8 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
   @media (min-width: 768px) {
     /* The bar above has this same filter. */
     .list-bar label { display: none; }
+    /* And its result says how many show the data of the region. */
+    .table-regional { display: none; }
     .indicator-table { grid-template-rows: auto auto minmax(16rem, 1fr); height: 100%; overflow: auto; }
     .scroll { grid-row: 3; min-height: 0; max-height: none; overflow: auto; }
   }

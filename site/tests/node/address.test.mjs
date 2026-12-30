@@ -512,6 +512,44 @@ test('the class leaves with its reading, also when the indicator or the cancer t
   assert.equal(new URL(history.url).search, '?tipo=prostate&uf=PE');
 });
 
+test('only the own data stays with the indicator, the cancer type and between Situação and Tendência, and leaves on entering the Deslocamento', () => {
+  const { history, address } = setup(memoryHistory(HOME));
+  address.setFilters({ ...NO_FILTERS, uf: 'PE', ownDataOnly: true });
+  assert.equal(history.url, `${HOME}?uf=PE&dado=municipio`);
+  for (const [state, search] of [
+    [{ indicator: 'mammography', cancerType: 'all', mode: 'status' }, '?indicador=mammography&uf=PE&dado=municipio'],
+    [{ indicator: 'mammography', cancerType: 'breast', mode: 'trend' }, '?indicador=mammography&tipo=breast&modo=tendencia&uf=PE&dado=municipio'],
+    [{ indicator: 'mortality', cancerType: 'breast', mode: 'trend' }, '?indicador=mortality&tipo=breast&uf=PE&dado=municipio'],
+    [{ ...DISPLACEMENT, mode: 'status' }, '?uf=PE&dado=municipio'],
+  ]) {
+    address.setMapState(state);
+    assert.equal(new URL(history.url).search, search);
+  }
+  address.selectMunicipality('/municipio/261160-recife/', { left: 0, top: 0 });
+  address.closeMunicipality();
+  address.chooseView('list');
+  assert.equal(address.filters.ownDataOnly, true);
+  address.setMapState(DISPLACEMENT);
+  assert.deepEqual(address.filters, { ...NO_FILTERS, uf: 'PE' });
+  address.setMapState({ ...DISPLACEMENT, mode: 'status' });
+  assert.equal(address.filters.ownDataOnly, false, 'leaving the Deslocamento does not bring it back');
+  history.back();
+  history.back();
+  assert.equal(address.filters.ownDataOnly, true);
+  address.reset(HOME);
+  assert.equal(history.url, HOME);
+});
+
+test('between Situação and Tendência the class leaves, and the UF and only the own data stay; the logo clears the three', () => {
+  const { history, address } = setup(memoryHistory(`${HOME}?classe=menos-25&uf=PE&dado=municipio`));
+  address.setMapState({ ...DISPLACEMENT, mode: 'trend' });
+  assert.equal(history.url, `${HOME}?modo=tendencia&uf=PE&dado=municipio`);
+  history.back();
+  assert.equal(history.url, `${HOME}?classe=menos-25&uf=PE&dado=municipio`);
+  address.reset(HOME);
+  assert.deepEqual(address.filters, NO_FILTERS);
+});
+
 test('an address with invalid filters, or filters of another reading, is corrected in place', () => {
   const corrected = query => setup(memoryHistory(HOME + query)).history;
   assert.equal(corrected('?modo=fluxo&faixa=x&faixa=50-100&uf=ZZ&servico=nao').url, `${HOME}?modo=fluxo&faixa=50-100`);
@@ -519,4 +557,6 @@ test('an address with invalid filters, or filters of another reading, is correct
   assert.equal(corrected('?classe=menos-25&classe=piorando&classe=x').url, `${HOME}?classe=menos-25`);
   assert.equal(corrected('?modo=tendencia&uf=pe').url, `${HOME}?modo=tendencia`);
   assert.equal(corrected('?modo=fluxo&faixa=x').length, 1);
+  assert.equal(corrected('?dado=regiao&uf=PE').url, `${HOME}?uf=PE`);
+  assert.equal(corrected('?modo=fluxo&dado=municipio').url, `${HOME}?modo=fluxo`);
 });

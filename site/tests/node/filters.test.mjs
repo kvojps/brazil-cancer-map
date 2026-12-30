@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { matchingMunicipalities, matchText, NO_FILTERS, readFilters, UFS, writeFilters } from '../../src/map/filters.ts';
+import { matchingMunicipalities, matchText, NO_FILTERS, readFilters, regionalMatches, UFS, writeFilters } from '../../src/map/filters.ts';
 
 const read = query => readFilters(new URLSearchParams(query), 'treatment_flow');
 const written = (filters, mode = 'treatment_flow') => writeFilters({ ...NO_FILTERS, ...filters }, mode).toString();
@@ -121,8 +121,66 @@ test('one or more classes add up, combine with the UF, and Dado insuficiente mat
   assert.equal(matching({ classes: ['below_25'] }), undefined, 'the Deslocamento has no classes');
 });
 
+test('only the own data belongs to the readings with classes, and is written once, after the UF', () => {
+  for (const mode of ['status', 'trend']) {
+    assert.deepEqual(readFilters(new URLSearchParams('dado=municipio&uf=PE'), mode), { ...NO_FILTERS, uf: 'PE', ownDataOnly: true });
+    assert.equal(written({ uf: 'PE', ownDataOnly: true }, mode), 'uf=PE&dado=municipio');
+    for (const invalid of ['dado=', 'dado=regiao', 'dado=Municipio', 'dado=1']) {
+      assert.deepEqual(readFilters(new URLSearchParams(`${invalid}&uf=PE`), mode), { ...NO_FILTERS, uf: 'PE' });
+    }
+  }
+  assert.deepEqual(read('dado=municipio&uf=PE'), { ...NO_FILTERS, uf: 'PE' });
+  assert.equal(written({ uf: 'PE', ownDataOnly: true }), 'uf=PE');
+});
+
+/** Own data in 1, 5 and 7, the last without a class for the adjustment that cannot be calculated; the region's in 2 and 6, the last alike; none in 3, and no entry for 4. */
+const classed = () => {
+  const entry = (origin, trend, status = null, adjustment_note = null) => ({ origin, trend, status, adjustment_note });
+  const layer = { municipalities: {
+    1: entry('municipality', 'stable', 'reached'), 2: entry('immediate_region', 'worsening', 'below_25'), 3: entry('insufficient', null),
+    5: entry('municipality', 'worsening', 'below_25'), 6: entry('immediate_region', null, null, 'C55'), 7: entry('municipality', null, null, 'C55'),
+  } };
+  return { layer, places: [['1', 'BA'], ['2', 'PE'], ['3', 'PE'], ['4', 'PE'], ['5', 'PE'], ['6', 'PE'], ['7', 'PE']].map(([code, uf]) => ({ code, uf })) };
+};
+
+test('only the own data asks for the origin in the municipality and a result to show, and combines with the UF', () => {
+  const { layer, places } = classed();
+  for (const mode of ['status', 'trend']) {
+    const matching = filters => [...matchingMunicipalities({ ...NO_FILTERS, ...filters }, { layer, mode }, places)];
+    assert.deepEqual(matching({ ownDataOnly: true }), ['1', '5']);
+    assert.deepEqual(matching({ ownDataOnly: true, uf: 'PE' }), ['5']);
+    assert.deepEqual(matching({ ownDataOnly: true, uf: 'AC' }), []);
+  }
+  assert.equal(matching({ ownDataOnly: true }), undefined, 'the Deslocamento does not have it');
+});
+
+test('the class, the UF and only the own data combine, in the address and in what matches', () => {
+  const { layer, places } = classed();
+  for (const [mode, param, state] of [['status', 'menos-25', 'below_25'], ['trend', 'piorando', 'worsening']]) {
+    const filters = { ...NO_FILTERS, classes: [state], uf: 'PE', ownDataOnly: true };
+    const query = `classe=${param}&uf=PE&dado=municipio`;
+    assert.equal(written(filters, mode), query);
+    assert.deepEqual(readFilters(new URLSearchParams(query), mode), filters);
+    const matching = filters => [...matchingMunicipalities({ ...NO_FILTERS, ...filters }, { layer, mode }, places)];
+    assert.deepEqual(matching({ classes: [state] }), ['2', '5']);
+    assert.deepEqual(matching(filters), ['5']);
+    assert.deepEqual(matching({ ...filters, uf: 'BA' }), []);
+  }
+});
+
+test('the ones that show the data of the region are counted among the matches, without the ones with no result', () => {
+  const { layer } = classed();
+  for (const mode of ['status', 'trend']) {
+    assert.equal(regionalMatches(new Set(['1', '2', '3', '4', '6']), { layer, mode }), 1);
+    assert.equal(regionalMatches(new Set(['1', '5']), { layer, mode }), 0);
+  }
+  assert.equal(regionalMatches(new Set(['2', '3']), { displacement: documents }), 0, 'the Deslocamento does not say it');
+});
+
 test('the count is a sentence', () => {
   assert.equal(matchText(0), 'Nenhum município atende aos filtros');
   assert.equal(matchText(1), '1 município atende aos filtros');
   assert.equal(matchText(1234), '1.234 municípios atendem aos filtros');
+  assert.equal(matchText(1234, 1), '1.234 municípios atendem aos filtros; 1 mostra o dado da região');
+  assert.equal(matchText(5571, 4273), '5.571 municípios atendem aos filtros; 4.273 mostram o dado da região');
 });

@@ -712,6 +712,95 @@ test('the chosen classes keep their color on the map, the others take the neutra
   } finally { await page.close(); }
 });
 
+test('only the own data dims every municipality of a Território, and leaves the ones with a result of their own', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?theme=light&dado=municipio`);
+    await waitForData(page);
+    await page.locator('.map-status').waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#filter-result').innerText(), /^1\.225 municípios atendem aos filtros\s+Limpar filtros$/, 'none shows the data of the region');
+    assert.ok(await painted(page, [0xe4, 0xec, 0xf4], count => count > 50000));
+    await page.waitForTimeout(1000);
+    const image = (await page.screenshot()).toString('base64');
+    const points = [];
+    for (let y = 200; y < 780; y += 20) for (let x = 450; x < 1000; x += 20) points.push([x, y]);
+    const colors = await page.evaluate(async ([image, points]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      return points.map(([x, y]) => {
+        const around = context.getImageData(x - 2, y - 2, 5, 5).data;
+        const pixels = Array.from({ length: 25 }, (_, i) => around.slice(i * 4, i * 4 + 3).join());
+        // At an edge the pixel and the mouse can fall on different municipalities.
+        return new Set(pixels).size === 1 ? pixels[0] : null;
+      });
+    }, [image, points]);
+    const classes = ['247,222,114', '224,155,181', '31,111,181', '42,13,79'];
+    const seen = { regional: 0, own: 0 };
+    for (const [index, [x, y]] of points.entries()) {
+      const dimmed = colors[index] === '228,236,244';
+      if (!dimmed && !classes.includes(colors[index])) continue;
+      await page.mouse.move(x - 2, y);
+      await page.mouse.move(x, y);
+      const text = await page.locator('.map-tooltip').innerText();
+      const regional = /toda a região de/.test(text);
+      assert.equal(dimmed, regional || /Dado insuficiente/.test(text), `${colors[index]}: ${text}`);
+      seen[regional ? 'regional' : 'own'] += 1;
+    }
+    assert.ok(seen.regional > 20 && seen.own > 5, JSON.stringify(seen));
+  } finally { await page.close(); }
+});
+
+test('only the own data combines with the UF by keyboard, says how many show the data of the region and stays between Situação and Tendência', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?uf=PE`);
+    await waitForData(page);
+    const own = page.getByRole('checkbox', { name: 'Só dado do próprio município' });
+    const spoken = text => page.waitForFunction(text => document.querySelector('#filter-status').textContent === text, text);
+    const regional = '185 municípios atendem aos filtros; 128 mostram o dado da região';
+    await spoken(`${regional}.`);
+    assert.ok((await page.locator('#filter-result').innerText()).startsWith(regional), 'the same in sight');
+    const requests = [];
+    page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
+    const length = await page.evaluate(() => {
+      window.spoken = [];
+      new MutationObserver(() => window.spoken.push(document.querySelector('#filter-status').textContent)).observe(document.querySelector('#filter-status'), { childList: true });
+      return history.length;
+    });
+    await page.locator('#filter-uf').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await own.evaluate(element => element === document.activeElement), true);
+    await page.keyboard.press('Space');
+    await page.waitForURL(url => url.search === '?uf=PE&dado=municipio');
+    assert.deepEqual(await page.evaluate(() => window.spoken), ['57 municípios atendem aos filtros.'], 'said once');
+    assert.equal(await page.evaluate(() => history.length), length + 1);
+    assert.deepEqual(requests, []);
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    assert.equal(new URL(page.url()).search, '?modo=tendencia&uf=PE&dado=municipio');
+    assert.equal(await own.isChecked(), true);
+    await page.locator('#map-indicator').selectOption('mammography');
+    await spoken('184 municípios atendem aos filtros.');
+    await page.locator('#map-indicator').selectOption('within_60_days');
+    await spoken('57 municípios atendem aos filtros.');
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await spoken('185 municípios atendem aos filtros.');
+    assert.equal(new URL(page.url()).search, '?modo=fluxo&uf=PE');
+    assert.equal(await own.isVisible(), false);
+    await page.goBack();
+    await spoken('57 municípios atendem aos filtros.');
+    assert.equal(await own.isChecked(), true);
+    // A selection that shows the data of the region does not match, and stays.
+    const { municipalities } = await (await page.request.get(`${base}/dados/map/within_60_days/all.json`)).json();
+    const code = Object.keys(municipalities).find(code => code.startsWith('26') && municipalities[code].origin === 'immediate_region');
+    await page.evaluate(code => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: code })), code);
+    await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
+    assert.match(await page.locator('.panel-result').innerText(), /toda a região/);
+    assert.match(new URL(page.url()).search, /dado=municipio/);
+  } finally { await page.close(); }
+});
+
 test('a municipality is dimmed on its own inside the territory it shares', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {

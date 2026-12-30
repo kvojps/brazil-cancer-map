@@ -323,7 +323,7 @@ test('the filters take one row of the bar at 1280 px in every reading, and using
   try {
     await page.locator('#map-reading:not([disabled])').waitFor();
     const map = await box(page, '.map-frame');
-    for (const [reading, filters] of [['status', 5], ['trend', 5], ['treatment_flow', 6]]) {
+    for (const [reading, filters] of [['status', 6], ['trend', 6], ['treatment_flow', 6]]) {
       await page.locator('#map-reading').selectOption(reading);
       const shown = page.locator('.filter-option, .filter-uf').filter({ visible: true });
       await page.waitForFunction(count => [...document.querySelectorAll('.filter-option, .filter-uf')].filter(item => item.checkVisibility()).length === count, filters);

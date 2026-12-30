@@ -24,7 +24,7 @@ import {
   type MunicipalityListing,
 } from "../map/indicator-layer";
 
-import { matchingMunicipalities, type MapFilters, type ReadingContent } from './filters';
+import { matchingMunicipalities, regionalMatches, type MapFilters, type ReadingContent } from './filters';
 import { mountFilterControls } from './filter-controls';
 import { filterSummary, normalizeMapState, sameMapState, type MapState } from "../map/map-state";
 import type { IndicatorPaint } from './municipality-map';
@@ -174,6 +174,7 @@ if (container && status) {
       let drawnSelection: string | undefined;
       // The filters live in the address alone: changing them paints and lists again what is already loaded.
       let matches: Set<string> | undefined;
+      let regional = 0;
       const showFilterControls = mountFilterControls(filters => chooseFilters(filters));
       /** What the reading has to filter, once it is there. */
       const readingContent = (): ReadingContent | undefined => {
@@ -187,7 +188,8 @@ if (container && status) {
         // Until the services come or fail, their filter would show a map that is not the asked one.
         const waiting = filters.noServiceNearby && flowPending && !services;
         matches = content && !waiting ? matchingMunicipalities(filters, content, listing.municipalities) : undefined;
-        showFilterControls({ mode, indicator: current.indicator, filters, count: matches?.size, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
+        regional = matches && content ? regionalMatches(matches, content) : 0;
+        showFilterControls({ mode, indicator: current.indicator, filters, count: matches?.size, regional, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
         paint?.showMatches(matches);
         updateFilterLegend(legend, !!matches);
       };
@@ -214,7 +216,7 @@ if (container && status) {
       };
       const showList = () => {
         const content = readingContent();
-        indicatorTable?.show(content && 'displacement' in content ? { ...content, layer: mapLayer } : content, { uf: address.filters.uf, matches });
+        indicatorTable?.show(content && 'displacement' in content ? { ...content, layer: mapLayer } : content, { uf: address.filters.uf, matches, regional });
       };
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));

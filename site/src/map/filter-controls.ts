@@ -10,6 +10,8 @@ export interface FilterControlsState {
   filters: MapFilters;
   /** How many municipalities match, or undefined while that is not known or nothing filters. */
   count: number | undefined;
+  /** How many of them show the data of the region. */
+  regional: number;
   /** The document of the services did not load. */
   servicesMissing: boolean;
 }
@@ -25,12 +27,13 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
   const bands = [...group.querySelectorAll<HTMLInputElement>('[data-filter-band]')];
   const uf = find<HTMLSelectElement>('#filter-uf');
   const service = find<HTMLInputElement>('#filter-service');
+  const ownData = find<HTMLInputElement>('#filter-own-data');
   const reason = find('#filter-service-reason');
   const counts = [...form.querySelectorAll<HTMLElement>('[data-filter-matches]')];
   const result = find('#filter-result');
   const announcement = find('#filter-status');
   const clearButtons = [...form.querySelectorAll<HTMLButtonElement>('[data-clear-filters]')];
-  for (const control of [uf, ...classes]) control.disabled = false;
+  for (const control of [uf, ownData, ...classes]) control.disabled = false;
 
   let shown: MapFilters = NO_FILTERS;
   let shownMode: MapMode | undefined;
@@ -42,6 +45,7 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
       uf: uf.value,
       // Out of reach without the services, it keeps what the address asks for.
       noServiceNearby: service.disabled ? shown.noServiceNearby : service.checked,
+      ownDataOnly: ownData.checked,
     });
   });
   for (const button of clearButtons) button.addEventListener('click', () => {
@@ -50,12 +54,12 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
     [...classes, bands[0], uf, find('.filters-toggle')].find(element => element?.checkVisibility({ visibilityProperty: true }))?.focus({ preventScroll: true });
   });
 
-  return ({ mode, indicator, filters, count: matches, servicesMissing }) => {
+  return ({ mode, indicator, filters, count: matches, regional, servicesMissing }) => {
     // The ones that leave with their reading were not cleared by the visitor.
     const cleared = mode === shownMode && hasFilters(shown) && !hasFilters(filters);
     shown = filters;
     shownMode = mode;
-    for (const element of ofReading) element.hidden = element.dataset.filterReading !== mode;
+    for (const element of ofReading) element.hidden = !element.dataset.filterReading!.split(' ').includes(mode);
     const labels = statusLabels(indicator);
     for (const name of statusNames) name.textContent = labels[name.dataset.filterStatusLabel as StatusClass];
     for (const input of classes) input.checked = filters.classes.includes(input.value as FilterClass);
@@ -64,9 +68,10 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
     // Unchecked while it cannot apply, for the count never to seem to include it.
     service.disabled = servicesMissing;
     service.checked = filters.noServiceNearby && !servicesMissing;
+    ownData.checked = filters.ownDataOnly;
     reason.hidden = !servicesMissing;
     for (const button of clearButtons) button.hidden = !hasFilters(filters);
-    const text = matches === undefined ? '' : matchText(matches);
+    const text = matches === undefined ? '' : matchText(matches, regional);
     for (const element of counts) {
       element.textContent = text;
       element.hidden = !text;

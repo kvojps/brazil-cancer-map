@@ -1,4 +1,4 @@
-import { stateIn, type ClassMode, type IndicatorLayer, type MapMode, type MunicipalityListing, type StatusClass, type TrendClass } from './indicator-layer.ts';
+import { stateIn, type ClassMode, type IndicatorLayer, type MapMode, type MunicipalityListing, type Origin, type StatusClass, type TrendClass } from './indicator-layer.ts';
 import type { DisplacementDocuments } from './nearest-service.ts';
 import { distanceState, type DistanceBand } from './treatment-flow.ts';
 
@@ -7,12 +7,12 @@ export type FilterClass = StatusClass | TrendClass;
 
 /**
  * The filters of the municipalities, the same on the map and in the List. They combine; an empty one asks for nothing.
- * Every reading has the UF; the classes are of the Situação or of the Tendência, whichever is on the screen; the bands and
- * the service are of the Deslocamento para tratamento.
+ * Every reading has the UF; the classes are of the Situação or of the Tendência, whichever is on the screen, and only the own
+ * data is of both; the bands and the service are of the Deslocamento para tratamento.
  */
-export interface MapFilters { classes: FilterClass[]; uf: string; bands: DistanceBand[]; noServiceNearby: boolean }
+export interface MapFilters { classes: FilterClass[]; uf: string; bands: DistanceBand[]; noServiceNearby: boolean; ownDataOnly: boolean }
 
-export const NO_FILTERS: Readonly<MapFilters> = { classes: [], uf: '', bands: [], noServiceNearby: false };
+export const NO_FILTERS: Readonly<MapFilters> = { classes: [], uf: '', bands: [], noServiceNearby: false, ownDataOnly: false };
 
 export const UFS: readonly string[] = [
   'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
@@ -24,6 +24,7 @@ const BAND_PARAMS: Record<DistanceBand, string> = {
 };
 const BANDS = Object.keys(BAND_PARAMS) as DistanceBand[];
 const NO_SERVICE_NEARBY = 'sem-ate-50';
+const OWN_DATA = 'municipio';
 
 /** How the address names the classes of each reading, in the order of the legend. */
 const CLASS_PARAMS: { status: Record<StatusClass, string>; trend: Record<TrendClass, string> } = {
@@ -34,7 +35,7 @@ const CLASS_PARAMS: { status: Record<StatusClass, string>; trend: Record<TrendCl
 const classesOf = (mode: MapMode) => (mode === 'treatment_flow' ? [] : Object.entries(CLASS_PARAMS[mode])) as [FilterClass, string][];
 
 /** The query parameters that carry the filters; the class and the band repeat. */
-export const FILTER_PARAMS = ['classe', 'faixa', 'uf', 'servico'] as const;
+export const FILTER_PARAMS = ['classe', 'faixa', 'uf', 'servico', 'dado'] as const;
 
 /** The filters an address asks for in a reading. The ones the reading does not have are left out, and each invalid value is ignored alone. */
 export function readFilters(params: URLSearchParams, mode: MapMode): MapFilters {
@@ -45,7 +46,7 @@ export function readFilters(params: URLSearchParams, mode: MapMode): MapFilters 
     classes: classesOf(mode).filter(([, param]) => classes.includes(param)).map(([state]) => state),
     uf: UFS.includes(uf) ? uf : '',
   };
-  if (mode !== 'treatment_flow') return shared;
+  if (mode !== 'treatment_flow') return { ...shared, ownDataOnly: params.get('dado') === OWN_DATA };
   const bands = params.getAll('faixa');
   return {
     ...shared,
@@ -63,10 +64,11 @@ export function writeFilters(filters: MapFilters, mode: MapMode, params = new UR
   if (ofDisplacement) for (const band of BANDS) if (filters.bands.includes(band)) result.append('faixa', BAND_PARAMS[band]);
   if (filters.uf) result.set('uf', filters.uf);
   if (ofDisplacement && filters.noServiceNearby) result.set('servico', NO_SERVICE_NEARBY);
+  if (!ofDisplacement && filters.ownDataOnly) result.set('dado', OWN_DATA);
   return result;
 }
 
-export const hasFilters = ({ classes, bands, uf, noServiceNearby }: MapFilters): boolean => classes.length > 0 || bands.length > 0 || !!uf || noServiceNearby;
+export const hasFilters = ({ classes, bands, uf, noServiceNearby, ownDataOnly }: MapFilters): boolean => classes.length > 0 || bands.length > 0 || !!uf || noServiceNearby || ownDataOnly;
 
 /** What a reading shows, once loaded: the classes of a layer, or the documents of the Deslocamento. */
 export type ReadingContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments };
@@ -84,13 +86,6 @@ export function matchingMunicipalities(filters: MapFilters, content: ReadingCont
   return new Set(municipalities.filter(place => conditions.every(matches => matches(place))).map(({ code }) => code));
 }
 
-/** The class is the one the map paints, own or of the region: Dado insuficiente matches none. */
-function classConditions({ classes }: MapFilters, { layer, mode }: { layer: IndicatorLayer; mode: ClassMode }): ((place: Place) => boolean)[] {
-  if (!classes.length) return [];
-  const asked = new Set<string>(classes);
-  return [({ code }) => asked.has(stateIn(layer.municipalities[code], mode))];
-}
-
 /**
  * The band is the one the map paints, of the chosen type alone: Dado insuficiente matches none, even where the row shows
  * "Todos os cânceres". Without the document of the services, their filter is left out.
@@ -105,8 +100,43 @@ function displacementConditions({ bands, noServiceNearby }: MapFilters, { chosen
   return conditions;
 }
 
-/** How many municipalities match, in words. */
-export function matchText(count: number): string {
+type ClassContent = Exclude<ReadingContent, { displacement: unknown }>;
+
+/** Whether a municipality shows a result of this origin: Dado insuficiente and "Ajuste não calculável" have none to show. */
+const showsResultOf = (origin: Origin, { layer, mode }: ClassContent) => ({ code }: Pick<Place, 'code'>): boolean => {
+  const entry = layer.municipalities[code];
+  return entry?.origin === origin && stateIn(entry, mode) !== 'insufficient';
+};
+
+/** What the readings with classes ask besides the UF. The class is the one the map paints, own or of the region: Dado insuficiente matches none. */
+function classConditions({ classes, ownDataOnly }: MapFilters, content: ClassContent): ((place: Place) => boolean)[] {
+  const conditions: ((place: Place) => boolean)[] = [];
+  if (classes.length) {
+    const asked = new Set<string>(classes);
+    conditions.push(({ code }) => asked.has(stateIn(content.layer.municipalities[code], content.mode)));
+  }
+  if (ownDataOnly) conditions.push(showsResultOf('municipality', content));
+  return conditions;
+}
+
+/** How many of the matches show the data of their Região imediata; none in the Deslocamento, which does not say it. */
+export function regionalMatches(matches: Set<string>, content: ReadingContent): number {
+  if ('displacement' in content) return 0;
+  const isRegional = showsResultOf('immediate_region', content);
+  return [...matches].filter(code => isRegional({ code })).length;
+}
+
+/** How many municipalities match, in words, and how many of them show the data of the region, when any does. */
+export function matchText(count: number, regional = 0): string {
+  const text = countText(count);
+  return regional ? `${text}; ${regionalText(regional)}` : text;
+}
+
+export function regionalText(count: number): string {
+  return `${count.toLocaleString('pt-BR')} ${count === 1 ? 'mostra' : 'mostram'} o dado da região`;
+}
+
+function countText(count: number): string {
   if (count === 0) return 'Nenhum município atende aos filtros';
   return count === 1 ? '1 município atende aos filtros' : `${count.toLocaleString('pt-BR')} municípios atendem aos filtros`;
 }

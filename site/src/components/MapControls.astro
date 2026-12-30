@@ -52,7 +52,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
       ))}
     </select>
   </div>
-  <!-- The UF is in every reading. What carries data-filter-reading is only in that one, and comes hidden but in the default reading. -->
+  <!-- The UF is in every reading. What carries data-filter-reading is only in the ones it names, and comes hidden unless the default is one. -->
   <div class="municipality-filters" role="group" aria-label="Filtros de municípios">
     {classGroups.map(({ mode, label, classes }) => (
       <div class="filter-classes" role="group" aria-labelledby={`filter-${mode}-label`} data-filter-reading={mode} hidden={mode !== "status"}>
@@ -79,6 +79,7 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
       <label class="filter-option"><input id="filter-service" type="checkbox" aria-describedby="filter-service-reason" />Sem serviço habilitado a até 50 km</label>
       <p id="filter-service-reason" class="note" hidden>Indisponível: os serviços habilitados não foram carregados.</p>
     </div>
+    <label class="filter-option" data-filter-reading="status trend"><input id="filter-own-data" type="checkbox" disabled />Só dado do próprio município</label>
   </div>
   <noscript>
     <p class="filters-noscript">Os filtros mudam o mapa e precisam de JavaScript. <a href="/municipios/">Consulte os municípios por UF</a>.</p>

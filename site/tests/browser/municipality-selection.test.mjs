@@ -307,6 +307,6 @@ test('a municipality out of the chosen class stays selected with its whole panel
     assert.equal(await page.locator('[data-profile-result]').innerText(), reading);
     await page.locator('[data-clear-profile]').click();
     await page.waitForURL(`${base}/?classe=menos-25`);
-    assert.equal(await page.locator('#filter-status').textContent(), '444 municípios atendem aos filtros.');
+    assert.match(await page.locator('#filter-status').textContent(), /^444 municípios atendem aos filtros/);
   } finally { await page.close(); }
 });
