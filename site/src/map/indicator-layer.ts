@@ -127,8 +127,11 @@ export interface IndicatorLayer {
 /** A municipality as the public reads it. */
 export interface MunicipalityName { name: string; uf: string }
 
+/** The same with the code of its immediate region, whose volume of Deslocamento it shows. */
+export interface MunicipalityPlace extends MunicipalityName { immediate_region: string }
+
 /** Municipalities by code, to name the destinations of the Fluxo de tratamento. */
-export type MunicipalityNames = Record<string, MunicipalityName>;
+export type MunicipalityNames = Record<string, MunicipalityPlace>;
 
 /** "Recife (PE)": many municipalities share a name. */
 export const placeName = ({ name, uf }: MunicipalityName) => `${name} (${uf})`;
@@ -237,7 +240,7 @@ export function qualityText(quality: UfQuality | undefined): string {
 }
 
 /** The quality of a municipality's UF, looked up by the UF part of its code. */
-export function ufQuality(layer: IndicatorLayer, code: string): UfQuality | undefined {
+export function ufQuality(layer: Pick<IndicatorLayer, "quality">, code: string): UfQuality | undefined {
   return layer.quality?.[code.slice(0, 2)];
 }
 
@@ -396,7 +399,7 @@ export function noStatusNote(layer: Pick<IndicatorLayer, 'has_status'> & { indic
   return layer.indicator === 'mortality' ? 'A mortalidade tem só Tendência, sem Situação: “Como está hoje” não está disponível, para não comparar taxas entre municípios. A Tendência do Brasil aparece como contexto na ficha.' : NO_STATUS_NOTE;
 }
 
-/** The notes shown beside the cancer type selector for a layer. The arrows have no classes to explain. */
+/** The notes shown beside the cancer type selector for a layer. The Deslocamento has no classes to explain. */
 export function cancerTypeNotes(layer: Pick<IndicatorLayer, "cancer_type" | "has_status"> & { indicator?: string }, mode?: MapMode): string[] {
   const notes: string[] = [];
   if (layer.cancer_type === ALL_CANCERS) notes.push(ALL_CANCERS_NOTE);
@@ -455,10 +458,10 @@ export function trendPeriodText(period: Period): string {
 
 /** The Leituras of the map. Code that depends on one covers them all, so the type check reports a new one it does not treat. */
 export type MapMode = ClassMode | "treatment_flow";
-/** The Leituras that give each municipality a class; the Fluxo de tratamento, in arrows, gives none. */
+/** The Leituras that give each municipality a class; the Deslocamento gives it a band of distance, from its own documents. */
 export type ClassMode = "trend" | "status";
 /** The name of each Leitura, in the order of its selector. */
-export const MODE_LABELS: Record<MapMode, string> = { status: "Como está hoje", trend: "Tendência", treatment_flow: "Onde começam o tratamento" };
+export const MODE_LABELS: Record<MapMode, string> = { status: "Como está hoje", trend: "Tendência", treatment_flow: "Deslocamento para tratamento" };
 /** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (spec, section 9). */
 export type StatusClass = "below_25" | "from_25_to_50" | "from_50_to_reference" | "reached";
 export type StatusState = StatusClass | "insufficient";
@@ -501,6 +504,9 @@ export function statusDescriptions(indicator: string): Record<StatusState, strin
 
 /** The arrows of the Fluxo de tratamento: a neutral color and its outline, which stand for no class. */
 export const FLOW_COLORS = { arrow: "var(--flow-arrow)", edge: "var(--flow-arrow-edge)" };
+
+/** The points of the municipalities with a qualified service: a blue that no band has, and its outline. */
+export const SERVICE_COLORS = { point: "var(--service)", edge: "var(--service-edge)" };
 
 export const STATUS_LEGEND = "A cor mostra a porcentagem alcançada. Não é um ranking entre municípios.";
 

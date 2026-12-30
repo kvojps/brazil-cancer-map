@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { framingPaddings } from '../../src/map/framing.ts';
+import { framingPaddings, roomyPaddings } from '../../src/map/framing.ts';
 
 const MAP = { left: 0, top: 104, right: 880, bottom: 757 };
 const LEGEND = { left: 0, top: 557, right: 216, bottom: 757 };
@@ -60,4 +60,13 @@ test('floating controls over the top of the map join the caveat in the reservati
   ]);
   const note = { left: 8, top: 185, right: 200, bottom: 225 };
   assert.equal(framingPaddings(phone, { legend, controls, note }, 8)[1].top, 160);
+});
+
+test('a strip too low for the margin gives it up, so that the territory never shrinks to nothing', () => {
+  const phone = { left: 0, top: 55, right: 390, bottom: 844 };
+  const note = { left: 8, top: 167, right: 334, bottom: 259 };
+  const floor = top => [{ left: 0, top, right: 390, bottom: 844 }];
+  assert.deepEqual(roomyPaddings(phone, { note, floor: floor(480) }, 44), [{ top: 248, right: 44, bottom: 408, left: 44 }], 'room enough for the margin');
+  assert.deepEqual(roomyPaddings(phone, { note, floor: floor(348) }, 44), [{ top: 212, right: 8, bottom: 504, left: 8 }]);
+  assert.deepEqual(roomyPaddings(phone, { note, floor: floor(300) }, 44), [], 'no strip worth framing in');
 });

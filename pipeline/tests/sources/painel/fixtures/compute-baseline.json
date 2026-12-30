@@ -909,10 +909,13 @@
           "destinations": [
             {
               "municipality": "110020",
-              "percent": 100
+              "percent": 100,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50"
         }
       },
       "immediate_regions": {
@@ -921,10 +924,14 @@
             {
               "municipality": "110020",
               "percent": 100,
-              "on_national_map": true
+              "on_national_map": true,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -942,10 +949,13 @@
           "destinations": [
             {
               "municipality": "110020",
-              "percent": 100
+              "percent": 100,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50"
         }
       },
       "immediate_regions": {
@@ -954,10 +964,14 @@
             {
               "municipality": "110020",
               "percent": 100,
-              "on_national_map": true
+              "on_national_map": true,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -975,10 +989,13 @@
           "destinations": [
             {
               "municipality": "110020",
-              "percent": 100
+              "percent": 100,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50"
         }
       },
       "immediate_regions": {
@@ -987,10 +1004,14 @@
             {
               "municipality": "110020",
               "percent": 100,
-              "on_national_map": true
+              "on_national_map": true,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -1008,10 +1029,13 @@
           "destinations": [
             {
               "municipality": "110020",
-              "percent": 100
+              "percent": 100,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50"
         }
       },
       "immediate_regions": {
@@ -1020,10 +1044,14 @@
             {
               "municipality": "110020",
               "percent": 100,
-              "on_national_map": true
+              "on_national_map": true,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -1041,10 +1069,13 @@
           "destinations": [
             {
               "municipality": "110020",
-              "percent": 100
+              "percent": 100,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50"
         }
       },
       "immediate_regions": {
@@ -1053,10 +1084,14 @@
             {
               "municipality": "110020",
               "percent": 100,
-              "on_national_map": true
+              "on_national_map": true,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
     },
@@ -1074,10 +1109,13 @@
           "destinations": [
             {
               "municipality": "110020",
-              "percent": 100
+              "percent": 100,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50"
         }
       },
       "immediate_regions": {
@@ -1086,12 +1124,22 @@
             {
               "municipality": "110020",
               "percent": 100,
-              "on_national_map": true
+              "on_national_map": true,
+              "distance_km": 0.0
             }
           ],
-          "others": null
+          "others": null,
+          "typical_distance_km": 0.0,
+          "distance_band": "up_to_50",
+          "volume_band": "under_50"
         }
       }
+    },
+    "region_centers.json": {
+      "110001": [
+        -63.5,
+        -8.5
+      ]
     }
   },
   "parquet": {

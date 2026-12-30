@@ -19,9 +19,9 @@ export type MeshTopology = Topology<{
   municipalities: GeometryCollection<MunicipalityProperties>;
 }>;
 
-/** The part of an `IndicatorLayer` that decides the territories. */
-type Origins = {
-  municipalities: Record<string, Pick<MunicipalityIndicator, "origin" | "trend" | "status">>;
+/** What decides the territories: an `IndicatorLayer` or a `TreatmentFlow`, which has no classes and publishes a result for every region it names. */
+export type Origins = {
+  municipalities: Record<string, Pick<MunicipalityIndicator, "origin"> & Partial<Pick<MunicipalityIndicator, "trend" | "status">>>;
 };
 
 export interface Territories {

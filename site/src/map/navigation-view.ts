@@ -1,14 +1,15 @@
 import type { Address, Navigation } from './address';
 import { placeName, type MunicipalityListing } from './indicator-layer';
+import { writeFilters } from './displacement-filters';
 import { writeMapState, type MapState } from './map-state';
 import type { UfProfile } from '../profile/profile';
 import { municipalityPath } from '../profile/profile';
 import { municipalityFromUrl, searchMunicipalities, searchStatusText } from './navigation';
 import { createMunicipalityQuery } from '../profile/municipality-query';
 import { mountPanelReading, type MunicipalityReading } from '../profile/panel-reading';
-import { axisResults, FLOW_LOADING, flowResult, panelResult, spokenResult } from '../profile/panel-result';
+import { axisResults, FLOW_LOADING, flowQuality, flowResult, panelResult, spokenResult } from '../profile/panel-result';
 import { renderAxisResults, renderResult } from '../profile/panel-view';
-import { presentTreatmentFlow, type FlowDocuments } from './treatment-flow';
+import { presentDisplacement, type DisplacementDocuments } from './nearest-service';
 import { mountMunicipalityShare } from './municipality-share';
 import type { MapCamera } from './camera';
 
@@ -16,8 +17,8 @@ import type { MapCamera } from './camera';
 const SHEET = '(max-width: 767px)';
 type Municipality = MunicipalityListing['municipalities'][number];
 
-/** The documents of the Fluxo de tratamento, or why there are none. */
-export type FlowContent = FlowDocuments | 'loading' | 'failed';
+/** The documents of the Deslocamento, or why there are none. */
+export type FlowContent = DisplacementDocuments | 'loading' | 'failed';
 
 export interface MunicipalityNavigation {
   /** Follows the map state into the query. */
@@ -53,7 +54,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     const { place: selected, state } = query;
     if (!selected) return;
     const url = new URL(municipalityPath(selected), location.origin);
-    url.search = writeMapState(state).toString();
+    url.search = writeFilters(address.filters, state.mode, writeMapState(state)).toString();
     return { title: heading.textContent, url: url.href };
   });
   let shownCode = '';
@@ -86,7 +87,8 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     if (state.mode !== 'treatment_flow' || flow === 'failed') return panelResult(selected, profile, state, region);
     // The documents may still be of the type shown before.
     if (flow === 'loading' || flow.chosen.cancer_type !== state.cancerType) return FLOW_LOADING;
-    return flowResult(presentTreatmentFlow(selected.code, flow, names, region));
+    const { shown, nearest } = presentDisplacement(selected.code, flow, names, region);
+    return flowResult(shown, flowQuality(selected, profile, shown), nearest);
   };
   const render = (selected: Municipality, { html, profile }: { html: string; profile: UfProfile }, state: MapState) => {
     const region = listing.immediate_regions[selected.immediate_region];
@@ -114,6 +116,8 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     // The number appears once: the block above already says what this row would open with.
     const shownAbove = state.mode === 'treatment_flow' && flow !== 'failed' ? 'treatment_flow' : state.indicator;
     for (const row of content.querySelectorAll<HTMLElement>('[data-indicator]')) row.toggleAttribute('data-in-result', row.dataset.indicator === shownAbove);
+    // The row keeps the nearest service when the block could not load it.
+    content.toggleAttribute('data-service-in-result', result.service !== null);
     const lines = axisResults(selected, profile, state);
     for (const axis of content.querySelectorAll<HTMLDetailsElement>('[data-profile-axis]')) renderAxisResults(axis, lines[axis.id] ?? []);
     // The message of the loading destinations has a status of its own.
@@ -201,6 +205,13 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
       camera.sheetChanged(!sheet.matches ? 'none' : expanded ? 'open' : 'collapsed');
     },
     onGesture: () => camera.userTookOver(),
+  });
+  let sharedFilters = writeFilters(address.filters, initialState.mode).toString();
+  address.onChange(() => {
+    // A link already on the screen would open other filters.
+    const filters = writeFilters(address.filters, 'treatment_flow').toString();
+    if (filters !== sharedFilters) resetShare();
+    sharedFilters = filters;
   });
   address.registerContext('municipality', () => reading.capture(shownCode));
   address.onChange(({ url }) => {

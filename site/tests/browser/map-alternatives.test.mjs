@@ -305,10 +305,11 @@ test('the Fluxo de tratamento loads only with its reading and its failure keeps 
     await page.waitForURL(/modo=fluxo/);
     const retry = page.locator('#retry-flow');
     await retry.waitFor();
-    assert.match(await page.locator('#flow-status').textContent(), /Não foi possível carregar os destinos do tratamento/);
+    assert.match(await page.locator('#flow-status').textContent(), /Não foi possível carregar as distâncias e os destinos do tratamento/);
     assert.equal(await page.locator('#data-status').textContent(), '', 'the layer did not fail');
     assert.equal(await page.locator('#retry-data').isVisible(), false);
     assert.equal(await page.locator('.map canvas').isVisible(), true);
+    assert.equal(await page.locator('.legend-corner').isVisible(), false, 'a neutral map has no colors to explain');
     await page.locator('#municipality-search').fill('Recife PE');
     await page.locator('#municipality-results button').click();
     await page.locator('.result-value').waitFor();
@@ -320,7 +321,7 @@ test('the Fluxo de tratamento loads only with its reading and its failure keeps 
     failing = false;
     const url = page.url();
     await retry.click();
-    await page.locator('.indicator-table tr[data-code="261160"] [data-column="destination"]').waitFor();
+    await page.locator('.indicator-table tr[data-code="261160"] [data-column="distance-band"]').waitFor();
     await page.waitForFunction(() => document.querySelector('#flow-status').textContent === '');
     assert.equal(await retry.isVisible(), false);
     assert.equal(page.url(), url, 'the retry creates no history');
@@ -329,7 +330,9 @@ test('the Fluxo de tratamento loads only with its reading and its failure keeps 
   } finally { await page.close(); }
 });
 
-test('the reading of the arrows has its own legend, belongs to the 60 dias and follows the history', async () => {
+const BANDS = ['Até 50 km', '50 a 100 km', '100 a 200 km', 'Mais de 200 km', 'Dado insuficiente', 'Serviço habilitado'];
+
+test('the Deslocamento has its own legend, belongs to the 60 dias and follows the history', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     await page.goto(`${base}/`);
@@ -342,9 +345,9 @@ test('the reading of the arrows has its own legend, belongs to the 60 dias and f
     const corner = page.locator('.legend-corner');
     await corner.waitFor();
     const text = await corner.innerText();
-    for (const part of ['Primeiro tratamento em 2022–2024', 'Começam em outra região', 'Começam na própria região',
-      'As setas ligam os municípios em linha reta; não mostram o trajeto.']) assert.ok(text.includes(part), part);
-    assert.doesNotMatch(text, /Faixa C|Dado insuficiente|Menos de 25%/);
+    for (const part of ['Quanto os moradores se deslocam para começar o tratamento?', 'Distância típica 2022–2024', ...BANDS,
+      'Distância em linha reta; não mostra o trajeto.']) assert.ok(text.includes(part), part);
+    assert.doesNotMatch(text, /Faixa C|Começam|Menos de 25%/, 'neither hatching nor arrows without a selection');
     await page.locator('.legend-corner-more').click();
     assert.equal(await page.locator('#legend-full .flow-legend').isVisible(), true);
     for (const part of ['.status-legend', '.trend-legend', '.quality', '.legend-method']) assert.equal(await page.locator(`#legend-full ${part}`).isVisible(), false, part);
@@ -355,7 +358,7 @@ test('the reading of the arrows has its own legend, belongs to the 60 dias and f
     assert.equal(await page.locator('#map-reading').inputValue(), 'trend');
     const option = page.locator('#map-reading option[value="treatment_flow"]');
     assert.equal(await option.evaluate(element => element.disabled), true);
-    assert.equal(await option.textContent(), 'Onde começam o tratamento — Disponível no indicador Até 60 dias.');
+    assert.equal(await option.textContent(), 'Deslocamento para tratamento — Disponível no indicador Até 60 dias.');
     await page.goBack();
     await page.waitForURL(`${base}/?modo=fluxo`);
     assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
@@ -366,20 +369,21 @@ test('the reading of the arrows has its own legend, belongs to the 60 dias and f
   } finally { await page.close(); }
 });
 
-test('the arrows keep their legend and their notice when the layer of the 60 dias fails', async () => {
+test('the bands keep their colors, their legend and their notice when the layer of the 60 dias fails', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     let failing = true;
     await page.route('**/map/within_60_days/lung.json', route => failing ? route.fulfill({ status: 503, body: '' }) : route.continue());
-    await page.goto(`${base}/?tipo=lung&modo=fluxo`);
+    await page.goto(`${base}/?tipo=lung&modo=fluxo&theme=light`);
     const retry = page.locator('#retry-data');
     await retry.waitFor();
     const corner = page.locator('.legend-corner');
     const explained = async when => {
       await corner.waitFor();
       const text = await corner.innerText();
-      for (const part of ['Primeiro tratamento em 2022–2024', 'Começam em outra região', 'Começam na própria região']) assert.ok(text.includes(part), `${when}: ${part}`);
-      assert.doesNotMatch(text, /Faixa C|Dado insuficiente|Menos de 25%/, when);
+      for (const part of ['Distância típica 2022–2024', ...BANDS]) assert.ok(text.includes(part), `${when}: ${part}`);
+      assert.doesNotMatch(text, /Faixa C|Menos de 25%/, when);
+      assert.ok(await painted(page, [0xf9, 0xcd, 0xb4], count => count > 1000), `${when}: the first band is on the map`);
       assert.match(await page.locator('#indicator-caveat').textContent(), /só \d+ das 510 regiões/, when);
       await page.locator('.legend-corner-more').click();
       assert.equal(await page.locator('#legend-full .flow-legend').isVisible(), true, when);
@@ -410,12 +414,106 @@ test('the arrows keep their legend and their notice when the layer of the 60 dia
   } finally { await page.close(); }
 });
 
-test('the arrows are drawn on the map in both themes and leave with their reading', async () => {
+test('the services load only with the Deslocamento, and without them the bands go on, with a message and a retry', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  // Pixels of the arrow color over the country, clear of the legend and the controls.
-  const arrowPixels = async color => {
-    const image = (await page.screenshot({ clip: { x: 300, y: 160, width: 620, height: 620 } })).toString('base64');
-    return page.evaluate(async ([image, color]) => {
+  const BLUE = [0x0b, 0x4f, 0x8a];
+  try {
+    let requests = 0;
+    let failing = true;
+    await page.route('**/dados/nearest_services.json', route => { requests++; return failing ? route.abort() : route.continue(); });
+    await page.goto(`${base}/?theme=light`);
+    await waitForData(page);
+    await page.locator('.map-status').waitFor({ state: 'hidden' });
+    assert.equal(requests, 0);
+
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    const retry = page.locator('#retry-services');
+    await retry.waitFor();
+    assert.match(await page.locator('#services-status').textContent(), /Não foi possível carregar os serviços habilitados/);
+    assert.equal(await page.locator('#flow-status').textContent(), '', 'the distances did not fail');
+    assert.ok(await painted(page, [0xf9, 0xcd, 0xb4], count => count > 1000), 'the bands');
+    assert.ok(await painted(page, BLUE, count => count < 20), 'no points');
+    const corner = page.locator('.legend-corner');
+    assert.match(await corner.innerText(), /Mais de 200 km/);
+    assert.doesNotMatch(await corner.innerText(), /Serviço habilitado/);
+    // Gravatá (PE): the panel says the distance, and its row keeps the service that the block could not load.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '260640' })));
+    await page.locator('.panel-result .flow-destinations').waitFor();
+    assert.equal(await page.locator('.result-service').count(), 0);
+    assert.equal(await page.locator('.service-in-result:visible').count(), 1);
+
+    failing = false;
+    const url = page.url();
+    await retry.click();
+    await page.locator('.result-service').waitFor();
+    assert.match(await page.locator('.panel-result').innerText(), /Não há serviço habilitado a até 50 km\. O mais próximo fica a pouco mais de 50 km\.[\s\S]*Caruaru \(PE\), a pouco mais de 50 km/);
+    assert.equal(await page.locator('.service-in-result:visible').count(), 0, 'said once');
+    assert.equal(await retry.isVisible(), false);
+    assert.equal(page.url(), url, 'the retry creates no history');
+    assert.match(await corner.innerText(), /Serviço habilitado/);
+    await page.locator('[data-clear-profile]').click();
+    await page.locator('.legend-corner-more').click();
+    assert.match(await page.locator('#legend-full').innerText(), /Município com serviço habilitado/);
+    await page.keyboard.press('Escape');
+    await page.locator('#cancer-type').selectOption('lung');
+    await waitForData(page);
+    assert.equal(requests, 2, 'the same for every cancer type');
+  } finally { await page.close(); }
+});
+
+test('the points never stand in the way of the mouse, whose tooltip says the nearest service', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    // Framed on Garanhuns (PE), which has a service: its point is in the middle of the municipality.
+    await page.goto(`${base}/municipio/260600-garanhuns/?modo=fluxo&theme=light`);
+    await waitForData(page);
+    await page.locator('.map-status').waitFor({ state: 'hidden' });
+    await page.locator('.result-service').waitFor();
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await page.locator('.result-service').waitFor();
+    await page.locator('[data-clear-profile]').click();
+    await page.waitForTimeout(500);
+    const at = await centreOf(page, [0x0b, 0x4f, 0x8a]);
+    await page.mouse.move(at.x - 3, at.y);
+    await page.mouse.move(at.x, at.y);
+    const tooltip = page.locator('.map-tooltip');
+    await tooltip.waitFor();
+    assert.match(await tooltip.innerText(), /Há serviço habilitado no seu município/);
+    await page.mouse.click(at.x, at.y);
+    await page.locator('#municipality-preview').waitFor();
+    assert.match(await page.locator('.result-service').innerText(), /^Há serviço habilitado no seu município/);
+  } finally { await page.close(); }
+});
+
+/** The middle of the point of a color nearest to the middle of the map. */
+async function centreOf(page, color) {
+  const clip = { x: 300, y: 160, width: 900, height: 620 };
+  const image = (await page.screenshot({ clip })).toString('base64');
+  const at = await page.evaluate(async ([image, color]) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const pixels = [];
+    for (let i = 0; i < data.length; i += 4) if (color.every((channel, c) => Math.abs(data[i + c] - channel) <= 6)) pixels.push([i / 4 % bitmap.width, Math.floor(i / 4 / bitmap.width)]);
+    const near = ([x, y], [cx, cy], reach) => Math.hypot(x - cx, y - cy) <= reach;
+    const middle = [bitmap.width / 2, bitmap.height / 2];
+    const seed = pixels.toSorted((a, b) => Math.hypot(a[0] - middle[0], a[1] - middle[1]) - Math.hypot(b[0] - middle[0], b[1] - middle[1]))[0];
+    const point = pixels.filter(pixel => near(pixel, seed, 12));
+    const mean = axis => point.reduce((sum, pixel) => sum + pixel[axis], 0) / point.length;
+    return seed && { x: mean(0), y: mean(1) };
+  }, [image, color]);
+  assert.ok(at, 'a point on the map');
+  return { x: at.x + clip.x, y: at.y + clip.y };
+}
+
+/** Whether enough pixels of a color are over the country, clear of the legend and the controls. */
+async function painted(page, color, enough) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const image = (await page.screenshot({ clip: { x: 300, y: 160, width: 560, height: 620 } })).toString('base64');
+    const pixels = await page.evaluate(async ([image, color]) => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
       const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
       context.drawImage(bitmap, 0, 0);
@@ -424,24 +522,171 @@ test('the arrows are drawn on the map in both themes and leave with their readin
       for (let i = 0; i < data.length; i += 4) if (color.every((channel, c) => Math.abs(data[i + c] - channel) <= 6)) count++;
       return count;
     }, [image, color]);
-  };
-  const drawn = async (color, enough) => {
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (enough(await arrowPixels(color))) return true;
-      await page.waitForTimeout(250);
-    }
-    return false;
-  };
-  const LIGHT = [0x37, 0x41, 0x51];
-  const DARK = [0xdf, 0xe3, 0xe8];
+    if (enough(pixels)) return true;
+    await page.waitForTimeout(250);
+  }
+  return false;
+}
+
+test('the bands paint the map in both themes, and the arrows are only those of a selection', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const SERVICE = { light: [0x0b, 0x4f, 0x8a], dark: [0x7c, 0xc0, 0xff] };
+  const LIGHT = { bands: [[0xf9, 0xcd, 0xb4], [0xf7, 0x9f, 0x6c], [0xbd, 0x57, 0x00], [0x5f, 0x29, 0x01]], arrow: [0x37, 0x41, 0x51] };
+  const DARK = { bands: [[0x4d, 0x2a, 0x14], [0x8b, 0x4b, 0x24], [0xdb, 0x80, 0x4a], [0xff, 0xd8, 0xc3]], arrow: [0xdf, 0xe3, 0xe8] };
+  const everyBand = async ({ bands }) => { for (const color of bands) assert.ok(await painted(page, color, count => count > 1000), String(color)); };
   try {
     await page.goto(`${base}/?modo=fluxo&theme=light`);
     await waitForData(page);
-    assert.ok(await drawn(LIGHT, count => count > 2000), 'light');
+    await everyBand(LIGHT);
+    assert.ok(await painted(page, LIGHT.arrow, count => count < 100), 'no arrows on the map of Brazil');
+    assert.ok(await painted(page, SERVICE.light, count => count > 500), 'the points of the services');
+    const corner = page.locator('.legend-corner');
+    // Balsas (MA), with destinations in other cities.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '210140' })));
+    await page.locator('.panel-result .flow-destinations').waitFor();
+    assert.ok(await painted(page, LIGHT.arrow, count => count > 500), 'its arrows');
+    for (const part of [...BANDS, 'Começam em outro município', 'Distância em linha reta; não mostra o trajeto.']) assert.ok((await corner.innerText()).includes(part), part);
     await page.locator('.theme-switcher').click();
-    assert.ok(await drawn(DARK, count => count > 2000), 'dark, without reloading');
+    assert.ok(await painted(page, DARK.arrow, count => count > 500), 'dark, without reloading');
+    await page.locator('[data-clear-profile]').click();
+    assert.ok(await painted(page, DARK.arrow, count => count < 100), 'gone with the selection');
+    assert.doesNotMatch(await corner.innerText(), /Começam/);
+    await page.locator('.identity').click();
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await waitForData(page);
+    await everyBand(DARK);
+    assert.ok(await painted(page, SERVICE.dark, count => count > 500), 'the points of the services in the dark theme');
     await page.locator('#map-reading').selectOption('trend');
     await waitForData(page);
-    assert.ok(await drawn(DARK, count => count < 200), 'no arrows on the Tendência');
+    assert.ok(await painted(page, DARK.bands[2], count => count < 100), 'no bands on the Tendência');
+    assert.ok(await painted(page, SERVICE.dark, count => count < 20), 'nor points');
+  } finally { await page.close(); }
+});
+
+test('the filters dim the map and shorten the List to the same count, without loading anything again', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const DIMMED = [0xe4, 0xec, 0xf4];
+  const LONGEST = [0x5f, 0x29, 0x01];
+  const SHORTEST = [0xf9, 0xcd, 0xb4];
+  try {
+    // Cervix: many rows of the List show the band of "Todos os cânceres", which the map never paints.
+    await page.goto(`${base}/?tipo=cervix&modo=fluxo&theme=light`);
+    await waitForData(page);
+    assert.ok(await painted(page, SHORTEST, count => count > 300));
+    assert.ok(await painted(page, DIMMED, count => count < 3000), 'nothing dimmed without a filter');
+    const requests = [];
+    page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
+    const length = await page.evaluate(() => history.length);
+    await page.locator('[data-filter-band]').last().focus();
+    await page.keyboard.press('Space');
+    await page.waitForURL(/faixa=mais-200/);
+    assert.ok(await painted(page, SHORTEST, count => count < 100), 'the other bands are dimmed');
+    assert.ok(await painted(page, LONGEST, count => count > 100), 'the band stays');
+    assert.ok(await painted(page, DIMMED, count => count > 30000), 'and the others are still there');
+    const shown = async () => Number((await page.locator('#filter-result').innerText()).match(/^([\d.]+) municípios? atende/)[1].replaceAll('.', ''));
+    for (const change of [
+      () => page.locator('[data-filter-band]').nth(2).check(),
+      () => page.locator('#filter-service').check(),
+      () => page.locator('#filter-uf').selectOption('MG'),
+    ]) {
+      await change();
+      const onMap = await shown();
+      assert.match(await page.locator('#filter-status').textContent(), new RegExp(`^${onMap.toLocaleString('pt-BR')} `));
+      await page.locator('[data-view="lista"]').click();
+      await page.waitForFunction(count => document.querySelector('.indicator-table tbody').children.length === count, onMap);
+      assert.equal(await shown(), onMap);
+      await page.locator('[data-view="mapa"]').click();
+    }
+    assert.equal(await page.evaluate(() => history.length), length + 10);
+    assert.deepEqual(requests, []);
+    // A selection that does not match stays, with its whole panel.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '261160' })));
+    await page.locator('.panel-result .flow-destinations').waitFor();
+    assert.match(new URL(page.url()).search, /faixa=100-200&faixa=mais-200&uf=MG&servico=sem-ate-50$/);
+    // Leaving the reading takes the filters away; Back brings them again.
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    assert.equal(new URL(page.url()).search, '?theme=light&tipo=cervix&modo=tendencia');
+    assert.equal(await page.locator('.displacement-filters').isVisible(), false);
+    assert.equal(await page.locator('#filter-result').isVisible(), false);
+    await page.goBack();
+    await page.locator('.displacement-filters').waitFor();
+    assert.equal(await page.locator('#filter-uf').inputValue(), 'MG');
+    assert.equal(await page.locator('#filter-service').isChecked(), true);
+  } finally { await page.close(); }
+});
+
+test('a municipality is dimmed on its own inside the territory it shares', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    const read = async file => (await page.request.get(`${base}/dados/${file}`)).json();
+    const flow = await read('treatment_flow/all.json');
+    const services = await read('nearest_services.json');
+    // A region whose municipalities share the data, with a service near some of them only.
+    const regions = Map.groupBy(Object.entries(flow.municipalities).filter(([, { origin }]) => origin === 'immediate_region'), ([, entry]) => entry.immediate_region);
+    const near = code => services.municipalities[code].up_to_50_km;
+    const mixed = [...regions.values()].find(all => all.some(([code]) => near(code)) && all.some(([code]) => !near(code)));
+    assert.ok(mixed, 'there is such a region');
+    // Framed close on one of them in another reading, then left there: the camera stays.
+    await page.goto(`${base}/?municipio=${mixed[0][0]}&theme=light&modo=tendencia`);
+    await waitForData(page);
+    await page.locator('.map-status').waitFor({ state: 'hidden' });
+    await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
+    await page.waitForTimeout(500);
+    await page.locator('[data-clear-profile]').click();
+    for (let step = 0; step < 2; step++) {
+      await page.locator('.maplibregl-ctrl-zoom-out').click();
+      await page.waitForTimeout(500);
+    }
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await waitForData(page);
+    await page.locator('#filter-service').check();
+    await page.waitForTimeout(1000);
+    const image = (await page.screenshot()).toString('base64');
+    const points = [];
+    for (let y = 300; y < 780; y += 40) for (let x = 320; x < 1180; x += 40) points.push([x, y]);
+    const colors = await page.evaluate(async ([image, points]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      return points.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3).join());
+    }, [image, points]);
+    const seen = new Map();
+    for (const [index, [x, y]] of points.entries()) {
+      const dimmed = colors[index] === '228,236,244';
+      if (!dimmed && !['249,205,180', '247,159,108', '189,87,0', '95,41,1'].includes(colors[index])) continue;
+      await page.mouse.move(x - 2, y);
+      await page.mouse.move(x, y);
+      const text = await page.locator('.map-tooltip').innerText();
+      assert.equal(dimmed, /(^|\n)Há serviço habilitado/.test(text), `${colors[index]}: ${text}`);
+      const region = text.match(/toda a região de ([^.]+)\./)?.[1];
+      if (region) seen.set(region, (seen.get(region) ?? new Set()).add(dimmed));
+    }
+    assert.ok([...seen.values()].some(states => states.size === 2), 'both tones in a single territory');
+  } finally { await page.close(); }
+});
+
+test('without the services only their filter is out of reach, with the reason, and the retry brings it back', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    let failing = true;
+    await page.route('**/dados/nearest_services.json', route => failing ? route.abort() : route.continue());
+    await page.goto(`${base}/?modo=fluxo&faixa=mais-200&servico=sem-ate-50`);
+    await page.locator('#retry-services').waitFor();
+    const service = page.locator('#filter-service');
+    assert.equal(await service.isDisabled(), true);
+    assert.equal(await service.isChecked(), false, 'it does not count');
+    assert.match(await page.locator('#filter-service-reason').innerText(), /Indisponível/);
+    const without = await page.locator('#filter-status').textContent();
+    await page.locator('#filter-uf').selectOption('BA');
+    assert.match(new URL(page.url()).search, /servico=sem-ate-50/, 'the address still asks for it');
+    await page.locator('#filter-uf').selectOption('');
+    assert.equal(await page.locator('#filter-status').textContent(), without);
+    failing = false;
+    await page.locator('#retry-services').click();
+    await page.waitForFunction(() => document.querySelector('#filter-service').checked);
+    assert.equal(await service.isDisabled(), false);
+    assert.equal(await page.locator('#filter-service-reason').isVisible(), false);
+    assert.notEqual(await page.locator('#filter-status').textContent(), without);
   } finally { await page.close(); }
 });

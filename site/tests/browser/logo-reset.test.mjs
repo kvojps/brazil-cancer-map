@@ -210,3 +210,19 @@ test('the logo leaves the arrows for the initial state and Back brings them agai
     assert.equal(await page.locator('#map-reading').inputValue(), 'treatment_flow');
   } finally { await page.close(); }
 });
+
+test('the logo clears the filters of the Deslocamento, and Back brings them again', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(base + '/?modo=fluxo&faixa=mais-200&uf=BA');
+    await page.locator('#filter-status', { hasText: 'atendem' }).waitFor({ state: 'attached' });
+    const count = await page.locator('#filter-status').textContent();
+    await page.locator('.identity').click();
+    await page.waitForURL(base + '/');
+    assert.equal(await page.locator('.displacement-filters').isVisible(), false);
+    assert.equal(await page.locator('#filter-result').isVisible(), false);
+    await page.goBack();
+    await page.waitForURL(base + '/?modo=fluxo&faixa=mais-200&uf=BA');
+    await page.waitForFunction(count => document.querySelector('#filter-status').textContent === count, count);
+  } finally { await page.close(); }
+});

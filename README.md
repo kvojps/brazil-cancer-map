@@ -1,6 +1,6 @@
 # Observatório do Câncer no Brasil
 
-Dados sobre o câncer no seu município, para entender e agir.
+Veja como está o cuidado com o câncer em cada município do Brasil, e o que pode melhorar.
 
 **Site:** <https://brazil-cancer-map.kvojps.workers.dev>
 
@@ -8,7 +8,7 @@ Dados sobre o câncer no seu município, para entender e agir.
 
 ## O que é
 
-Um mapa dos 5.571 municípios brasileiros que reúne quatro Eixos: **Prevenção, Detecção precoce, Acesso ao tratamento e Panorama**. Liga cada Indicador a uma Ação concreta e permite entender a Situação e a Tendência no seu município, com as limitações dos dados à vista. É informação e orientação geral; **não é orientação médica individual**.
+Um mapa dos 5.571 municípios brasileiros que reúne quatro Eixos: **Prevenção, Detecção precoce, Acesso ao tratamento e Panorama**. Liga cada Indicador a uma Ação concreta e permite entender a Situação e a Tendência em cada município, com as limitações dos dados à vista. Serve a quem mora no município e também a gestores, jornalistas e pesquisadores. É informação e orientação geral; **não é orientação médica individual**.
 
 ```mermaid
 flowchart LR

@@ -1,7 +1,6 @@
-"""What the CNES steps pass to each other: habilitations, facilities and coordinates."""
+"""What the CNES steps pass to each other: habilitations and facilities."""
 
 from dataclasses import dataclass
-from typing import NamedTuple
 
 UF_COUNT_RANGES = {
     "AC": (1, 10),
@@ -52,6 +51,9 @@ HABILITATIONS = {
 }
 """Every published habilitation code → its label."""
 
+RADIOTHERAPY = {"1704", "1707", "1712", "1713", "1715"}
+"""CACON includes radiotherapy; UNACON only does when explicitly habilitated."""
+
 
 class CnesValidationError(ValueError):
     pass
@@ -85,6 +87,13 @@ class NearbyFacility:
     distance_km: float
 
 
-class Coordinates(NamedTuple):
-    longitude: float
-    latitude: float
+@dataclass(frozen=True, slots=True)
+class NearestService:
+    """How far the nearest facility of any kind and the nearest one with radiotherapy are.
+
+    The distances are unrounded, because `up_to_50_km` is decided on them.
+    """
+
+    distance_km: float
+    up_to_50_km: bool
+    radiotherapy_distance_km: float

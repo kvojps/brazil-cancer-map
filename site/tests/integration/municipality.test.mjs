@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, before } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { presentDisplacement } from '../../src/map/nearest-service.ts';
 import { municipalityPath } from '../../src/profile/profile.ts';
 
 const listing = JSON.parse(readFileSync(new URL('../../public/dados/municipalities.json', import.meta.url)));
@@ -9,6 +10,13 @@ const listing = JSON.parse(readFileSync(new URL('../../public/dados/municipaliti
 const readable = html => html.replace(/<[^>]+>/g, '');
 const page = (m) => readFileSync(new URL(`../../dist${municipalityPath(m)}index.html`, import.meta.url), 'utf8');
 before(() => execFileSync('npm', ['run', 'build'], { cwd: new URL('../..', import.meta.url), stdio: 'pipe', maxBuffer: 10 * 1024 * 1024 }));
+
+test('the home page describes itself with the positioning phrase, and a municipal page does not', () => {
+  const description = /<meta name="description" content="([^"]*)"/;
+  const home = readFileSync(new URL('../../dist/index.html', import.meta.url), 'utf8');
+  assert.equal(home.match(description)?.[1], 'Veja como está o cuidado com o câncer em cada município do Brasil, e o que pode melhorar.');
+  assert.doesNotMatch(page(listing.municipalities.find(m => m.code === '261160')), description);
+});
 
 const manifest = JSON.parse(readFileSync(new URL('../../public/dados/manifest.json', import.meta.url)));
 test('mammography is rendered from the published profile with its ratio, reference and approved action', {
@@ -157,13 +165,14 @@ test('every cancer type says where the residents start treatment, beside where t
     const text = readable(html);
     const recife = flow.municipalities['261160'];
     assert.equal(recife.origin, 'municipality');
-    assert.match(line, /^Onde os moradores daqui começam o tratamento\? (mais de )?\d+% Recife \(PE\), seu município$/);
+    assert.match(line, /^Onde os moradores daqui começam o tratamento\? No próprio município pelo menos metade dos casos · Recife \(PE\), seu município: (mais de )?\d+%$/);
     for (const { municipality, percent } of recife.destinations) {
       assert.ok(text.includes(placeName(municipality)));
       if (percent > 0 && percent < 100) assert.ok(text.includes(`${percent}%`));
     }
     assert.ok(text.includes(`Casos tratados com quimioterapia ou radioterapia em ${flow.period.value_years.join('–')}.`));
-    assert.ok(readable(html.split('<details')[0]).includes('Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar.'), 'in sight');
+    assert.ok(readable(html.split('<details')[0]).includes('Mostra onde o tratamento começou, sem contar cirurgias. Não é indicação de onde se tratar. O dado não conta quantas viagens foram feitas.'), 'in sight');
+    assert.ok(readable(html.split('<details')[0]).includes('Pelo menos metade dos casos começou o tratamento no próprio município.'), 'in sight');
     assert.match(text, /Mostra onde o tratamento começou, com quimioterapia ou radioterapia.*Cirurgias não entram\./);
     assert.match(text, /Os destinos não são indicação de onde se tratar: a regulação define o serviço\./);
     assert.match(html, TFD);
@@ -177,6 +186,117 @@ test('every cancer type says where the residents start treatment, beside where t
   assert.equal((axis.match(/<details class="subject-row"[^>]* open/g) ?? []).length, 6, 'each type opens its 60 dias');
 });
 
+test('the typical distance is read in every cancer type, with the distance of each destination', () => {
+  const flow = flowOf('all');
+  const [code, entry] = Object.entries(flow.municipalities).find(([, { distance_band: band }]) => band === 'over_200');
+  const { line, body } = flowRow(code, 'all');
+  const km = value => `${Math.round(value).toLocaleString('pt-BR')} km`;
+  const [main] = entry.destinations;
+  assert.ok(line.includes(`? ${km(entry.typical_distance_km)} distância típica · `));
+  const text = readable(body);
+  assert.ok(text.includes(`Distância típica: ${km(entry.typical_distance_km)}. Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.`));
+  if (main.municipality !== code) assert.ok(text.includes(`${placeName(main.municipality)}, a ${km(main.distance_km)}`));
+});
+
+test('the volume is read in the band of the region, "na região" also beside a distance of the municipality', () => {
+  const flow = flowOf('all');
+  const words = { under_50: 'menos de 50', from_50_to_100: 'de 50 a 100', from_100_to_300: 'de 100 a 300', from_300: '300 ou mais' };
+  for (const origin of ['municipality', 'immediate_region']) for (const [band, text] of Object.entries(words)) {
+    const place = listing.municipalities.find(m => flow.municipalities[m.code].origin === origin && flow.immediate_regions[m.immediate_region].volume_band === band);
+    const shown = readable(flowRow(place.code, 'all').body.split('<details')[0]);
+    const sentence = `Na região, ${text} casos por ano começaram o tratamento a mais de 50 km.`;
+    assert.ok(shown.includes(sentence), `${place.name}: ${sentence}`);
+    assert.ok(shown.indexOf(sentence) > shown.search(/Distância típica: |Pelo menos metade dos casos/), 'after the distance');
+  }
+  const none = listing.municipalities.find(m => flow.municipalities[m.code].origin === 'insufficient');
+  assert.doesNotMatch(readable(flowRow(none.code, 'all').body), /casos por ano começaram/);
+});
+
+const nearestServices = JSON.parse(readFileSync(new URL('../../public/dados/nearest_services.json', import.meta.url)));
+
+test('the nearest service is read beside the typical distance, always of the municipality itself', () => {
+  const flow = flowOf('all');
+  const find = wanted => Object.keys(flow.municipalities).find(code => {
+    const entry = flow.municipalities[code];
+    const { distance_band: band } = entry.origin === 'immediate_region' ? flow.immediate_regions[entry.immediate_region] : entry;
+    return wanted(nearestServices.municipalities[code], entry.origin, band);
+  });
+  const sight = code => readable(flowRow(code, 'all').body.split('<details')[0]);
+  const km = value => `${Math.round(value).toLocaleString('pt-BR')} km`;
+  const but = ', mas pelo menos metade dos casos começou o tratamento a mais de 50 km.';
+  const note = 'A distância do serviço é a do seu município; os casos são de toda a região.';
+  const near = ({ distance_km: distance }) => distance >= 1 && distance < 50;
+
+  for (const origin of ['municipality', 'immediate_region']) {
+    const farther = find((service, from, band) => near(service) && from === origin && band === 'over_200') ?? find((service, from, band) => near(service) && from === origin && band === 'from_50_to_100');
+    const from = origin === 'immediate_region' ? ' do município' : '';
+    assert.ok(sight(farther).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[farther].distance_km)}${from}${but}`));
+    assert.equal(sight(farther).includes(note), origin === 'immediate_region');
+    const close = find((service, from, band) => near(service) && from === origin && band === 'up_to_50');
+    assert.ok(sight(close).includes(`Há serviço habilitado a ${km(nearestServices.municipalities[close].distance_km)}${from}.`));
+    assert.ok(!sight(close).includes(but));
+  }
+  for (const wanted of [({ distance_km: distance }) => distance > 100, ({ distance_km: distance }, origin) => distance > 100 && origin === 'insufficient']) {
+    const code = find(wanted);
+    const { distance_km: distance, radiotherapy_distance_km: radiotherapy } = nearestServices.municipalities[code];
+    const from = flow.municipalities[code].origin === 'immediate_region' ? ' do município' : '';
+    assert.ok(sight(code).includes(`Não há serviço habilitado a até 50 km${from}. O mais próximo fica a ${km(distance)}.`));
+    assert.ok(sight(code).includes(`A radioterapia mais próxima fica a ${km(radiotherapy)} do seu município.`));
+  }
+});
+
+test('at 50 km and a few metres, the row of the residents and Onde se tratar agree', () => {
+  for (const code of ['260640', '316520', '410670']) {
+    const { distance_km: distance, up_to_50_km: nearby } = nearestServices.municipalities[code];
+    assert.ok(distance > 50 && distance < 50.05 && !nearby, code);
+    assert.ok(readable(flowRow(code, 'all').body).replace('50 km do município. O mais', '50 km. O mais').includes('Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.'), code);
+    assert.doesNotMatch(readable(flowRow(code, 'all').body.split('A distância do serviço é')[0]), /, a 50 km/, code);
+    assert.match(row(listing.municipalities.find(m => m.code === code), 'all', 'where_to_treat').line, /^Onde se tratar pouco mais de 50 km /);
+  }
+});
+
+test('a little beyond a cut, the destination and the nearest service read as the typical distance does', () => {
+  const sight = (code, type) => readable(flowRow(code, type).body.split('<details')[0]);
+  const lencois = sight('352680', 'all');
+  assert.match(lencois, /Distância típica: 50,4 km\./);
+  assert.match(lencois, /Jaú \(SP\), a 50,4 km/);
+  const campoVerde = sight('510267', 'all');
+  assert.match(campoVerde, /Distância típica: 100,3 km\./);
+  assert.match(campoVerde, /O mais próximo fica a 100,3 km\./);
+  assert.match(campoVerde, /Cuiabá \(MT\), a 100,3 km/);
+  assert.match(sight('350760', 'breast'), /Distância típica: 50,3 km\.[\s\S]*Campinas \(SP\), a 50,3 km/);
+});
+
+test('no destination published beyond a cut reads as being on it, in any municipality and type', () => {
+  const places = Object.fromEntries(listing.municipalities.map(place => [place.code, place]));
+  for (const type of ['all', 'breast', 'cervix', 'prostate', 'colorectal', 'lung']) {
+    const chosen = flowOf(type);
+    for (const [code, { destinations = [] }] of Object.entries(chosen.municipalities)) {
+      const { shown } = presentDisplacement(code, { chosen, all: chosen, services: nearestServices }, places, undefined);
+      for (const [i, { distance_km: published }] of destinations.entries()) for (const cut of [50, 100, 200]) {
+        if (published > cut) assert.notEqual(shown.destinations[i].distance, `${cut} km`, `${type} ${code}`);
+      }
+    }
+  }
+});
+
+test('the nearest services follow the lists of Onde se tratar in every municipality', () => {
+  const radiotherapy = new Set(['1704', '1707', '1712', '1713', '1715']);
+  assert.equal(Object.keys(nearestServices.municipalities).length, listing.municipalities.length);
+  const withService = new Set(nearestServices.municipalities_with_service);
+  for (const uf of new Set(listing.municipalities.map(m => m.uf))) {
+    const { municipalities, facilities, period } = JSON.parse(readFileSync(new URL(`../../public/dados/profiles/${uf}.json`, import.meta.url))).where_to_treat;
+    assert.equal(nearestServices.period, period);
+    for (const [code, listed] of Object.entries(municipalities)) {
+      const nearest = nearestServices.municipalities[code];
+      const other = listed.find(({ cnes }) => facilities[cnes].habilitations.some(({ code }) => radiotherapy.has(code)));
+      assert.ok(Math.abs(nearest.distance_km - listed[0].distance_km) < 0.051, code);
+      assert.ok(Math.abs(nearest.radiotherapy_distance_km - other.distance_km) < 0.051, code);
+      assert.equal(withService.has(code), facilities[listed[0].cnes].municipality === code, code);
+    }
+  }
+});
+
 test('regional destinations say they are of the whole region', () => {
   const flow = flowOf('all');
   const [code, { immediate_region: region }] = Object.entries(flow.municipalities).find(([, entry]) => entry.origin === 'immediate_region');
@@ -185,9 +305,12 @@ test('regional destinations say they are of the whole region', () => {
   const notice = `Este dado é de toda a região de ${listing.immediate_regions[region]}.`;
   const first = placeName(flow.immediate_regions[region].destinations[0].municipality);
   assert.ok(line.includes('Dado da região · '));
-  assert.ok(line.endsWith(first));
+  assert.match(line, /(\d km distância típica|metade dos casos) · Dado da região · /);
+  assert.ok(line.includes(`${first}: `));
   assert.ok(text.includes(notice));
   assert.ok(text.indexOf(notice) < text.indexOf(first), 'the origin comes before the destinations');
+  assert.ok(text.indexOf(notice) < text.search(/Distância típica: |Pelo menos metade dos casos/), 'and before the distance');
+  assert.ok(text.includes('As distâncias dos destinos são medidas do centro da região, e não do seu município.'));
 });
 
 test('a type without data shows "Todos os cânceres", and Dado insuficiente only when that has none either', () => {
@@ -196,8 +319,8 @@ test('a type without data shows "Todos os cânceres", and Dado insuficiente only
   const substituted = codes.find(code => lung.municipalities[code].origin === 'insufficient' && all.municipalities[code].origin === 'municipality');
   const { line, body } = flowRow(substituted, 'lung');
   const text = readable(body);
-  assert.match(line, /% Todos os cânceres · /, 'said before opening');
-  assert.ok(text.includes('Poucos casos neste tipo de câncer (Pulmão). Estes destinos são de “Todos os cânceres”.'));
+  assert.match(line, / · Todos os cânceres · /, 'said before opening');
+  assert.ok(text.includes('Poucos casos neste tipo de câncer (Pulmão). Estes dados são de “Todos os cânceres”.'));
   assert.ok(text.includes(placeName(all.municipalities[substituted].destinations[0].municipality)));
   const none = codes.find(code => all.municipalities[code].origin === 'insufficient');
   for (const cancerType of ['all', 'lung']) {
@@ -217,15 +340,20 @@ test('the published flows follow the origins of the 60 dias and carry whole perc
     const layer = JSON.parse(readFileSync(new URL(`../../public/dados/map/within_60_days/${cancerType}.json`, import.meta.url)));
     assert.equal(Object.keys(flow.municipalities).length, codes.size);
     const shares = Object.values(flow.immediate_regions);
+    for (const { volume_band } of shares) assert.ok(['under_50', 'from_50_to_100', 'from_100_to_300', 'from_300'].includes(volume_band));
+    assert.ok(Object.values(flow.municipalities).every(entry => !('volume_band' in entry)), 'the volume is only of regions');
     for (const [code, entry] of Object.entries(flow.municipalities)) {
       assert.equal(entry.origin, layer.municipalities[code].origin);
       if (entry.origin === 'immediate_region') assert.ok(flow.immediate_regions[entry.immediate_region]);
       if (entry.origin === 'municipality') shares.push(entry);
     }
-    for (const { destinations, others } of shares) {
+    for (const { destinations, others, typical_distance_km, distance_band } of shares) {
+      assert.ok(typical_distance_km >= 0);
+      assert.ok(['up_to_50', 'from_50_to_100', 'from_100_to_200', 'over_200'].includes(distance_band));
       for (const destination of destinations) {
         assert.ok(codes.has(destination.municipality));
-        assert.ok(Object.keys(destination).every(key => ['municipality', 'percent', 'on_national_map'].includes(key)));
+        assert.ok(Object.keys(destination).every(key => ['municipality', 'percent', 'distance_km', 'on_national_map'].includes(key)));
+        assert.ok(destination.distance_km >= 0);
       }
       assert.ok(others === null || ['percent', 'less_than'].includes(Object.keys(others).join()));
       for (const value of [...destinations.map(({ percent }) => percent), ...Object.values(others ?? {})]) {
@@ -354,7 +482,7 @@ test('methodology documents all nine steps and links from the cards resolve', ()
   assert.equal((treatment.match(/<h3/g) ?? []).length, 9);
   assert.match(html, /id="onde-se-tratar"/);
   const flow = readable(html.split('id="onde-comecam-o-tratamento"')[1].split('</section>')[0]);
-  for (const term of ['MUN_RESID', 'MUN_TRATAM', '10 casos ou mais', '2022–2024', 'Por que não medimos o abandono do tratamento', 'falta de registro']) assert.ok(flow.includes(term), term);
+  for (const term of ['MUN_RESID', 'MUN_TRATAM', '10 casos ou mais', '2022–2024', 'mediana', 'linha reta', 'menos de 50 casos por ano', 'não é a demanda por um serviço', 'Portaria de Consolidação SAES/MS 1/2022', 'Por que não medimos o abandono do tratamento', 'falta de registro']) assert.ok(flow.includes(term), term);
   for (const term of ['CMPT_INI', 'CMPT_FIM', 'haversine', 'CADGERBR', '27 UFs', 'SP 40–300']) assert.ok(html.includes(term));
   const manifest = JSON.parse(readFileSync(new URL('../../public/dados/manifest.json', import.meta.url)));
   for (const term of ['quasi-Poisson', 'TRATAMENTO', 'Região imediata', 'TabNet', manifest.pipeline_version]) assert.ok(html.includes(term));

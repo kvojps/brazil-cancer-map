@@ -1,13 +1,15 @@
 ---
-import { FLOW_COLORS } from '../map/indicator-layer';
-/** A mark of the Fluxo de tratamento as the map draws it. */
-interface Props { kind: 'arrow' | 'marker' }
+import { FLOW_COLORS, SERVICE_COLORS } from '../map/indicator-layer';
+/** A mark of the Deslocamento as the map draws it. */
+interface Props { kind: 'arrow' | 'marker' | 'service' }
 const { kind } = Astro.props;
 ---
-<svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true" style={`color: ${FLOW_COLORS.arrow}`}>
+<svg viewBox={kind === 'service' ? '7 0 14 14' : '0 0 28 14'} width={kind === 'service' ? 14 : 28} height="14" aria-hidden="true" style={`color: ${kind === 'service' ? SERVICE_COLORS.point : FLOW_COLORS.arrow}`}>
   {kind === 'arrow'
     ? <path d="M1 5.5h16V1.5L27 7l-10 5.5v-4H1z" fill="currentColor" />
-    : <circle cx="14" cy="7" r="4.5" fill="currentColor" />}
+    : kind === 'marker'
+      ? <circle cx="14" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2.5" />
+      : <circle cx="14" cy="7" r="4.5" fill="currentColor" />}
 </svg>
 <style>
   svg { flex: none; }

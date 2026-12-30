@@ -4,6 +4,7 @@
  */
 
 import { CANCER_TYPES } from './indicator-layer.ts';
+import { FILTER_PARAMS, readFilters, writeFilters, type DisplacementFilters } from './displacement-filters.ts';
 import { MAP_STATE_PARAMS, readMapState, writeMapState, type MapState } from './map-state.ts';
 import { readTheme } from '../shared/theme-url.ts';
 
@@ -57,10 +58,10 @@ export function cancerTypeOfAnchor(hash: string): string | undefined {
   }
 }
 
-/** The address with `state` written on it, untouched when it already says so. */
-function withMapState(url: URL, state: MapState): URL {
-  const written = writeMapState(state, url.searchParams);
-  const unchanged = MAP_STATE_PARAMS.every(key => written.getAll(key).join() === url.searchParams.getAll(key).join());
+/** The address with `state` and its filters written on it, by default those it has, untouched when it already says so. */
+function withMapState(url: URL, state: MapState, filters = readFilters(url.searchParams, state.mode)): URL {
+  const written = writeFilters(filters, state.mode, writeMapState(state, url.searchParams));
+  const unchanged = [...MAP_STATE_PARAMS, ...FILTER_PARAMS].every(key => written.getAll(key).join() === url.searchParams.getAll(key).join());
   if (!unchanged) url.search = written.toString();
   return url;
 }
@@ -129,8 +130,15 @@ export interface Address<Contexts = Record<string, unknown>> {
   onChange(listener: (change: AddressChange) => void): void;
   /** Show the map or its List: a new entry only when the address changes. */
   chooseView(view: View): void;
-  /** Show another indicator, cancer type or mode: a new entry, which keeps the details open but was not created by opening them. */
-  setMapState(state: MapState): void;
+  /**
+   * Show another indicator, cancer type or mode: a new entry, which keeps the details open but was not created by opening them.
+   * The filters stay while the reading has them, unless others are given.
+   */
+  setMapState(state: MapState, filters?: DisplacementFilters): void;
+  /** The filters of the reading on the current entry; none in a reading that has no filters. */
+  readonly filters: DisplacementFilters;
+  /** Show the same reading with other filters: a new entry, as another map state. */
+  setFilters(filters: DisplacementFilters): void;
   /** Show a municipality's query at its `path`: a new entry, which remembers where the visitor was exploring the map. */
   selectMunicipality(path: string, exploration: Position): void;
   /** Back to Brazil: a new entry, keeping the map state and the visualization. */
@@ -216,7 +224,17 @@ export function createAddress<Contexts = Record<string, unknown>>(history: Addre
     active = enterAddress(url, cancerTypeOfAnchor(url.hash) ? normalized(url) : url);
     deliver(cause);
   });
+  const writeState = (state: MapState, filters?: DisplacementFilters) => {
+    const url = withMapState(new URL(history.url), state, filters);
+    if (url.href === history.url) return;
+    push(history.state?.[DETAILS] ? { ...history.state, [BY_OPENING]: false } : history.state, url);
+    signal('command');
+  };
   return {
+    get filters() {
+      const url = new URL(history.url);
+      return readFilters(url.searchParams, mapStateOf(url).mode);
+    },
     get detailsOpen() { return detailsOpen(); },
     get exploration() { return positionOf(history.state); },
     registerContext(name, read) {
@@ -235,11 +253,9 @@ export function createAddress<Contexts = Record<string, unknown>>(history: Addre
       push(history.state, withView(url, view));
       signal('command');
     },
-    setMapState(state) {
-      const url = withMapState(new URL(history.url), state);
-      if (url.href === history.url) return;
-      push(history.state?.[DETAILS] ? { ...history.state, [BY_OPENING]: false } : history.state, url);
-      signal('command');
+    setMapState: writeState,
+    setFilters(filters) {
+      writeState(mapStateOf(new URL(history.url)), filters);
     },
     selectMunicipality(path, exploration) {
       push({ [EXPLORATION]: exploration }, atMunicipality(new URL(history.url), path));

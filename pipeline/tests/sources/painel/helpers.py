@@ -6,6 +6,7 @@ import os
 from pipeline.cli import main
 from pipeline.sources.painel import PainelSource, state
 from pipeline.sources.painel.clean import clean_rows
+from pipeline.tests.helpers import write_mesh
 
 YEARS = range(2014, 2027)
 
@@ -52,6 +53,21 @@ def tabnet_page(rows):
 </script></html>"""
 
 
+def write_centers(clean, municipalities, regions):
+    """The centers that the clean step takes from the mesh, by code: [longitude, latitude]."""
+    features = [
+        {
+            "type": "Feature",
+            "properties": {"CD_MUN": code},
+            "geometry": {"type": "Point", "coordinates": center},
+        }
+        for code, center in municipalities.items()
+    ]
+    collection = {"type": "FeatureCollection", "features": features}
+    (clean / "centers.geojson").write_text(json.dumps(collection))
+    (clean / "region_centers.json").write_text(json.dumps(regions))
+
+
 def write_clean(clean, counts, months, flows, *, extracted_at):
     """The counts that the clean step leaves in the local state, without the TabNet pages."""
     clean.mkdir(parents=True, exist_ok=True)
@@ -73,6 +89,8 @@ def prepare(tmp_path, monkeypatch):
         ]
     }
     (site / "municipalities.json").write_text(json.dumps(listing))
+    square = [[-64, -9], [-64, -8], [-63, -8], [-63, -9], [-64, -9]]
+    write_mesh(site / "municipalities.topojson", [square], [("110020", "110001", [[0]])])
     for year in YEARS:
         dbc = raw / f"POBR{year}.dbc"
         dbc.write_bytes(b"decoder fixture")

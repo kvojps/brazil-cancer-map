@@ -55,7 +55,7 @@ test('at 1280 px the header is one 48 px row with brand, search, links and theme
     assert.deepEqual(order, [...order].sort((a, b) => a - b));
     assert.equal(await page.locator('.map-controls #municipality-search').count(), 0);
     assert.equal((await box(page, '.map-controls')).height, 56);
-    for (const [selector, width] of [['#map-indicator', 304], ['#map-reading', 248], ['#cancer-type', 176]]) {
+    for (const [selector, width] of [['#map-indicator', 304], ['#map-reading', 272], ['#cancer-type', 176]]) {
       assert.equal((await box(page, selector)).width, width, selector);
       assert.equal((await box(page, selector)).height, 40, selector);
     }
@@ -316,4 +316,24 @@ test('native 200% zoom keeps the first screen usable in both themes, with and wi
       } finally { await context.close(); }
     }
   }
+});
+
+test('the filters of the Deslocamento take one row of the bar at 1280 px, and using them moves nothing', async () => {
+  const page = await open({ viewport: { width: 1280, height: 800 } }, '/');
+  try {
+    await page.locator('#map-reading:not([disabled])').waitFor();
+    assert.equal(await page.locator('.displacement-filters').isVisible(), false);
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await page.locator('.displacement-filters').waitFor();
+    const tops = await page.locator('.filter-option, .filter-uf').evaluateAll(all => new Set(all.map(item => Math.round(item.getBoundingClientRect().top))).size);
+    assert.equal(tops, 1);
+    const map = await box(page, '.map-frame');
+    assert.ok(map.height >= 600);
+    await page.locator('[data-filter-band]').first().check();
+    await page.locator('#filter-result', { hasText: 'atendem aos filtros' }).waitFor();
+    assert.deepEqual(await box(page, '.map-frame'), map);
+    await page.locator('#map-reading').selectOption('status');
+    await page.locator('.displacement-filters').waitFor({ state: 'hidden' });
+    assert.equal((await box(page, '.map-controls')).height, 56);
+  } finally { await page.close(); }
 });

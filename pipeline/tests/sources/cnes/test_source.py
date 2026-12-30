@@ -4,16 +4,17 @@ from dataclasses import asdict
 import duckdb
 import pytest
 
+from pipeline.shared.territory import Coordinates
 from pipeline.sources.cnes import CnesSource
 from pipeline.sources.cnes import download as cnes_download
 from pipeline.sources.cnes.clean import clean_facilities
-from pipeline.sources.cnes.compute import nearby_facilities
+from pipeline.sources.cnes.compute import nearby_facilities, nearest_services
 from pipeline.sources.cnes.models import (
     UF_COUNT_RANGES,
     CnesValidationError,
-    Coordinates,
     Facility,
 )
+from pipeline.sources.cnes.state import write_facilities
 
 EXTRACT = {
     "period": "202609",
@@ -70,6 +71,73 @@ def test_nearest_services_cross_state_borders_and_keep_radiotherapy_visible():
         {"cnes": "3", "distance_km": 222.4},
         {"cnes": "4", "distance_km": 333.6},
     ]
+
+
+def test_compute_measures_between_the_centers_of_the_published_mesh(tmp_path):
+    clean, site = tmp_path / "clean", tmp_path / "site"
+    clean.mkdir()
+    site.mkdir()
+    # Two squares of one degree, side by side at the equator: their centers are one degree apart.
+    squares = {
+        code: [[x, 0], [x, 1], [x + 1, 1], [x + 1, 0], [x, 0]]
+        for x, code in enumerate(["110001", "110002"])
+    }
+    (site / "municipalities.topojson").write_text(
+        json.dumps(
+            {
+                "type": "Topology",
+                "arcs": list(squares.values()),
+                "objects": {
+                    "municipalities": {
+                        "type": "GeometryCollection",
+                        "geometries": [
+                            {"type": "Polygon", "arcs": [[arc]], "properties": {"CD_MUN": code}}
+                            for arc, code in enumerate(squares)
+                        ],
+                    }
+                },
+            }
+        )
+    )
+    write_facilities(clean, [Facility("1", "110001", "Hospital", ["1712"])])
+
+    CnesSource(raw_dir=tmp_path / "raw", clean_dir=clean, site_data_dir=site).compute()
+
+    assert json.loads((clean / "nearby.json").read_text()) == {
+        "110001": [{"cnes": "1", "distance_km": 0.0}],
+        "110002": [{"cnes": "1", "distance_km": 111.2}],
+    }
+    nearest = json.loads((clean / "nearest_services.json").read_text())
+    assert nearest["110001"] == {
+        "distance_km": 0,
+        "up_to_50_km": True,
+        "radiotherapy_distance_km": 0,
+    }
+    # The state keeps the distance unrounded: one degree of longitude at half a degree of latitude.
+    assert nearest["110002"]["distance_km"] == pytest.approx(111.19085, abs=1e-4)
+    assert nearest["110002"]["up_to_50_km"] is False
+
+
+def test_the_nearest_service_can_be_isolated_radiotherapy_and_the_50_km_are_not_rounded():
+    # Kilometres north of the municipality "a", over the same meridian.
+    degree = 111.19508
+    centers = {
+        code: Coordinates(0, km / degree)
+        for code, km in {"a": 0, "b": 50.004, "c": 49.996, "d": -70}.items()
+    }
+    isolated = Facility("1", "b", "Radio", ["1704"])
+    without_radiotherapy = Facility("2", "c", "Hospital", ["1706"])
+    far = Facility("3", "d", "Hospital", ["1712"])
+
+    alone = nearest_services([isolated, far], centers)["a"]
+    assert alone.distance_km == pytest.approx(50.004, abs=1e-3)
+    assert alone.up_to_50_km is False
+    assert alone.radiotherapy_distance_km == alone.distance_km
+
+    near = nearest_services([without_radiotherapy, far], centers)["a"]
+    assert near.distance_km == pytest.approx(49.996, abs=1e-3)
+    assert near.up_to_50_km is True
+    assert near.radiotherapy_distance_km == pytest.approx(70, abs=1e-3)
 
 
 def test_export_rechecks_uf_counts_and_preserves_previous_publication(tmp_path):
@@ -143,7 +211,8 @@ def test_missing_facility_names_fail_instead_of_publishing_a_code_as_a_name():
         clean_facilities([habilitation()], {}, "202609")
 
 
-def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_path):
+def national_source(tmp_path):
+    """A source with a state that passes every check: one municipality, with service, in each UF."""
     raw, clean, site = (tmp_path / name for name in ("raw", "clean", "site"))
     clean.mkdir()
     (site / "profiles").mkdir(parents=True)
@@ -178,12 +247,22 @@ def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_p
         "TO": ("17", 3),
     }
     listing, rows, nearby = [], [], {}
+    nearest: dict[str, dict[str, float]] = {}
     for uf, (prefix, count) in states.items():
         code = prefix + "0001"
         listing.append({"code": code, "name": uf + " city", "uf": uf})
         for index in range(count):
             rows.append((f"{prefix}{index:05}", code, f"Hospital {uf} {index}", ["1707"]))
         nearby[code] = [{"cnes": f"{prefix}00000", "distance_km": 0}]
+        nearest[code] = {"distance_km": 0, "up_to_50_km": True, "radiotherapy_distance_km": 0}
+    # Seen from Triunfo, the nearest services are beyond the 50 km only before rounding.
+    listing.append({"code": "261570", "name": "Triunfo", "uf": "PE"})
+    nearby["261570"] = [{"cnes": "2600000", "distance_km": 50.0}]
+    nearest["261570"] = {
+        "distance_km": 50.00412,
+        "up_to_50_km": False,
+        "radiotherapy_distance_km": 50.00412,
+    }
     (site / "municipalities.json").write_text(json.dumps({"municipalities": listing}))
     (site / "profiles/PE.json").write_text(
         json.dumps({"uf": "PE", "indicators": {"existing": True}})
@@ -195,6 +274,7 @@ def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_p
     )
     (clean / "extract.json").write_text(json.dumps(EXTRACT))
     (clean / "nearby.json").write_text(json.dumps(nearby))
+    (clean / "nearest_services.json").write_text(json.dumps(nearest))
     with duckdb.connect() as db:
         db.execute(
             "CREATE TABLE facilities (cnes VARCHAR, municipality VARCHAR, name VARCHAR, "
@@ -202,7 +282,11 @@ def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_p
         )
         db.executemany("INSERT INTO facilities VALUES (?, ?, ?, ?)", rows)
         db.execute("COPY facilities TO ? (FORMAT PARQUET)", [str(clean / "facilities.parquet")])
-    source = CnesSource(raw_dir=raw, clean_dir=clean, site_data_dir=site)
+    return CnesSource(raw_dir=raw, clean_dir=clean, site_data_dir=site), clean, site
+
+
+def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_path):
+    source, _, site = national_source(tmp_path)
     source.export()
     profile = json.loads((site / "profiles/PE.json").read_text())
     assert profile["indicators"] == {"existing": True}
@@ -219,3 +303,68 @@ def test_successful_export_merges_profiles_and_manifest_without_map_layers(tmp_p
     assert manifest["indicators"]["existing"] is True
     assert len(list((site / "profiles").glob("*.json"))) == 27
     assert not (site / "map").exists()
+
+
+def test_export_publishes_the_nearest_service_of_every_municipality_with_its_source(tmp_path):
+    source, _, site = national_source(tmp_path)
+    source.export()
+    document = json.loads((site / "nearest_services.json").read_text())
+    assert list(document) == [
+        "source",
+        "period",
+        "extracted_at",
+        "municipalities_with_service",
+        "municipalities",
+    ]
+    assert document["source"]["name"] == "Ministério da Saúde/DATASUS — CNES"
+    assert (document["period"], document["extracted_at"]) == ("202609", "2026-11-03")
+    assert len(document["municipalities"]) == 28
+    assert document["municipalities"]["260001"] == {
+        "distance_km": 0,
+        "up_to_50_km": True,
+        "radiotherapy_distance_km": 0,
+    }
+    assert document["municipalities"]["261570"] == {
+        "distance_km": 50.004,
+        "up_to_50_km": False,
+        "radiotherapy_distance_km": 50.004,
+    }
+    with_service = document["municipalities_with_service"]
+    assert len(with_service) == 27
+    assert with_service == sorted(with_service)
+    assert "261570" not in with_service
+
+
+@pytest.mark.parametrize(
+    ("damage", "message"),
+    [
+        (lambda nearest: nearest.pop("261570"), "nearest service does not cover"),
+        (lambda nearest: nearest["261570"].update(up_to_50_km=True), "50 km"),
+        (lambda nearest: nearest["260001"].update(up_to_50_km=False), "50 km"),
+        (
+            lambda nearest: nearest["261570"].update(distance_km=-1, up_to_50_km=True),
+            "differs from the nearby",
+        ),
+        (lambda nearest: nearest["261570"].update(distance_km=60), "differs from the nearby"),
+        (
+            lambda nearest: nearest["261570"].update(radiotherapy_distance_km=80),
+            "differs from the nearby",
+        ),
+    ],
+)
+def test_an_inconsistent_nearest_service_blocks_the_publication(tmp_path, damage, message):
+    source, clean, site = national_source(tmp_path)
+    nearest = json.loads((clean / "nearest_services.json").read_text())
+    damage(nearest)
+    (clean / "nearest_services.json").write_text(json.dumps(nearest))
+    for step in (source.validate, source.export):
+        with pytest.raises(CnesValidationError, match=message):
+            step()
+    assert not (site / "nearest_services.json").exists()
+
+
+def test_a_state_older_than_the_nearest_service_says_which_step_to_run(tmp_path):
+    source, clean, _ = national_source(tmp_path)
+    (clean / "nearest_services.json").unlink()
+    with pytest.raises(CnesValidationError, match="run the compute step again"):
+        source.export()

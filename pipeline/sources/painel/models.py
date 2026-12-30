@@ -1,12 +1,13 @@
 """What the Painel steps pass to each other: cancer types, counts, results and comparisons."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, astuple, dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from pipeline.shared.statistics.cascade import Origin
+from pipeline.shared.territory import Coordinates
 
 TREATMENT_ALL_CANCERS = frozenset(
     f"C{n:02d}" for n in range(98) if n != 44 and n != 73 and not 76 <= n <= 80
@@ -312,11 +313,41 @@ class TreatmentProfiles:
 
 
 @dataclass(frozen=True, slots=True)
+class Centers:
+    """Where the distances of the Deslocamento are measured from and to."""
+
+    municipalities: Mapping[str, Coordinates]
+    immediate_regions: Mapping[str, Coordinates]
+
+
+class DistanceBand(StrEnum):
+    """The bands of the typical distance, in km; the upper limit belongs to the band."""
+
+    UP_TO_50 = "up_to_50"
+    FROM_50_TO_100 = "from_50_to_100"
+    FROM_100_TO_200 = "from_100_to_200"
+    OVER_200 = "over_200"
+
+
+class VolumeBand(StrEnum):
+    """The bands of the cases a year that start treatment beyond 50 km of home, in an immediate
+    region; the lower limit belongs to the band."""
+
+    UNDER_50 = "under_50"
+    FROM_50_TO_100 = "from_50_to_100"
+    FROM_100_TO_300 = "from_100_to_300"
+    FROM_300 = "from_300"
+
+
+@dataclass(frozen=True, slots=True)
 class Destination:
     """A municipality of treatment named in a flow."""
 
     municipality: str
     percent: int
+    distance_km: float | None = None
+    """In a straight line, from the municipality of residence or from the center of the region.
+    Without a value only when a center is missing, which blocks the publication."""
     on_national_map: bool | None = None
     """Only decided for the destinations of an immediate region."""
 
@@ -338,11 +369,20 @@ class OtherDestinations:
 
 @dataclass(frozen=True, slots=True)
 class DestinationShares:
+    """The destinations of an origin and its Deslocamento."""
+
     destinations: list[Destination]
     others: OtherDestinations | None
+    typical_distance_km: float | None = None
+    distance_band: DistanceBand | None = None
+    volume_band: VolumeBand | None = None
+    """Only of an immediate region, and never as a number (ADR 13)."""
 
     def document(self) -> dict[str, Any]:
         return {
+            "typical_distance_km": self.typical_distance_km,
+            "distance_band": self.distance_band.value if self.distance_band else None,
+            **({"volume_band": self.volume_band.value} if self.volume_band else {}),
             "destinations": [destination.document() for destination in self.destinations],
             "others": self.others.document() if self.others else None,
         }

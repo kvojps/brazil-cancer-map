@@ -13,6 +13,10 @@ const TEXTURED_FLOOR = 6;
 
 const TREND_TOKENS = ['--trend-improving', '--trend-worsening', '--trend-stable', '--trend-no-clear-direction', '--insufficient'];
 const STATUS_TOKENS = ['--status-below-25', '--status-from-25-to-50', '--status-from-50-to-reference', '--status-reached', '--insufficient'];
+/** The bands of the Deslocamento: a scale that also keeps apart from the amber and the yellow of the other readings, its neighbours in hue. */
+const DISTANCE_TOKENS = ['--distance-up-to-50', '--distance-from-50-to-100', '--distance-from-100-to-200', '--distance-over-200'];
+/** What the filters leave out must not read as any band. */
+const DIMMED_TOKEN = '--distance-dimmed';
 /** The two readings share a page over time: "menos de 25%" must not read as "piorando" after a mode change. */
 const ACROSS_READINGS = ['--status-below-25', '--trend-worsening'];
 /** Insufficient data always carries its dots, so it may sit on the floor. */
@@ -26,6 +30,13 @@ const TEXTURED_TOKEN = '--insufficient';
 const HATCH_TOKEN = '--quality-hatch';
 const HATCH_EDGE_TOKEN = '--quality-hatch-edge';
 const HATCH_CONTRAST = 2;
+
+/** The arrows cross every band. Whichever stands out more, the arrow or its outline, must reach this contrast ratio. */
+const ARROW_TOKENS = ['--flow-arrow', '--flow-arrow-edge'];
+const ARROW_CONTRAST = 4.5;
+/** So do the points of the services, blue over any band: the point or its outline must reach the contrast of a graphic. */
+const SERVICE_TOKENS = ['--service', '--service-edge'];
+const SERVICE_CONTRAST = 3;
 
 /** Machado, Oliveira and Fernandes (2009), severity 1, applied to linear RGB. */
 const VISION_MATRICES = {
@@ -132,13 +143,25 @@ function checkHatch(tokens) {
   return failures;
 }
 
+/** The bands where neither a mark nor its outline stands out. */
+function checkMark(tokens, mark, minimum) {
+  return DISTANCE_TOKENS.flatMap(token => {
+    const contrast = Math.max(...mark.map(color => contrastRatio(tokens[color], tokens[token])));
+    return contrast < minimum ? [`${mark[0]} over ${token} (contrast): ${contrast.toFixed(2)} < ${minimum}`] : [];
+  });
+}
+
 /**
  * Every tone that falls short of the decision: classes shown together, the yellow against
- * the amber, and the hatch over each class. Empty when all pass.
+ * the amber, each band against both and against the tone of the filters, the hatch over each class,
+ * the arrows and the services over each band and these two against each other. Empty when all pass.
  */
 export function checkMapTones(tokens) {
-  const failures = checkHatch(tokens);
-  for (const group of [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS]) {
+  const failures = [...checkHatch(tokens), ...checkMark(tokens, ARROW_TOKENS, ARROW_CONTRAST), ...checkMark(tokens, SERVICE_TOKENS, SERVICE_CONTRAST)];
+  const groups = [TREND_TOKENS, STATUS_TOKENS, ACROSS_READINGS, [SERVICE_TOKENS[0], ARROW_TOKENS[0]], [...DISTANCE_TOKENS, TEXTURED_TOKEN],
+    ...DISTANCE_TOKENS.map(token => [token, '--status-below-25']), ...DISTANCE_TOKENS.map(token => [token, '--trend-worsening']),
+    ...DISTANCE_TOKENS.map(token => [token, DIMMED_TOKEN])];
+  for (const group of groups) {
     group.forEach((first, index) => {
       for (const second of group.slice(index + 1)) {
         const minimum = first === TEXTURED_TOKEN || second === TEXTURED_TOKEN ? TEXTURED_FLOOR : TARGET_DISTANCE;

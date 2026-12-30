@@ -1,12 +1,10 @@
 """Find the oncology services nearest to each municipality."""
 
-from collections.abc import Mapping, Sequence
-from math import asin, cos, radians, sin, sqrt
+from collections.abc import Iterable, Mapping, Sequence
 
-from .models import Coordinates, Facility, NearbyFacility
+from pipeline.shared.territory import NEARBY_KM, Coordinates, distance_km
 
-RADIOTHERAPY = {"1704", "1707", "1712", "1713", "1715"}
-"""CACON includes radiotherapy; UNACON only does when explicitly habilitated."""
+from .models import RADIOTHERAPY, Facility, NearbyFacility, NearestService
 
 RADIOTHERAPY_ONLY = {"1704", "1715"}
 """Radiotherapy services that are not oncology facilities by themselves."""
@@ -27,11 +25,32 @@ def nearby_facilities(
     return {code: _nearest(facilities, centers, center) for code, center in centers.items()}
 
 
+def nearest_services(
+    facilities: Iterable[Facility], centers: Mapping[str, Coordinates]
+) -> dict[str, NearestService]:
+    """The nearest facility of each municipality, isolated radiotherapy included, and the
+    nearest one with radiotherapy: the same facilities and distances of `nearby_facilities`."""
+    facilities = list(facilities)
+    services = {centers[f.municipality] for f in facilities}
+    radiotherapy = {
+        centers[f.municipality] for f in facilities if RADIOTHERAPY & {*f.habilitations}
+    }
+    nearest = {}
+    for code, center in centers.items():
+        distance = min(distance_km(center, service) for service in services)
+        nearest[code] = NearestService(
+            distance_km=distance,
+            up_to_50_km=distance <= NEARBY_KM,
+            radiotherapy_distance_km=min(distance_km(center, other) for other in radiotherapy),
+        )
+    return nearest
+
+
 def _nearest(
     facilities: Sequence[Facility], centers: Mapping[str, Coordinates], origin: Coordinates
 ) -> list[NearbyFacility]:
     ranked = [
-        (_distance_km(origin, centers[facility.municipality]), facility) for facility in facilities
+        (distance_km(origin, centers[facility.municipality]), facility) for facility in facilities
     ]
     ranked.sort(key=lambda item: (item[0], item[1].cnes))
     by_distance = [facility for _, facility in ranked]
@@ -43,13 +62,3 @@ def _nearest(
         for distance, facility in ranked
         if facility.cnes in chosen
     ]
-
-
-def _distance_km(origin: Coordinates, target: Coordinates) -> float:
-    angle = (
-        sin(radians(target.latitude - origin.latitude) / 2) ** 2
-        + cos(radians(origin.latitude))
-        * cos(radians(target.latitude))
-        * sin(radians(target.longitude - origin.longitude) / 2) ** 2
-    )
-    return 6371.0088 * 2 * asin(sqrt(min(1.0, angle)))

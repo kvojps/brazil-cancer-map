@@ -14,7 +14,7 @@ after(async () => { await browser?.close(); });
 
 // Scan the public documents and the enhanced list; interaction coverage lives in the other browser suites.
 for (const colorScheme of ['light', 'dark']) {
-  test(`no serious accessibility violations in the reading of the arrows: ${colorScheme}`, async () => {
+  test(`no serious accessibility violations in the Deslocamento: ${colorScheme}`, async () => {
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
     try {
@@ -33,9 +33,23 @@ for (const colorScheme of ['light', 'dark']) {
       try {
         await page.goto(base + '/?tipo=cervix&modo=fluxo&visualizacao=lista');
         await page.locator('.indicator-table tbody tr').first().waitFor();
-        await page.locator('.indicator-table select').selectOption('RR');
+        await page.locator(viewport.width < 768 ? '.indicator-table select' : '#filter-uf').selectOption('RR');
         if (viewport.width < 640) for (const control of await page.locator('[data-row-toggle]').all()) await control.click();
         await page.locator('.list-notes details').evaluate(element => { element.open = true; });
+        const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+        assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);
+      } finally { await context.close(); }
+    });
+  }
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    test(`no serious accessibility violations with the filters of the Deslocamento in use: ${colorScheme}, ${viewport.width} px`, async () => {
+      const context = await browser.newContext({ colorScheme, viewport });
+      const page = await context.newPage();
+      try {
+        await page.route('**/dados/nearest_services.json', route => route.abort());
+        await page.goto(base + '/?modo=fluxo&faixa=mais-200&uf=DF');
+        await page.locator('#filter-result', { hasText: 'Nenhum município' }).waitFor();
+        if (viewport.width < 768) await page.locator('.filters-toggle').click();
         const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
         assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);
       } finally { await context.close(); }

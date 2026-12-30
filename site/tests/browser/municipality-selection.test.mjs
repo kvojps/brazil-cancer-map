@@ -187,7 +187,7 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-/** The reading of the arrows, with the map and its documents settled. */
+/** The Deslocamento, with the map and its documents settled. */
 async function openFlow(path, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
   page.setDefaultTimeout(30000);
@@ -218,7 +218,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
       await page.waitForTimeout(300);
       const labels = await flowLabels(page);
       const published = await page.locator('.panel-result .flow-destinations li').evaluateAll(rows => rows.map(row => row.innerText.replace(/\s+/g, ' ').trim()));
-      assert.deepEqual(labels.map(({ text }) => text), published.filter(row => !row.startsWith('Outros municípios')), 'the same names and percentages as the panel');
+      assert.deepEqual(labels.map(({ text }) => text), published.filter(row => !row.startsWith('Outros municípios')).map(row => row.replace(/, a [\d.]+ km/, '')), 'the same names and percentages as the panel');
       assert.equal(labels.length, 2);
       const map = await page.locator('.map').boundingBox();
       const floating = await page.locator('#municipality-preview, .legend-corner, .filters-toggle, .view-controls').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()).filter(({ width }) => width));
@@ -227,7 +227,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         assert.ok(label.left >= map.x && label.right <= map.x + map.width && label.top >= map.y && label.bottom <= map.y + map.height, `${label.text} on the map`);
         for (const box of floating) assert.ok(apart(label, box), `${label.text} clear of the panel and the controls`);
       }
-      assert.ok(spread(labels) > 100, `the map came closer to the destinations: ${spread(labels)}`);
+      // Framing the whole country they are some 40 px apart on a phone. The cities are farther apart than their names, which stand on facing sides.
+      assert.ok(spread(labels) > 80, `the map came closer to the destinations: ${spread(labels)}`);
 
       await page.locator('[data-clear-profile]').click();
       assert.deepEqual(await flowLabels(page), []);
@@ -248,7 +249,7 @@ test('the selection says when its destinations are of the region, of "Todos os c
     assert.equal(await page.locator('[data-profile-row="treatment_flow"]:visible .in-result:visible').count(), 0, 'the card below does not repeat the destinations');
     await page.locator('#cancer-type').selectOption('lung');
     await page.waitForURL(/tipo=lung/);
-    await result.getByText('Estes destinos são de “Todos os cânceres”').waitFor();
+    await result.getByText('Estes dados são de “Todos os cânceres”').waitFor();
     assert.ok((await flowLabels(page)).length > 0);
     await page.goto(`${base}/municipio/140040-normandia/?modo=fluxo`);
     await result.getByText('Dado insuficiente', { exact: true }).waitFor();

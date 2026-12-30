@@ -17,6 +17,7 @@ import {
   type Period,
 } from "../map/indicator-layer";
 import { legendTitle } from "../map/legend";
+import { DIMMED_COLOR, DISTANCE_LABELS, DISTANCE_STATES, distanceSwatch } from "../map/treatment-flow";
 
 interface Props {
   indicator: string;
@@ -66,14 +67,28 @@ const qualityPeriod = qualityPeriodText(period);
   </div>
   <div class="flow-legend" hidden>
     <h2>{legendTitle(period, 'treatment_flow')}</h2>
-    <p>O mapa mostra em que cidades os moradores de cada região começam o tratamento, com quimioterapia ou radioterapia. Cirurgias não entram.</p>
+    <p>A cor mostra a distância típica entre onde os moradores vivem e onde começam o tratamento, com quimioterapia ou radioterapia: metade dos casos começou a essa distância ou mais. Não é um ranking, e tratar-se em outra cidade não é, por si, bom nem ruim. Cirurgias não entram.</p>
     <ul>
-      <li><FlowSwatch kind="arrow" />A seta sai do centro da região e aponta a cidade. Quanto mais grossa, maior a porcentagem dos moradores.</li>
-      <li><FlowSwatch kind="marker" />O ponto marca uma cidade da própria região. Quanto maior, maior a porcentagem.</li>
+      {DISTANCE_STATES.map((state) => (
+        <li><span class="swatch" style={`background: ${distanceSwatch(state)}`} aria-hidden="true" />{DISTANCE_LABELS[state]}</li>
+      ))}
+    </ul>
+    <ul data-filter-legend hidden>
+      <li><span class="swatch" style={`background: ${DIMMED_COLOR}`} aria-hidden="true" /><span>Não atende aos filtros. O ponto de serviço desses municípios também fica mais claro. A faixa filtrada é a do Tipo de câncer escolhido.</span></li>
+    </ul>
+    <ul data-service-legend hidden>
+      <li><FlowSwatch kind="service" /><span>Município com serviço habilitado (CNES) para quimioterapia, radioterapia ou as duas, em qualquer Tipo de câncer. Não garante vaga: a regulação define o serviço.</span></li>
     </ul>
     <p>{FLOW_CAVEAT}</p>
-    <p>No mapa do Brasil, aparecem as cidades com 10% ou mais dos casos de cada região. Regiões sem seta nem ponto têm poucos casos.</p>
-    <p>Com um município escolhido, os destinos dele ficam em destaque, com nome e porcentagem. Se o dado é só dele, a seta sai do município e o ponto é o próprio município. Se é de toda a região, a região fica contornada.</p>
+    <p>{REGION_NOTE} Dado insuficiente quer dizer poucos casos no município e na sua região, e não distância curta.</p>
+    <p>Nos estados em faixa C, muitos casos estão sem informação de tratamento, e o resultado pode não representar toda a situação. O mapa não marca esses estados nesta leitura: a ressalva aparece no resultado de cada município.</p>
+    <p data-flow-arrows="none">Escolha um município para ver, em setas, onde os moradores dele começam o tratamento.</p>
+    <div data-flow-arrows="drawn" hidden>
+      <ul>
+        <li><FlowSwatch kind="arrow" /><span>A seta sai <span data-flow-origin="municipality" hidden>do município</span><span data-flow-origin="immediate_region">do centro da região, que fica contornada,</span> e aponta a cidade onde o tratamento começa. Quanto mais grossa, maior a porcentagem dos moradores.</span></li>
+        <li><FlowSwatch kind="marker" /><span>O anel marca <span data-flow-origin="municipality" hidden>o próprio município</span><span data-flow-origin="immediate_region">uma cidade da própria região</span>. Quanto maior, maior a porcentagem.</span></li>
+      </ul>
+    </div>
   </div>
   {
     qualityPeriod && (

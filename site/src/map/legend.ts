@@ -2,7 +2,7 @@ import { mapQuestion, referenceText } from './presentation';
 import { FLOW_CAVEAT } from '../content/indicator-notes';
 import {
   INDICATORS, measuredCasesText, statusDescriptions, statusLabels, trendDescriptions,
-  trendPeriodText, valuePeriodText, type IndicatorLayer, type MapMode, type Period, type StatusState, type TrendState,
+  trendPeriodText, valuePeriodText, type IndicatorLayer, type MapMode, type Origin, type Period, type StatusState, type TrendState,
 } from './indicator-layer';
 import { flowYears, type TreatmentFlow } from './treatment-flow';
 
@@ -13,14 +13,14 @@ export const CORNER_CAVEAT: Record<MapMode, string> = {
   treatment_flow: FLOW_CAVEAT,
 };
 
-const flowTitle = (years: string) => `Primeiro tratamento em ${years}`;
+const displacementTitle = (years: string) => `Distância típica ${years}`;
 
 /** What the legend names in each reading, with its years. */
 export function legendTitle(period: Period, mode: MapMode): string {
   switch (mode) {
     case 'trend': return `Tendência ${trendPeriodText(period)}`.trim();
     case 'status': return `Situação em ${valuePeriodText(period)}`;
-    case 'treatment_flow': return flowTitle(valuePeriodText(period));
+    case 'treatment_flow': return displacementTitle(valuePeriodText(period));
   }
 }
 
@@ -28,8 +28,18 @@ export function legendTitle(period: Period, mode: MapMode): string {
 const FULL_LEGEND: Record<MapMode, { part: string; name: string }> = {
   trend: { part: '.trend-legend', name: 'Legenda da Tendência' },
   status: { part: '.status-legend', name: 'Legenda da Situação' },
-  treatment_flow: { part: '.flow-legend', name: 'Legenda das setas' },
+  treatment_flow: { part: '.flow-legend', name: 'Legenda do Deslocamento' },
 };
+
+/** A title whose years never part at their dash when it wraps. */
+function unbrokenYears(title: string): (string | HTMLElement)[] {
+  const start = title.search(/\d{4}–\d{4}$/);
+  if (start < 0) return [title];
+  const years = document.createElement('span');
+  years.style.whiteSpace = 'nowrap';
+  years.textContent = title.slice(start);
+  return [title.slice(0, start), years];
+}
 
 /** The two places of the legend: `corner`, the summary always over the map, and `full`, which opens from it. */
 export interface LegendParts { corner: HTMLElement; full: HTMLElement }
@@ -40,7 +50,8 @@ function showReading({ corner, full }: LegendParts, indicator: string, mode: Map
   const question = corner.querySelector<HTMLElement>('.legend-corner-question')!;
   question.textContent = mapQuestion(indicator, mode);
   question.hidden = !question.textContent;
-  corner.querySelector('.legend-corner-title')!.textContent = title;
+  corner.dataset.reading = mode;
+  corner.querySelector('.legend-corner-title')!.replaceChildren(...unbrokenYears(title));
   corner.querySelector('.legend-corner-caveat')!.textContent = CORNER_CAVEAT[mode];
   for (const [reading, { part }] of Object.entries(FULL_LEGEND)) {
     const section = full.querySelector<HTMLElement>(part)!;
@@ -48,15 +59,15 @@ function showReading({ corner, full }: LegendParts, indicator: string, mode: Map
     if (reading === mode) section.querySelector('h2')!.textContent = title;
   }
   full.setAttribute('aria-label', FULL_LEGEND[mode].name);
-  // The arrows have neither the hatching nor the colors that these two explain.
+  // The Deslocamento has no hatching, and explains its data in its own part.
   const quality = full.querySelector<HTMLElement>('.quality');
   if (quality) quality.hidden = mode === 'treatment_flow';
   full.querySelector<HTMLElement>('.legend-method')!.hidden = mode === 'treatment_flow';
 }
 
-/** The legend of the arrows from their own documents alone: they are drawn even when the layer of the classes fails. */
-export function showFlowLegend(parts: LegendParts, indicator: string, flow: TreatmentFlow): void {
-  showReading(parts, indicator, 'treatment_flow', flowTitle(flowYears(flow)));
+/** The legend of the Deslocamento from its own documents alone: it is on the map even when the layer of the classes fails. */
+export function showDisplacementLegend(parts: LegendParts, indicator: string, flow: TreatmentFlow): void {
+  showReading(parts, indicator, 'treatment_flow', displacementTitle(flowYears(flow)));
 }
 
 /** Keep the reading, the classes, the periods, the units and their meaning in sync with the layer shown. */
@@ -88,7 +99,20 @@ export function updateLegend(parts: LegendParts, layer: IndicatorLayer, mode: Ma
     (provisional.length ? `${provisional.join(' e ')} ainda são provisórios e não entram na Tendência.` : 'Todos os anos estão consolidados.');
 }
 
-/** With the own data of a selected municipality, its arrows leave the municipality and not a region. */
-export function updateFlowLegend(corner: HTMLElement, ofMunicipality: boolean): void {
-  for (const text of corner.querySelectorAll<HTMLElement>('[data-flow-origin]')) text.hidden = (text.dataset.flowOrigin === 'municipality') !== ofMunicipality;
+/** The points of the services are explained only while the map shows them. */
+export function updateServiceLegend({ corner, full }: LegendParts, shown: boolean): void {
+  for (const part of [corner, full]) for (const element of part.querySelectorAll<HTMLElement>('[data-service-legend]')) element.hidden = !shown;
+}
+
+/** The tone of what the filters leave out is explained only while they leave something out. */
+export function updateFilterLegend({ corner, full }: LegendParts, shown: boolean): void {
+  for (const part of [corner, full]) for (const element of part.querySelectorAll<HTMLElement>('[data-filter-legend]')) element.hidden = !shown;
+}
+
+/** The arrows are explained only while a selection draws them, from the `origin` of its data: the municipality or a whole region. */
+export function updateFlowLegend({ corner, full }: LegendParts, origin: Origin | undefined): void {
+  for (const part of [corner, full]) {
+    for (const element of part.querySelectorAll<HTMLElement>('[data-flow-arrows]')) element.hidden = (element.dataset.flowArrows === 'drawn') !== !!origin;
+    for (const text of part.querySelectorAll<HTMLElement>('[data-flow-origin]')) text.hidden = text.dataset.flowOrigin !== origin;
+  }
 }

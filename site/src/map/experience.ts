@@ -5,11 +5,12 @@ import { mountVisualization, type ViewContext } from './view';
 import { mountMunicipalityNavigation } from './navigation-view';
 import type { MunicipalityReading } from '../profile/panel-reading';
 import { mountIndicatorTable, type ListContext } from "../map/indicator-table";
-import { showFlowLegend, updateFlowLegend, updateLegend, type LegendParts } from '../map/legend';
+import { showDisplacementLegend, updateFilterLegend, updateFlowLegend, updateLegend, updateServiceLegend, type LegendParts } from '../map/legend';
 import { createMapCamera } from './camera';
 import { mapQuestion } from './presentation';
 import { coverageNotice, publishedFlow, type FlowDocuments, type TreatmentFlow } from './treatment-flow';
-import { createFlowDocuments } from './treatment-flow-documents';
+import type { DisplacementDocuments, NearestServices } from './nearest-service';
+import { createFlowDocuments, rememberDocument } from './treatment-flow-documents';
 import { municipalityFromUrl } from './navigation';
 import { SHORT_SERIES } from '../content/indicator-notes';
 import {
@@ -23,6 +24,8 @@ import {
   type MunicipalityListing,
 } from "../map/indicator-layer";
 
+import { matchingMunicipalities, NO_FILTERS, type DisplacementFilters } from './displacement-filters';
+import { mountFilterControls } from './filter-controls';
 import { filterSummary, normalizeMapState, sameMapState, type MapState } from "../map/map-state";
 import type { IndicatorPaint } from './municipality-map';
 
@@ -67,7 +70,7 @@ function showNotes(layer: IndicatorLayer | undefined, mode: MapState['mode'], fl
   if (caveat) {
     caveat.textContent = mode === 'treatment_flow' ? flowNotice : !layer ? '' : !layer.has_status ? noStatusNote(layer) : layer.indicator === 'hpv' ? `${SHORT_SERIES}: o HPV tem apenas Situação.` : '';
     caveat.hidden = !caveat.textContent;
-    // The notice of the flow is about the arrows: in the List, each row says whose data it shows.
+    // The notice of the flow is about the colors: in the List, each row says whose data it shows.
     caveat.toggleAttribute('data-map-only', mode === 'treatment_flow');
     // With a municipality selected, the panel carries this caveat in full.
     caveat.toggleAttribute('data-in-panel', mode !== 'treatment_flow' && layer?.indicator === 'within_60_days' && !layer.has_status);
@@ -121,7 +124,7 @@ if (container && status) {
       let mapState = initial;
       // The camera keeps the intentions until a map is attached to it.
       const camera = createMapCamera();
-      const indicatorTable = table ? mountIndicatorTable(table, listing, address) : undefined;
+      const indicatorTable = table ? mountIndicatorTable(table, listing, address, uf => chooseFilters({ ...address.filters, uf })) : undefined;
       if (indicatorTable) restoreList = indicatorTable.restoreReading;
       const notice = document.querySelector<HTMLElement>("#map-selection-notice");
       let current = initial;
@@ -151,51 +154,114 @@ if (container && status) {
       const retryFlow = document.querySelector<HTMLButtonElement>('#retry-flow')!;
       let flow: FlowDocuments | undefined;
       let flowPending = false;
+      // So have the services, the same for every cancer type: without them the bands go on, with no points.
+      const servicesDocument = rememberDocument(() => getJson<NearestServices>(container.dataset.servicesUrl!));
+      const servicesStatus = document.querySelector<HTMLElement>('#services-status')!;
+      const retryServices = document.querySelector<HTMLButtonElement>('#retry-services')!;
+      let services: NearestServices | undefined;
+      const loadServices = async () => {
+        try {
+          services = await servicesDocument();
+        } catch (error) {
+          console.error(error);
+          services = undefined;
+        }
+      };
+      const displacement = (): DisplacementDocuments | undefined => flow && { ...flow, services };
       const flowNotice = () => flow ? coverageNotice(flow.chosen, Object.keys(listing.immediate_regions).length) : null;
       const selection = () => municipalityFromUrl(listing.municipalities, new URL(location.href))?.code;
+      const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
       let drawnSelection: string | undefined;
+      // The filters live in the address alone: changing them paints and lists again what is already loaded.
+      let matches: Set<string> | undefined;
+      const showFilterControls = mountFilterControls(filters => chooseFilters(filters));
+      const applyFilters = () => {
+        const { filters } = address;
+        const available = current.mode === 'treatment_flow';
+        // Until the services come or fail, their filter would show a map that is not the asked one.
+        const waiting = filters.noServiceNearby && flowPending && !services;
+        matches = flow && !waiting ? matchingMunicipalities(filters, displacement()!, listing.municipalities) : undefined;
+        showFilterControls({ available, filters, count: matches?.size, servicesMissing: available && !!flow && !flowPending && !services });
+        paint?.showMatches(matches);
+        updateFilterLegend(legend, !!matches);
+      };
+      /** The filters now in the address, without loading anything again. */
+      const filtersChanged = () => {
+        applyFilters();
+        if (flow && !flowPending) showList();
+      };
+      const chooseFilters = (filters: DisplacementFilters) => {
+        address.setFilters(filters);
+        filtersChanged();
+      };
       const drawFlow = () => {
         drawnSelection = selection();
         paint?.showFlow(flow, drawnSelection);
-        updateFlowLegend(legendCorner!, !!flow && !!drawnSelection && publishedFlow(drawnSelection, flow).entry.origin === 'municipality');
+        const drawn = flow && drawnSelection ? publishedFlow(drawnSelection, flow) : undefined;
+        updateFlowLegend(legend, drawn?.shares && drawn.entry.origin);
       };
-      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { flow } : mapLayer && { layer: mapLayer, mode: current.mode });
+      const drawServices = () => {
+        // A neutral map has no points either.
+        paint?.showServices(flow && services);
+        updateServiceLegend(legend, !!(flow && services));
+      };
+      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { displacement: displacement()!, layer: mapLayer, uf: address.filters.uf, matches } : mapLayer && { layer: mapLayer, mode: current.mode });
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
       let layerPending = false;
-      const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
       const showLegend = () => {
-        legend.full.hidden = legend.corner.hidden = !mapLayer && !flow;
+        legend.full.hidden = !mapLayer && !flow;
+        // A neutral map has no colors to explain.
+        legend.corner.hidden = current.mode === 'treatment_flow' ? !flow : !mapLayer;
         if (mapLayer) updateLegend(legend, mapLayer, current.mode);
-        else if (flow) showFlowLegend(legend, current.indicator, flow.chosen);
+        else if (flow) showDisplacementLegend(legend, current.indicator, flow.chosen);
       };
       // The selection is framed with its destinations once everything over the map has its size.
-      const flowSettled = () => { if (flow && !layerPending) camera.flowChanged('ready'); };
+      const flowSettled = () => { if (flow && !flowPending && !layerPending) camera.flowChanged('ready'); };
+      const showServices = () => {
+        drawServices();
+        // Without the flow there is nothing to add the services to: its message and its retry answer for both.
+        const failed = !!flow && !services;
+        servicesStatus.textContent = failed ? 'Não foi possível carregar os serviços habilitados. As distâncias e os destinos continuam disponíveis.' : '';
+        retryServices.hidden = !failed;
+      };
       const loadFlow = async () => {
         const pending = request;
         const { mode, cancerType } = current;
         retryFlow.hidden = true;
         flowStatus.textContent = '';
+        retryServices.hidden = true;
+        servicesStatus.textContent = '';
         drawFlow();
+        drawServices();
         municipality.showFlow('loading');
         camera.flowChanged(mode === 'treatment_flow' ? 'loading' : 'none');
         if (mode !== 'treatment_flow') return;
-        flowStatus.textContent = 'Carregando os destinos do tratamento…';
+        flowStatus.textContent = 'Carregando as distâncias e os destinos do tratamento…';
+        flowPending = true;
+        const servicesSettled = loadServices();
         let message = '';
         try {
           const loaded = await flowDocuments.load(cancerType);
           if (pending !== request) return;
           flow = loaded;
+          drawFlow();
+          applyFilters();
+          showLegend();
+          // The bands are up. The texts name the service too, and are written once, when it has loaded or failed.
+          await servicesSettled;
+          if (pending !== request) return;
         } catch (error) {
           if (pending !== request) return;
           console.error(error);
-          message = 'Não foi possível carregar os destinos do tratamento. O mapa, a busca e a consulta continuam funcionando.';
+          message = 'Não foi possível carregar as distâncias e os destinos do tratamento. O mapa, a busca e a consulta continuam funcionando.';
         }
         flowPending = false;
         flowStatus.textContent = message;
         retryFlow.hidden = !message;
-        drawFlow();
-        municipality.showFlow(flow ?? 'failed');
+        showServices();
+        applyFilters();
+        municipality.showFlow(displacement() ?? 'failed');
         showList();
         showLegend();
         showNotes(mapLayer, mode, flowNotice());
@@ -204,10 +270,23 @@ if (container && status) {
         else camera.flowChanged('none');
       };
       retryFlow.onclick = () => { void loadFlow(); };
+      retryServices.onclick = async () => {
+        const pending = request;
+        retryServices.hidden = true;
+        servicesStatus.textContent = 'Carregando os serviços habilitados…';
+        await loadServices();
+        if (pending !== request) return;
+        showServices();
+        applyFilters();
+        if (!services) return;
+        municipality.showFlow(displacement()!);
+        showList();
+      };
       address.onChange(() => { if (flow && selection() !== drawnSelection) drawFlow(); });
       const show = (shown: IndicatorLayer | undefined, state: MapState) => {
         current = state;
         syncControls(state);
+        applyFilters();
         document.querySelector('#map-indicator-heading')!.textContent = mapQuestion(state.indicator, state.mode) ?? INDICATORS[state.indicator]!.name;
         mapLayer = shown;
         mapState = state;
@@ -215,8 +294,8 @@ if (container && status) {
         showLegend();
         showNotes(shown, state.mode, flowNotice());
         layerSettled();
-        // A loaded flow is already in the List, which does not depend on the layer.
-        if (!flow) showList();
+        // A loaded flow is already in the List, which only takes the quality of the records from the layer.
+        if (!flow || shown) showList();
       };
       const showAvailability = (available: boolean) => {
         dataStatus.textContent = available ? '' : 'Os dados desta seleção não estão disponíveis. Busque um município ou use o índice por UF para acessar sua ficha.';
@@ -264,10 +343,12 @@ if (container && status) {
       applyMapState = ({ cause, mapState: next }) => {
         if (cause === 'reset' || !sameMapState(next, current)) {
           void selectState(next, cause === 'hash' ? incompatibility(current, next) : '');
-        }
+        } else filtersChanged();
       };
       const choose = (next: MapState, message = '') => {
-        address.setMapState(next);
+        // From the List in sight, its UF comes along to the filters of the Deslocamento.
+        const uf = next.mode === 'treatment_flow' && current.mode !== next.mode && table && !table.hidden ? indicatorTable?.uf : '';
+        address.setMapState(next, uf ? { ...NO_FILTERS, uf } : undefined);
         municipality.update(next);
         void selectState(next, message);
       };
@@ -301,6 +382,8 @@ if (container && status) {
           paint = renderer.mountIndicatorPaint(map, listing, overlays);
           paint.show(mapLayer, mapState.mode);
           drawFlow();
+          drawServices();
+          paint.showMatches(matches);
           map.on('resize', () => camera.mapResized());
           camera.attach(renderer.createCameraRenderer(map, overlays, paint.flowExtent));
           renderer.onMunicipalityClick(map, code => {

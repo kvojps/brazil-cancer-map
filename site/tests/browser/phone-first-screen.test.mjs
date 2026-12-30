@@ -502,7 +502,7 @@ test('native 200% zoom keeps scripted controls reachable and preserves normal sc
 });
 
 for (const [width, height] of [[390, 844], [320, 568]]) {
-  test(`the arrows and their notice fit the screen at ${width} × ${height}, chosen from Filtros`, async () => {
+  test(`the bands and their notice fit the screen at ${width} × ${height}, chosen from Filtros`, async () => {
     const page = await open({ viewport: { width, height } }, '/?tipo=cervix');
     try {
       await filtersReady(page);
@@ -511,12 +511,61 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       await page.waitForURL(/modo=fluxo/);
       await page.locator('.filters-close').click();
       await page.locator('#indicator-caveat', { hasText: 'só 91 das 510 regiões' }).waitFor();
-      assert.match(await page.locator('[data-filter-summary]').textContent(), /Onde começam o tratamento$/);
+      assert.match(await page.locator('[data-filter-summary]').textContent(), /Deslocamento para tratamento$/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height);
       assert.equal(await noHorizontalScroll(page), true);
       const legend = await box(page, '.legend-corner');
       assert.equal(overlaps(await box(page, '.map-notes'), legend), false);
       assert.equal(overlaps(await box(page, '.view-controls'), legend), false);
+    } finally { await page.close(); }
+  });
+}
+
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`the filters of the Deslocamento live in the sheet and leave the map its room at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, '/?tipo=cervix&modo=fluxo');
+    const still = async () => {
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height);
+      assert.equal(await noHorizontalScroll(page), true);
+    };
+    try {
+      await page.locator('#indicator-caveat', { hasText: 'só 91 das 510 regiões' }).waitFor();
+      await page.locator('.filters-toggle').focus();
+      await page.keyboard.press('Enter');
+      // Opening moves the focus into the sheet a moment later: wait for it, or it takes the key meant for the band.
+      await page.locator('#map-filters :focus').waitFor();
+      const sheet = await box(page, '#map-filters');
+      assert.ok(sheet.height <= height / 2);
+      const last = page.locator('[data-filter-band]').last();
+      await last.focus();
+      await page.keyboard.press('Space');
+      await page.waitForURL(/faixa=mais-200/);
+      const toggle = page.locator('.filters-toggle');
+      assert.match(await toggle.innerText(), /\d+ municípios atendem aos filtros/);
+      assert.ok((await box(page, '.filters-toggle')).bottom <= sheet.top, 'the count stays in sight over the sheet');
+      for (const label of await page.locator('.filter-option').all()) assert.ok((await label.boundingBox()).height >= 44);
+      await page.locator('#filter-service').focus();
+      assert.ok((await box(page, '#filter-service')).bottom <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
+      await still();
+      await page.locator('.filters-close').click();
+      const apart = async (...selectors) => {
+        const boxes = await Promise.all(selectors.map(selector => box(page, selector)));
+        for (const [i, first] of boxes.entries()) for (const second of boxes.slice(i + 1)) assert.equal(overlaps(first, second), false, selectors.join());
+      };
+      await apart('.map-notes', '.legend-corner', '.view-controls');
+      await toggle.click();
+      await page.locator('#filter-uf').selectOption('DF');
+      await page.locator('.filters-close').click();
+      const result = page.locator('#filter-result');
+      assert.match(await result.innerText(), /Nenhum município atende aos filtros/);
+      await apart('.map-notes', '.view-controls');
+      assert.equal(await page.locator('.legend-corner').isVisible(), false);
+      await still();
+      await result.getByRole('button', { name: 'Limpar filtros' }).click();
+      await page.waitForURL(url => !url.searchParams.has('faixa') && !url.searchParams.has('uf'));
+      assert.equal(await isFocused(toggle), true);
+      assert.doesNotMatch(await toggle.innerText(), /filtros$/);
+      assert.equal(await page.locator('.legend-corner').isVisible(), true);
     } finally { await page.close(); }
   });
 }

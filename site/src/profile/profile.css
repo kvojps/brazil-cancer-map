@@ -33,7 +33,7 @@
 .row-action { margin-block: .75rem; padding: .75rem; background: var(--soft); border-radius: var(--control-radius); }
 .row-action h4 { margin-top: 0; }
 /* Whatever display the line has of its own. */
-[data-in-result] .in-result { display: none !important; }
+[data-in-result] .in-result, [data-service-in-result] .service-in-result { display: none !important; }
 
 /* The percentage stays beside the city it is of. */
 .flow-destinations { margin: .5rem 0; padding: 0; list-style: none; }
@@ -49,10 +49,19 @@
 /* A sentence, with its figure in evidence. */
 .result-phrase { line-height: 1.35; }
 .result-value { font-size: var(--text-32); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.result-service { font-size: var(--text-14); line-height: 1.35; }
 .result-question, .result-note, .result-context { font-size: var(--text-14); line-height: 1.35; color: var(--muted); }
 .result-readings { display: grid; gap: .25rem; }
 .panel-result .result-class { display: flex; flex-wrap: wrap; align-items: center; column-gap: .375rem; line-height: 1.25; }
 .result-class strong { font-weight: 600; }
+.result-distance { display: grid; gap: .25rem; }
+.panel-result .result-band { display: flex; flex-wrap: wrap; align-items: center; column-gap: .375rem; font-size: var(--text-14); line-height: 1.35; }
+.result-band strong { font-weight: 600; }
+/* Collapsed, the band follows the distance on its line, which leaves that height to the map. */
+[data-collapsed] .result-distance { display: block; }
+[data-collapsed] .result-distance > p { display: inline; }
+[data-collapsed] .result-band { white-space: nowrap; }
+[data-collapsed] .result-band .result-swatch { width: .75rem; height: .75rem; margin-inline: .5rem .25rem; }
 /* The color never parts from the class it names. */
 .result-label { display: inline-flex; align-items: center; gap: .375rem; }
 .result-swatch { flex: none; display: inline-block; width: 1rem; height: 1rem; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--swatch-border); }
@@ -67,9 +76,16 @@
   .panel-result { gap: .375rem; padding-block: 0 .25rem; }
   .result-question { font-size: var(--text-12); }
   :is(.result-notice, .result-phrase, .panel-result .flow-destinations) { font-size: var(--text-14); }
+  /* The Deslocamento says more than the other readings: collapsed, it takes less height, for the arrows to have a map. */
+  [data-collapsed] .panel-result:has(.result-distance) { gap: .25rem; }
+  [data-collapsed] .result-distance {
+    .result-value { font-size: var(--text-24); }
+    ~ :is(.result-warning, .result-service) { font-size: var(--text-12); }
+    ~ .flow-destinations li { padding-block: .125rem; }
+  }
 }
 /* The collapsed sheet leaves this room to the map; opening the details shows it. */
-[data-collapsed] .destination-extra { display: none; }
+[data-collapsed] .result-extra { display: none; }
 :not([data-collapsed]) > .panel-reading .result-more { display: none; }
 .panel-result .flow-destinations { margin: 0; }
 .panel-result .flow-destinations li { padding-block: .25rem; line-height: 1.35; }

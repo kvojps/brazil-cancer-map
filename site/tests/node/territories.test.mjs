@@ -108,6 +108,14 @@ const listing = JSON.parse(readFileSync(new URL('../../public/dados/municipaliti
 const places = createTerritories(topology);
 const codeOf = (name, uf) => listing.municipalities.find(place => place.name === name && place.uf === uf).code;
 
+test('the documents of the Deslocamento join the same territories as the layer they share the origins with', () => {
+  const read = path => JSON.parse(readFileSync(new URL(`../../public/dados/${path}`, import.meta.url), 'utf8'));
+  const territories = createTerritories(read('municipalities.topojson'));
+  for (const type of ['all', 'lung']) {
+    assert.deepEqual(territories.boundaries(read(`treatment_flow/${type}.json`)), territories.boundaries(read(`map/within_60_days/${type}.json`)), type);
+  }
+});
+
 test('the point of a municipality falls on its mainland, not between it and its islands', () => {
   // Vitória includes Trindade, 1,100 km into the ocean: the middle of its box is at sea.
   const [longitude, latitude] = places.municipalityPoint(codeOf('Vitória', 'ES'));
@@ -162,3 +170,35 @@ test('the oceanic islands of Vitória do not stretch its land', () => {
   const [[west], [east]] = territories.municipalityLand('320530');
   assert.ok(west > -41 && east < -40, `${west} to ${east}`);
 });
+
+test('the arrows of a region leave from the point its published distances are measured from', () => {
+  // The pipeline has its own copy of the rule (`_land_center`, in `pipeline/shared/territory.py`).
+  const { immediate_regions: regions } = JSON.parse(readFileSync(new URL('../../public/dados/treatment_flow/all.json', import.meta.url), 'utf8'));
+  for (const [region, { destinations }] of Object.entries(regions)) for (const { municipality, distance_km } of destinations) {
+    const shown = kilometres(places.regionPoint(region), centroid(places.territoryOf(municipality, { municipalities: {} })));
+    assert.ok(Math.abs(shown - distance_km) < 0.051, `${listing.immediate_regions[region]} to ${municipality}: ${shown} instead of ${distance_km}`);
+  }
+});
+
+/** The center of a municipality as the pipeline measures distances to it: the centroid of its largest land, even where it falls outside. */
+function centroid({ coordinates }) {
+  const measured = coordinates.map(([ring]) => {
+    const [[x0, y0]] = ring;
+    let area = 0, x = 0, y = 0;
+    for (let i = 1; i < ring.length; i++) {
+      const [[ax, ay], [bx, by]] = [ring[i - 1], ring[i]].map(([px, py]) => [px - x0, py - y0]);
+      const cross = ax * by - bx * ay;
+      area += cross; x += (ax + bx) * cross; y += (ay + by) * cross;
+    }
+    return { area: Math.abs(area), point: [x0 + x / (3 * area), y0 + y / (3 * area)] };
+  });
+  return measured.reduce((largest, land) => land.area > largest.area ? land : largest).point;
+}
+
+/** Great-circle distance, as in the pipeline. */
+function kilometres([fromX, fromY], [toX, toY]) {
+  const radians = degrees => degrees * Math.PI / 180;
+  const angle = Math.sin(radians(toY - fromY) / 2) ** 2
+    + Math.cos(radians(fromY)) * Math.cos(radians(toY)) * Math.sin(radians(toX - fromX) / 2) ** 2;
+  return 6371.0088 * 2 * Math.asin(Math.sqrt(angle));
+}

@@ -18,7 +18,7 @@ pré-requisitos, e a [arquitetura](../docs/architecture.md) descreve o percurso 
 | `paths.py` | Os caminhos que o pipeline lê e grava. |
 | `commands/` | O que se executa: um fluxo por comando do terminal (`run`, atualização, Release e `hpv-audit`). |
 | `sources/` | O ETL: uma pasta por `source`, a base que todas implementam (`base.py`) e o registro das que existem (`registry.py`). |
-| `shared/` | O apoio que várias `source`s usam: `download`, `statistics`, `contract` (leitura e escrita do Contrato de dados) e `territory` (tabela territorial). |
+| `shared/` | O apoio que várias `source`s usam: `download`, `statistics`, `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). |
 | `tests/` | Os testes, no mesmo desenho das pastas acima. |
 | `package.json` e `package-lock.json` | O mapshaper, ferramenta Node que simplifica a malha. |
 
@@ -35,8 +35,8 @@ a classe em `source.py`, um módulo com o nome de cada etapa que faz algo,
 | --- | --- | --- |
 | `mesh` | Malha Municipal Digital do IBGE (Instituto Brasileiro de Geografia e Estatística) | Geometria e lista dos municípios, com a Região imediata de cada um. Não gera Indicador. |
 | `popsvs` | Estimativas de população da SVSA (Secretaria de Vigilância em Saúde e Ambiente), do Ministério da Saúde | População por município, usada como denominador de `siscan`, `siscan_cytopathology` e `sim`. Não gera arquivo para o site. |
-| `painel` | Painel-Oncologia, do DATASUS | Tratamento em até 60 dias, percentual sem informação, faixa A/B/C e Fluxo de tratamento. |
-| `cnes` | Cadastro Nacional de Estabelecimentos de Saúde | Onde se tratar: os serviços de oncologia habilitados e os mais próximos de cada município. |
+| `painel` | Painel-Oncologia, do DATASUS | Tratamento em até 60 dias, percentual sem informação, faixa A/B/C, Fluxo de tratamento e Deslocamento. |
+| `cnes` | Cadastro Nacional de Estabelecimentos de Saúde | Onde se tratar: os serviços de oncologia habilitados e os mais próximos de cada município, com a distância e se há algum a até 50 km. |
 | `siscan` | Sistema de Informação do Câncer | Mamografia. |
 | `siscan_cytopathology` | Sistema de Informação do Câncer, no mesmo pacote de `siscan` | Exame citopatológico do colo do útero. |
 | `sim` | Sistema de Informações sobre Mortalidade | Mortalidade por câncer e sua Tendência. |

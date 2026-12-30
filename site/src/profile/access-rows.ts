@@ -1,25 +1,28 @@
 import { CANCER_TYPES } from '../map/indicator-layer.ts';
 import { REGIONAL_MARK } from '../map/presentation.ts';
+import { cutPassed, distanceText } from '../map/distance.ts';
+import { serviceCut, type NearestService } from '../map/nearest-service.ts';
 import type { TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import type { WhereToTreat } from './profile.ts';
 import { INSUFFICIENT_LINE, type RowLine } from './row-line.ts';
 
-/** The closed row of the Fluxo de tratamento: the main destination and its percentage. */
-export function flowLine({ destinations: [main], substitution, regional, cancerType }: TreatmentFlowPresentation): RowLine {
-  if (!main) return INSUFFICIENT_LINE;
+/** The closed row of the Fluxo de tratamento: the typical distance and the main destination, with its percentage. */
+export function flowLine({ distanceLine, destinations: [main], substitution, regional, cancerType }: TreatmentFlowPresentation): RowLine {
+  if (!distanceLine || !main) return INSUFFICIENT_LINE;
   return {
-    figure: main.percent,
+    figure: distanceLine.figure,
     notes: [
+      { text: distanceLine.label },
       ...(substitution ? [{ text: CANCER_TYPES[cancerType]! }] : []),
       ...(regional ? [{ text: REGIONAL_MARK }] : []),
-      { text: main.name },
+      { text: `${main.name}: ${main.percent}` },
     ],
   };
 }
 
 /**
  * The habilitations that include radiotherapy, as the pipeline defines them (`RADIOTHERAPY` in
- * `pipeline/sources/cnes/compute.py`): every CACON, and a UNACON only when habilitated for it.
+ * `pipeline/sources/cnes/models.py`): every CACON, and a UNACON only when habilitated for it.
  */
 const RADIOTHERAPY = new Set(['1704', '1707', '1712', '1713', '1715']);
 
@@ -33,13 +36,19 @@ export interface NearbyService {
   radiotherapy: boolean;
 }
 
+/** The listed distance, with one decimal, on the side of the cuts where the distances of `nearest`, to the metre, put it. */
+function listedDistance(km: number, nearest: NearestService | undefined): string {
+  const beyond = nearest ? Math.max(serviceCut(nearest), cutPassed(km, [nearest.distance_km, nearest.radiotherapy_distance_km])) : 0;
+  return distanceText(km, { beyond, decimals: 1 });
+}
+
 /** The services of a municipality, nearest first: the ones in sight, with at least one of radiotherapy when there is any, and the others. */
-export function nearbyServices(services: WhereToTreat | undefined, code: string): { shown: NearbyService[]; others: NearbyService[] } {
+export function nearbyServices(services: WhereToTreat | undefined, code: string, nearest?: NearestService): { shown: NearbyService[]; others: NearbyService[] } {
   const all = (services?.municipalities[code] ?? []).map(({ cnes, distance_km }) => {
     const facility = services!.facilities[cnes]!;
     return {
       facility,
-      distance: facility.municipality === code ? 'No seu município' : `${distance_km.toLocaleString('pt-BR')} km`,
+      distance: facility.municipality === code ? 'No seu município' : listedDistance(distance_km, nearest),
       radiotherapy: facility.habilitations.some(({ code }) => RADIOTHERAPY.has(code)),
     };
   });
@@ -49,7 +58,7 @@ export function nearbyServices(services: WhereToTreat | undefined, code: string)
 }
 
 /** The closed row of Onde se tratar: the nearest service and its distance. */
-export function servicesLine(services: WhereToTreat | undefined, code: string): RowLine {
-  const [nearest] = nearbyServices(services, code).shown;
-  return nearest ? { figure: nearest.distance, notes: [{ text: nearest.facility.name }] } : { figure: 'Lista indisponível', notes: [] };
+export function servicesLine(services: WhereToTreat | undefined, code: string, nearest?: NearestService): RowLine {
+  const [first] = nearbyServices(services, code, nearest).shown;
+  return first ? { figure: first.distance, notes: [{ text: first.facility.name }] } : { figure: 'Lista indisponível', notes: [] };
 }

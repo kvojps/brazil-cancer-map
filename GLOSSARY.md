@@ -8,11 +8,11 @@
 
 **Tendência de mortalidade**: A variação da taxa de mortalidade ao longo do tempo. Só ela pinta o mapa; o painel do Meu município também mostra a taxa de mortalidade, sem contagem de óbitos e sem Situação.
 
-**Mapa inicial**: O panorama do Brasil por município, com a Situação como leitura padrão, a Tendência como leitura alternativa, o Fluxo de tratamento como terceira leitura no até 60 dias e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios.
+**Mapa inicial**: O panorama do Brasil por município, com a Situação como leitura padrão, a Tendência como leitura alternativa, o Deslocamento para tratamento como terceira leitura no até 60 dias e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios.
 
 **Meu município**: A consulta de um município no próprio Mapa inicial, reunindo os quatro Eixos e os indicadores disponíveis para o município ou, quando pertinente, para sua região, UF ou capital. É a visão local completa do cuidado com o câncer, para entender e agir.
 
-**Endereço**: O que a URL e a entrada de histórico guardam do Mapa inicial: o estado do mapa (indicador, Tipo de câncer e modo), o município do Meu município, a visualização (Mapa ou Lista), os detalhes abertos, a âncora do Eixo e o contexto de leitura, que inclui a linha aberta em cada Eixo. É o que faz o Voltar e um link compartilhado reabrirem a mesma leitura. _Evitar_: "rota" ou "estado da URL".
+**Endereço**: O que a URL e a entrada de histórico guardam do Mapa inicial: o estado do mapa (indicador, Tipo de câncer e modo), os filtros do Deslocamento, o município do Meu município, a visualização (Mapa ou Lista), os detalhes abertos, a âncora do Eixo e o contexto de leitura, que inclui a linha aberta em cada Eixo. É o que faz o Voltar e um link compartilhado reabrirem a mesma leitura. _Evitar_: "rota" ou "estado da URL".
 
 **Tendência**: A direção recente de um indicador, em uma de quatro classes: melhorando, piorando, estável (sabemos que quase não mudou) ou sem direção clara (a mudança é incerta demais para dizer). Quando nem há casos suficientes para calcular, o indicador fica como dado insuficiente, que não é uma Tendência. Aparece na linha de todo indicador que a tenha e é uma das leituras do Mapa inicial, a padrão quando não há Situação. "Melhorando" depende do indicador: para a mortalidade, é cair; para a cobertura, é subir. É sempre medida como variação percentual anual, em relação ao próprio valor do indicador. _Evitar_: pontos percentuais para expressar a Tendência. _Evitar_: "estável" para uma série que só não mostrou mudança significativa.
 
@@ -30,7 +30,9 @@
 
 **Dado insuficiente**: O estado de um indicador quando nem o município nem a sua Região imediata têm casos suficientes para calcular a Situação e a Tendência. Não é uma classe de Tendência, e a Ação continua aparecendo.
 
-**Fluxo de tratamento**: Os municípios onde os moradores de um lugar começam o tratamento do câncer. É contexto do Acesso ao tratamento e uma das leituras do Mapa inicial, em setas, sem Situação nem Tendência: tratar-se fora do próprio município não é, por si, bom nem ruim. Descreve onde o tratamento começou, não o percurso inteiro nem o abandono. _Evitar_: "navegação do paciente", que é o acompanhamento individual previsto em lei.
+**Fluxo de tratamento**: Os municípios onde os moradores de um lugar começam o tratamento do câncer. É contexto do Acesso ao tratamento e aparece no Mapa inicial em setas, só com um município selecionado, sem Situação nem Tendência: tratar-se fora do próprio município não é, por si, bom nem ruim. O peso está na distância, que é o Deslocamento. Descreve onde o tratamento começou, não o percurso inteiro nem o abandono. _Evitar_: "navegação do paciente", que é o acompanhamento individual previsto em lei.
+
+**Deslocamento**: A distância em linha reta entre o município onde os moradores de um lugar vivem e aquele onde começam o tratamento do câncer, resumida pela distância típica (a mediana dos casos). Quanto maior, maior o peso para quem se trata. Não tem Referência nem Situação, porque não há meta oficial de distância, e não conta quantas viagens foram feitas. _Evitar_: "trajeto" ou "distância percorrida", que supõem a estrada.
 
 **Fonte**: O provedor oficial de onde vem um dado (por exemplo SISCAN ou IBGE), aquele que o site identifica e que deve ser citado junto com o Observatório. Uma Fonte pode alimentar mais de um Indicador. _Evitar_: "fonte" para a unidade de processamento do pipeline, que é a `source`, sempre escrita como código.
 

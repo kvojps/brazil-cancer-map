@@ -27,7 +27,8 @@ const open = async (viewport, { path = '/', query = '', uf = 'MA', colorScheme =
   page.on('close', () => { void context.close(); });
   await page.goto(`${base}${path}?visualizacao=lista${query}`);
   await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
-  if (uf) await page.locator('.indicator-table select').selectOption(uf);
+  // From 768 px the Deslocamento has its UF among the filters of the bar, not in the List.
+  if (uf) await page.locator(!touch && query.includes('modo=fluxo') ? '#filter-uf' : '.indicator-table select').selectOption(uf);
   return page;
 };
 const row = (page, name) => page.locator('.indicator-table tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) });
@@ -520,25 +521,29 @@ for (const [viewport, colorScheme] of [[PHONE, 'light'], [{ width: 320, height: 
 // The Fluxo de tratamento, whose texts are the ones of the ficha (docs/spec.md, sections 11.1 and 11.2).
 const flowOf = async (page, type) => (await page.request.get(`${base}/dados/treatment_flow/${type}.json`)).json();
 const headerNames = page => page.locator('.indicator-table thead th').evaluateAll(all => all.filter(th => !th.hidden).map(th => th.textContent.trim()));
-const FLOW_HEADERS = ['Município', 'UF', 'Origem do dado', 'Principal destino', '% dos casos', 'Todos os destinos', 'Período', 'Mais dados'];
+const FLOW_HEADERS = ['Município', 'UF', 'Origem do dado', 'Faixa de distância', 'Distância típica', 'Qualidade do registro na UF', 'Serviço habilitado mais próximo', 'Casos por ano na região', 'Destinos', 'Período', 'Mais dados'];
+const OPEN_CELLS = ['name', 'uf', 'origin', 'distance-band', 'value', 'quality', 'service', 'volume', 'destinations', 'basis', 'more'];
 
-test('the arrows as a list, narrow: the main destination closed, and all of them with period and origin open', async () => {
+test('the Deslocamento as a list, narrow: the typical distance and its band closed; the service, the volume and the destinations open', async () => {
   const page = await open(PHONE, { query: '&modo=fluxo', uf: 'PE' });
   try {
     const { municipalities } = await flowOf(page, 'all');
-    const { destinations } = municipalities['260010'];
-    assert.equal(await page.locator('.list-question').innerText(), 'Onde os moradores daqui começam o tratamento?');
-    assert.equal(await page.locator('.table-lede').innerText(), 'Principal destino · casos de 2022–2024');
+    const { destinations, typical_distance_km: typical } = municipalities['260010'];
+    assert.equal(await page.locator('.list-question').innerText(), 'Quanto os moradores se deslocam para começar o tratamento?');
+    assert.equal(await page.locator('.table-lede').innerText(), 'Distância típica · casos de 2022–2024');
     const city = 'Afogados da Ingazeira';
-    assert.deepEqual(await visibleCells(page, city), ['name', 'destination', 'value', 'more']);
-    assert.equal(await row(page, city).locator('[data-column="destination"]').innerText(), 'Principal destino: Recife (PE)');
-    assert.equal(await row(page, city).locator('[data-column="value"]').innerText(), `${destinations[0].percent}%`);
+    assert.deepEqual(await visibleCells(page, city), ['name', 'distance-band', 'value', 'more']);
+    assert.equal(await row(page, city).locator('[data-column="distance-band"]').innerText(), 'Mais de 200 km');
+    assert.equal(await row(page, city).locator('[data-column="value"]').innerText(), `${Math.round(typical)} km`);
+    assert.equal(await row(page, 'Recife').locator('[data-column="value"]').innerText(), 'No próprio município');
     await toggle(page, city).click();
     assert.equal(await toggle(page, city).getAttribute('aria-expanded'), 'true');
-    assert.deepEqual(await visibleCells(page, city), ['name', 'uf', 'origin', 'destination', 'value', 'destinations', 'basis', 'more']);
+    assert.deepEqual(await visibleCells(page, city), OPEN_CELLS);
+    assert.equal(await row(page, city).locator('[data-column="service"]').innerText(), 'Serviço habilitado mais próximo: Não há serviço habilitado a até 50 km. O mais próximo fica a 89 km. A radioterapia mais próxima fica a 183 km do seu município.');
+    assert.match(await row(page, city).locator('[data-column="volume"]').innerText(), /^Casos por ano na região: Na região, .* casos por ano começaram o tratamento a mais de 50 km\.$/);
     const items = await row(page, city).locator('[data-column="destinations"] li').allInnerTexts();
     assert.equal(items.length, destinations.length + 1);
-    assert.equal(items[0], `Recife (PE): ${destinations[0].percent}%`);
+    assert.equal(items[0], `Recife (PE), a ${Math.round(destinations[0].distance_km)} km: ${destinations[0].percent}%`);
     assert.match(items.at(-1), /^Outros municípios: (menos de )?\d+%$/);
     assert.equal(await row(page, city).locator('[data-column="origin"]').innerText(), 'Origem do dado: Dado do próprio município.');
     assert.equal(await row(page, city).locator('[data-column="basis"]').innerText(), 'Período: Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
@@ -565,11 +570,12 @@ test('regional data, the change to "Todos os cânceres" and Dado insuficiente re
       const origin = listed.locator('[data-column="origin"]');
       if (mark) assert.equal(await origin.innerText(), mark, label);
       else {
-        assert.equal(await listed.locator('[data-column="destination"]').innerText(), 'Dado insuficiente');
+        assert.equal(await listed.locator('[data-column="distance-band"]').innerText(), 'Dado insuficiente');
         assert.equal(await listed.locator('[data-column="value"]').innerText(), '—');
       }
       await listed.locator('[data-row-toggle]').click();
       const text = (await origin.innerText()).replace('Origem do dado: ', '');
+      const service = (await listed.locator('[data-column="service"]').innerText()).replace('Serviço habilitado mais próximo: ', '');
       const items = await listed.locator('[data-column="destinations"] li').allInnerTexts();
       const href = await listed.locator('th a').getAttribute('href');
       const ficha = await page.context().newPage();
@@ -580,13 +586,33 @@ test('regional data, the change to "Todos os cânceres" and Dado insuficiente re
       const fichaItems = (await card.locator('.flow-destinations li').allTextContents()).map(item => item.replace(/\s+/g, ' ').trim());
       await ficha.close();
       assert.deepEqual(items.map(item => item.replace(/: (?=[^:]*$)/, ' ')), fichaItems, label);
-      for (const sentence of text.split(/(?<=\.) /)) assert.ok(cardText.includes(sentence), `${label}: ${sentence}`);
+      for (const sentence of `${text} ${service}`.split(/(?<=\.) /)) assert.ok(cardText.includes(sentence), `${label}: ${sentence}`);
     }
   } finally { await page.close(); }
 });
 
+test('the List of the Deslocamento warns of the band C, without waiting for the layer that has it', async () => {
+  const page = await open(PHONE, { uf: '' });
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  try {
+    await page.route('**/dados/map/within_60_days/all.json', async route => { await held; await route.continue(); });
+    await page.goto(`${base}/?visualizacao=lista&modo=fluxo&uf=MA`);
+    await toggle(page, 'Balsas').click();
+    const quality = row(page, 'Balsas').locator('[data-column="quality"]');
+    assert.equal(await quality.isVisible(), false);
+    release();
+    await quality.waitFor();
+    assert.match(await quality.innerText(), /^Qualidade do registro na UF: Faixa C \([\d,]+% sem informação de tratamento\)\. Muitos casos estão sem informação de tratamento; o resultado pode não representar toda a situação\.$/);
+    assert.equal(await toggle(page, 'Balsas').getAttribute('aria-expanded'), 'true');
+    await page.getByText('Como ler esta lista').click();
+    assert.match(await page.locator('.flow-description').innerText(), /Na faixa C: Muitos casos estão sem informação/);
+    assert.equal(await noHorizontalScroll(page), true);
+  } finally { release(); await page.close(); }
+});
+
 for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {
-  test(`${form}: the destinations are a table whose cells answer to the headers of this reading, which leave with it`, async () => {
+  test(`${form}: the Deslocamento is a table whose cells answer to the headers of this reading, which leave with it`, async () => {
     const page = await open(viewport, { query: '&modo=fluxo', uf: 'PE' });
     const session = await page.context().newCDPSession(page);
     try {
@@ -594,7 +620,7 @@ for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {
       assert.deepEqual(await headerNames(page), FLOW_HEADERS);
       const cells = await row(page, 'Olinda').locator('th, td').evaluateAll(all => all.map(cell => [cell.dataset.column, cell.getAttribute('role'), cell.getAttribute('aria-colindex')]));
       const indexes = Object.fromEntries(await page.locator('.indicator-table thead th:not([hidden])').evaluateAll(all => all.map(th => [th.dataset.column, th.getAttribute('aria-colindex')])));
-      assert.deepEqual(cells.map(([column]) => column), ['name', 'uf', 'origin', 'destination', 'value', 'destinations', 'basis', 'more']);
+      assert.deepEqual(cells.map(([column]) => column), OPEN_CELLS);
       for (const [column, role, index] of cells) {
         assert.equal(role, column === 'name' ? 'rowheader' : 'cell');
         assert.equal(index, indexes[column], column);
@@ -615,11 +641,37 @@ for (const [form, viewport] of [['narrow', PHONE], ['wide', DESKTOP]]) {
       }
       await page.locator('#map-reading').evaluate(element => { element.value = 'status'; element.dispatchEvent(new Event('change', { bubbles: true })); });
       await page.waitForFunction(() => /^Referência/.test(document.querySelector('.table-lede').textContent));
-      assert.equal((await headerNames(page)).includes('Principal destino'), false);
+      assert.equal((await headerNames(page)).includes('Faixa de distância'), false);
       assert.equal(await page.locator('.indicator-table table').getAttribute('aria-describedby'), 'table-description');
     } finally { await page.close(); }
   });
 }
+
+test('the List of the Deslocamento is ordered by UF and name, and goes on without the map and without the services', async () => {
+  const page = await open(PHONE, { uf: '' });
+  try {
+    await page.route('**/dados/municipalities.topojson', route => route.abort());
+    await page.route('**/dados/nearest_services.json', route => route.abort());
+    await page.goto(`${base}/?visualizacao=lista&modo=fluxo`);
+    await page.locator('#retry-services').waitFor();
+    const { municipalities } = await (await page.request.get(`${base}/dados/municipalities.json`)).json();
+    const { compare } = new Intl.Collator('pt-BR');
+    assert.deepEqual(await page.locator('.indicator-table tbody tr').evaluateAll(all => all.map(({ dataset }) => dataset.code)),
+      municipalities.toSorted((a, b) => compare(a.uf, b.uf) || compare(a.name, b.name)).map(({ code }) => code));
+    assert.equal((await headerNames(page)).includes('Serviço habilitado mais próximo'), false, 'no empty column that could read as no service');
+    await page.locator('.indicator-table select').selectOption('PE');
+    await toggle(page, 'Olinda').click();
+    assert.deepEqual(await visibleCells(page, 'Olinda'), OPEN_CELLS.filter(column => column !== 'service'));
+    await page.unroute('**/dados/nearest_services.json');
+    const position = await page.locator('.indicator-table .scroll').evaluate(element => element.scrollTop);
+    assert.ok(position > 0);
+    await page.locator('#retry-services').click();
+    await row(page, 'Olinda').locator('[data-column="service"]').waitFor();
+    assert.equal(await page.locator('#services-status').textContent(), '');
+    assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
+    assert.ok(Math.abs(await page.locator('.indicator-table .scroll').evaluate(element => element.scrollTop) - position) < 3, 'the retry keeps the reading position');
+  } finally { await page.close(); }
+});
 
 test('in the reading of the arrows, Mapa/Lista keeps the reading, the selection, the UF, the open rows and the position', async () => {
   const page = await open(PHONE, { path: '/municipio/260960-olinda/', query: '&modo=fluxo', uf: 'PE' });
@@ -641,5 +693,64 @@ test('in the reading of the arrows, Mapa/Lista keeps the reading, the selection,
     assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
     assert.equal(await toggle(page, 'Olinda').getAttribute('aria-expanded'), 'true');
     assert.equal(await row(page, 'Olinda').locator('[data-column="destinations"]').isVisible(), true);
+  } finally { await page.close(); }
+});
+
+const rowCodes = page => page.locator('.indicator-table tbody tr').evaluateAll(all => all.map(({ dataset }) => dataset.code));
+const spokenCount = page => page.locator('#filter-status').textContent();
+
+test('in the Deslocamento the UF of the List is the one of the filters, and the other readings keep theirs', async () => {
+  const page = await open(PHONE, { uf: 'MA' });
+  const listUf = page.locator('.indicator-table select');
+  const reading = async mode => {
+    await page.locator('#map-reading').evaluate((element, mode) => { element.value = mode; element.dispatchEvent(new Event('change', { bubbles: true })); }, mode);
+    await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length > 0 && !document.querySelector('.indicator-table select').disabled);
+  };
+  try {
+    await reading('treatment_flow');
+    assert.equal(new URL(page.url()).searchParams.get('uf'), 'MA', 'the UF in sight comes along');
+    assert.equal(await listUf.inputValue(), 'MA');
+    assert.equal(await page.locator('#filter-uf').inputValue(), 'MA');
+    await listUf.selectOption('PE');
+    await page.waitForURL(/uf=PE/);
+    assert.equal(await page.locator('#filter-uf').inputValue(), 'PE');
+    assert.equal((await rowCodes(page)).length, 185);
+    assert.match(await spokenCount(page), /^185 municípios atendem aos filtros\.$/, 'announced with the sheet closed');
+    await page.goBack();
+    await page.waitForURL(/uf=MA/);
+    await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length === 217);
+    await page.goForward();
+    await page.waitForURL(/uf=PE/);
+    await reading('status');
+    assert.equal(new URL(page.url()).searchParams.has('uf'), false);
+    assert.equal(await listUf.inputValue(), 'MA');
+    assert.equal((await rowCodes(page)).length, 217);
+  } finally { await page.close(); }
+});
+
+test('the List drops what does not match, in the same order, and with nothing left says so and offers the way out', async () => {
+  const page = await open(DESKTOP, { query: '&modo=fluxo&tipo=cervix&faixa=mais-200&faixa=100-200&servico=sem-ate-50', uf: '' });
+  try {
+    const { municipalities } = await (await page.request.get(`${base}/dados/municipalities.json`)).json();
+    const flow = await (await page.request.get(`${base}/dados/treatment_flow/cervix.json`)).json();
+    const services = await (await page.request.get(`${base}/dados/nearest_services.json`)).json();
+    const { compare } = new Intl.Collator('pt-BR');
+    const expected = municipalities.filter(({ code }) => {
+      const entry = flow.municipalities[code];
+      const band = (entry.origin === 'immediate_region' ? flow.immediate_regions[entry.immediate_region] : entry).distance_band;
+      return ['from_100_to_200', 'over_200'].includes(band) && !services.municipalities[code].up_to_50_km;
+    }).toSorted((a, b) => compare(a.uf, b.uf) || compare(a.name, b.name)).map(({ code }) => code);
+    assert.ok(expected.length > 0);
+    assert.deepEqual(await rowCodes(page), expected);
+    assert.equal(await page.locator('.indicator-table select').isVisible(), false, 'one UF on the screen');
+    await page.locator('#filter-uf').selectOption('DF');
+    assert.deepEqual(await rowCodes(page), []);
+    assert.equal(await spokenCount(page), 'Nenhum município atende aos filtros.');
+    const result = page.locator('#filter-result');
+    assert.match(await result.innerText(), /Nenhum município atende aos filtros/);
+    await result.getByRole('button', { name: 'Limpar filtros' }).press('Enter');
+    await page.waitForFunction(total => document.querySelector('.indicator-table tbody').children.length === total, municipalities.length);
+    assert.equal(new URL(page.url()).search, '?visualizacao=lista&tipo=cervix&modo=fluxo');
+    assert.equal(await page.locator('[data-filter-band]').first().evaluate(element => element === document.activeElement), true);
   } finally { await page.close(); }
 });

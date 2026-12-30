@@ -59,7 +59,7 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 | Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
 | `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado e `hpv-audit`. |
 | `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
-| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (tabela territorial). |
+| `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
 As dependências seguem uma direção só:
@@ -111,7 +111,7 @@ Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
   a atualização das fichas por UF vêm de
   [`contract`](../pipeline/shared/contract.py).
 - Um módulo além desses leva o nome de um assunto do domínio, como
-  `treatment_flow` em `painel`, e entra em `EXTRA_MODULES` no
+  `treatment_flow` e `displacement` em `painel`, e entra em `EXTRA_MODULES` no
   [teste de arquitetura](../pipeline/tests/test_architecture.py), que recusa
   qualquer outro nome.
 

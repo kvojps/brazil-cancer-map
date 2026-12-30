@@ -30,12 +30,18 @@ def test_painel_calculation_intermediates_and_new_instances_match_frozen_baselin
 
 def test_painel_calculates_in_memory_without_the_original_state(tmp_path, monkeypatch):
     from pipeline.sources.painel.compute import calculate
-    from pipeline.sources.painel.state import read_cases, read_flow_counts, read_months
+    from pipeline.sources.painel.state import (
+        read_cases,
+        read_displacement_centers,
+        read_flow_counts,
+        read_months,
+    )
 
     _, clean, site = prepare(tmp_path, monkeypatch)
     rows = read_cases(clean / "painel")
     monthly_counts = read_months(clean / "painel")
     flow_counts = read_flow_counts(clean / "painel")
+    centers = read_displacement_centers(clean / "painel")
     listing = json.loads((site / "municipalities.json").read_text())
     regions = {m["code"]: m["immediate_region"] for m in listing["municipalities"]}
     original_rows, original_months, original_regions = (
@@ -48,7 +54,7 @@ def test_painel_calculates_in_memory_without_the_original_state(tmp_path, monkey
     shutil.rmtree(clean)
     shutil.rmtree(site)
 
-    result = calculate(rows, monthly_counts, flow_counts, regions)
+    result = calculate(rows, monthly_counts, flow_counts, regions, centers)
 
     actual: dict[str, object] = {"monthly_alerts.json": result.monthly_alerts}
     for cancer_type, layer in result.layers.items():

@@ -52,7 +52,7 @@ SOURCE_MODULES = {
 """The class, one module for each step with work to do, the local state and the types."""
 
 EXTRA_MODULES = {
-    "painel": {"treatment_flow"},
+    "painel": {"displacement", "treatment_flow"},
     "hpv": {"audit", "historical_inputs", "vaccination_data"},
 }
 """Modules named after a subject of the domain, by source."""

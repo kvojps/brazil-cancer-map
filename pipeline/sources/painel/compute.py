@@ -20,6 +20,7 @@ from .models import (
     CANCER_TYPES,
     WITHOUT_STATUS,
     CaseCounts,
+    Centers,
     CleanRow,
     FirstTreatment,
     FlowKey,
@@ -330,6 +331,7 @@ def calculate(
     monthly_counts: Mapping[MonthKey, int],
     flow_counts: Mapping[FlowKey, int],
     immediate_region_of: Mapping[str, str],
+    centers: Centers,
 ) -> PainelResult:
     """Calculate from loaded inputs without reading or writing files.
 
@@ -355,6 +357,6 @@ def calculate(
         layers[cancer_type] = layer
         profiles[cancer_type] = within_60_days_profiles(counts, layer, immediate_region_of)
         flows[cancer_type] = treatment_flow(
-            flow_counts, layer, immediate_region_of, cancer_type=cancer_type
+            flow_counts, layer, immediate_region_of, centers, cancer_type=cancer_type
         )
     return PainelResult(layers, profiles, flows, alerts)

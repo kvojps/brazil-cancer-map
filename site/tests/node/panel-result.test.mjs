@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { phraseText } from '../../src/map/presentation.ts';
+import { presentDisplacement } from '../../src/map/nearest-service.ts';
 import { presentTreatmentFlow } from '../../src/map/treatment-flow.ts';
 import { axisResults, flowResult, panelResult, spokenResult } from '../../src/profile/panel-result.ts';
 
@@ -211,32 +212,49 @@ test('a closed Eixo title says when the value is of the region, before the value
 /** What the panel says of the Fluxo de tratamento of Balsas, from published documents. */
 function flowOf(chosen, all = chosen) {
   const document = (cancer_type, entry) => ({ cancer_type, period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 210140: entry }, immediate_regions: { 1: REGION } });
-  const names = { 210140: { name: 'Balsas', uf: 'MA' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  const names = { 210140: { name: 'Balsas', uf: 'MA', immediate_region: '1' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
   return flowResult(presentTreatmentFlow('210140', { chosen: document('lung', chosen), all: document('all', all) }, names, 'Balsas'));
 }
-const REGION = { destinations: [{ municipality: '210530', percent: 80, on_national_map: true }], others: { less_than: 21 } };
+const REGION = { typical_distance_km: 310.2, distance_band: 'over_200', volume_band: 'under_50', destinations: [{ municipality: '210530', percent: 80, distance_km: 280, on_national_map: true }], others: { less_than: 21 } };
 const REGIONAL = { origin: 'immediate_region', immediate_region: '1' };
 
-test('the Fluxo de tratamento takes the place of the number: question, destinations, origin and period', () => {
-  const result = flowOf({ origin: 'municipality', destinations: [{ municipality: '210530', percent: 65 }, { municipality: '210140', percent: 33 }], others: { less_than: 3 } });
+const VOLUME = 'Na região, menos de 50 casos por ano começaram o tratamento a mais de 50 km.';
+const TYPICAL = 'Distância típica: 300 km. Metade dos casos começou o tratamento a essa distância ou mais, em linha reta.';
+
+test('the Fluxo de tratamento takes the place of the number: question, typical distance, destinations, origin and period', () => {
+  const result = flowOf({ origin: 'municipality', typical_distance_km: 299.6, distance_band: 'over_200', destinations: [{ municipality: '210530', percent: 65, distance_km: 299.6 }, { municipality: '210140', percent: 33, distance_km: 0 }], others: { less_than: 3 } });
   assert.equal(result.kind, 'value');
   assert.equal(result.question, 'Onde os moradores daqui começam o tratamento?');
   assert.deepEqual(result.destinations, [
-    { name: 'Imperatriz (MA)', percent: '65%' }, { name: 'Balsas (MA), seu município', percent: '33%' }, { name: 'Outros municípios', percent: 'menos de 3%' },
+    { name: 'Imperatriz (MA)', distance: '300 km', percent: '65%' }, { name: 'Balsas (MA), seu município', distance: null, percent: '33%' }, { name: 'Outros municípios', distance: null, percent: 'menos de 3%' },
   ]);
   assert.equal(result.notice, null);
   assert.equal(result.basis, 'Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
-  assert.equal(result.phrase, null, 'nothing of the 60 dias');
+  assert.equal(phraseText(result.phrase), TYPICAL, 'nothing of the 60 dias');
+  assert.equal(result.volume, VOLUME, 'of the region, beside the distance of the municipality');
   assert.deepEqual(result.readings, []);
-  assert.equal(spokenResult('Balsas (MA)', result), 'Balsas (MA): Imperatriz (MA): 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.');
+  assert.equal(result.band.label, 'Mais de 200 km');
+  assert.equal(result.warning, null);
+  assert.equal(spokenResult('Balsas (MA)', result), `Balsas (MA): ${TYPICAL} Faixa de distância: Mais de 200 km. ${VOLUME} Imperatriz (MA), a 300 km: 65%. Balsas (MA), seu município: 33%. Outros municípios: menos de 3%. Dado do próprio município. Casos tratados com quimioterapia ou radioterapia em 2022–2024.`);
 });
 
 test('a regional flow and one of "Todos os cânceres" say so before the destinations', () => {
   assert.equal(flowOf(REGIONAL).notice, 'Poucos casos no seu município. Este dado é de toda a região de Balsas.');
   const result = flowOf({ origin: 'insufficient' }, REGIONAL);
-  assert.equal(result.notice, 'Poucos casos neste tipo de câncer (Pulmão). Estes destinos são de “Todos os cânceres”. Poucos casos no seu município. Este dado é de toda a região de Balsas.');
-  assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA)', percent: '80%' });
+  assert.equal(result.notice, 'Poucos casos neste tipo de câncer (Pulmão). Estes dados são de “Todos os cânceres”. Poucos casos no seu município. Este dado é de toda a região de Balsas.');
+  assert.equal(result.phrase.figure, '310 km');
+  assert.equal(result.distanceNote, 'As distâncias dos destinos são medidas do centro da região, e não do seu município.');
+  assert.deepEqual(result.destinations[0], { name: 'Imperatriz (MA)', distance: '280 km', percent: '80%' });
   assert.equal(result.basis, 'Casos tratados com quimioterapia ou radioterapia em 2022–2024.', 'the origin is not said twice');
+});
+
+test('the caveat of the band C, which the Deslocamento does not hatch, is said in text and only over a result', () => {
+  const names = { 210140: { name: 'Balsas', uf: 'MA', immediate_region: '1' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  const document = entry => ({ cancer_type: 'all', period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 210140: entry }, immediate_regions: { 1: REGION } });
+  const shown = entry => presentTreatmentFlow('210140', { chosen: document(entry), all: document(entry) }, names, 'Balsas');
+  assert.match(flowResult(shown(REGIONAL), 'C').warning, /^Faixa C\. Muitos casos estão sem informação de tratamento/);
+  assert.equal(flowResult(shown(REGIONAL), 'B').warning, null);
+  assert.equal(flowResult(shown({ origin: 'insufficient' }), 'C').warning, null);
 });
 
 test('a flow without data in either type shows Dado insuficiente and explains it', () => {
@@ -246,4 +264,37 @@ test('a flow without data in either type shows Dado insuficiente and explains it
   assert.equal(result.question, 'Onde os moradores daqui começam o tratamento?');
   assert.match(result.explanation, /não é um problema do seu município/);
   assert.deepEqual(result.destinations, []);
+});
+
+/** What the panel says of Gravatá, 50.01 km from the nearest service and with a destination published at 50 km. */
+function displacementOf(entry, services) {
+  const document = { cancer_type: 'all', period: { value_years: [2022, 2024], value_cases: 'chemo_radio' }, municipalities: { 260640: entry }, immediate_regions: { 1: REGION } };
+  const names = { 260640: { name: 'Gravatá', uf: 'PE', immediate_region: '1' }, 260410: { name: 'Caruaru', uf: 'PE' }, 210530: { name: 'Imperatriz', uf: 'MA' } };
+  const { shown, nearest } = presentDisplacement('260640', { chosen: document, all: document, services }, names, 'Caruaru');
+  return flowResult(shown, null, nearest);
+}
+const FAR_SERVICE = { municipalities: { 260640: { distance_km: 50.01, up_to_50_km: false, radiotherapy_distance_km: 50.01 } } };
+const GRAVATA = { origin: 'municipality', typical_distance_km: 50, distance_band: 'up_to_50', destinations: [{ municipality: '260410', percent: 100, distance_km: 50 }], others: null };
+
+test('the block says whether there is a service nearby, and no destination contradicts it', () => {
+  const result = displacementOf(GRAVATA, FAR_SERVICE);
+  assert.equal(result.service, 'Não há serviço habilitado a até 50 km. O mais próximo fica a pouco mais de 50 km.');
+  assert.equal(result.serviceNote, null);
+  assert.equal(result.destinations[0].distance, 'pouco mais de 50 km');
+  assert.match(spokenResult('Gravatá (PE)', result), /Faixa de distância: Até 50 km\. Não há serviço habilitado a até 50 km\. O mais próximo fica a pouco mais de 50 km\. Na região, /);
+});
+
+test('the service is of the municipality itself: regional data says so, and Dado insuficiente keeps it', () => {
+  assert.equal(displacementOf(REGIONAL, FAR_SERVICE).serviceNote, 'A distância do serviço é a do seu município; os casos são de toda a região.');
+  const insufficient = displacementOf({ origin: 'insufficient' }, FAR_SERVICE);
+  assert.equal(insufficient.kind, 'insufficient');
+  assert.match(insufficient.service, /^Não há serviço habilitado a até 50 km\./);
+  assert.match(spokenResult('Gravatá (PE)', insufficient), /Não há serviço habilitado/);
+});
+
+test('without the document of the services the block says the rest and nothing of them', () => {
+  const result = displacementOf(GRAVATA, undefined);
+  assert.equal(result.service, null);
+  assert.equal(result.serviceNote, null);
+  assert.equal(result.phrase.figure, '50 km');
 });

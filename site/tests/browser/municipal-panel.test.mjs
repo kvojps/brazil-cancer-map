@@ -156,7 +156,7 @@ test('Garanhuns: the Acesso shows three rows with the first open, one at a time,
     assert.deepEqual(await rows(page, 'acesso').evaluateAll(all => all.map(({ dataset }) => dataset.profileRow)), ['within_60_days', 'treatment_flow', 'where_to_treat']);
     assert.deepEqual(await openSubjects(page, 'acesso'), ['within_60_days']);
     const line = subject => row(page, subject).locator('summary').first().innerText();
-    assert.match(await line('treatment_flow'), /^Onde os moradores daqui começam o tratamento\?\s+57%\s+Garanhuns \(PE\), seu município$/);
+    assert.match(await line('treatment_flow'), /^Onde os moradores daqui começam o tratamento\?\s+No próprio município\s+pelo menos metade dos casos · Garanhuns \(PE\), seu município: 57%$/);
     assert.match(await line('where_to_treat'), /^Onde se tratar\s+No seu município\s+CASA DE SAUDE PERPETUO SOCORRO$/);
     const actions = { within_60_days: 'Conheça seus direitos', treatment_flow: 'Pergunte sobre o Tratamento Fora de Domicílio', where_to_treat: 'Saiba como chegar' };
     for (const [subject, action] of Object.entries(actions)) {
@@ -228,7 +228,7 @@ test('the open row of the Indicador on the map leaves the phrase and the classes
     await page.goto(`${base}${BALSAS}?modo=fluxo`);
     await page.locator('.panel-result .flow-destinations').waitFor();
     await toggle(page).click();
-    assert.deepEqual(await openSubjects(page, 'acesso'), ['treatment_flow'], 'the reading of the arrows opens its row');
+    assert.deepEqual(await openSubjects(page, 'acesso'), ['treatment_flow'], 'the Deslocamento opens its row');
     assert.equal(await page.locator('[data-profile-row="treatment_flow"] .flow-destinations:visible').count(), 0);
     await row(page, 'within_60_days').locator('summary').first().click();
     assertOrder(await row(page, 'within_60_days').innerText(), [/47% dos casos começaram/, /Dado do próprio município\. .* em 2022–2024\. 24,4% dos casos estão sem informação de tratamento\./, /Situação:\s+25% a 50%/, /Referência: 100%/, /Tendência 2015–2024:\s/, /Muitos casos estão sem informação/, /Conheça seus direitos/, /Ver a evolução/, /Entenda este número/], '60 dias');
@@ -253,7 +253,7 @@ test('away from the Indicador on the map, the rows of Acesso keep every caveat i
     [`${ALCANTARA}?indicador=mammography`, 'within_60_days', /Dado da região ·/, [/toda a região de São Luís/, /Muitos casos estão sem informação/]],
     [`${ARAIOSES}?indicador=mammography`, 'within_60_days', /Dado insuficiente$/, [/Dado insuficiente\. Poucos casos aqui/, /Tendência no seu estado/, /Muitos casos estão sem informação/, /Conheça seus direitos/]],
     [`${RECIFE}?indicador=mortality&tipo=prostate`, 'within_60_days', /Sem direção clara|Melhorando|Piorando|Estável/, [/vigilância ativa/]],
-    ['/municipio/520540-ceres/?indicador=mortality&tipo=lung', 'treatment_flow', /Todos os cânceres · Dado da região ·/, [/Estes destinos são de “Todos os cânceres”/, /toda a região de/, /Não é indicação de onde se tratar/]],
+    ['/municipio/520540-ceres/?indicador=mortality&tipo=lung', 'treatment_flow', /Todos os cânceres · Dado da região ·/, [/Estes dados são de “Todos os cânceres”/, /toda a região de/, /medidas do centro da região/, /Não é indicação de onde se tratar/]],
   ];
   for (const [path, subject, closed, open] of cases) {
     const page = await openPanel(path, { width: 1280, height: 800 });
@@ -487,7 +487,7 @@ test('every card follows the order of the decision: result, Action, series, then
     const card = selector => page.locator(selector).first().innerText();
     assertOrder(await card('[data-indicator="within_60_days"]'), [/Tratamento em até 60 dias/, /dos casos começaram/, /Situação:/, /Referência/, /Tendência \d{4}/, /Conheça seus direitos/, /Ver a evolução/, /Entenda este número/], '60 dias');
     await page.locator('[data-profile-row="treatment_flow"] > summary').first().click();
-    assertOrder(await card('[data-profile-row="treatment_flow"]'), [/Onde os moradores daqui começam o tratamento\?/, /\([A-Z]{2}\)/, /Outros municípios/, /2022–2024/, /sem contar cirurgias\. Não é indicação de onde se tratar/, /Vai se tratar em outra cidade\?/, /Entenda este número/], 'treatment flow');
+    assertOrder(await card('[data-profile-row="treatment_flow"]'), [/Onde os moradores daqui começam o tratamento\?/, /Distância típica: [\d,.]+ km\. Metade dos casos/, /[Hh]á serviço habilitado/, /Na região, .* casos por ano começaram o tratamento a mais de 50 km\./, /\([A-Z]{2}\), a \d+ km/, /Outros municípios/, /2022–2024/, /radioterapia/, /sem contar cirurgias\. Não é indicação de onde se tratar/, /Vai se tratar em outra cidade\?/, /Entenda este número/], 'treatment flow');
     await page.locator('[data-profile-row="cytopathology"] > summary').first().click();
     assertOrder(await card('[data-indicator="mammography"]'), [/Mamografia, 50 a 69 anos/, /Foram feitas/, /Situação:/, /Referência/, /Tendência \d{4}/, /Converse na UBS/, /Saiba mais/, /Ver a evolução/, /Entenda este número/], 'mammography');
     assertOrder(await card('[data-indicator="cytopathology"]'), [/Papanicolau, 25 a 64 anos/, /Foram feitos/, /Situação:/, /Referência/, /Tendência \d{4}/, /Série encerrada em 2025/, /Confira na UBS/, /Saiba mais/, /Ver a evolução/, /Entenda este número/], 'Papanicolau');
