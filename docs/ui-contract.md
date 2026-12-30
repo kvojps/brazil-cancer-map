@@ -164,9 +164,10 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   mapa”, sempre à vista, quando há filtro. O botão Filtros, que fica acima da
   folha, mostra quantos municípios atendem e quantos mostram o dado da região; na
   Lista, quem mostra é a barra dela, com a mesma frase: “N municípios atendem aos filtros”
-  em 14 px, em duas linhas a 320 px, e o dado da região em uma linha própria de 12 px.
+  em 14 px, em duas linhas quando a barra tem menos de 460 px, e o dado da região em uma linha própria de 12 px.
   Com zero, a mensagem e “Limpar filtros” aparecem também sobre o mapa, no lugar da legenda, e acima da Lista.
   Em tela de menos de 640 px de altura com município selecionado, sobre o mapa fica só “Limpar filtros”: o botão Filtros, logo acima, já traz a mensagem.
+  Ali o botão Filtros mostra só a contagem, no lugar da seleção, que o resumo já nomeia, e não encosta em Mapa/Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
   visível ao fechar. Estado da consulta e histórico seguem a

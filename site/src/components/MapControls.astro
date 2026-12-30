@@ -200,6 +200,9 @@ const notes = cancerTypeNotes({ cancer_type: DEFAULT_CANCER_TYPE, has_status: tr
       :global(.home:has(#municipality-preview[data-enhanced]:not([hidden]))) .map-notes:has(#indicator-caveat[data-in-panel]):has(#map-selection-notice[hidden]):not(:has(#filter-result[data-empty])) { display: none; }
       /* On a short phone the summary leaves little map: Filtros, right above, already says that nothing matches, and only the way out stays. */
       @media (max-height: 639px) {
+        /* The count takes the place of the selection, which the summary names, and Filtros ends above Mapa/Lista. */
+        :global(.home:has(#municipality-preview[data-enhanced]:not([hidden])):not(:has(.indicator-table:not([hidden])))) .filters-toggle:has([data-filter-matches]:not([hidden])) { padding-block: 0; }
+        :global(.home:has(#municipality-preview[data-enhanced]:not([hidden])):not(:has(.indicator-table:not([hidden])))) .filters-toggle:has([data-filter-matches]:not([hidden])) [data-filter-summary] { display: none; }
         :global(.home:has(#municipality-preview[data-enhanced]:not([hidden])):not(:has(.indicator-table:not([hidden])))) #filter-result [data-filter-matches] { display: none; }
         :global(.home:has(#municipality-preview[data-enhanced]:not([hidden])):not(:has(.indicator-table:not([hidden])))) .map-notes:has(#filter-result[data-empty]) { padding-block: 0; }
       }

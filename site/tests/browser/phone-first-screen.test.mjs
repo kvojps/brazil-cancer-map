@@ -693,6 +693,17 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
   });
 }
 
+test('on a short phone with a municipality selected, the count on Filtros stays clear of Mapa/Lista', async () => {
+  for (const query of ['?tipo=prostate&uf=PE', '?classe=25-50', '?modo=fluxo&tipo=prostate&uf=PE']) {
+    const page = await open({ viewport: { width: 320, height: 568 } }, RECIFE + query);
+    try {
+      await page.locator('.filters-toggle').getByText(/^[\d.]+ municípios atendem aos filtros/).waitFor();
+      await page.locator('#municipality-preview[data-collapsed] [data-profile-result][data-kind]').waitFor();
+      for (const other of ['.view-controls', '#municipality-preview', '.maplibregl-ctrl-zoom-in']) assert.equal(overlaps(await box(page, '.filters-toggle'), await box(page, other)), false, `${query}: ${other}`);
+    } finally { await page.close(); }
+  }
+});
+
 test('with nothing left and a municipality selected, the phone still says so and offers the way out, even in prostate', async () => {
   const page = await open({ viewport: { width: 390, height: 844 } }, `${RECIFE}?tipo=prostate&uf=RR&dado=municipio`);
   try {
