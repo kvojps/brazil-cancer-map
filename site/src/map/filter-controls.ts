@@ -1,4 +1,4 @@
-import { hasFilters, matchText, NO_FILTERS, writeFilters, type FilterClass, type MapFilters } from './filters';
+import { hasFilters, matchText, NO_FILTERS, writeFilters, type FilterClass, type MapFilters, type Matches } from './filters';
 import { statusLabels, type MapMode, type StatusClass } from './indicator-layer';
 import type { DistanceBand } from './treatment-flow';
 
@@ -8,10 +8,8 @@ export interface FilterControlsState {
   /** The indicator on the screen, which names the classes of the Situação. */
   indicator: string;
   filters: MapFilters;
-  /** How many municipalities match, or undefined while that is not known or nothing filters. */
-  count: number | undefined;
-  /** How many of them show the data of the region. */
-  regional: number;
+  /** The municipalities that match, or undefined while that is not known or nothing filters. */
+  matches: Matches | undefined;
   /** The data of the reading is on its way, and with it the count. */
   loading: boolean;
   /** The document of the services did not load. */
@@ -65,7 +63,7 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
     [...classes, bands[0], uf, find('.filters-toggle')].find(element => element?.checkVisibility({ visibilityProperty: true }))?.focus({ preventScroll: true });
   });
 
-  return ({ mode, indicator, filters, count: matches, regional, loading, servicesMissing }) => {
+  return ({ mode, indicator, filters, matches, loading, servicesMissing }) => {
     // The ones that leave with their reading were not cleared by the visitor.
     const cleared = mode === shownMode && hasFilters(shown) && !hasFilters(filters);
     shown = filters;
@@ -82,14 +80,14 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
     ownData.checked = filters.ownDataOnly;
     reason.hidden = !servicesMissing;
     for (const button of clearButtons) button.hidden = !hasFilters(filters);
-    const text = matches === undefined ? '' : matchText(matches, regional);
+    const text = matches ? matchText(matches) : '';
     for (const element of counts) {
       element.textContent = text;
       element.hidden = !text;
     }
     // With the services missing, only the way out is left of their filter.
     result.hidden = !hasFilters(filters);
-    result.toggleAttribute('data-empty', matches === 0);
+    result.toggleAttribute('data-empty', matches?.codes.size === 0);
     // While the data loads the last count stays, for the same one not to be said again when it arrives.
     if (text || !loading || !hasFilters(filters)) announce(writeFilters(filters, mode).toString(), text ? `${text}.` : cleared ? 'Filtros limpos.' : '');
   };

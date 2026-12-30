@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { matchingMunicipalities, matchText, NO_FILTERS, readFilters, regionalMatches, UFS, writeFilters } from '../../src/map/filters.ts';
+import { matchingMunicipalities, matchText, NO_FILTERS, readFilters, UFS, writeFilters } from '../../src/map/filters.ts';
 
 const read = query => readFilters(new URLSearchParams(query), 'treatment_flow');
 const written = (filters, mode = 'treatment_flow') => writeFilters({ ...NO_FILTERS, ...filters }, mode).toString();
@@ -70,10 +70,10 @@ const flow = (cancer_type, last) => ({
 });
 const services = { municipalities: Object.fromEntries([[1, false], [2, true], [3, false], [4, false]].map(([code, up_to_50_km]) => [code, { up_to_50_km }])) };
 const documents = { chosen: flow('lung', { origin: 'insufficient' }), all: flow('all', { origin: 'municipality', ...shares('over_200') }), services };
-const places = [['1', 'BA'], ['2', 'PE'], ['3', 'PE'], ['4', 'PE']].map(([code, uf]) => ({ code, uf }));
+const PLACES = [['1', 'BA'], ['2', 'PE'], ['3', 'PE'], ['4', 'PE']].map(([code, uf]) => ({ code, uf }));
 const matching = (filters, from = { displacement: documents }) => {
-  const matches = matchingMunicipalities({ ...NO_FILTERS, ...filters }, from, places);
-  return matches && [...matches];
+  const matches = matchingMunicipalities({ ...NO_FILTERS, ...filters }, from, PLACES);
+  return matches && [...matches.codes];
 };
 
 test('without a filter nothing is set apart', () => { assert.equal(matching({}), undefined); });
@@ -98,9 +98,14 @@ test('without the services only their filter stops counting', () => {
   assert.equal(matching({ noServiceNearby: true }, without), undefined);
 });
 
+/** Own data in 1, the region's in 2, Dado insuficiente in 3 and no entry for 4. */
+const layer = { municipalities: {
+  1: { origin: 'municipality', trend: 'stable', status: 'reached' },
+  2: { origin: 'immediate_region', trend: 'worsening', status: 'below_25' },
+  3: { origin: 'insufficient', trend: null, status: null },
+} };
+
 test('in the readings with classes the UF asks for all its municipalities, whatever their data', () => {
-  const entry = (origin, trend, status) => ({ origin, trend, status });
-  const layer = { municipalities: { 1: entry('municipality', 'stable', 'reached'), 2: entry('immediate_region', 'worsening', 'below_25'), 3: entry('insufficient', null, null) } };
   for (const mode of ['status', 'trend']) {
     assert.deepEqual(matching({ uf: 'PE' }, { layer, mode }), ['2', '3', '4'], 'Dado insuficiente and a place without an entry included');
     assert.equal(matching({}, { layer, mode }), undefined);
@@ -108,8 +113,6 @@ test('in the readings with classes the UF asks for all its municipalities, whate
 });
 
 test('one or more classes add up, combine with the UF, and Dado insuficiente matches none of them', () => {
-  const entry = (origin, trend, status) => ({ origin, trend, status });
-  const layer = { municipalities: { 1: entry('municipality', 'stable', 'reached'), 2: entry('immediate_region', 'worsening', 'below_25'), 3: entry('insufficient', null, null) } };
   const [status, trend] = ['status', 'trend'].map(mode => filters => matching(filters, { layer, mode }));
   assert.deepEqual(status({ classes: ['below_25'] }), ['2']);
   assert.deepEqual(status({ classes: ['below_25', 'reached'] }), ['1', '2']);
@@ -146,7 +149,7 @@ const classed = () => {
 test('only the own data asks for the origin in the municipality and a result to show, and combines with the UF', () => {
   const { layer, places } = classed();
   for (const mode of ['status', 'trend']) {
-    const matching = filters => [...matchingMunicipalities({ ...NO_FILTERS, ...filters }, { layer, mode }, places)];
+    const matching = filters => [...matchingMunicipalities({ ...NO_FILTERS, ...filters }, { layer, mode }, places).codes];
     assert.deepEqual(matching({ ownDataOnly: true }), ['1', '5']);
     assert.deepEqual(matching({ ownDataOnly: true, uf: 'PE' }), ['5']);
     assert.deepEqual(matching({ ownDataOnly: true, uf: 'AC' }), []);
@@ -161,7 +164,7 @@ test('the class, the UF and only the own data combine, in the address and in wha
     const query = `classe=${param}&uf=PE&dado=municipio`;
     assert.equal(written(filters, mode), query);
     assert.deepEqual(readFilters(new URLSearchParams(query), mode), filters);
-    const matching = filters => [...matchingMunicipalities({ ...NO_FILTERS, ...filters }, { layer, mode }, places)];
+    const matching = filters => [...matchingMunicipalities({ ...NO_FILTERS, ...filters }, { layer, mode }, places).codes];
     assert.deepEqual(matching({ classes: [state] }), ['2', '5']);
     assert.deepEqual(matching(filters), ['5']);
     assert.deepEqual(matching({ ...filters, uf: 'BA' }), []);
@@ -169,18 +172,22 @@ test('the class, the UF and only the own data combine, in the address and in wha
 });
 
 test('the ones that show the data of the region are counted among the matches, the ones with no class to show included', () => {
-  const { layer } = classed();
+  const { layer, places } = classed();
+  const regional = (filters, content, all) => matchingMunicipalities({ ...NO_FILTERS, ...filters }, content, all).regional;
   for (const mode of ['status', 'trend']) {
-    assert.equal(regionalMatches(new Set(['1', '2', '3', '4', '6']), { layer, mode }), 2);
-    assert.equal(regionalMatches(new Set(['1', '5']), { layer, mode }), 0);
+    assert.equal(regional({ uf: 'PE' }, { layer, mode }, places), 2);
+    assert.equal(regional({ uf: 'BA' }, { layer, mode }, places), 0);
+    assert.equal(regional({ uf: 'PE', ownDataOnly: true }, { layer, mode }, places), 0);
   }
-  assert.equal(regionalMatches(new Set(['2', '3']), { displacement: documents }), 0, 'the Deslocamento does not say it');
+  // 2 and 3 show the data of the region there.
+  assert.equal(regional({ uf: 'PE' }, { displacement: documents }, PLACES), 0, 'the Deslocamento does not say it');
 });
 
 test('the count is a sentence', () => {
-  assert.equal(matchText(0), 'Nenhum município atende aos filtros');
-  assert.equal(matchText(1), '1 município atende aos filtros');
-  assert.equal(matchText(1234), '1.234 municípios atendem aos filtros');
-  assert.equal(matchText(1234, 1), '1.234 municípios atendem aos filtros; 1 mostra o dado da região');
-  assert.equal(matchText(5571, 4273), '5.571 municípios atendem aos filtros; 4.273 mostram o dado da região');
+  const text = (count, regional = 0) => matchText({ codes: new Set(Array(count).keys()), regional });
+  assert.equal(text(0), 'Nenhum município atende aos filtros');
+  assert.equal(text(1), '1 município atende aos filtros');
+  assert.equal(text(1234), '1.234 municípios atendem aos filtros');
+  assert.equal(text(1234, 1), '1.234 municípios atendem aos filtros; 1 mostra o dado da região');
+  assert.equal(text(5571, 4273), '5.571 municípios atendem aos filtros; 4.273 mostram o dado da região');
 });

@@ -2,7 +2,7 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { DISPLACEMENT_QUESTION, figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { countText, regionalText, UFS, type ReadingContent } from "./filters.ts";
+import { countText, regionalText, UFS, type ClassContent, type Matches } from "./filters.ts";
 import { cnesPeriodText, presentDisplacement, type DisplacementDocuments, type NearestServicePresentation } from "./nearest-service.ts";
 import { awayText, DISTANCE_LABELS, distanceSwatch, flowYears, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
@@ -94,20 +94,14 @@ const DISPLACEMENT_COLUMNS = ["name", "uf", "origin", "distance-band", "value", 
 
 /** What the rows show: the classes of a layer, or the Deslocamento, whose nearest services may be missing. There `layer` has only
  * the quality of the records, the ones of the 60 dias, and the rows do not wait for it. */
-export type ListContent = Exclude<ReadingContent, { displacement: unknown }> | { displacement: DisplacementDocuments; layer: IndicatorLayer | undefined };
-
-/**
- * The filters of the map as the List shows them: the UF chosen, the municipalities that match them all, every one when undefined,
- * and how many of those show the data of the region.
- */
-export interface ListFilters { uf: string; matches: Set<string> | undefined; regional: number }
+export type ListContent = ClassContent | { displacement: DisplacementDocuments; layer: IndicatorLayer | undefined };
 
 /** Where the visitor was reading in the List. */
 export interface ListContext { open: string[]; top: number }
 
 export interface IndicatorTable {
-  /** Shows the municipalities of a content that match the filters, or no results while it loads. */
-  show(content: ListContent | undefined, filters: ListFilters): void;
+  /** Shows the municipalities of a content that match the filters, every one when `matches` is undefined, or no results while it loads. `uf` is the one chosen. */
+  show(content: ListContent | undefined, uf: string, matches: Matches | undefined): void;
   restoreReading(context: ListContext | undefined): void;
 }
 
@@ -162,7 +156,7 @@ export function mountIndicatorTable(
 
   const places = Object.fromEntries(listing.municipalities.map((m) => [m.code, m]));
   let current: ListContent | undefined;
-  let matches: Set<string> | undefined;
+  let matches: Matches | undefined;
   const render = () => {
     const content = current;
     // Hidden rows still make document-wide style and history updates expensive on phones.
@@ -173,7 +167,7 @@ export function mountIndicatorTable(
     }
     const labels = Object.fromEntries(headers.map((th) => [th.dataset.column!, th.textContent ?? ""]));
     const columnIndex = Object.fromEntries(headers.filter((th) => !th.hidden).map((th) => [th.dataset.column!, th.getAttribute("aria-colindex")!]));
-    const listed = rows.filter(({ code }) => !matches || matches.has(code));
+    const listed = rows.filter(({ code }) => !matches || matches.codes.has(code));
     body.replaceChildren(
       ...listed.map((m) => {
         const row = document.createElement("tr");
@@ -243,17 +237,17 @@ export function mountIndicatorTable(
     for (const header of headers) header.hidden = !columns.includes(header.dataset.column!);
     for (const [i, header] of headers.filter((th) => !th.hidden).entries()) header.setAttribute('aria-colindex', String(i + 1));
   };
-  const show = (content: ListContent | undefined, filters: ListFilters) => {
+  const show = (content: ListContent | undefined, uf: string, shown: Matches | undefined) => {
     current = content;
-    matches = filters.matches;
-    filter.value = filters.uf;
+    matches = shown;
+    filter.value = uf;
     root.querySelector<HTMLElement>('.scroll')!.hidden = !content;
     root.querySelector<HTMLElement>('.list-notes')!.hidden = !content;
     filter.disabled = !content;
-    matchCount.textContent = filters.matches ? countText(filters.matches.size) : '';
-    matchCount.hidden = !filters.matches;
-    regionalCount.textContent = filters.regional ? regionalText(filters.regional) : '';
-    regionalCount.hidden = !filters.regional;
+    matchCount.textContent = matches ? countText(matches.codes.size) : '';
+    matchCount.hidden = !matches;
+    regionalCount.textContent = matches?.regional ? regionalText(matches.regional) : '';
+    regionalCount.hidden = !matches?.regional;
     if (!content) {
       body.replaceChildren();
       count.textContent = 'Sem resultados carregados para a seleção atual.';

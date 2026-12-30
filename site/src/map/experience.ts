@@ -24,7 +24,7 @@ import {
   type MunicipalityListing,
 } from "../map/indicator-layer";
 
-import { matchingMunicipalities, regionalMatches, type MapFilters, type ReadingContent } from './filters';
+import { matchingMunicipalities, type MapFilters, type Matches, type ReadingContent } from './filters';
 import { mountFilterControls } from './filter-controls';
 import { filterSummary, normalizeMapState, sameMapState, type MapState } from "../map/map-state";
 import type { IndicatorPaint } from './municipality-map';
@@ -174,8 +174,7 @@ if (container && status) {
       const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
       let drawnSelection: string | undefined;
       // The filters live in the address alone: changing them paints and lists again what is already loaded.
-      let matches: Set<string> | undefined;
-      let regional = 0;
+      let matches: Matches | undefined;
       const showFilterControls = mountFilterControls(filters => chooseFilters(filters));
       /** What the reading has to filter, once it is there. */
       const readingContent = (): ReadingContent | undefined => {
@@ -189,9 +188,8 @@ if (container && status) {
         // Until the services come or fail, their filter would show a map that is not the asked one.
         const waiting = filters.noServiceNearby && flowPending && !services;
         matches = content && !waiting ? matchingMunicipalities(filters, content, listing.municipalities) : undefined;
-        regional = matches && content ? regionalMatches(matches, content) : 0;
-        showFilterControls({ mode, indicator: current.indicator, filters, count: matches?.size, regional, loading: mode === 'treatment_flow' ? flowPending : layerPending, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
-        paint?.showMatches(matches);
+        showFilterControls({ mode, indicator: current.indicator, filters, matches, loading: mode === 'treatment_flow' ? flowPending : layerPending, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
+        paint?.showMatches(matches?.codes);
         updateFilterLegend(legend, !!matches);
       };
       /** The filters now in the address, without loading anything again. */
@@ -217,7 +215,7 @@ if (container && status) {
       };
       const showList = () => {
         const content = readingContent();
-        indicatorTable?.show(content && 'displacement' in content ? { ...content, layer: mapLayer } : content, { uf: address.filters.uf, matches, regional });
+        indicatorTable?.show(content && 'displacement' in content ? { ...content, layer: mapLayer } : content, address.filters.uf, matches);
       };
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
@@ -393,7 +391,7 @@ if (container && status) {
           paint.show(mapLayer, mapState.mode);
           drawFlow();
           drawServices();
-          paint.showMatches(matches);
+          paint.showMatches(matches?.codes);
           map.on('resize', () => camera.mapResized());
           camera.attach(renderer.createCameraRenderer(map, overlays, paint.flowExtent));
           renderer.onMunicipalityClick(map, code => {

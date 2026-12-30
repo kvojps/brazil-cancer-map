@@ -70,8 +70,16 @@ export function writeFilters(filters: MapFilters, mode: MapMode, params = new UR
 
 export const hasFilters = ({ classes, bands, uf, noServiceNearby, ownDataOnly }: MapFilters): boolean => classes.length > 0 || bands.length > 0 || !!uf || noServiceNearby || ownDataOnly;
 
+/** The classes of a layer, in the Situação or in the Tendência. */
+export interface ClassContent { layer: IndicatorLayer; mode: ClassMode }
 /** What a reading shows, once loaded: the classes of a layer, or the documents of the Deslocamento. */
-export type ReadingContent = { layer: IndicatorLayer; mode: ClassMode } | { displacement: DisplacementDocuments };
+export type ReadingContent = ClassContent | { displacement: DisplacementDocuments };
+
+/**
+ * The municipalities that match the filters, by code, and how many of them show the data of their Região imediata: the ones
+ * the List marks as such, with a class or with "Ajuste não calculável". None in the Deslocamento, whose count does not say it.
+ */
+export interface Matches { codes: Set<string>; regional: number }
 
 type Place = Pick<MunicipalityListing['municipalities'][number], 'code' | 'uf'>;
 
@@ -79,11 +87,13 @@ type Place = Pick<MunicipalityListing['municipalities'][number], 'code' | 'uf'>;
  * The municipalities that match, for the map, the List and their count alike; undefined when nothing filters.
  * The filters of the other readings are not asked of this one.
  */
-export function matchingMunicipalities(filters: MapFilters, content: ReadingContent, municipalities: Place[]): Set<string> | undefined {
+export function matchingMunicipalities(filters: MapFilters, content: ReadingContent, municipalities: Place[]): Matches | undefined {
   const conditions = 'displacement' in content ? displacementConditions(filters, content.displacement) : classConditions(filters, content);
   if (filters.uf) conditions.push(({ uf }) => uf === filters.uf);
   if (!conditions.length) return undefined;
-  return new Set(municipalities.filter(place => conditions.every(matches => matches(place))).map(({ code }) => code));
+  const codes = municipalities.filter(place => conditions.every(matches => matches(place))).map(({ code }) => code);
+  const isRegional = (code: string) => !('displacement' in content) && content.layer.municipalities[code]?.origin === 'immediate_region';
+  return { codes: new Set(codes), regional: codes.filter(isRegional).length };
 }
 
 /**
@@ -99,8 +109,6 @@ function displacementConditions({ bands, noServiceNearby }: MapFilters, { chosen
   if (noServiceNearby && services) conditions.push(({ code }) => services.municipalities[code]?.up_to_50_km === false);
   return conditions;
 }
-
-type ClassContent = Exclude<ReadingContent, { displacement: unknown }>;
 
 /** What the readings with classes ask besides the UF. The class is the one the map paints, own or of the region: Dado insuficiente matches none. */
 function classConditions({ classes, ownDataOnly }: MapFilters, content: ClassContent): ((place: Place) => boolean)[] {
@@ -119,18 +127,9 @@ function classConditions({ classes, ownDataOnly }: MapFilters, content: ClassCon
   return conditions;
 }
 
-/**
- * How many of the matches show the data of their Região imediata, the ones the List marks as such, with a class or with
- * "Ajuste não calculável"; none in the Deslocamento, whose count does not say it.
- */
-export function regionalMatches(matches: Set<string>, content: ReadingContent): number {
-  if ('displacement' in content) return 0;
-  return [...matches].filter(code => content.layer.municipalities[code]?.origin === 'immediate_region').length;
-}
-
 /** How many municipalities match, in words, and how many of them show the data of the region, when any does. */
-export function matchText(count: number, regional = 0): string {
-  const text = countText(count);
+export function matchText({ codes, regional }: Matches): string {
+  const text = countText(codes.size);
   return regional ? `${text}; ${regionalText(regional)}` : text;
 }
 
