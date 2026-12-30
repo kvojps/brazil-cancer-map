@@ -138,7 +138,8 @@ export function regionalText(count: number): string {
   return `${count.toLocaleString('pt-BR')} ${count === 1 ? 'mostra' : 'mostram'} o dado da região`;
 }
 
-function countText(count: number): string {
+/** How many municipalities match, without the ones of the region. */
+export function countText(count: number): string {
   if (count === 0) return 'Nenhum município atende aos filtros';
   return count === 1 ? '1 município atende aos filtros' : `${count.toLocaleString('pt-BR')} municípios atendem aos filtros`;
 }

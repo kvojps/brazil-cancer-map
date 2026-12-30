@@ -2,7 +2,7 @@ import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
 import { DISPLACEMENT_QUESTION, figureText, mapQuestion, phraseText, present, readingIn, readingMode, referenceText, REGIONAL_MARK, showsBandC } from "./presentation.ts";
-import { regionalText, UFS, type ReadingContent } from "./filters.ts";
+import { countText, regionalText, UFS, type ReadingContent } from "./filters.ts";
 import { cnesPeriodText, presentDisplacement, type DisplacementDocuments, type NearestServicePresentation } from "./nearest-service.ts";
 import { awayText, DISTANCE_LABELS, distanceSwatch, flowYears, type TreatmentFlow, type TreatmentFlowPresentation } from "./treatment-flow.ts";
 import {
@@ -131,6 +131,7 @@ export function mountIndicatorTable(
   const body = root.querySelector("tbody")!;
   const filter = root.querySelector<HTMLSelectElement>("select")!;
   const count = root.querySelector<HTMLElement>(".table-count")!;
+  const matchCount = root.querySelector<HTMLElement>(".table-matches")!;
   const regionalCount = root.querySelector<HTMLElement>(".table-regional")!;
   const headers = [...root.querySelectorAll<HTMLElement>("thead th")];
 
@@ -249,6 +250,8 @@ export function mountIndicatorTable(
     root.querySelector<HTMLElement>('.scroll')!.hidden = !content;
     root.querySelector<HTMLElement>('.list-notes')!.hidden = !content;
     filter.disabled = !content;
+    matchCount.textContent = filters.matches ? countText(filters.matches.size) : '';
+    matchCount.hidden = !filters.matches;
     regionalCount.textContent = filters.regional ? regionalText(filters.regional) : '';
     regionalCount.hidden = !filters.regional;
     if (!content) {

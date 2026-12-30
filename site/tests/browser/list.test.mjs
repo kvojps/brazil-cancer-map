@@ -700,6 +700,8 @@ test('in the reading of the arrows, Mapa/Lista keeps the reading, the selection,
 });
 
 const rowCodes = page => page.locator('.indicator-table tbody tr').evaluateAll(all => all.map(({ dataset }) => dataset.code));
+/** What the bar of the List says, a line for each sentence. */
+const countInSight = async page => (await page.locator('.table-counts').innerText()).replace(/\n+/g, '\n').trim();
 const spokenCount = page => page.locator('#filter-status').textContent();
 
 test('the UF of the List and the one of the filters are the same, and it stays in every reading, indicator and cancer type', async () => {
@@ -716,8 +718,7 @@ test('the UF of the List and the one of the filters are the same, and it stays i
     assert.equal(await page.locator('#filter-uf').inputValue(), uf);
     assert.equal((await rowCodes(page)).length, count);
     assert.equal(await spokenCount(page), `${count} municípios atendem aos filtros${regional && `; ${regional}`}.`, 'announced with the sheet closed');
-    assert.equal(await page.locator('.table-count').innerText(), `${count} municípios`);
-    assert.equal(await page.locator('.table-regional').innerText(), regional);
+    assert.equal(await countInSight(page), [`${count} municípios atendem aos filtros`, regional].filter(Boolean).join('\n'));
   };
   try {
     await shows('MA', 217, '193 mostram o dado da região');
@@ -741,6 +742,7 @@ test('the UF of the List and the one of the filters are the same, and it stays i
     await page.waitForURL(url => !url.searchParams.has('uf'));
     assert.equal((await rowCodes(page)).length, 5571);
     assert.equal(await spokenCount(page), 'Filtros limpos.');
+    assert.equal(await countInSight(page), '5.571 municípios', 'nothing to match without a filter');
   } finally { await page.close(); }
 });
 
@@ -848,14 +850,28 @@ for (const [reading, query] of [['Como está hoje', ''], ['Tendência', '&modo=t
   });
 }
 
-test('at 320 px the bar has the count and the data of the region on two short lines, inside the screen', async () => {
-  const page = await open({ width: 320, height: 568 }, { uf: 'BA' });
-  try {
-    assert.equal(await page.locator('.table-regional').innerText(), '351 mostram o dado da região');
-    assert.ok((await box(page, '.list-bar')).height <= 56);
-    assert.ok((await box(page, '.table-regional')).right <= 320);
-    assert.ok((await box(page, '.list-bar label')).right <= (await box(page, '.table-count')).left);
-    assert.ok((await box(page, '.indicator-table select')).width >= 56, 'the UF is readable');
-    assert.equal(await noHorizontalScroll(page), true);
-  } finally { await page.close(); }
-});
+for (const [query, uf, expected] of [
+  ['', 'BA', '417 municípios atendem aos filtros\n351 mostram o dado da região'],
+  ['&classe=25-50', '', /^4\.\d{3} municípios atendem aos filtros\n3\.\d{3} mostram o dado da região$/],
+  ['&modo=fluxo', 'BA', '417 municípios atendem aos filtros'],
+]) {
+  test(`at 320 px the bar says how many match and how many show the data of the region, and the last row stays in reach: ${query || 'Como está hoje'}`, async () => {
+    const page = await open({ width: 320, height: 568 }, { query, uf });
+    try {
+      const said = await countInSight(page);
+      if (expected instanceof RegExp) assert.match(said, expected);
+      else assert.equal(said, expected);
+      assert.ok((await box(page, '.list-bar')).height <= 56, `the bar is ${(await box(page, '.list-bar')).height} px tall`);
+      assert.ok((await box(page, '.table-counts')).right <= 320);
+      assert.ok((await box(page, '.list-bar label')).right <= (await box(page, '.table-counts')).left);
+      assert.ok((await box(page, '.indicator-table select')).width >= 56, 'the UF is readable');
+      assert.equal(await noHorizontalScroll(page), true);
+      const last = page.locator('.indicator-table [data-row-toggle]').last();
+      await last.focus();
+      assert.equal(await last.evaluate(element => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      }), true, 'nothing covers the last row');
+    } finally { await page.close(); }
+  });
+}
