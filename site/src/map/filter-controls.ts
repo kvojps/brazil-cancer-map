@@ -1,4 +1,4 @@
-import { hasFilters, matchText, NO_FILTERS, type FilterClass, type MapFilters } from './filters';
+import { hasFilters, matchText, NO_FILTERS, writeFilters, type FilterClass, type MapFilters } from './filters';
 import { statusLabels, type MapMode, type StatusClass } from './indicator-layer';
 import type { DistanceBand } from './treatment-flow';
 
@@ -12,6 +12,8 @@ export interface FilterControlsState {
   count: number | undefined;
   /** How many of them show the data of the region. */
   regional: number;
+  /** The data of the reading is on its way, and with it the count. */
+  loading: boolean;
   /** The document of the services did not load. */
   servicesMissing: boolean;
 }
@@ -37,6 +39,15 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
 
   let shown: MapFilters = NO_FILTERS;
   let shownMode: MapMode | undefined;
+  /** The filters and the text of the last announcement. */
+  let said = { filters: '', text: '' };
+  /** Says a text once for each change of the filters, and again without one only if the text is another. */
+  const announce = (filters: string, text: string) => {
+    if (said.filters === filters && said.text === text) return;
+    said = { filters, text };
+    // The same text put again is not read aloud by every screen reader: a space at the end makes it another one.
+    announcement.textContent = text && announcement.textContent === text ? `${text}\u00a0` : text;
+  };
   group.addEventListener('change', () => {
     choose({
       // The ones of the reading out of sight are never checked.
@@ -54,7 +65,7 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
     [...classes, bands[0], uf, find('.filters-toggle')].find(element => element?.checkVisibility({ visibilityProperty: true }))?.focus({ preventScroll: true });
   });
 
-  return ({ mode, indicator, filters, count: matches, regional, servicesMissing }) => {
+  return ({ mode, indicator, filters, count: matches, regional, loading, servicesMissing }) => {
     // The ones that leave with their reading were not cleared by the visitor.
     const cleared = mode === shownMode && hasFilters(shown) && !hasFilters(filters);
     shown = filters;
@@ -79,7 +90,7 @@ export function mountFilterControls(choose: (filters: MapFilters) => void): (sta
     // With the services missing, only the way out is left of their filter.
     result.hidden = !hasFilters(filters);
     result.toggleAttribute('data-empty', matches === 0);
-    const spoken = text ? `${text}.` : cleared ? 'Filtros limpos.' : '';
-    if (announcement.textContent !== spoken) announcement.textContent = spoken;
+    // While the data loads the last count stays, for the same one not to be said again when it arrives.
+    if (text || !loading || !hasFilters(filters)) announce(writeFilters(filters, mode).toString(), text ? `${text}.` : cleared ? 'Filtros limpos.' : '');
   };
 }

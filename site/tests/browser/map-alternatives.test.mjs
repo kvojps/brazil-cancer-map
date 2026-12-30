@@ -563,6 +563,16 @@ test('the bands paint the map in both themes, and the arrows are only those of a
   } finally { await page.close(); }
 });
 
+/** Every announcement of the count from here on, each text put in the region, even when it repeats the one before. Emptying it says nothing. */
+const listenToCount = async page => {
+  await page.evaluate(() => {
+    window.spoken = [];
+    new MutationObserver(records => window.spoken.push(...records.flatMap(({ addedNodes }) => [...addedNodes].map(node => node.textContent.trim()).filter(Boolean))))
+      .observe(document.querySelector('#filter-status'), { childList: true });
+  });
+  return () => page.evaluate(() => window.spoken);
+};
+
 test('the filters dim the map and shorten the List to the same count, without loading anything again', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const DIMMED = [0xd7, 0xdf, 0xf4];
@@ -636,18 +646,15 @@ for (const [colorScheme, STATUS_DIMMED, TREND_DIMMED] of [['light', [0xd7, 0xdf,
       assert.equal(await legend.count(), 0);
       const requests = [];
       page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
-      const length = await page.evaluate(() => {
-        window.spoken = [];
-        new MutationObserver(() => window.spoken.push(document.querySelector('#filter-status').textContent)).observe(document.querySelector('#filter-status'), { childList: true });
-        return history.length;
-      });
+      const spoken = await listenToCount(page);
+      const length = await page.evaluate(() => history.length);
       await page.locator('#filter-uf').selectOption('DF');
       assert.ok(await painted(page, STATUS_DIMMED, count => count > 50000), 'the country is still there');
       assert.ok(await painted(page, DOTTED, count => count < 100), 'no dots outside the UF');
       assert.ok(await hatched(count => count < 30), 'nor hatching');
       assert.equal(await legend.count(), 1);
       assert.match(await page.locator('#filter-result').innerText(), /^1 município atende aos filtros/);
-      assert.deepEqual(await page.evaluate(() => window.spoken), ['1 município atende aos filtros.'], 'said once');
+      assert.deepEqual(await spoken(), ['1 município atende aos filtros.'], 'said once');
       assert.equal(await page.evaluate(() => history.length), length + 1);
       assert.deepEqual(requests, []);
       // A selection that does not match stays, with its whole panel.
@@ -763,17 +770,14 @@ test('only the own data combines with the UF by keyboard, says how many show the
     assert.ok((await page.locator('#filter-result').innerText()).startsWith(regional), 'the same in sight');
     const requests = [];
     page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
-    const length = await page.evaluate(() => {
-      window.spoken = [];
-      new MutationObserver(() => window.spoken.push(document.querySelector('#filter-status').textContent)).observe(document.querySelector('#filter-status'), { childList: true });
-      return history.length;
-    });
+    const said = await listenToCount(page);
+    const length = await page.evaluate(() => history.length);
     await page.locator('#filter-uf').focus();
     await page.keyboard.press('Tab');
     assert.equal(await own.evaluate(element => element === document.activeElement), true);
     await page.keyboard.press('Space');
     await page.waitForURL(url => url.search === '?uf=PE&dado=municipio');
-    assert.deepEqual(await page.evaluate(() => window.spoken), ['57 municípios atendem aos filtros.'], 'said once');
+    assert.deepEqual(await said(), ['57 municípios atendem aos filtros.'], 'said once');
     assert.equal(await page.evaluate(() => history.length), length + 1);
     assert.deepEqual(requests, []);
     await page.locator('#map-reading').selectOption('trend');
@@ -798,6 +802,49 @@ test('only the own data combines with the UF by keyboard, says how many show the
     await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
     assert.match(await page.locator('.panel-result').innerText(), /toda a região/);
     assert.match(new URL(page.url()).search, /dado=municipio/);
+  } finally { await page.close(); }
+});
+
+test('each change of the filters says the count once, even the same one, and nothing else says it again', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?classe=menos-25`);
+    await waitForData(page);
+    const count = await page.locator('#filter-status').textContent();
+    assert.match(count, /^[\d.]+ municípios atendem aos filtros/);
+    const spoken = await listenToCount(page);
+    // No municipality reached the goal, so the second class adds none.
+    await page.locator('[data-filter-class][value="reached"]').check();
+    await page.waitForURL(/classe=atingiu-meta/);
+    assert.deepEqual(await spoken(), [count]);
+    await page.locator('[data-filter-class][value="reached"]').uncheck();
+    await page.waitForURL(url => !url.search.includes('atingiu-meta'));
+    assert.deepEqual(await spoken(), [count, count]);
+    await page.locator('[data-view="lista"]').click();
+    await page.locator('.indicator-table tbody tr').first().waitFor();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '261160' })));
+    await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
+    await page.goBack();
+    assert.deepEqual(await spoken(), [count, count], 'the List, a selection and Back change no filter');
+  } finally { await page.close(); }
+});
+
+test('zero after zero is said again, and the same count in another cancer type is not', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?modo=tendencia&classe=estavel`);
+    await waitForData(page);
+    let spoken = await listenToCount(page);
+    for (const uf of ['DF', 'PE']) await page.locator('#filter-uf').selectOption(uf);
+    await page.waitForURL(/uf=PE/);
+    assert.deepEqual(await spoken(), Array(2).fill('Nenhum município atende aos filtros.'));
+    await page.goto(`${base}/?modo=fluxo&uf=PE`);
+    await waitForData(page);
+    spoken = await listenToCount(page);
+    await page.locator('#cancer-type').selectOption('lung');
+    await page.locator('#indicator-caveat', { hasText: 'só 89 das 510 regiões' }).waitFor();
+    assert.deepEqual(await spoken(), []);
+    assert.equal(await page.locator('#filter-status').textContent(), '185 municípios atendem aos filtros.', 'and it can still be read');
   } finally { await page.close(); }
 });
 

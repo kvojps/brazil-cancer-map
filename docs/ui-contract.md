@@ -163,7 +163,8 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   até 50% da altura e rola por dentro. “Limpar filtros” aparece ao lado de “Ver
   mapa”, sempre à vista, quando há filtro. O botão Filtros, que fica acima da
   folha, mostra quantos municípios atendem e quantos mostram o dado da região; na
-  Lista, quem mostra é a barra dela, com o dado da região em uma segunda linha de 12 px.
+  Lista, quem mostra é a barra dela, com a mesma frase: “N municípios atendem aos filtros”
+  em 14 px, em duas linhas a 320 px, e o dado da região em uma linha própria de 12 px.
   Com zero, a mensagem e “Limpar filtros” aparecem também sobre o mapa, no lugar da legenda, e acima da Lista.
   Em tela de menos de 640 px de altura com município selecionado, sobre o mapa fica só “Limpar filtros”: o botão Filtros, logo acima, já traz a mensagem.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
@@ -340,8 +341,9 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   as linhas que não atendem. A UF dela é a mesma dos filtros, em todas as
   Leituras: no celular os dois seletores andam juntos e, a partir de 768 px, fica
   só o da barra. A frase “N municípios atendem aos filtros”, seguida de “; M mostram
-  o dado da região” quando houver algum, é anunciada uma vez
-  por mudança, por uma única região de status, com a folha aberta ou fechada; a
+  o dado da região” quando houver algum, os mesmos que a Lista marca, é anunciada uma vez
+  por mudança de filtro, mesmo que o texto se repita, por uma única região de status, com
+  a folha aberta ou fechada. Trocar de Indicador ou Tipo só a repete se ela mudar. A
   contagem da Lista não é anunciada. Depois de limpar, o foco vai para o primeiro
   filtro ou, com a folha fechada, para Filtros.
 - **Filtro de classe:** as quatro classes da Leitura aparecem sempre, com os nomes

@@ -154,6 +154,7 @@ if (container && status) {
       const retryFlow = document.querySelector<HTMLButtonElement>('#retry-flow')!;
       let flow: FlowDocuments | undefined;
       let flowPending = false;
+      let layerPending = false;
       // So have the services, the same for every cancer type: without them the bands go on, with no points.
       const servicesDocument = rememberDocument(() => getJson<NearestServices>(container.dataset.servicesUrl!));
       const servicesStatus = document.querySelector<HTMLElement>('#services-status')!;
@@ -189,7 +190,7 @@ if (container && status) {
         const waiting = filters.noServiceNearby && flowPending && !services;
         matches = content && !waiting ? matchingMunicipalities(filters, content, listing.municipalities) : undefined;
         regional = matches && content ? regionalMatches(matches, content) : 0;
-        showFilterControls({ mode, indicator: current.indicator, filters, count: matches?.size, regional, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
+        showFilterControls({ mode, indicator: current.indicator, filters, count: matches?.size, regional, loading: mode === 'treatment_flow' ? flowPending : layerPending, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
         paint?.showMatches(matches);
         updateFilterLegend(legend, !!matches);
       };
@@ -220,7 +221,6 @@ if (container && status) {
       };
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
-      let layerPending = false;
       const showLegend = () => {
         legend.full.hidden = !mapLayer && !flow;
         // A neutral map has no colors to explain.
