@@ -94,6 +94,31 @@ test('a shared link carries the filters of the Deslocamento and opens them', asy
   assert.equal(await page.locator('#filter-uf').inputValue(), 'BA');
 });
 
+test('a shared link carries the UF and only the own data in a reading with classes and opens them', async t => {
+  const page = await openConsultation(t, phone, { share: 'success', clipboard: 'success' }, `${recife}?modo=tendencia&faixa=50-100&uf=BA&dado=municipio`);
+  await shareButton(page).click();
+  await page.waitForFunction(() => window.shareCalls.length === 1);
+  const shared = await page.evaluate(() => window.shareCalls[0].url);
+  assert.equal(shared, `${base}${recife}?modo=tendencia&uf=BA&dado=municipio`);
+  await page.goto(shared);
+  await page.locator('#filter-status', { hasText: '66 municípios atendem aos filtros.' }).waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#filter-uf').inputValue(), 'BA');
+  assert.equal(await page.locator('#filter-own-data').isChecked(), true);
+});
+
+test('a shared link carries the classes and opens them, without the ones of another reading', async t => {
+  const page = await openConsultation(t, phone, { share: 'success', clipboard: 'success' }, `${recife}?classe=25-50&classe=piorando&classe=menos-25`);
+  await page.locator('#filter-status', { hasText: 'municípios atendem aos filtros' }).waitFor({ state: 'attached' });
+  const count = await page.locator('#filter-status').textContent();
+  await shareButton(page).click();
+  await page.waitForFunction(() => window.shareCalls.length === 1);
+  const shared = await page.evaluate(() => window.shareCalls[0].url);
+  assert.equal(shared, `${base}${recife}?classe=menos-25&classe=25-50`);
+  await page.goto(shared);
+  await page.locator('#filter-status', { hasText: count }).waitFor({ state: 'attached' });
+  assert.deepEqual(await page.locator('[data-filter-class]:checked').evaluateAll(all => all.map(({ value }) => value)), ['below_25', 'from_25_to_50']);
+});
+
 test('without native sharing, mobile details copy the normalized selection after changing cancer type', async t => {
   const page = await openConsultation(t, phone, { share: null, clipboard: 'success' },
     recife + '?indicador=mammography&tipo=breast&modo=hoje&visualizacao=lista&theme=light#deteccao');

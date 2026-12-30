@@ -63,7 +63,8 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 | Deslocamento: 50 a 100 km | `#f79f6c` | `#8b4b24` |
 | Deslocamento: 100 a 200 km | `#bd5700` | `#db804a` |
 | Deslocamento: Mais de 200 km | `#5f2901` | `#ffd8c3` |
-| Deslocamento: Não atende aos filtros | `#e4ecf4` | `#35414d` |
+| Situação e Deslocamento: Não atende aos filtros | `#d7dff4` | `#35414d` |
+| Tendência: Não atende aos filtros | `#b2c0d2` | `#4c5a6b` |
 | Setas e anéis do Fluxo de tratamento | `#374151` | `#dfe3e8` |
 | Contorno das setas e dos anéis | `#fff` | `#12171d` |
 | Ponto de serviço habilitado | `#0b4f8a` | `#7cc0ff` |
@@ -93,9 +94,14 @@ OKLCH. Ficam a pelo menos 8 entre si, do âmbar de “piorando” e do amarelo d
 “menos de 25%”, e a pelo menos 6 de Dado insuficiente, que tem pontos. Esta leitura não tem hachura: a
 ressalva da Faixa C vem em texto.
 
-O município que não atende aos filtros troca a cor da faixa por um só tom
-neutro e azulado, sem os pontos de Dado insuficiente, e mantém as divisas. O
-tom fica a pelo menos 8 de todas as faixas. Um véu transparente não serve: sob
+O município que não atende aos filtros troca a cor da classe ou da faixa por um
+só tom neutro e azulado, sem os pontos de Dado insuficiente nem a hachura da
+Faixa C, e mantém as divisas. O tom fica a pelo menos 8 de todas as classes ou
+faixas da Leitura e a pelo menos 6 de Dado insuficiente, que tem pontos, nos dois
+temas e com simulação de daltonismo. A Tendência tem um tom próprio, entre
+“estável” e “sem direção clara”, porque o das outras Leituras quase coincide com
+“sem direção clara”. Ele também fica a pelo menos 8
+do fundo do mapa, para a forma do país continuar reconhecível. Um véu transparente não serve: sob
 ele, uma faixa escura passa por outra mais clara (de “100 a 200 km” para “Até
 50 km”, distância de 1 a 3). O ponto de serviço desse município fica com 35%
 de opacidade. O tom vale por município, mesmo dentro de um território unido, e
@@ -150,13 +156,18 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   ao vivo. “Ver mapa” ou Escape fecha a folha. A legenda no canto inferior esquerdo mostra
   a pergunta, período, classes e Faixa C, e o ⓘ abre a explicação completa. Em “Deslocamento para tratamento”, mostra a pergunta, o período, as quatro faixas, Dado insuficiente e o ponto “Serviço habilitado”, sem Faixa C, e a frase da linha reta fica no ⓘ, que com seleção explica também as setas. Mapa/Lista
   fica à direita, acima do resumo quando houver, ou ao lado de Filtros na Lista.
-- Em “Deslocamento para tratamento”, a mesma folha traz, depois dos três
-  seletores, as quatro faixas em caixas de seleção com a cor do mapa, a UF e
-  “Sem serviço habilitado a até 50 km”, com alvos de 44 px. A folha continua com
+- Depois dos três seletores, a mesma folha traz caixas de seleção com a cor do
+  mapa, a UF e mais uma caixa. Em “Como está hoje” e “Tendência”, são as quatro
+  classes da Leitura e “Só dado do próprio município”. Em “Deslocamento para
+  tratamento”, as quatro faixas e “Sem serviço habilitado a até 50 km”. Todas têm alvos de 44 px. A folha continua com
   até 50% da altura e rola por dentro. “Limpar filtros” aparece ao lado de “Ver
   mapa”, sempre à vista, quando há filtro. O botão Filtros, que fica acima da
-  folha, mostra quantos municípios atendem. Com zero, a mensagem e “Limpar
-  filtros” aparecem também sobre o mapa, no lugar da legenda, e acima da Lista.
+  folha, mostra quantos municípios atendem e quantos mostram o dado da região; na
+  Lista, quem mostra é a barra dela, com a mesma frase: “N municípios atendem aos filtros”
+  em 14 px, em duas linhas quando a barra tem menos de 460 px, e o dado da região em uma linha própria de 12 px.
+  Com zero, a mensagem e “Limpar filtros” aparecem também sobre o mapa, no lugar da legenda, e acima da Lista.
+  Em tela de menos de 640 px de altura com município selecionado, sobre o mapa fica só “Limpar filtros”: o botão Filtros, logo acima, já traz a mensagem.
+  Ali o botão Filtros mostra só a contagem, no lugar da seleção, que o resumo já nomeia, e não encosta em Mapa/Lista.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
   visível ao fechar. Estado da consulta e histórico seguem a
@@ -172,16 +183,19 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 - A partir de 768 px, aviso, cabeçalho, filtros e mapa preenchem
   `max(100dvh, 520px)`, com piso de 192 px para o mapa. A composição é por
   CSS, sem margens, cartões ou sombras. Aviso com pelo menos 43 px,
-  cabeçalho de 48 px e filtros de 56 px
-  em uma linha a partir de 1280 px, com seletores de 40 px e Mapa/Lista à
-  direita. De 768 a 1023 px, o cabeçalho usa menu e os filtros têm duas linhas.
+  cabeçalho de 48 px e barra de 97 px a partir de 1280 px: uma linha com os
+  seletores de 40 px e Mapa/Lista à direita, e outra com os filtros. De 768 a
+  1023 px, o cabeçalho usa menu e os seletores têm duas linhas.
   “Panorama territorial” e o nome do Indicador ficam disponíveis a leitores de tela.
-- Em “Deslocamento para tratamento”, os filtros ocupam mais uma linha da barra,
-  uma só a 1280 px, e o mapa perde essa altura. O país inteiro, se ninguém moveu
-  o mapa, é enquadrado de novo. A quantidade de municípios que atendem e “Limpar
+- A linha dos filtros fica sempre à vista, em todas as Leituras: as classes, a UF
+  e “Só dado do próprio município” ou, em “Deslocamento para tratamento”, as
+  faixas, a UF e o serviço, em uma só linha a 1280 px. O país é enquadrado na
+  área que sobra. Em janelas estreitas os filtros
+  ocupam mais uma linha, conforme a Leitura; o país inteiro, se ninguém moveu o mapa,
+  é enquadrado de novo. A quantidade de municípios que atendem e “Limpar
   filtros” ficam sob a barra, no lugar das ressalvas, e não mudam o tamanho do
   mapa; na Lista, entram no fluxo.
-- O mapa tem 653 px de altura a 1280 × 800 e 753 px a 1440 × 900, com ou
+- O mapa tem 612 px de altura a 1280 × 800 e 712 px a 1440 × 900, com ou
   sem JavaScript. Selecionar um município reduz apenas a largura do mapa.
 - Legenda no canto inferior esquerdo, com período, classes, acesso à
   explicação completa e, sem seleção, a pergunta do Indicador em “Como está
@@ -324,15 +338,23 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   insuficiente” e “—”, e mantém o serviço mais próximo. A ordem continua por UF e
   nome, nunca por distância. Sem o documento de serviços, a coluna dele não aparece.
   O aviso de poucas regiões com dado aparece só no Mapa.
+- **Filtros:** o Mapa e a Lista mostram sempre os mesmos municípios. A Lista tira
+  as linhas que não atendem. A UF dela é a mesma dos filtros, em todas as
+  Leituras: no celular os dois seletores andam juntos e, a partir de 768 px, fica
+  só o da barra. A frase “N municípios atendem aos filtros”, seguida de “; M mostram
+  o dado da região” quando houver algum, os mesmos que a Lista marca, é anunciada uma vez
+  por mudança de filtro, mesmo que o texto se repita, por uma única região de status, com
+  a folha aberta ou fechada. Trocar de Indicador ou Tipo só a repete se ela mudar. A
+  contagem da Lista não é anunciada. Depois de limpar, o foco vai para o primeiro
+  filtro ou, com a folha fechada, para Filtros.
+- **Filtro de classe:** as quatro classes da Leitura aparecem sempre, com os nomes
+  da legenda, inclusive o de “atingiu a meta” próprio de cada Indicador. Dado
+  insuficiente não é opção e não atende a nenhuma. Mais de uma classe soma os
+  municípios, e a classe combina com a UF. Ao mudar de Leitura, a classe sai.
 - **Filtros do Deslocamento:** a faixa filtrada é a do Tipo de câncer escolhido,
   a que pinta o mapa. Um município com Dado insuficiente nesse tipo não atende a
   nenhuma faixa, mesmo que a linha dele mostre “Todos os cânceres”, mas pode
-  atender à UF e ao serviço. O Mapa e a Lista mostram sempre o mesmo número. A
-  Lista tira as linhas que não atendem. A UF dela é a mesma dos filtros: no
-  celular os dois seletores andam juntos e, a partir de 768 px, fica só o da
-  barra. A frase “N municípios atendem aos filtros” é anunciada por uma única
-  região de status, com a folha aberta ou fechada. Depois de limpar, o foco vai
-  para a primeira faixa ou, com a folha fechada, para Filtros. Sem o documento de
+  atender à UF e ao serviço. Sem o documento de
   serviços, a caixa do serviço fica desabilitada e desmarcada, com
   “Indisponível: os serviços habilitados não foram carregados.”
 - A barra mantém UF e contagem, com período da Tendência ou Referência e

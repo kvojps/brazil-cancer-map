@@ -291,3 +291,22 @@ test('the other readings keep the zoom of a click on the map', async () => {
     assert.ok(pixels < 2000, `${pixels} pixels of outline: still the whole country`);
   } finally { await page.close(); }
 });
+
+test('a municipality out of the chosen class stays selected with its whole panel, and choosing a class keeps the selection', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    // Recife is between 25% and 50%.
+    await page.goto(`${base}/municipio/261160-recife/`);
+    await page.locator('#municipality-content .profile[data-code="261160"]').waitFor({ state: 'attached' });
+    const reading = await page.locator('[data-profile-result]').innerText();
+    await page.getByRole('checkbox', { name: 'Menos de 25%', exact: true }).check();
+    await page.waitForURL(/classe=menos-25$/);
+    await page.locator('#filter-result', { hasText: '444 municípios atendem' }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/municipio/261160-recife/');
+    assert.match(await page.locator('#preview-heading').innerText(), /Recife/);
+    assert.equal(await page.locator('[data-profile-result]').innerText(), reading);
+    await page.locator('[data-clear-profile]').click();
+    await page.waitForURL(`${base}/?classe=menos-25`);
+    assert.match(await page.locator('#filter-status').textContent(), /^444 municípios atendem aos filtros/);
+  } finally { await page.close(); }
+});

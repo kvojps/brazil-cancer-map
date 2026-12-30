@@ -543,7 +543,7 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
       const toggle = page.locator('.filters-toggle');
       assert.match(await toggle.innerText(), /\d+ municípios atendem aos filtros/);
       assert.ok((await box(page, '.filters-toggle')).bottom <= sheet.top, 'the count stays in sight over the sheet');
-      for (const label of await page.locator('.filter-option').all()) assert.ok((await label.boundingBox()).height >= 44);
+      for (const label of await page.locator('.filter-option').filter({ visible: true }).all()) assert.ok((await label.boundingBox()).height >= 44);
       await page.locator('#filter-service').focus();
       assert.ok((await box(page, '#filter-service')).bottom <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
       await still();
@@ -569,3 +569,148 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
     } finally { await page.close(); }
   });
 }
+
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`the UF is in the sheet of the readings with classes, with its count on Filtros, at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, '/');
+    try {
+      await filtersReady(page);
+      const toggle = page.locator('.filters-toggle');
+      for (const reading of ['status', 'trend']) {
+        await toggle.click();
+        await page.locator('#map-reading').selectOption(reading);
+        const uf = page.locator('#filter-uf');
+        await uf.focus();
+        assert.ok((await box(page, '#filter-uf')).height >= 44);
+        assert.ok((await box(page, '#filter-uf')).bottom <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
+        await uf.selectOption('PE');
+        await toggle.getByText('185 municípios atendem aos filtros').waitFor();
+        assert.ok((await box(page, '#map-filters')).height <= height / 2);
+        await page.locator('.filters-close').click();
+        assert.equal(await page.locator('.legend-corner').getByText('Não atende aos filtros').filter({ visible: true }).count(), 1);
+        for (const other of ['.filters-toggle', '.view-controls', '.site-header']) assert.equal(overlaps(await box(page, '.legend-corner'), await box(page, other)), false, other);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height);
+        assert.equal(await noHorizontalScroll(page), true);
+        await toggle.click();
+        await page.locator('.sheet-actions').getByRole('button', { name: 'Limpar filtros' }).click();
+        await page.waitForURL(url => !url.searchParams.has('uf'));
+        await page.locator('.filters-close').click();
+      }
+    } finally { await page.close(); }
+  });
+}
+
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`the classes are in the sheet, by keyboard and with targets of 44 px, and none left offers the way out, at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, '/');
+    const names = { status: ['Menos de 25%', '25% a 50%', '50% até a meta', '100% no prazo'], trend: ['Melhorando', 'Piorando', 'Estável', 'Sem direção clara'] };
+    try {
+      await filtersReady(page);
+      const toggle = page.locator('.filters-toggle');
+      for (const [reading, empty] of [['status', 'atingiu-meta'], ['trend', 'estavel']]) {
+        await toggle.click();
+        await page.locator('#map-filters :focus').waitFor();
+        await page.locator('#map-reading').selectOption(reading);
+        const options = page.locator('.filter-classes .filter-option').filter({ visible: true });
+        await options.getByText(names[reading][0], { exact: true }).waitFor();
+        assert.deepEqual(await options.allInnerTexts(), names[reading]);
+        for (const option of await options.all()) assert.ok((await option.boundingBox()).height >= 44);
+        const [first, second] = [0, 1].map(index => options.nth(index).locator('input'));
+        await first.focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        assert.equal(await isFocused(second), true);
+        assert.ok((await second.boundingBox()).y + (await second.boundingBox()).height <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
+        await page.keyboard.press('Space');
+        await toggle.getByText(/^[\d.]+ municípios atendem aos filtros/).waitFor();
+        assert.equal(new URL(page.url()).searchParams.getAll('classe').length, 2);
+        assert.ok((await box(page, '#map-filters')).height <= height / 2);
+        assert.equal(await noHorizontalScroll(page), true);
+        await page.keyboard.press('Space');
+        await first.uncheck();
+        await options.nth(reading === 'status' ? 3 : 2).locator('input').check();
+        assert.deepEqual(new URL(page.url()).searchParams.getAll('classe'), [empty]);
+        await page.locator('.filters-close').click();
+        const result = page.locator('#filter-result');
+        assert.match(await result.innerText(), /Nenhum município atende aos filtros/);
+        assert.equal(overlaps(await box(page, '.map-notes'), await box(page, '.view-controls')), false);
+        assert.equal(await page.locator('.legend-corner').isVisible(), false);
+        await result.getByRole('button', { name: 'Limpar filtros' }).click();
+        await page.waitForURL(url => !url.searchParams.has('classe'));
+        assert.equal(await isFocused(toggle), true);
+      }
+    } finally { await page.close(); }
+  });
+
+  test(`with a municipality selected, no result in the prostate still says so and offers the way out, at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, `${RECIFE}?tipo=prostate&classe=estavel&uf=PE`);
+    try {
+      await page.locator('.filters-toggle').getByText('Nenhum município atende aos filtros').waitFor();
+      await page.locator('#municipality-preview[data-collapsed] [data-profile-result][data-kind]').waitFor();
+      const clear = page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' });
+      await clear.waitFor();
+      assert.equal(await page.locator('#indicator-caveat').isVisible(), false, 'the panel carries the caveat');
+      for (const other of ['.view-controls', '#municipality-preview', '.filters-toggle']) assert.equal(overlaps(await box(page, '.map-notes'), await box(page, other)), false, other);
+      await clear.click();
+      await page.waitForURL(`${base}${RECIFE}?tipo=prostate`);
+      assert.match(await page.locator('#preview-heading').innerText(), /Recife/);
+    } finally { await page.close(); }
+  });
+}
+
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`only the own data is in the sheet, with a target of 44 px, and works by keyboard at ${width} × ${height}`, async () => {
+    const page = await open({ viewport: { width, height } }, '/?uf=PE');
+    try {
+      await filtersReady(page);
+      const toggle = page.locator('.filters-toggle');
+      const apart = async (...others) => {
+        const legend = await box(page, '.legend-corner');
+        for (const other of others) assert.equal(overlaps(legend, await box(page, other)), false, other);
+      };
+      await toggle.getByText('185 municípios atendem aos filtros; 128 mostram o dado da região').waitFor();
+      await apart('.filters-toggle', '.view-controls', '.site-header');
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      await page.locator('#map-filters :focus').waitFor();
+      await page.locator('#filter-uf').focus();
+      await page.keyboard.press('Tab');
+      const own = page.locator('#filter-own-data');
+      assert.equal(await isFocused(own), true);
+      const target = await box(page, '.filter-option:has(#filter-own-data)');
+      assert.ok(target.height >= 44);
+      assert.ok(target.bottom <= (await box(page, '.sheet-actions')).top, 'clear of the fixed buttons');
+      await page.keyboard.press('Space');
+      await toggle.getByText('57 municípios atendem aos filtros', { exact: true }).waitFor();
+      assert.ok((await box(page, '#map-filters')).height <= height / 2);
+      assert.ok((await box(page, '.filters-toggle')).bottom <= (await box(page, '#map-filters')).top, 'the count stays in sight');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height);
+      assert.equal(await noHorizontalScroll(page), true);
+      await page.locator('.sheet-actions').getByRole('button', { name: 'Limpar filtros' }).click();
+      await page.waitForURL(url => !url.search);
+      assert.equal(await own.isChecked(), false);
+    } finally { await page.close(); }
+  });
+}
+
+test('on a short phone with a municipality selected, the count on Filtros stays clear of Mapa/Lista', async () => {
+  for (const query of ['?tipo=prostate&uf=PE', '?classe=25-50', '?modo=fluxo&tipo=prostate&uf=PE']) {
+    const page = await open({ viewport: { width: 320, height: 568 } }, RECIFE + query);
+    try {
+      await page.locator('.filters-toggle').getByText(/^[\d.]+ municípios atendem aos filtros/).waitFor();
+      await page.locator('#municipality-preview[data-collapsed] [data-profile-result][data-kind]').waitFor();
+      for (const other of ['.view-controls', '#municipality-preview', '.maplibregl-ctrl-zoom-in']) assert.equal(overlaps(await box(page, '.filters-toggle'), await box(page, other)), false, `${query}: ${other}`);
+    } finally { await page.close(); }
+  }
+});
+
+test('with nothing left and a municipality selected, the phone still says so and offers the way out, even in prostate', async () => {
+  const page = await open({ viewport: { width: 390, height: 844 } }, `${RECIFE}?tipo=prostate&uf=RR&dado=municipio`);
+  try {
+    const result = page.locator('#filter-result');
+    await result.getByText('Nenhum município atende aos filtros').waitFor();
+    await result.getByRole('button', { name: 'Limpar filtros' }).click();
+    await page.waitForURL(url => url.search === '?tipo=prostate');
+    assert.match(page.url(), /recife/);
+  } finally { await page.close(); }
+});

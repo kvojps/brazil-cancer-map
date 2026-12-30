@@ -109,8 +109,9 @@ test('the directory carries filters, theme and selection, so its Mapa link can r
   assert.equal(municipal.searchParams.get('visualizacao'), 'lista');
 });
 
-test('the filters of the Deslocamento go along with the reading, and only with it', () => {
+test('the UF goes along in every reading, and the other filters of the Deslocamento only with it', () => {
   const to = (path, query) => navigationUrl(new URL(path, 'https://example.org'), new URL(`https://example.org/${query}`)).search;
   assert.equal(to('/municipio/261160-recife/', '?modo=fluxo&faixa=50-100&faixa=mais-200&uf=PE&servico=sem-ate-50'), '?modo=fluxo&faixa=50-100&faixa=mais-200&uf=PE&servico=sem-ate-50');
-  assert.equal(to('/', '?faixa=50-100&uf=PE'), '');
+  assert.equal(to('/', '?faixa=50-100&uf=PE'), '?uf=PE');
+  assert.equal(to('/metodologia/', '?modo=tendencia&uf=PE'), '?modo=tendencia&uf=PE');
 });

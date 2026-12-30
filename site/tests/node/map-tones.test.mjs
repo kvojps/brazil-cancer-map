@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { checkMapTones, contrastRatio, parseThemeTokens, resolveToken, toneDistance } from '../../scripts/map-tones.mjs';
-import { DIMMED_COLOR, DISTANCE_COLORS } from '../../src/map/treatment-flow.ts';
-import { FLOW_COLORS, SERVICE_COLORS, HATCH, INSUFFICIENT_DOTS, STATUS_COLORS, TREND_COLORS } from '../../src/map/indicator-layer.ts';
+import { DISTANCE_COLORS } from '../../src/map/treatment-flow.ts';
+import { DIMMED_COLORS, FLOW_COLORS, SERVICE_COLORS, HATCH, INSUFFICIENT_DOTS, STATUS_COLORS, TREND_COLORS } from '../../src/map/indicator-layer.ts';
 
 const themes = parseThemeTokens(readFileSync(new URL('../../src/shared/theme.css', import.meta.url), 'utf8'));
 
@@ -12,7 +12,7 @@ const DECISION = {
   light: {
     improving: '#0f6e6b', worsening: '#d68f10', stable: '#9aa0a9', no_clear_direction: '#d9dde2', insufficient: '#f3f2ec',
     below_25: '#f7de72', from_25_to_50: '#e09bb5', from_50_to_reference: '#1f6fb5', reached: '#2a0d4f',
-    distances: ['#f9cdb4', '#f79f6c', '#bd5700', '#5f2901'], dimmed: '#e4ecf4', service: '#0b4f8a',
+    distances: ['#f9cdb4', '#f79f6c', '#bd5700', '#5f2901'], dimmed: '#d7dff4', trendDimmed: '#b2c0d2', service: '#0b4f8a',
     dots: '#8a9099', hatch: ['rgba(0, 0, 0, .6)', 'rgba(255, 255, 255, .4)'], background: '#f6f7f9', outline: '#fff',
     page: '#f5f5f5', surface: '#fff', soft: '#efefef', border: '#d4d4d4', text: '#171717', muted: '#525252',
     link: '#1a56b0', focus: '#1a56b0', noticeBg: '#171717', noticeText: '#fafafa', selection: '#000',
@@ -20,7 +20,7 @@ const DECISION = {
   dark: {
     improving: '#35bdb6', worsening: '#e3a42c', stable: '#79818c', no_clear_direction: '#38414b', insufficient: '#1e242b',
     below_25: '#ecd660', from_25_to_50: '#e09bb5', from_50_to_reference: '#3f86d6', reached: '#e6d6ff',
-    distances: ['#4d2a14', '#8b4b24', '#db804a', '#ffd8c3'], dimmed: '#35414d', service: '#7cc0ff',
+    distances: ['#4d2a14', '#8b4b24', '#db804a', '#ffd8c3'], dimmed: '#35414d', trendDimmed: '#4c5a6b', service: '#7cc0ff',
     dots: '#8a9099', hatch: ['rgba(0, 0, 0, .6)', 'rgba(255, 255, 255, .4)'], background: '#12171d', outline: '#12171d',
     page: '#0a0a0a', surface: '#1a1a1a', soft: '#2a2a2a', border: '#333', text: '#f5f5f5', muted: '#a3a3a3',
     link: '#8ab4f8', focus: '#8ab4f8', noticeBg: '#f5f5f5', noticeText: '#171717', selection: '#fff',
@@ -39,7 +39,7 @@ for (const theme of ['light', 'dark']) {
     assert.equal(tone(STATUS_COLORS.insufficient), expected.insufficient);
     assert.deepEqual(['up_to_50', 'from_50_to_100', 'from_100_to_200', 'over_200'].map(band => tone(DISTANCE_COLORS[band])), expected.distances);
     assert.equal(tone(DISTANCE_COLORS.insufficient), expected.insufficient);
-    assert.equal(tone(DIMMED_COLOR), expected.dimmed);
+    assert.deepEqual(['status', 'trend', 'treatment_flow'].map(mode => tone(DIMMED_COLORS[mode])), [expected.dimmed, expected.trendDimmed, expected.dimmed]);
     assert.equal(tone(SERVICE_COLORS.point), expected.service);
     assert.equal(tone(INSUFFICIENT_DOTS.color), expected.dots);
     assert.deepEqual(HATCH.lines.map(line => tone(line.color)), expected.hatch);
@@ -108,9 +108,22 @@ test('a band that could pass for Dado insuficiente, for another band or for "pio
   assert.ok(failing('dark', '--distance-from-100-to-200', '#e08340').some(failure => failure.includes('--trend-worsening')));
 });
 
-test('a tone of the filters that could pass for a band is reported', () => {
+test('a tone of the filters that could pass for a band or a class of its reading is reported', () => {
   // The band over 200 km under a white veil of 75% reads as the one up to 50 km.
-  assert.ok(checkMapTones({ ...themes.light, '--distance-dimmed': '#d7cac0' }).some(failure => failure.includes('--distance-dimmed')));
+  assert.ok(checkMapTones({ ...themes.light, '--dimmed': '#d7cac0' }).some(failure => failure.includes('--dimmed × --distance-up-to-50')));
+  assert.ok(checkMapTones({ ...themes.light, '--dimmed': '#f0dc90' }).some(failure => failure.includes('--dimmed × --status-below-25')));
+  // The first tone of the Situação, apart from every class but not from the ground of the dots.
+  assert.ok(checkMapTones({ ...themes.light, '--dimmed': '#e4ecf4' }).some(failure => failure.includes('--dimmed × --insufficient')));
+  for (const theme of ['light', 'dark']) {
+    const tokens = { ...themes[theme], '--trend-dimmed': themes[theme]['--dimmed'] };
+    assert.ok(checkMapTones(tokens).some(failure => failure.includes('--trend-dimmed × --trend-no-clear-direction')), 'the tone of the other readings does not serve the Tendência');
+  }
+});
+
+test('what the filters leave out of the Tendência still shows the shape of the country', () => {
+  for (const theme of ['light', 'dark']) {
+    assert.ok(checkMapTones({ ...themes[theme], '--trend-dimmed': themes[theme]['--mesh'] }).some(failure => failure.includes('--trend-dimmed × --mesh')));
+  }
 });
 
 test('an outline that no longer carries the arrows over the darkest band is reported', () => {

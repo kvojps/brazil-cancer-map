@@ -26,7 +26,7 @@ const open = async (options, path) => {
 const noHorizontalScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
 for (const javaScriptEnabled of [true, false]) {
-  for (const [width, height, expected] of [[1280, 800, 653], [1440, 900, 753]]) {
+  for (const [width, height, expected] of [[1280, 800, 612], [1440, 900, 712]]) {
     test(`the map is ${expected} px tall at ${width} × ${height}, with and without a municipality, JavaScript ${javaScriptEnabled}`, async () => {
       const page = await open({ javaScriptEnabled, viewport: { width, height } }, '/');
       try {
@@ -46,7 +46,7 @@ for (const javaScriptEnabled of [true, false]) {
   }
 }
 
-test('at 1280 px the header is one 48 px row with brand, search, links and theme, and the filters one 56 px row', async () => {
+test('at 1280 px the header is one 48 px row with brand, search, links and theme, and the bar one row of selectors and one of filters', async () => {
   const page = await open({ viewport: { width: 1280, height: 800 } }, '/');
   try {
     assert.equal((await box(page, '.site-header')).height, 48);
@@ -54,7 +54,7 @@ test('at 1280 px the header is one 48 px row with brand, search, links and theme
       .map(selector => header.querySelector(selector).getBoundingClientRect().left));
     assert.deepEqual(order, [...order].sort((a, b) => a - b));
     assert.equal(await page.locator('.map-controls #municipality-search').count(), 0);
-    assert.equal((await box(page, '.map-controls')).height, 56);
+    assert.equal((await box(page, '.map-controls')).height, 97);
     for (const [selector, width] of [['#map-indicator', 304], ['#map-reading', 272], ['#cancer-type', 176]]) {
       assert.equal((await box(page, selector)).width, width, selector);
       assert.equal((await box(page, selector)).height, 40, selector);
@@ -131,7 +131,7 @@ test('a dynamic caveat keeps the map height and leaves the panel uncovered', asy
     await page.locator('#map-indicator').selectOption('mortality');
     const caveat = page.locator('#indicator-caveat');
     await caveat.waitFor();
-    assert.equal(Math.round((await box(page, '.map-frame')).height), 653);
+    assert.equal(Math.round((await box(page, '.map-frame')).height), 612);
     const note = await box(page, '.map-notes');
     assert.ok(note.right <= (await box(page, '#municipality-preview')).left, 'caveat stays over the map');
     assert.equal(note.top, (await box(page, '.map-frame')).top);
@@ -318,22 +318,25 @@ test('native 200% zoom keeps the first screen usable in both themes, with and wi
   }
 });
 
-test('the filters of the Deslocamento take one row of the bar at 1280 px, and using them moves nothing', async () => {
+test('the filters take one row of the bar at 1280 px in every reading, and using them moves nothing', async () => {
   const page = await open({ viewport: { width: 1280, height: 800 } }, '/');
   try {
     await page.locator('#map-reading:not([disabled])').waitFor();
-    assert.equal(await page.locator('.displacement-filters').isVisible(), false);
-    await page.locator('#map-reading').selectOption('treatment_flow');
-    await page.locator('.displacement-filters').waitFor();
-    const tops = await page.locator('.filter-option, .filter-uf').evaluateAll(all => new Set(all.map(item => Math.round(item.getBoundingClientRect().top))).size);
-    assert.equal(tops, 1);
     const map = await box(page, '.map-frame');
-    assert.ok(map.height >= 600);
-    await page.locator('[data-filter-band]').first().check();
-    await page.locator('#filter-result', { hasText: 'atendem aos filtros' }).waitFor();
-    assert.deepEqual(await box(page, '.map-frame'), map);
-    await page.locator('#map-reading').selectOption('status');
-    await page.locator('.displacement-filters').waitFor({ state: 'hidden' });
-    assert.equal((await box(page, '.map-controls')).height, 56);
+    for (const [reading, filters] of [['status', 6], ['trend', 6], ['treatment_flow', 6]]) {
+      await page.locator('#map-reading').selectOption(reading);
+      const shown = page.locator('.filter-option, .filter-uf').filter({ visible: true });
+      await page.waitForFunction(count => [...document.querySelectorAll('.filter-option, .filter-uf')].filter(item => item.checkVisibility()).length === count, filters);
+      assert.equal(await shown.evaluateAll(all => new Set(all.map(item => Math.round(item.getBoundingClientRect().top))).size), 1, reading);
+      assert.equal((await box(page, '.map-controls')).height, 97, reading);
+      await page.locator('#filter-uf').selectOption('PE');
+      await page.locator('#filter-result', { hasText: '185 municípios atendem aos filtros' }).waitFor();
+      assert.deepEqual(await box(page, '.map-frame'), map, reading);
+      await page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' }).press('Enter');
+      await page.locator('#filter-result').waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('#filter-status').textContent(), 'Filtros limpos.');
+      const first = page.locator('.filter-option input').filter({ visible: true }).first();
+      assert.equal(await first.evaluate(element => element === document.activeElement), true, 'the focus stays with the filters');
+    }
   } finally { await page.close(); }
 });

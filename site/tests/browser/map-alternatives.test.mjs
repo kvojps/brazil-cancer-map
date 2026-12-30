@@ -46,7 +46,7 @@ test('search, direct links and table work when WebGL fails', async () => {
     await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
     assert.match(await page.locator('#preview-heading').textContent(), /Recife/);
     await page.locator('[data-view="lista"]').click();
-    await page.locator('.indicator-table select').selectOption('PE');
+    await page.locator('#filter-uf').selectOption('PE');
     assert.match(await page.locator('.table-count').textContent(), /185 municípios/);
     assert.match(await page.locator('.indicator-table tbody').textContent(), /Este dado é de toda a região de/);
     await page.locator('#map-reading').selectOption('status');
@@ -222,7 +222,7 @@ test('list replaces the map and restores selection and filters through history',
     assert.equal(await page.locator('.map-frame').isVisible(), false);
     assert.equal(await page.locator('.indicator-table').isVisible(), true);
     assert.equal(new URL(page.url()).searchParams.get('visualizacao'), 'lista');
-    await page.locator('.indicator-table select').selectOption('PE');
+    await page.locator('#filter-uf').selectOption('PE');
     await page.screenshot({ path: '/tmp/ticket38-list.png' });
     await page.locator('.indicator-table a').filter({ hasText: /^Recife$/ }).click();
     await page.waitForURL('**/municipio/261160-recife/**');
@@ -232,7 +232,7 @@ test('list replaces the map and restores selection and filters through history',
     assert.match(await page.locator('#preview-heading').textContent(), /Recife/);
     await page.goBack();
     await page.locator('.indicator-table').waitFor();
-    assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
+    assert.equal(await page.locator('#filter-uf').inputValue(), 'PE');
     assert.equal(await page.locator('#cancer-type').inputValue(), 'breast');
     await page.goForward();
     await page.locator('.map-frame').waitFor();
@@ -510,18 +510,18 @@ async function centreOf(page, color) {
 }
 
 /** Whether enough pixels of a color are over the country, clear of the legend and the controls. */
-async function painted(page, color, enough) {
+async function painted(page, color, enough, tolerance = 6) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const image = (await page.screenshot({ clip: { x: 300, y: 160, width: 560, height: 620 } })).toString('base64');
-    const pixels = await page.evaluate(async ([image, color]) => {
+    const pixels = await page.evaluate(async ([image, color, tolerance]) => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
       const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
       context.drawImage(bitmap, 0, 0);
       const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
       let count = 0;
-      for (let i = 0; i < data.length; i += 4) if (color.every((channel, c) => Math.abs(data[i + c] - channel) <= 6)) count++;
+      for (let i = 0; i < data.length; i += 4) if (color.every((channel, c) => Math.abs(data[i + c] - channel) <= tolerance)) count++;
       return count;
-    }, [image, color]);
+    }, [image, color, tolerance]);
     if (enough(pixels)) return true;
     await page.waitForTimeout(250);
   }
@@ -563,9 +563,19 @@ test('the bands paint the map in both themes, and the arrows are only those of a
   } finally { await page.close(); }
 });
 
+/** Every announcement of the count from here on, each text put in the region, even when it repeats the one before. Emptying it says nothing. */
+const listenToCount = async page => {
+  await page.evaluate(() => {
+    window.spoken = [];
+    new MutationObserver(records => window.spoken.push(...records.flatMap(({ addedNodes }) => [...addedNodes].map(node => node.textContent.trim()).filter(Boolean))))
+      .observe(document.querySelector('#filter-status'), { childList: true });
+  });
+  return () => page.evaluate(() => window.spoken);
+};
+
 test('the filters dim the map and shorten the List to the same count, without loading anything again', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  const DIMMED = [0xe4, 0xec, 0xf4];
+  const DIMMED = [0xd7, 0xdf, 0xf4];
   const LONGEST = [0x5f, 0x29, 0x01];
   const SHORTEST = [0xf9, 0xcd, 0xb4];
   try {
@@ -603,16 +613,238 @@ test('the filters dim the map and shorten the List to the same count, without lo
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '261160' })));
     await page.locator('.panel-result .flow-destinations').waitFor();
     assert.match(new URL(page.url()).search, /faixa=100-200&faixa=mais-200&uf=MG&servico=sem-ate-50$/);
-    // Leaving the reading takes the filters away; Back brings them again.
+    // Leaving the reading takes away all but the UF; Back brings them again.
     await page.locator('#map-reading').selectOption('trend');
     await waitForData(page);
-    assert.equal(new URL(page.url()).search, '?theme=light&tipo=cervix&modo=tendencia');
-    assert.equal(await page.locator('.displacement-filters').isVisible(), false);
-    assert.equal(await page.locator('#filter-result').isVisible(), false);
+    assert.equal(new URL(page.url()).search, '?theme=light&tipo=cervix&modo=tendencia&uf=MG');
+    assert.equal(await page.locator('.filter-bands').isVisible(), false);
+    assert.equal(await page.locator('.filter-service').isVisible(), false);
+    assert.equal(await shown(), 853);
     await page.goBack();
-    await page.locator('.displacement-filters').waitFor();
+    await page.locator('.filter-bands').waitFor();
     assert.equal(await page.locator('#filter-uf').inputValue(), 'MG');
     assert.equal(await page.locator('#filter-service').isChecked(), true);
+  } finally { await page.close(); }
+});
+
+for (const [colorScheme, STATUS_DIMMED, TREND_DIMMED] of [['light', [0xd7, 0xdf, 0xf4], [0xb2, 0xc0, 0xd2]], ['dark', [0x35, 0x41, 0x4d], [0x4c, 0x5a, 0x6b]]]) {
+  test(`the UF leaves one neutral tone in the other municipalities, without dots or hatching, in Como está hoje and in Tendência: ${colorScheme}`, async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    // The two textures in colors nothing else has, to tell them from the borders of the municipalities.
+    const DOTTED = [0xff, 0, 0xff];
+    // Its thin lines blend with the class under them.
+    const hatched = enough => painted(page, [0, 0xff, 0], enough, 100);
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+      for (const [token, color] of [['--insufficient', '#f0f'], ['--insufficient-dots', '#f0f'], ['--quality-hatch', '#0f0'], ['--quality-hatch-edge', '#0f0']]) document.documentElement.style.setProperty(token, color);
+    }));
+    try {
+      await page.goto(`${base}/?tipo=breast&theme=${colorScheme}`);
+      await waitForData(page);
+      assert.ok(await painted(page, DOTTED, count => count > 3000), 'Dado insuficiente has its dots');
+      assert.ok(await hatched(count => count > 300), 'and the band C its hatching');
+      const legend = page.locator('.legend-corner').getByText('Não atende aos filtros').filter({ visible: true });
+      assert.equal(await legend.count(), 0);
+      const requests = [];
+      page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
+      const spoken = await listenToCount(page);
+      const length = await page.evaluate(() => history.length);
+      await page.locator('#filter-uf').selectOption('DF');
+      assert.ok(await painted(page, STATUS_DIMMED, count => count > 50000), 'the country is still there');
+      assert.ok(await painted(page, DOTTED, count => count < 100), 'no dots outside the UF');
+      assert.ok(await hatched(count => count < 30), 'nor hatching');
+      assert.equal(await legend.count(), 1);
+      assert.match(await page.locator('#filter-result').innerText(), /^1 município atende aos filtros/);
+      assert.deepEqual(await spoken(), ['1 município atende aos filtros.'], 'said once');
+      assert.equal(await page.evaluate(() => history.length), length + 1);
+      assert.deepEqual(requests, []);
+      // A selection that does not match stays, with its whole panel.
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '261160' })));
+      await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
+      assert.match(await page.locator('#preview-heading').textContent(), /Recife/);
+      assert.equal(new URL(page.url()).searchParams.get('uf'), 'DF');
+      await page.locator('[data-clear-profile]').click();
+      await page.locator('#map-reading').selectOption('trend');
+      await waitForData(page);
+      assert.ok(await painted(page, TREND_DIMMED, count => count > 50000), 'a tone of its own in the Tendência');
+      assert.ok(await painted(page, DOTTED, count => count < 100));
+      assert.ok(await hatched(count => count < 30));
+      assert.equal(await legend.count(), 1);
+      await page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' }).click();
+      assert.ok(await painted(page, TREND_DIMMED, count => count < 100));
+      assert.equal(await legend.count(), 0);
+      assert.equal(new URL(page.url()).searchParams.has('uf'), false);
+    } finally { await page.close(); }
+  });
+}
+
+test('the chosen classes keep their color on the map, the others take the neutral tone, and none left says so', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const STATUS = { below: [0xf7, 0xde, 0x72], middle: [0xe0, 0x9b, 0xb5], high: [0x1f, 0x6f, 0xb5], dimmed: [0xd7, 0xdf, 0xf4] };
+  const TREND = { improving: [0x0f, 0x6e, 0x6b], worsening: [0xd6, 0x8f, 0x10], unclear: [0xd9, 0xdd, 0xe2], dimmed: [0xb2, 0xc0, 0xd2] };
+  const shown = color => painted(page, color, count => count > 1000);
+  // The borders over the neutral tone come close to the lightest class, so its absence takes a narrower match.
+  const gone = color => painted(page, color, count => count < 500, 2);
+  try {
+    await page.goto(`${base}/?theme=light`);
+    await waitForData(page);
+    for (const color of [STATUS.below, STATUS.middle, STATUS.high]) assert.ok(await shown(color), String(color));
+    const requests = [];
+    page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
+    await page.locator('[data-filter-class][value="below_25"]').check();
+    assert.ok(await gone(STATUS.middle));
+    assert.ok(await shown(STATUS.below));
+    assert.ok(await shown(STATUS.dimmed));
+    await page.locator('[data-filter-class][value="from_50_to_reference"]').check();
+    assert.ok(await shown(STATUS.high), 'the second class adds up');
+    assert.ok(await shown(STATUS.below));
+    assert.ok(await gone(STATUS.middle));
+    assert.match(await page.locator('#filter-result').innerText(), /^1\.388 municípios atendem aos filtros/);
+    assert.deepEqual(requests, []);
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    assert.equal(new URL(page.url()).search, '?theme=light&modo=tendencia');
+    assert.ok(await shown(TREND.unclear), 'the class of the Situação left');
+    await page.locator('[data-filter-class][value="worsening"]').check();
+    assert.ok(await gone(TREND.unclear));
+    assert.ok(await gone(TREND.improving));
+    assert.ok(await shown(TREND.worsening));
+    assert.ok(await shown(TREND.dimmed));
+    await page.locator('[data-filter-class][value="worsening"]').uncheck();
+    await page.locator('[data-filter-class][value="stable"]').check();
+    assert.ok(await gone(TREND.worsening));
+    assert.match(await page.locator('#filter-result').innerText(), /^Nenhum município atende aos filtros/);
+    await page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' }).click();
+    assert.ok(await shown(TREND.unclear));
+    assert.equal(new URL(page.url()).search, '?theme=light&modo=tendencia');
+  } finally { await page.close(); }
+});
+
+test('only the own data dims every municipality of a Território, and leaves the ones with a result of their own', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?theme=light&dado=municipio`);
+    await waitForData(page);
+    await page.locator('.map-status').waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#filter-result').innerText(), /^1\.225 municípios atendem aos filtros\s+Limpar filtros$/, 'none shows the data of the region');
+    assert.ok(await painted(page, [0xd7, 0xdf, 0xf4], count => count > 50000));
+    await page.waitForTimeout(1000);
+    const image = (await page.screenshot()).toString('base64');
+    const points = [];
+    for (let y = 200; y < 780; y += 20) for (let x = 450; x < 1000; x += 20) points.push([x, y]);
+    const colors = await page.evaluate(async ([image, points]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+      context.drawImage(bitmap, 0, 0);
+      return points.map(([x, y]) => {
+        const around = context.getImageData(x - 2, y - 2, 5, 5).data;
+        const pixels = Array.from({ length: 25 }, (_, i) => around.slice(i * 4, i * 4 + 3).join());
+        // At an edge the pixel and the mouse can fall on different municipalities.
+        return new Set(pixels).size === 1 ? pixels[0] : null;
+      });
+    }, [image, points]);
+    const classes = ['247,222,114', '224,155,181', '31,111,181', '42,13,79'];
+    const seen = { regional: 0, own: 0 };
+    for (const [index, [x, y]] of points.entries()) {
+      const dimmed = colors[index] === '215,223,244';
+      if (!dimmed && !classes.includes(colors[index])) continue;
+      await page.mouse.move(x - 2, y);
+      await page.mouse.move(x, y);
+      const text = await page.locator('.map-tooltip').innerText();
+      const regional = /toda a região de/.test(text);
+      assert.equal(dimmed, regional || /Dado insuficiente/.test(text), `${colors[index]}: ${text}`);
+      seen[regional ? 'regional' : 'own'] += 1;
+    }
+    assert.ok(seen.regional > 20 && seen.own > 5, JSON.stringify(seen));
+  } finally { await page.close(); }
+});
+
+test('only the own data combines with the UF by keyboard, says how many show the data of the region and stays between Situação and Tendência', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?uf=PE`);
+    await waitForData(page);
+    const own = page.getByRole('checkbox', { name: 'Só dado do próprio município' });
+    const spoken = text => page.waitForFunction(text => document.querySelector('#filter-status').textContent === text, text);
+    const regional = '185 municípios atendem aos filtros; 128 mostram o dado da região';
+    await spoken(`${regional}.`);
+    assert.ok((await page.locator('#filter-result').innerText()).startsWith(regional), 'the same in sight');
+    const requests = [];
+    page.on('request', request => { if (request.url().includes('/dados/')) requests.push(request.url()); });
+    const said = await listenToCount(page);
+    const length = await page.evaluate(() => history.length);
+    await page.locator('#filter-uf').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await own.evaluate(element => element === document.activeElement), true);
+    await page.keyboard.press('Space');
+    await page.waitForURL(url => url.search === '?uf=PE&dado=municipio');
+    assert.deepEqual(await said(), ['57 municípios atendem aos filtros.'], 'said once');
+    assert.equal(await page.evaluate(() => history.length), length + 1);
+    assert.deepEqual(requests, []);
+    await page.locator('#map-reading').selectOption('trend');
+    await waitForData(page);
+    assert.equal(new URL(page.url()).search, '?modo=tendencia&uf=PE&dado=municipio');
+    assert.equal(await own.isChecked(), true);
+    await page.locator('#map-indicator').selectOption('mammography');
+    await spoken('184 municípios atendem aos filtros.');
+    await page.locator('#map-indicator').selectOption('within_60_days');
+    await spoken('57 municípios atendem aos filtros.');
+    await page.locator('#map-reading').selectOption('treatment_flow');
+    await spoken('185 municípios atendem aos filtros.');
+    assert.equal(new URL(page.url()).search, '?modo=fluxo&uf=PE');
+    assert.equal(await own.isVisible(), false);
+    await page.goBack();
+    await spoken('57 municípios atendem aos filtros.');
+    assert.equal(await own.isChecked(), true);
+    // A selection that shows the data of the region does not match, and stays.
+    const { municipalities } = await (await page.request.get(`${base}/dados/map/within_60_days/all.json`)).json();
+    const code = Object.keys(municipalities).find(code => code.startsWith('26') && municipalities[code].origin === 'immediate_region');
+    await page.evaluate(code => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: code })), code);
+    await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
+    assert.match(await page.locator('.panel-result').innerText(), /toda a região/);
+    assert.match(new URL(page.url()).search, /dado=municipio/);
+  } finally { await page.close(); }
+});
+
+test('each change of the filters says the count once, even the same one, and nothing else says it again', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?classe=menos-25`);
+    await waitForData(page);
+    const count = await page.locator('#filter-status').textContent();
+    assert.match(count, /^[\d.]+ municípios atendem aos filtros/);
+    const spoken = await listenToCount(page);
+    // No municipality reached the goal, so the second class adds none.
+    await page.locator('[data-filter-class][value="reached"]').check();
+    await page.waitForURL(/classe=atingiu-meta/);
+    assert.deepEqual(await spoken(), [count]);
+    await page.locator('[data-filter-class][value="reached"]').uncheck();
+    await page.waitForURL(url => !url.search.includes('atingiu-meta'));
+    assert.deepEqual(await spoken(), [count, count]);
+    await page.locator('[data-view="lista"]').click();
+    await page.locator('.indicator-table tbody tr').first().waitFor();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('municipality-map-select', { detail: '261160' })));
+    await page.locator('#municipality-content .profile').waitFor({ state: 'attached' });
+    await page.goBack();
+    assert.deepEqual(await spoken(), [count, count], 'the List, a selection and Back change no filter');
+  } finally { await page.close(); }
+});
+
+test('zero after zero is said again, and the same count in another cancer type is not', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(`${base}/?modo=tendencia&classe=estavel`);
+    await waitForData(page);
+    let spoken = await listenToCount(page);
+    for (const uf of ['DF', 'PE']) await page.locator('#filter-uf').selectOption(uf);
+    await page.waitForURL(/uf=PE/);
+    assert.deepEqual(await spoken(), Array(2).fill('Nenhum município atende aos filtros.'));
+    await page.goto(`${base}/?modo=fluxo&uf=PE`);
+    await waitForData(page);
+    spoken = await listenToCount(page);
+    await page.locator('#cancer-type').selectOption('lung');
+    await page.locator('#indicator-caveat', { hasText: 'só 89 das 510 regiões' }).waitFor();
+    assert.deepEqual(await spoken(), []);
+    assert.equal(await page.locator('#filter-status').textContent(), '185 municípios atendem aos filtros.', 'and it can still be read');
   } finally { await page.close(); }
 });
 
@@ -653,7 +885,7 @@ test('a municipality is dimmed on its own inside the territory it shares', async
     }, [image, points]);
     const seen = new Map();
     for (const [index, [x, y]] of points.entries()) {
-      const dimmed = colors[index] === '228,236,244';
+      const dimmed = colors[index] === '215,223,244';
       if (!dimmed && !['249,205,180', '247,159,108', '189,87,0', '95,41,1'].includes(colors[index])) continue;
       await page.mouse.move(x - 2, y);
       await page.mouse.move(x, y);

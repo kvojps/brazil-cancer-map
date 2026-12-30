@@ -61,7 +61,7 @@ for (const theme of ['light', 'dark']) for (const [width, height] of [[390, 844]
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
     try {
       await page.goto(`${base}/?visualizacao=lista&theme=${theme}`);
-      await page.locator('.indicator-table select').selectOption('PE');
+      await page.locator(width < 768 ? '.indicator-table select' : '#filter-uf').selectOption('PE');
       const input = page.locator('#municipality-search');
       if (!await input.isVisible()) await page.locator('.search-toggle').click();
       await input.fill('Recife');

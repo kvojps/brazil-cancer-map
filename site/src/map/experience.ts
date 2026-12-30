@@ -24,7 +24,7 @@ import {
   type MunicipalityListing,
 } from "../map/indicator-layer";
 
-import { matchingMunicipalities, NO_FILTERS, type DisplacementFilters } from './displacement-filters';
+import { matchingMunicipalities, type MapFilters, type Matches, type ReadingContent } from './filters';
 import { mountFilterControls } from './filter-controls';
 import { filterSummary, normalizeMapState, sameMapState, type MapState } from "../map/map-state";
 import type { IndicatorPaint } from './municipality-map';
@@ -154,6 +154,7 @@ if (container && status) {
       const retryFlow = document.querySelector<HTMLButtonElement>('#retry-flow')!;
       let flow: FlowDocuments | undefined;
       let flowPending = false;
+      let layerPending = false;
       // So have the services, the same for every cancer type: without them the bands go on, with no points.
       const servicesDocument = rememberDocument(() => getJson<NearestServices>(container.dataset.servicesUrl!));
       const servicesStatus = document.querySelector<HTMLElement>('#services-status')!;
@@ -173,24 +174,31 @@ if (container && status) {
       const legend: LegendParts = { corner: legendCorner!, full: document.querySelector<HTMLElement>('.legend')! };
       let drawnSelection: string | undefined;
       // The filters live in the address alone: changing them paints and lists again what is already loaded.
-      let matches: Set<string> | undefined;
+      let matches: Matches | undefined;
       const showFilterControls = mountFilterControls(filters => chooseFilters(filters));
+      /** What the reading has to filter, once it is there. */
+      const readingContent = (): ReadingContent | undefined => {
+        if (current.mode === 'treatment_flow') return flow && { displacement: displacement()! };
+        return mapLayer && { layer: mapLayer, mode: current.mode };
+      };
       const applyFilters = () => {
         const { filters } = address;
-        const available = current.mode === 'treatment_flow';
+        const { mode } = current;
+        const content = readingContent();
         // Until the services come or fail, their filter would show a map that is not the asked one.
         const waiting = filters.noServiceNearby && flowPending && !services;
-        matches = flow && !waiting ? matchingMunicipalities(filters, displacement()!, listing.municipalities) : undefined;
-        showFilterControls({ available, filters, count: matches?.size, servicesMissing: available && !!flow && !flowPending && !services });
-        paint?.showMatches(matches);
+        matches = content && !waiting ? matchingMunicipalities(filters, content, listing.municipalities) : undefined;
+        showFilterControls({ mode, indicator: current.indicator, filters, matches, loading: mode === 'treatment_flow' ? flowPending : layerPending, servicesMissing: mode === 'treatment_flow' && !!flow && !flowPending && !services });
+        paint?.showMatches(matches?.codes);
         updateFilterLegend(legend, !!matches);
       };
       /** The filters now in the address, without loading anything again. */
       const filtersChanged = () => {
         applyFilters();
-        if (flow && !flowPending) showList();
+        // The rows of the Deslocamento wait for the services, and their arrival lists them.
+        if (!flowPending) showList();
       };
-      const chooseFilters = (filters: DisplacementFilters) => {
+      const chooseFilters = (filters: MapFilters) => {
         address.setFilters(filters);
         filtersChanged();
       };
@@ -205,10 +213,12 @@ if (container && status) {
         paint?.showServices(flow && services);
         updateServiceLegend(legend, !!(flow && services));
       };
-      const showList = () => indicatorTable?.show(current.mode === 'treatment_flow' ? flow && { displacement: displacement()!, layer: mapLayer, uf: address.filters.uf, matches } : mapLayer && { layer: mapLayer, mode: current.mode });
+      const showList = () => {
+        const content = readingContent();
+        indicatorTable?.show(content && 'displacement' in content ? { ...content, layer: mapLayer } : content, address.filters.uf, matches);
+      };
       // The legend and the notice of the flow reserve their area only once they are filled.
       const layerSettled = () => camera.layerShown(!flowPending && (!!mapLayer || !!flow && !layerPending));
-      let layerPending = false;
       const showLegend = () => {
         legend.full.hidden = !mapLayer && !flow;
         // A neutral map has no colors to explain.
@@ -285,11 +295,11 @@ if (container && status) {
       address.onChange(() => { if (flow && selection() !== drawnSelection) drawFlow(); });
       const show = (shown: IndicatorLayer | undefined, state: MapState) => {
         current = state;
+        mapLayer = shown;
+        mapState = state;
         syncControls(state);
         applyFilters();
         document.querySelector('#map-indicator-heading')!.textContent = mapQuestion(state.indicator, state.mode) ?? INDICATORS[state.indicator]!.name;
-        mapLayer = shown;
-        mapState = state;
         paint?.show(shown, state.mode);
         showLegend();
         showNotes(shown, state.mode, flowNotice());
@@ -346,9 +356,7 @@ if (container && status) {
         } else filtersChanged();
       };
       const choose = (next: MapState, message = '') => {
-        // From the List in sight, its UF comes along to the filters of the Deslocamento.
-        const uf = next.mode === 'treatment_flow' && current.mode !== next.mode && table && !table.hidden ? indicatorTable?.uf : '';
-        address.setMapState(next, uf ? { ...NO_FILTERS, uf } : undefined);
+        address.setMapState(next);
         municipality.update(next);
         void selectState(next, message);
       };
@@ -383,7 +391,7 @@ if (container && status) {
           paint.show(mapLayer, mapState.mode);
           drawFlow();
           drawServices();
-          paint.showMatches(matches);
+          paint.showMatches(matches?.codes);
           map.on('resize', () => camera.mapResized());
           camera.attach(renderer.createCameraRenderer(map, overlays, paint.flowExtent));
           renderer.onMunicipalityClick(map, code => {

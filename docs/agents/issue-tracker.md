@@ -48,8 +48,14 @@ Marque os critérios atendidos e registre a solução com links para
 os commits ou PR. Use `Closes #<n>` no PR quando aplicável.
 Feche como concluída somente quando os critérios estiverem atendidos.
 Ao fechar uma sub-issue, registre quais browser-tests rodaram e o
-resultado. Antes de fechar uma issue pai de especificação, rode
-`npm run test:browser --prefix site` completo uma vez e registre na pai que ficou verde.
+resultado.
+
+Concluir todas as sub-issues não encerra a issue pai de especificação.
+Antes de fechá-la, confira todos os critérios da spec e as verificações
+conjuntas, rode `npm run test:browser --prefix site` completo uma vez e
+registre na pai que ficou verde, com um resumo e links para as entregas.
+Se restar trabalho, mantenha a pai aberta e registre-o em novas sub-issues.
+
 Para fechamento manual, publique a explicação com `gh issue comment`
 e então execute `gh issue close <n>`.
 

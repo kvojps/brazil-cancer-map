@@ -27,8 +27,8 @@ const open = async (viewport, { path = '/', query = '', uf = 'MA', colorScheme =
   page.on('close', () => { void context.close(); });
   await page.goto(`${base}${path}?visualizacao=lista${query}`);
   await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
-  // From 768 px the Deslocamento has its UF among the filters of the bar, not in the List.
-  if (uf) await page.locator(!touch && query.includes('modo=fluxo') ? '#filter-uf' : '.indicator-table select').selectOption(uf);
+  // From 768 px the UF is among the filters of the bar, not in the List.
+  if (uf) await page.locator(!touch ? '#filter-uf' : '.indicator-table select').selectOption(uf);
   return page;
 };
 const row = (page, name) => page.locator('.indicator-table tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) });
@@ -407,12 +407,14 @@ test('a layer that fails to load leaves no rows and offers a new try', async () 
     let fail = true;
     try {
       await page.route('**/map/within_60_days/breast.json', route => fail ? route.fulfill({ status: 503, body: '' }) : route.continue());
-      await page.goto(`${base}/?visualizacao=lista&tipo=breast`);
+      await page.goto(`${base}/?visualizacao=lista&tipo=breast&uf=PE`);
       await page.locator('#retry-data').waitFor();
       assert.equal(await page.locator('.indicator-table tbody tr').count(), 0);
       assert.equal(await page.locator('.table-lede').isVisible(), false);
       assert.match(await page.locator('.table-count').innerText(), /Sem resultados/);
       assert.equal(await noHorizontalScroll(page), true);
+      assert.equal(await page.locator('#filter-status').textContent(), '', 'no count without the data');
+      assert.equal(await page.locator('.indicator-table select').inputValue(), 'PE');
       const message = await box(page, '.data-feedback');
       const bar = await box(page, '.list-bar');
       assert.ok(message.top >= bar.bottom || message.bottom <= bar.top, 'the message leaves the bar free');
@@ -420,6 +422,7 @@ test('a layer that fails to load leaves no rows and offers a new try', async () 
       await page.locator('#retry-data').click();
       await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
       assert.equal(await page.locator('.table-lede').isVisible(), true);
+      assert.equal(await page.locator('.indicator-table tbody tr').count(), 185, 'the filter was kept');
     } finally { await page.close(); }
   }
 });
@@ -466,7 +469,7 @@ test('native 200% zoom at 1280 px, in both themes: the list fits and keeps the w
       const page = await context.newPage();
       await page.goto(`${base}/?visualizacao=lista`);
       await page.waitForFunction(() => document.querySelector('.indicator-table tbody')?.children.length > 0);
-      await page.locator('.indicator-table select').selectOption('MA');
+      await page.locator('#filter-uf').selectOption('MA');
       await worker.evaluate(async base => {
         const tabs = await chrome.tabs.query({});
         await chrome.tabs.setZoom(tabs.find(tab => tab.url.startsWith(base)).id, 2);
@@ -697,34 +700,49 @@ test('in the reading of the arrows, Mapa/Lista keeps the reading, the selection,
 });
 
 const rowCodes = page => page.locator('.indicator-table tbody tr').evaluateAll(all => all.map(({ dataset }) => dataset.code));
+/** What the bar of the List says, a line for each sentence. */
+const countInSight = async page => (await page.locator('.table-counts').innerText()).replace(/\n+/g, '\n').trim();
 const spokenCount = page => page.locator('#filter-status').textContent();
 
-test('in the Deslocamento the UF of the List is the one of the filters, and the other readings keep theirs', async () => {
+test('the UF of the List and the one of the filters are the same, and it stays in every reading, indicator and cancer type', async () => {
   const page = await open(PHONE, { uf: 'MA' });
   const listUf = page.locator('.indicator-table select');
-  const reading = async mode => {
-    await page.locator('#map-reading').evaluate((element, mode) => { element.value = mode; element.dispatchEvent(new Event('change', { bubbles: true })); }, mode);
+  const choose = async (selector, value) => {
+    await page.locator(selector).evaluate((element, value) => { element.value = value; element.dispatchEvent(new Event('change', { bubbles: true })); }, value);
     await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length > 0 && !document.querySelector('.indicator-table select').disabled);
   };
+  // How many show the data of the region goes with the count, except in the Deslocamento.
+  const shows = async (uf, count, regional = '') => {
+    assert.equal(new URL(page.url()).searchParams.get('uf'), uf);
+    assert.equal(await listUf.inputValue(), uf);
+    assert.equal(await page.locator('#filter-uf').inputValue(), uf);
+    assert.equal((await rowCodes(page)).length, count);
+    assert.equal(await spokenCount(page), `${count} municípios atendem aos filtros${regional && `; ${regional}`}.`, 'announced with the sheet closed');
+    assert.equal(await countInSight(page), [`${count} municípios atendem aos filtros`, regional].filter(Boolean).join('\n'));
+  };
   try {
-    await reading('treatment_flow');
-    assert.equal(new URL(page.url()).searchParams.get('uf'), 'MA', 'the UF in sight comes along');
-    assert.equal(await listUf.inputValue(), 'MA');
-    assert.equal(await page.locator('#filter-uf').inputValue(), 'MA');
+    await shows('MA', 217, '193 mostram o dado da região');
+    await choose('#map-reading', 'treatment_flow');
+    await shows('MA', 217);
     await listUf.selectOption('PE');
     await page.waitForURL(/uf=PE/);
-    assert.equal(await page.locator('#filter-uf').inputValue(), 'PE');
-    assert.equal((await rowCodes(page)).length, 185);
-    assert.match(await spokenCount(page), /^185 municípios atendem aos filtros\.$/, 'announced with the sheet closed');
+    await shows('PE', 185);
     await page.goBack();
     await page.waitForURL(/uf=MA/);
     await page.waitForFunction(() => document.querySelector('.indicator-table tbody').children.length === 217);
     await page.goForward();
     await page.waitForURL(/uf=PE/);
-    await reading('status');
-    assert.equal(new URL(page.url()).searchParams.has('uf'), false);
-    assert.equal(await listUf.inputValue(), 'MA');
-    assert.equal((await rowCodes(page)).length, 217);
+    await choose('#map-reading', 'trend');
+    await shows('PE', 185, '128 mostram o dado da região');
+    await choose('#map-indicator', 'mammography');
+    await shows('PE', 185, '1 mostra o dado da região');
+    await choose('#cancer-type', 'breast');
+    await shows('PE', 185, '1 mostra o dado da região');
+    await listUf.selectOption('');
+    await page.waitForURL(url => !url.searchParams.has('uf'));
+    assert.equal((await rowCodes(page)).length, 5571);
+    assert.equal(await spokenCount(page), 'Filtros limpos.');
+    assert.equal(await countInSight(page), '5.571 municípios', 'nothing to match without a filter');
   } finally { await page.close(); }
 });
 
@@ -754,3 +772,106 @@ test('the List drops what does not match, in the same order, and with nothing le
     assert.equal(await page.locator('[data-filter-band]').first().evaluate(element => element === document.activeElement), true);
   } finally { await page.close(); }
 });
+
+test('one or more classes shorten the List to the published municipalities that have them, with the UF, never in the order of the class', async () => {
+  const page = await open(DESKTOP, { uf: '' });
+  const { municipalities } = await (await page.request.get(`${base}/dados/municipalities.json`)).json();
+  const { compare } = new Intl.Collator('pt-BR');
+  const expected = async (file, matches) => {
+    const layer = await (await page.request.get(`${base}/dados/map/${file}.json`)).json();
+    return municipalities.filter(({ code, uf }) => matches(layer.municipalities[code], uf))
+      .toSorted((a, b) => compare(a.uf, b.uf) || compare(a.name, b.name)).map(({ code }) => code);
+  };
+  const option = name => page.getByRole('checkbox', { name, exact: true });
+  const shows = async (codes, search) => {
+    await page.waitForFunction(total => document.querySelector('.indicator-table tbody').children.length === total, codes.length);
+    assert.deepEqual(await rowCodes(page), codes);
+    const text = codes.length ? `${codes.length.toLocaleString('pt-BR')} municípios atendem aos filtros` : 'Nenhum município atende aos filtros';
+    assert.ok((await spokenCount(page)).startsWith(text));
+    assert.ok((await page.locator('#filter-result').innerText()).startsWith(text));
+    assert.equal(new URL(page.url()).search, search);
+  };
+  const choose = async (selector, value) => { await page.locator(selector).selectOption(value); };
+  try {
+    assert.deepEqual(await page.locator('.filter-classes .filter-option').filter({ visible: true }).allInnerTexts(), ['Menos de 25%', '25% a 50%', '50% até a meta', '100% no prazo']);
+    await option('25% a 50%').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+    const low = await expected('within_60_days/all', ({ status }) => ['below_25', 'from_25_to_50'].includes(status));
+    await shows(low, '?visualizacao=lista&classe=menos-25&classe=25-50');
+    await choose('#filter-uf', 'PE');
+    await shows(await expected('within_60_days/all', ({ status }, uf) => uf === 'PE' && ['below_25', 'from_25_to_50'].includes(status)), '?visualizacao=lista&classe=menos-25&classe=25-50&uf=PE');
+    // With only the own data, the three filters together.
+    await option('Só dado do próprio município').check();
+    await shows(await expected('within_60_days/all', ({ origin, status }, uf) => uf === 'PE' && origin === 'municipality' && ['below_25', 'from_25_to_50'].includes(status)), '?visualizacao=lista&classe=menos-25&classe=25-50&uf=PE&dado=municipio');
+    await option('Só dado do próprio município').uncheck();
+    // The class stays with another indicator of the reading, whose own name of the last class shows.
+    await choose('#map-indicator', 'mammography');
+    await shows(await expected('mammography/all', ({ status }, uf) => uf === 'PE' && ['below_25', 'from_25_to_50'].includes(status)), '?visualizacao=lista&indicador=mammography&classe=menos-25&classe=25-50&uf=PE');
+    assert.equal(await option('100% ou mais').count(), 1);
+    await choose('#cancer-type', 'breast');
+    await page.waitForURL(/tipo=breast/);
+    assert.equal(await option('Menos de 25%').isChecked(), true);
+    // An indicator with no Situação changes the reading, and the class leaves.
+    await choose('#cancer-type', 'all');
+    await choose('#map-indicator', 'mortality');
+    await shows(await expected('mortality/all', (_entry, uf) => uf === 'PE'), '?visualizacao=lista&indicador=mortality&uf=PE');
+    assert.deepEqual(await page.locator('.filter-classes .filter-option').filter({ visible: true }).allInnerTexts(), ['Melhorando', 'Piorando', 'Estável', 'Sem direção clara']);
+    assert.equal(await page.locator('[data-filter-class]:checked').count(), 0);
+    await choose('#filter-uf', '');
+    await option('Estável').check();
+    await shows(await expected('mortality/all', ({ trend }) => trend === 'stable'), '?visualizacao=lista&indicador=mortality&classe=estavel');
+    // No municipality of this one is stable: that is an answer too.
+    await choose('#map-indicator', 'within_60_days');
+    await choose('#map-reading', 'trend');
+    await option('Estável').check();
+    await shows([], '?visualizacao=lista&modo=tendencia&classe=estavel');
+    await page.locator('#filter-result').getByRole('button', { name: 'Limpar filtros' }).press('Enter');
+    await page.waitForFunction(total => document.querySelector('.indicator-table tbody').children.length === total, municipalities.length);
+    assert.equal(await option('Melhorando').evaluate(element => element === document.activeElement), true);
+  } finally { await page.close(); }
+});
+
+for (const [reading, query] of [['Como está hoje', ''], ['Tendência', '&modo=tendencia']]) {
+  test(`with only the own data the List has just the rows with a result of the municipality, in the same order: ${reading}`, async () => {
+    const page = await open(DESKTOP, { query: `${query}&tipo=breast&dado=municipio`, uf: '' });
+    try {
+      const { municipalities } = await (await page.request.get(`${base}/dados/municipalities.json`)).json();
+      const layer = await (await page.request.get(`${base}/dados/map/within_60_days/breast.json`)).json();
+      const { compare } = new Intl.Collator('pt-BR');
+      const expected = municipalities.filter(({ code }) => layer.municipalities[code].origin === 'municipality')
+        .toSorted((a, b) => compare(a.uf, b.uf) || compare(a.name, b.name)).map(({ code }) => code);
+      assert.equal(expected.length, 275);
+      assert.deepEqual(await rowCodes(page), expected);
+      assert.equal(await page.locator('.indicator-table tbody').getByText('Dado insuficiente').count(), 0);
+      assert.equal(await page.locator('.table-regional').isVisible(), false);
+    } finally { await page.close(); }
+  });
+}
+
+for (const [query, uf, expected] of [
+  ['', 'BA', '417 municípios atendem aos filtros\n351 mostram o dado da região'],
+  ['&classe=25-50', '', /^4\.\d{3} municípios atendem aos filtros\n3\.\d{3} mostram o dado da região$/],
+  ['&modo=fluxo', 'BA', '417 municípios atendem aos filtros'],
+]) {
+  test(`at 320 px the bar says how many match and how many show the data of the region, and the last row stays in reach: ${query || 'Como está hoje'}`, async () => {
+    const page = await open({ width: 320, height: 568 }, { query, uf });
+    try {
+      const said = await countInSight(page);
+      if (expected instanceof RegExp) assert.match(said, expected);
+      else assert.equal(said, expected);
+      assert.ok((await box(page, '.list-bar')).height <= 56, `the bar is ${(await box(page, '.list-bar')).height} px tall`);
+      assert.ok((await box(page, '.table-counts')).right <= 320);
+      assert.ok((await box(page, '.list-bar label')).right <= (await box(page, '.table-counts')).left);
+      assert.ok((await box(page, '.indicator-table select')).width >= 56, 'the UF is readable');
+      assert.equal(await noHorizontalScroll(page), true);
+      const last = page.locator('.indicator-table [data-row-toggle]').last();
+      await last.focus();
+      assert.equal(await last.evaluate(element => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      }), true, 'nothing covers the last row');
+    } finally { await page.close(); }
+  });
+}

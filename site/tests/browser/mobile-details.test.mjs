@@ -130,6 +130,9 @@ test('history restores separate list positions, UF and expanded rows across map 
     const length = await page.evaluate(() => history.length);
     await page.goBack();
     await page.waitForFunction(() => document.querySelector('.indicator-table select').value === 'RN');
+    // Each change of the UF is an entry too.
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelector('.indicator-table select').value === 'PE');
     await page.goBack();
     await page.waitForFunction(() => document.querySelector('[data-map-view]').hidden === false);
     await page.goBack();

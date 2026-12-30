@@ -1,6 +1,6 @@
-import type { Address, Navigation } from './address';
+import { mapStateOf, type Address, type Navigation } from './address';
 import { placeName, type MunicipalityListing } from './indicator-layer';
-import { writeFilters } from './displacement-filters';
+import { writeFilters } from './filters';
 import { writeMapState, type MapState } from './map-state';
 import type { UfProfile } from '../profile/profile';
 import { municipalityPath } from '../profile/profile';
@@ -207,9 +207,9 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     onGesture: () => camera.userTookOver(),
   });
   let sharedFilters = writeFilters(address.filters, initialState.mode).toString();
-  address.onChange(() => {
+  address.onChange(({ url }) => {
     // A link already on the screen would open other filters.
-    const filters = writeFilters(address.filters, 'treatment_flow').toString();
+    const filters = writeFilters(address.filters, mapStateOf(url).mode).toString();
     if (filters !== sharedFilters) resetShare();
     sharedFilters = filters;
   });

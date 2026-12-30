@@ -34,7 +34,7 @@ for (const colorScheme of ['light', 'dark']) {
             await t.test(`${indicator}/${cancerType}/${mode}`, async () => {
               await page.goto(`${base}/?indicador=${indicator}&tipo=${cancerType}&modo=${{ trend: "tendencia", status: "hoje" }[mode]}&visualizacao=lista`);
               await page.locator('.indicator-table tbody tr').first().waitFor({ state: 'attached' });
-              await page.locator('.indicator-table select').selectOption('PE');
+              await page.locator('#filter-uf').selectOption('PE');
               const row = page.locator('tr[data-code="261160"]');
               const entry = layer.municipalities['261160'];
               const expected = entry.adjustment_note && mode === 'trend' && !entry.trend ? 'Ajuste não calculável'

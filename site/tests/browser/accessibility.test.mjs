@@ -55,6 +55,22 @@ for (const colorScheme of ['light', 'dark']) {
       } finally { await context.close(); }
     });
   }
+  for (const [query, viewport] of [
+    ['?modo=hoje&uf=PE&dado=municipio', { width: 390, height: 844 }], ['?modo=tendencia&uf=PE&dado=municipio', { width: 1280, height: 800 }],
+    ['?classe=menos-25&classe=25-50', { width: 1280, height: 800 }], ['?modo=tendencia&classe=estavel', { width: 390, height: 844 }],
+  ]) {
+    test(`no serious accessibility violations with the filters of the classes in use: ${query}, ${colorScheme}, ${viewport.width} px`, async () => {
+      const context = await browser.newContext({ colorScheme, viewport });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${base}/${query}`);
+        await page.locator('[data-filter-matches]', { hasText: 'aos filtros' }).filter({ visible: true }).first().waitFor();
+        if (viewport.width < 768) await page.locator('.filters-toggle').click();
+        const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+        assert.deepEqual(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact)).map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })), []);
+      } finally { await context.close(); }
+    });
+  }
   for (const javaScriptEnabled of [false, true]) {
     test(`no serious accessibility violations: ${colorScheme}, JavaScript ${javaScriptEnabled}`, { timeout: 240000 }, async t => {
       const context = await browser.newContext({ colorScheme, javaScriptEnabled });
@@ -70,7 +86,7 @@ for (const colorScheme of ['light', 'dark']) {
               await page.waitForFunction(() => document.querySelector('#data-status')?.textContent === '');
               await page.locator('[data-view="lista"]').click();
               await page.locator('.indicator-table tbody tr').first().waitFor();
-              await page.locator('.indicator-table select').selectOption('PE');
+              await page.locator('#filter-uf').selectOption('PE');
               if (path !== '/') {
                 await page.locator('[data-profile-result][data-kind]').waitFor({ state: 'attached' });
                 await page.locator('[data-view="mapa"]').click();
