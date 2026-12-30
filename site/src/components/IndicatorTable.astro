@@ -256,8 +256,8 @@ import { TREATMENT_FLOW_NOTES } from '../map/treatment-flow';
     tbody :global(.row-swatch) { margin-right: .25rem; }
     tbody :global(.value-unit) { display: block; font-size: var(--text-12); font-weight: 400; color: var(--muted); }
   }
-  /* No room for the sentence beside the UF: it takes two lines, and the bar keeps its height. */
-  @container list (width < 360px) {
+  /* No room for the sentence beside "Todas as UFs": it takes two lines, and the bar keeps its height. */
+  @container list (width < 460px) {
     .table-counts:has(.table-matches:not([hidden])) { flex: 0 0 11.5rem; line-height: 1.2; }
     .table-matches { white-space: normal; }
   }
