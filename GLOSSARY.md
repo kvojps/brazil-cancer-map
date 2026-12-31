@@ -1,6 +1,6 @@
 # Glossário — Observatório do Câncer no Brasil
 
-**Observatório**: Um tema de dados abertos acompanhado município a município, com Indicadores, Fontes e Ações próprios. O do Câncer é o primeiro. _Evitar_: "vertente"; e "Observatório" sozinho para o conjunto deles, que ainda não tem nome definitivo.
+**Observatório**: Um tema de dados abertos acompanhado município a município, com Indicadores, Fontes e Ações próprios. O Observatório do Câncer no Brasil é o primeiro; o segundo será o Observatório do Coração e AVC no Brasil. _Evitar_: "vertente"; "Observatório Cardiovascular" para o segundo; e "Observatório" sozinho para o conjunto deles, que ainda não tem nome definitivo.
 
 **Eixo**: Um dos quatro agrupamentos temáticos do mapa: Prevenção, Detecção precoce, Acesso ao tratamento e Panorama. Cada indicador pertence a exatamente um eixo.
 
