@@ -16,5 +16,6 @@ A troca ainda não foi feita. Repositório e endereço mudam juntos, no fim da e
 - O nome `brazil-cancer-map` nunca pode ser reutilizado no GitHub: isso [desfaz os redirecionamentos](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 - O Worker `brazil-cancer-map` não pode ser apagado, e o subdomínio `kvojps` da conta não muda.
 - As Versões de dados já publicadas não são alteradas e continuam citando o endereço antigo do repositório.
-- Dois pontos não estão na documentação consultada e precisam de teste: antes da troca, se o [redirecionamento do Cloudflare](https://developers.cloudflare.com/workers/static-assets/redirects/) mantém os parâmetros depois do `?`, que guardam o estado do mapa; logo depois dela, se os links das Releases antigas abrem.
+- O redirecionamento do Cloudflare manteve, em teste local, os parâmetros depois do `?`, que guardam o estado do mapa. Os caminhos e a conferência no ar estão no [ADR 15](0015-observatory-url-prefixes.md).
+- Falta testar, logo depois da troca, se os links das Releases antigas abrem: a documentação consultada não diz.
 - O nome do conjunto é genérico e aparece com uma frase de apoio, a princípio "Dados abertos sobre a saúde de cada município", que pode mudar se entrar outro tema.

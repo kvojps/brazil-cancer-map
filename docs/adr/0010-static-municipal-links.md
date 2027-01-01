@@ -2,6 +2,8 @@
 
 O cidadão chega pela busca e pelo link compartilhado, e a consulta precisa funcionar sem JavaScript, mesmo depois que o Console horizontal eliminou a tela municipal separada. Decidimos em 04/11/2026 que **`/municipio/<código>-<nome>/` é o documento estático do próprio dashboard com o município selecionado**: um HTML pré-gerado por município, com os quatro Eixos, os seis Tipos de câncer, as Ações, as ressalvas e as fontes já no documento. A seleção feita no navegador usa o mesmo caminho. Em 05/11/2026, o índice por UF foi para a página `/municipios/`, com item na navegação principal, entre "Mapa" e "Como calculamos".
 
+O [ADR 15](0015-observatory-url-prefixes.md) põe estes caminhos sob `/cancer/` quando o site passar a reunir mais de um Observatório.
+
 Regras vigentes: [spec, seções 11.1 e 13](../spec.md#111-mapa-inicial).
 
 ## Alternativas consideradas
