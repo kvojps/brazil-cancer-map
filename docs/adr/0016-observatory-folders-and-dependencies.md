@@ -59,4 +59,4 @@ site/tests/<tipo>/            shared, cancer e heart-stroke
 - O caminho dos dados no git fica igual ao da URL, mas muda em relação ao atual `site/public/dados/`.
 - A v1 do Coração e AVC inclui extrair do câncer as partes do mapa e da ficha que ela usar.
 - Os guias e a metodologia pública mudam no mesmo commit que o CLI.
-- As opções dos comandos de Release dependem da decisão sobre as Versões de dados.
+- As opções dos comandos de Release e o nome dos arquivos de estado estão no [ADR 18](0018-data-versions-per-observatory.md).

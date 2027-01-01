@@ -40,7 +40,7 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Contrato de dados**: O conjunto de arquivos publicados com que o site é construído, com os valores prontos para exibir. É a única ligação entre o processamento dos dados e o site.
 
-**Versão de dados**: Uma publicação datada e imutável do Contrato de dados e dos seus dados abertos, identificada por um nome como `data-2026-11-05`. É o que se cita e se verifica.
+**Versão de dados**: Uma publicação datada e imutável do Contrato de dados de um Observatório e dos seus dados abertos, identificada por um nome como `data-cancer-2027-03-01`. Cada Observatório tem as suas; as de nome sem tema, como `data-2026-11-05`, são do câncer. É o que se cita e se verifica.
 
 ## Câncer
 
