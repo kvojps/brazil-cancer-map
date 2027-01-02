@@ -60,4 +60,6 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 ## Coração e AVC
 
-Os termos entram com as decisões da v1.
+Os demais termos entram com as decisões da v1.
+
+**Causa mal registrada**: A causa de uma morte que o atestado não define ou descreve de forma vaga, como parada cardíaca. Quando o registro muda, a Tendência pode mudar sem que a saúde tenha mudado; por isso, a direção das mortes só aparece quando se mantém ao estimar o destino dessas mortes. _Evitar_: "código garbage"; e "Dado insuficiente" para esses casos, que é ter poucos casos.
