@@ -69,6 +69,10 @@ Consulte `pipeline_version` no `manifest.json` restaurado para localizar o commi
 | `data-2026-12-28` | Traz nove assets de estado e identifica `0.1.0+140d07d`. O estado inclui também as contagens do Fluxo de tratamento, e as dez `source`s são recalculadas só com os assets. |
 | `data-2026-12-29` | Traz nove assets de estado e identifica `0.1.0+884d5cf`. O estado inclui também os centros do Deslocamento e o serviço habilitado mais próximo, e as dez `source`s são recalculadas só com os assets. |
 
+**Nomes até `data-2026-12-29`:** os comandos abaixo usam os nomes dessas versões, sem o grupo: `state-sim.tar.gz`, `data/clean/sim/` e `--source sim`. Eles rodam depois do `git switch` para o commit gerador, que só conhece esses nomes. O `restore-release` funciona com qualquer código, mas o `restore-state` precisa vir depois do `git switch`: o código atual recusa esses arquivos de estado e não grava nada.
+
+**Versões publicadas depois:** os nomes levam o grupo, `common` ou `cancer`: `state-cancer-sim.tar.gz`, `data/clean/cancer/sim/` e `--source cancer/sim`. Troque o commit pelo gerador da versão e use o laço de [Recálculo com o código atual](#recálculo-com-o-código-atual).
+
 Para uma Release com estado, use os pré-requisitos do nível 1, um clone separado e o commit gerador. O destino `data/clean` precisa estar ausente. O exemplo usa o commit gerador de `data-2026-12-29`. Para incluir `cnes`, use Node 24 e instale o mapshaper com `npm ci --prefix pipeline`. O recálculo de `painel` dispensa os dois, porque os centros do Deslocamento já vêm no estado; só o `clean` dele usa o mapshaper. Reutilize `$WORK/assets` e `$WORK/reference` do nível 1 ou baixe os assets e restaure novamente a referência antes de prosseguir.
 
 ```bash
@@ -95,11 +99,22 @@ Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prov
 
 As correções abaixo valem para o código e os insumos indicados. Para uma reprodução fiel de uma Release, siga os limites de seu commit gerador.
 
+O código atual lê o estado em `data/clean/<grupo>/<source>/`, e os nomes das `source`s levam o grupo. Para usar o estado de `data-2026-12-29` ou anterior, restaure-o com o código gerador, como acima, devolva os JSON versionados com `git restore site/public/dados`, volte ao código atual com `git switch -`, rode `uv sync --locked` e [mova as pastas](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos). Depois, restaure de novo os JSON com `restore-release` e recalcule:
+
+```bash
+for source in common/mesh common/popsvs cancer/painel cancer/cnes cancer/siscan \
+  cancer/siscan_cytopathology cancer/sim cancer/hpv cancer/inca cancer/vigitel; do
+  for step in compute validate export; do
+    uv run --locked python -m pipeline run --source "$source" --step "$step" || exit 1
+  done
+done
+```
+
 | `source` | Pré-requisitos para recalcular com o código atual |
 |---|---|
-| `mesh` | Estado preparado pelo `mesh.clean` corrigido, com `data/clean/mesh/ibge_municipalities.json`, atributos e TopoJSON. O recálculo dispensa rede e mapshaper. Para usar estado antigo com código atual, forneça a lista oficial daquela publicação no caminho limpo. [Prova com fixture](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/mesh-state-recalculation.md). |
-| `painel` | Estado preparado pelo `painel.clean` corrigido, com `data/clean/painel/tabnet/ANO.html` e `chemo_radio/ANO.html` por ano observado, `data/clean/painel/treatment_flows.parquet` e índice municipal correspondente. Um estado sem esse Parquet, de `data-2026-12-25` ou anterior, falha com `this state predates the treatment flow` e exige refazer o `clean` a partir dos DBC. O código atual exige também `centers.geojson` e `region_centers.json`, que os estados de `data-2026-12-28` ou anterior não têm: a falha é `this state predates the displacement`, e o `clean` os cria com a malha publicada e o mapshaper. O recálculo dispensa rede e DBC. Para usar estado antigo com código atual, forneça as páginas daquela publicação no caminho limpo. [Prova com fixture](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/painel-state-recalculation.md). |
-| `hpv` | Estado com `official.json` (série contínua em `years` e data `extracted_at` válida) e `census.parquet`, índice municipal e referências oficiais. O recálculo usa o período registrado na extração e dispensa rede e Chromium. [Prova com relógios simulados](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md). |
+| `common/mesh` | Estado preparado pelo `clean` corrigido, com `data/clean/common/mesh/ibge_municipalities.json`, atributos e TopoJSON. O recálculo dispensa rede e mapshaper. Para usar estado antigo com código atual, forneça a lista oficial daquela publicação no caminho limpo. [Prova com fixture](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/mesh-state-recalculation.md). |
+| `cancer/painel` | Estado preparado pelo `clean` corrigido, com `data/clean/cancer/painel/tabnet/ANO.html` e `chemo_radio/ANO.html` por ano observado, `data/clean/cancer/painel/treatment_flows.parquet` e índice municipal correspondente. Um estado sem esse Parquet, de `data-2026-12-25` ou anterior, falha com `this state predates the treatment flow` e exige refazer o `clean` a partir dos DBC. O código atual exige também `centers.geojson` e `region_centers.json`, que os estados de `data-2026-12-28` ou anterior não têm: a falha é `this state predates the displacement`, e o `clean` os cria com a malha publicada e o mapshaper. O recálculo dispensa rede e DBC. Para usar estado antigo com código atual, forneça as páginas daquela publicação no caminho limpo. [Prova com fixture](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/painel-state-recalculation.md). |
+| `cancer/hpv` | Estado com `official.json` (série contínua em `years` e data `extracted_at` válida) e `census.parquet`, índice municipal e referências oficiais. O recálculo usa o período registrado na extração e dispensa rede e Chromium. [Prova com relógios simulados](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md). |
 
 Reempacotar um estado antigo mantém os arquivos que ele já tem. Para malha e Painel, use as referências da extração original, pois as Fontes podem mudar. Para comparar mudanças no código com insumos congelados, consulte a [caracterização da pipeline](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-characterization.md) e a [verificação conjunta da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
 
@@ -115,7 +130,7 @@ As Versões de dados posteriores a `data-2026-11-06` seguem o método de dezembr
 
 **Não compare diretamente com `data-2026-11-06` ou anterior.** Lá, o valor do até 60 dias é de um ano só (2024) e sem margem, e `status` usa `far`, `near` e `reached`. Uma diferença entre as versões nesses campos vem do método, não de mudança no cuidado. Para comparar anos, use a série anual do perfil, que não mudou de método.
 
-A série anual publica porcentagens, não contagens, e a média delas não reproduz o valor. Para refazer a soma e a margem, use `painel/cases.parquet`, do asset `state-painel.tar.gz`. O trecho abaixo confere todos os municípios e Tipos de câncer sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a do estado restaurado:
+A série anual publica porcentagens, não contagens, e a média delas não reproduz o valor. Para refazer a soma e a margem, use `painel/cases.parquet`, do asset `state-painel.tar.gz` (`state-cancer-painel.tar.gz` nas versões posteriores a `data-2026-12-29`). O trecho abaixo confere todos os municípios e Tipos de câncer sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a que contém `painel/` no estado restaurado: `data/clean` até `data-2026-12-29` e `data/clean/cancer` nas versões posteriores ou em um estado já movido para as pastas dos grupos:
 
 ```bash
 uv run --locked python - "$WORK/reference" data/clean <<'VALUE'
@@ -198,11 +213,11 @@ O volume é da região inteira e conta só os casos registrados com quimioterapi
 
 `others` é `{"percent": n}`, `{"less_than": n}` quando somam menos de 10 casos, ou nulo quando não há outros. Têm nome só os destinos com 10 casos ou mais.
 
-**O Contrato de dados e as tabelas trazem só porcentagens, distâncias e, por região, a faixa de volume. O estado traz as contagens.** Em `state-painel.tar.gz`, `painel/treatment_flows.parquet` tem os casos por ano (`year`), residência (`residence`), município de tratamento (`destination`) e tipo (`cancer_type`), inclusive as contagens pequenas, que o site e as tabelas não mostram. Elas permitem o recálculo e são agregados de microdados que o DATASUS já publica. Ao divulgar análises feitas com o estado, cuide para não expor grupos pequenos.
+**O Contrato de dados e as tabelas trazem só porcentagens, distâncias e, por região, a faixa de volume. O estado traz as contagens.** Em `state-painel.tar.gz` (`state-cancer-painel.tar.gz` nas versões posteriores a `data-2026-12-29`), `painel/treatment_flows.parquet` tem os casos por ano (`year`), residência (`residence`), município de tratamento (`destination`) e tipo (`cancer_type`), inclusive as contagens pequenas, que o site e as tabelas não mostram. Elas permitem o recálculo e são agregados de microdados que o DATASUS já publica. Ao divulgar análises feitas com o estado, cuide para não expor grupos pequenos.
 
 **Mesmo sem o estado, contagens pequenas podem ser deduzidas.** O intervalo do valor do até 60 dias (`ci_low` e `ci_high`) costuma revelar o total de casos do município. Com o total e as porcentagens do Fluxo, muitas vezes se chega ao número de casos em `others`. Supondo o total conhecido, há um só número possível em 931 das 1.265 combinações de município e tipo com `less_than`; as Regiões imediatas não foram medidas. São as mesmas contagens que já estão nos microdados abertos do DATASUS e no estado da Release.
 
-O trecho abaixo refaz as porcentagens e, nas versões que as trazem, as distâncias típicas e as faixas de volume a partir das contagens, sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a do estado restaurado:
+O trecho abaixo refaz as porcentagens e, nas versões que as trazem, as distâncias típicas e as faixas de volume a partir das contagens, sem usar o código do pipeline. Os argumentos são a pasta com os JSON restaurados e a que contém `painel/` no estado restaurado: `data/clean` até `data-2026-12-29` e `data/clean/cancer` nas versões posteriores ou em um estado já movido:
 
 ```bash
 uv run --locked python - "$WORK/reference" data/clean <<'FLOW'
@@ -289,7 +304,7 @@ As versões a partir de `data-2026-12-29` trazem `nearest_services.csv` e `neare
 | `["municipalities", "<código>"]` | `distance_km`: quilômetros em linha reta até o serviço habilitado mais próximo, inclusive os só de radioterapia, com três casas. `up_to_50_km`: se ele fica a até 50 km, conforme a distância sem arredondar. `radiotherapy_distance_km`: distância da radioterapia mais próxima. |
 | `["municipalities_with_service"]` | Códigos dos municípios com serviço habilitado. |
 
-O valor é sempre do próprio município, mesmo quando a distância típica é da região. Para refazer, use o estado de `cnes`: `facilities.parquet` traz os serviços e `centers.geojson`, os centros dos municípios.
+O valor é sempre do próprio município, mesmo quando a distância típica é da região. Para refazer, use o estado de `cnes` (`state-cnes.tar.gz`, ou `state-cancer-cnes.tar.gz` nas versões posteriores a `data-2026-12-29`): `facilities.parquet` traz os serviços e `centers.geojson`, os centros dos municípios.
 
 ## Repetir os filtros do Deslocamento
 

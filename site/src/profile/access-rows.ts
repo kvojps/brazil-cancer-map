@@ -22,7 +22,7 @@ export function flowLine({ distanceLine, destinations: [main], substitution, reg
 
 /**
  * The habilitations that include radiotherapy, as the pipeline defines them (`RADIOTHERAPY` in
- * `pipeline/sources/cnes/models.py`): every CACON, and a UNACON only when habilitated for it.
+ * `pipeline/sources/cancer/cnes/models.py`): every CACON, and a UNACON only when habilitated for it.
  */
 const RADIOTHERAPY = new Set(['1704', '1707', '1712', '1713', '1715']);
 

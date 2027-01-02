@@ -17,6 +17,10 @@ from pipeline.sources.registry import (
     validate_registry,
 )
 
+HPV = "cancer/hpv"
+HPV_STATE = ("official.json", "census.parquet")
+"""The only HPV files that leave the local state: the rest belongs to the patient audit."""
+
 
 def update_sources(
     selected: list[str],
@@ -28,6 +32,7 @@ def update_sources(
 ) -> bool:
     """Leave live data untouched; retain only successful dependency groups in output."""
     groups = plan_update(selected, registry)
+    _reject_state_without_groups(clean_dir, registry)
     if (
         output.exists()
         or output.resolve().is_relative_to(directory.resolve())
@@ -51,7 +56,7 @@ def update_sources(
             try:
                 for name in group:
                     if (
-                        name not in {"mesh", "popsvs", "inca"}
+                        name not in {"common/mesh", "common/popsvs", "cancer/inca"}
                         and not (work / "dados/municipalities.json").exists()
                     ):
                         step = "prepare"
@@ -84,20 +89,35 @@ def update_sources(
     return not failures
 
 
+def _reject_state_without_groups(directory: Path, registry: Sequence[SourceDefinition]) -> None:
+    """Fail on state folders from before the groups, which would otherwise be left out unnoticed."""
+    left = [
+        short
+        for group, slash, short in (definition.name.partition("/") for definition in registry)
+        if slash and (directory / short).is_dir()
+    ]
+    if left:
+        raise ValueError(
+            f"State folders without a group in {directory}: {', '.join(left)}; "
+            "move them as docs/data-update.md explains"
+        )
+
+
 def copy_state(
     directory: Path, output: Path, *, registry: Sequence[SourceDefinition] = SOURCE_DEFINITIONS
 ) -> None:
     """Copy resumable state, excluding patient extracts and optional HPV audit inputs."""
     validate_registry(registry)
+    _reject_state_without_groups(directory, registry)
     output.mkdir(parents=True, exist_ok=True)
     for definition in registry:
         folder = directory / definition.name
         if not folder.exists():
             continue
-        if definition.name == "hpv":
-            target = output / "hpv"
-            target.mkdir()
-            for name in ("official.json", "census.parquet"):
+        if definition.name == HPV:
+            target = output / HPV
+            target.mkdir(parents=True)
+            for name in HPV_STATE:
                 if (folder / name).is_file():
                     shutil.copy2(folder / name, target / name)
         else:

@@ -48,7 +48,15 @@ Para preparar uma proposta isolada, use [`update`](data-update.md).
 | Comando | Quando usar |
 | --- | --- |
 | `uv run python -m pipeline run --list` | Consultar as etapas e as `source`s disponíveis sem executá-las. |
-| `uv run python -m pipeline run --source painel --step compute` | Executar só o cálculo de `painel`, com os insumos já preparados. |
+| `uv run python -m pipeline run --observatory cancer` | Executar as `source`s comuns e as do Observatório, na ordem do registro. |
+| `uv run python -m pipeline run --source cancer/painel` | Executar só uma `source`. Não combina com `--observatory`. |
+| `uv run python -m pipeline run --source cancer/painel --step compute` | Executar só o cálculo de `cancer/painel`, com os insumos já preparados. `--step` também combina com `--observatory`. |
+
+O nome da `source` leva o grupo: `common` ou o Observatório. Os nomes sem grupo, como
+`painel`, não existem mais: o comando falha e lista os disponíveis. O estado de cada uma
+fica em `data/clean/<grupo>/<nome>/`, e os brutos em `data/raw/<nome>/`. Se o seu
+`data/clean/` ainda não tem as pastas dos grupos, veja como
+[mover o estado local](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos).
 
 ### Organização do pacote
 
@@ -58,7 +66,7 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 | --- | --- |
 | Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
 | `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado, comparação de dados e `hpv-audit`. |
-| `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
+| `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. As comuns (`mesh` e `popsvs`) ficam em `common/` e as de cada Observatório na pasta dele: hoje, `cancer/`. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro único (`registry.py`). |
 | `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
@@ -67,30 +75,33 @@ As dependências seguem uma direção só:
 | Parte | Pode importar do pacote |
 | --- | --- |
 | `shared/` | Os caminhos e outros módulos de `shared/`. |
-| Cada `source` | Os caminhos, `shared/`, a base e o próprio pacote. Nunca outra `source`, o registro ou `commands/`. |
-| Registro | Os caminhos, a base e as `source`s. |
+| Cada `source` | Os caminhos, `shared/`, a base e o próprio pacote. Nunca outra `source`, seja comum, do mesmo Observatório ou de outro, nem o registro ou `commands/`. |
+| Registro | Os caminhos, a base e todas as `source`s, comuns e de cada Observatório. |
 | `commands/` | Os caminhos, `shared/`, a base, o registro e outros módulos de `commands/`. Só `hpv_audit.py` importa diretamente o pacote de uma `source`, o `hpv`. |
 | CLI | Os caminhos, a base, o registro e `commands/`. |
 
-Os caminhos, a base e o `__init__.py` de `sources/` não importam nada do
-pacote. O [teste de arquitetura](../pipeline/tests/test_architecture.py) falha
-quando um import foge dessa direção ou quando surge um módulo fora dessas partes.
+Os caminhos, a base e o `__init__.py` de `sources/` e de cada pasta de grupo não
+importam nada do pacote. O [teste de arquitetura](../pipeline/tests/test_architecture.py) falha
+quando um import foge dessa direção ou quando surge um módulo fora dessas partes,
+como uma `source` direto em `sources/`. As pastas seguem o
+[ADR 16](adr/0016-observatory-folders-and-dependencies.md).
 
-Uma `source` nova entra como pacote em `pipeline/sources/<nome>/` e no
-registro, como descrito em [Contribuir](#contribuir). Se uma regra servir a mais
+Uma `source` nova entra como pacote em `pipeline/sources/<grupo>/<nome>/` e no
+registro. O grupo é `common`, quando ela não tem tema, ou o Observatório, como
+`cancer`. O passo a passo está em [Contribuir](#contribuir). Se uma regra servir a mais
 de uma `source`, mova-a para o módulo de `shared/` que trata do assunto. Os
-testes dela ficam em `pipeline/tests/sources/<nome>/`.
+testes dela ficam em `pipeline/tests/sources/<grupo>/<nome>/`.
 
 ### Formato de uma `source`
 
 Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
-[`sim`](../pipeline/sources/sim/).
+[`sim`](../pipeline/sources/cancer/sim/).
 
 | Módulo | Papel |
 | --- | --- |
 | `source` | A classe: conhece os caminhos, lê, chama a etapa e grava. |
 | `download`, `clean`, `compute`, `validate`, `export` | O trabalho da etapa. Etapa sem efeito não tem módulo. |
-| `state` | A leitura e a escrita dos arquivos em `data/clean/`, quando necessário. |
+| `state` | A leitura e a escrita dos arquivos em `data/clean/<grupo>/<nome>/`, quando necessário. |
 | `models` | Os tipos e as constantes que mais de um módulo usa, quando necessário. |
 
 - `compute` e `validate` têm só funções puras: recebem dados e devolvem o
@@ -144,7 +155,7 @@ função. Uma função acima do limite é dividida: não há exceção de comple
 no pipeline. O `ruff check` também falha quando um `# noqa` deixa de ser necessário.
 
 Use `uv run pytest pipeline/tests/<caminho>` para testar uma parte do
-pipeline, por exemplo `pipeline/tests/sources/painel/` ou
+pipeline, por exemplo `pipeline/tests/sources/cancer/painel/` ou
 `pipeline/tests/shared/statistics/test_trend.py`. O
 [guia de testes do site](../site/tests/README.md) reúne os
 pré-requisitos de Chromium e os comandos para arquivos individuais, prévia
@@ -190,14 +201,32 @@ Uma nova diferença prevista entra em `_Expected`, em
 
 Para preparar os dois lados:
 
-1. Baixe a Release e restaure a referência e o estado como nos
-   [níveis 1 e 2 do guia do pesquisador](reproducibility.md#nível-1--restaurar-os-json),
-   mas com o código atual, sem trocar para o commit gerador. Faça isso em outro
-   clone ou worktree, para não misturar com o seu `data/clean/`.
-2. Recalcule as dez `source`s com o laço do nível 2.
-3. Gere as tabelas do resultado com
+1. Em outro clone ou worktree, para não misturar com o seu `data/clean/`, instale os
+   pré-requisitos do [nível 2 do guia do pesquisador](reproducibility.md#nível-2--recalcular-com-o-estado)
+   e deixe no commit que vai conferir. Baixe a Release e restaure a referência como no
+   [nível 1](reproducibility.md#nível-1--restaurar-os-json).
+2. Restaure o estado. Até `data-2026-12-29`, os arquivos de estado não têm grupo e só o
+   código gerador da Release os restaura. O exemplo usa o de `data-2026-12-29`:
+
+   ```sh
+   CANDIDATE=$(git rev-parse HEAD)
+   git switch --detach 884d5cff3994841327288fffca953854081777fa
+   uv run --locked python -m pipeline restore-state --assets "$WORK/assets" --output data/clean
+   git switch --detach "$CANDIDATE"
+   uv sync --locked
+   ```
+
+   Depois, mova as pastas com os [comandos do guia de atualização](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos).
+   Em uma versão posterior, basta o `restore-state` com o código atual.
+3. Restaure os JSON com o código atual e recalcule as dez `source`s com os comandos de
+   [Recálculo com o código atual](reproducibility.md#recálculo-com-o-código-atual).
+
+   Recalcule `cancer/vigitel` com a máquina ociosa. O DuckDB soma números decimais em
+   várias threads, e sob carga o último dígito de um erro padrão pode variar entre
+   execuções do mesmo código.
+4. Gere as tabelas do resultado com
    `uv run python -m pipeline export-release --output "$WORK/new-assets"`.
-4. Rode `compare`. Depois, devolva os JSON versionados com
+5. Rode `compare`. Depois, devolva os JSON versionados com
    `git restore site/public/dados`.
 
 ### Verificação do site em dois níveis
@@ -225,11 +254,11 @@ e o [glossário](../GLOSSARY.md). Use inglês no código e nos commits e
 português nos documentos e nos textos públicos.
 
 Para trabalhar em uma `source`, comece pela [arquitetura da pipeline](architecture.md).
-Crie a unidade como pacote em `pipeline/sources/<nome>/`, no
+Crie a unidade como pacote em `pipeline/sources/<grupo>/<nome>/`, no
 [formato comum](#formato-de-uma-source), com a classe reexportada pelo
 `__init__.py` e os dados versionados que só ela lê.
 Registre-a em [`pipeline/sources/registry.py`](../pipeline/sources/registry.py),
-com caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<nome>/`, o Contrato de dados e a preservação da
+com o nome `<grupo>/<nome>` e caminhos de estado, insumos e saída do mesmo snapshot. Se ela tem entrada no `manifest.json`, a classe traz também `manifest_key`, a chave publicada, sem o grupo. Cubra com fixtures, em `pipeline/tests/sources/<grupo>/<nome>/`, o Contrato de dados e a preservação da
 saída vigente em caso de falha. Veja os exemplos de registro, validação e
 fixtures na [verificação da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
 Os relatos de setup em clone limpo e de execução com fixtures de SISCAN e

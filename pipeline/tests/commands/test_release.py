@@ -296,18 +296,131 @@ def test_update_state_roundtrip_excludes_patient_audit(tmp_path):
     from pipeline.commands.release import export_state, restore_state
 
     clean = tmp_path / "clean"
-    (clean / "hpv/months/2020").mkdir(parents=True)
-    (clean / "hpv/official.json").write_text('{"years":[2020]}')
-    (clean / "hpv/census.parquet").write_bytes(b"census fixture")
-    (clean / "hpv/months/2020/01.parquet").write_bytes(b"patient fixture")
-    (clean / "hpv/audit.json").write_text('{"records":[]}')
-    (clean / "popsvs").mkdir()
-    (clean / "popsvs/population.parquet").write_bytes(b"population fixture")
+    (clean / "cancer/hpv/months/2020").mkdir(parents=True)
+    (clean / "cancer/hpv/official.json").write_text('{"years":[2020]}')
+    (clean / "cancer/hpv/census.parquet").write_bytes(b"census fixture")
+    (clean / "cancer/hpv/months/2020/01.parquet").write_bytes(b"patient fixture")
+    (clean / "cancer/hpv/audit.json").write_text('{"records":[]}')
+    (clean / "common/popsvs").mkdir(parents=True)
+    (clean / "common/popsvs/population.parquet").write_bytes(b"population fixture")
     assets = export_state(clean, tmp_path / "assets")
     restored = tmp_path / "restored"
     restore_state(tmp_path / "assets", restored)
-    assert {asset.name for asset in assets} == {"state-hpv.tar.gz", "state-popsvs.tar.gz"}
-    assert (restored / "hpv/official.json").read_text() == '{"years":[2020]}'
-    assert (restored / "popsvs/population.parquet").read_bytes() == b"population fixture"
-    assert not (restored / "hpv/months").exists()
-    assert not (restored / "hpv/audit.json").exists()
+    assert {asset.name for asset in assets} == {
+        "state-cancer-hpv.tar.gz",
+        "state-common-popsvs.tar.gz",
+    }
+    assert (restored / "cancer/hpv/official.json").read_text() == '{"years":[2020]}'
+    assert (restored / "common/popsvs/population.parquet").read_bytes() == b"population fixture"
+    assert not (restored / "cancer/hpv/months").exists()
+    assert not (restored / "cancer/hpv/audit.json").exists()
+
+
+def test_state_not_yet_moved_to_the_groups_is_rejected_instead_of_left_out(tmp_path):
+    from pipeline.commands.release import export_state
+    from pipeline.commands.update import update_sources
+
+    live, clean = tmp_path / "live", tmp_path / "clean"
+    live.mkdir()
+    (clean / "common/popsvs").mkdir(parents=True)
+    (clean / "sim").mkdir()
+    (clean / "notes").mkdir()
+
+    with pytest.raises(ValueError, match="without a group in .*: sim; move them"):
+        export_state(clean, tmp_path / "assets")
+    with pytest.raises(ValueError, match="without a group in .*: sim; move them"):
+        update_sources(["cancer/inca"], live, clean, tmp_path / "review")
+    assert not (tmp_path / "assets").exists() or not list((tmp_path / "assets").iterdir())
+    assert not (tmp_path / "review").exists()
+
+
+def test_state_keeps_the_group_of_each_source_in_assets_and_restored_folders(tmp_path):
+    from pipeline.commands.release import export_state, restore_state
+
+    clean = tmp_path / "clean"
+    for folder in ("common/popsvs", "cancer/siscan_cytopathology/exams", "cancer/hpv/months"):
+        (clean / folder).mkdir(parents=True)
+    (clean / "common/popsvs/population.parquet").write_bytes(b"population")
+    (clean / "cancer/siscan_cytopathology/exams/2025.parquet").write_bytes(b"exams")
+    (clean / "cancer/hpv/official.json").write_bytes(b"{}")
+    (clean / "cancer/hpv/census.parquet").write_bytes(b"census")
+    (clean / "cancer/hpv/months/01.parquet").write_bytes(b"patients")
+    (clean / "cancer/hpv/audit.json").write_bytes(b"{}")
+    (clean / "cancer/notes").mkdir()
+    (clean / "cancer/notes/draft.txt").write_bytes(b"not a source")
+
+    assets = export_state(clean, tmp_path / "assets")
+    restore_state(tmp_path / "assets", tmp_path / "restored")
+
+    assert {asset.name for asset in assets} == {
+        "state-common-popsvs.tar.gz",
+        "state-cancer-siscan_cytopathology.tar.gz",
+        "state-cancer-hpv.tar.gz",
+    }
+    restored = tmp_path / "restored"
+    assert {
+        p.relative_to(restored).as_posix(): p.read_bytes()
+        for p in restored.rglob("*")
+        if p.is_file()
+    } == {
+        "common/popsvs/population.parquet": b"population",
+        "cancer/siscan_cytopathology/exams/2025.parquet": b"exams",
+        "cancer/hpv/official.json": b"{}",
+        "cancer/hpv/census.parquet": b"census",
+    }
+
+
+def _pack_state(assets, name, member):
+    import io
+    import tarfile
+
+    assets.mkdir(exist_ok=True)
+    with tarfile.open(assets / name, "w:gz") as archive:
+        entry = tarfile.TarInfo(member)
+        entry.size = 1
+        archive.addfile(entry, io.BytesIO(b"x"))
+
+
+@pytest.mark.parametrize("source", ["mesh", "sim", "siscan_cytopathology"])
+def test_state_of_an_older_release_is_rejected_before_writing(tmp_path, source):
+    from pipeline.commands.release import restore_state
+
+    assets = tmp_path / "assets"
+    _pack_state(assets, "state-cancer-cnes.tar.gz", "cancer/cnes/extract.json")
+    _pack_state(assets, f"state-{source}.tar.gz", f"{source}/extract.json")
+
+    with pytest.raises(ValueError, match="with the code of its version.*docs/reproducibility.md"):
+        restore_state(assets, tmp_path / "restored")
+    assert not (tmp_path / "restored").exists()
+
+
+@pytest.mark.parametrize(
+    "name,member",
+    [
+        ("state-cancer-sim.tar.gz", "sim/computed.json"),
+        ("state-cancer-sim.tar.gz", "common/popsvs/population.parquet"),
+        ("state-cancer-sim.tar.gz", "cancer/cnes/extract.json"),
+        ("state-cancer-sim.tar.gz", "cancer/sim/../cnes/extract.json"),
+        ("state-cancer-sim.tar.gz", "/cancer/sim/computed.json"),
+        ("state-cancer-hpv.tar.gz", "cancer/hpv/audit.json"),
+        ("state-cancer-hpv.tar.gz", "cancer/hpv/months/01.parquet"),
+    ],
+)
+def test_state_member_outside_its_source_is_rejected_before_writing(tmp_path, name, member):
+    from pipeline.commands.release import restore_state
+
+    _pack_state(tmp_path / "assets", name, member)
+
+    with pytest.raises(ValueError, match="Unsafe state archive member"):
+        restore_state(tmp_path / "assets", tmp_path / "restored")
+    assert not (tmp_path / "restored").exists()
+
+
+def test_state_of_an_unknown_source_is_rejected_before_writing(tmp_path):
+    from pipeline.commands.release import restore_state
+
+    _pack_state(tmp_path / "assets", "state-cancer-lungs.tar.gz", "cancer/lungs/x")
+
+    with pytest.raises(ValueError, match="Unknown state source"):
+        restore_state(tmp_path / "assets", tmp_path / "restored")
+    assert not (tmp_path / "restored").exists()

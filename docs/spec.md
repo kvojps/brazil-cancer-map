@@ -159,7 +159,7 @@ A hospedagem usa Cloudflare Workers gratuito com assets estáticos em `workers.d
 
 Python e DuckDB, com pandas onde já usado. Cada `source` passa por `download` → `clean` → `compute` → `validate` → `export`. O dado bruto fica em `data/raw/`, fora do Git, com cache incremental e novas tentativas de FTP.
 
-`clean` padroniza os insumos em `data/clean/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. A estatística fica em `compute`. `export` produz o Contrato de dados após aprovação em `validate`.
+`clean` padroniza os insumos em `data/clean/<grupo>/<source>/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. A estatística fica em `compute`. `export` produz o Contrato de dados após aprovação em `validate`.
 
 A validação confere cobertura e plausibilidade e usa referências oficiais quando disponíveis:
 
@@ -168,9 +168,9 @@ A validação confere cobertura e plausibilidade e usa referências oficiais qua
 | `mesh` | Lista municipal oficial do IBGE, com contagem variável |
 | `popsvs` | Consistência interna de cobertura, faixas e totais, conforme a `source` |
 
-O pacote `pipeline/` tem na raiz só a entrada, o CLI, os caminhos e um [README](../pipeline/README.md) com o mapa das pastas e o significado das siglas. `commands/` guarda o fluxo de cada comando do terminal (`run`, atualização, Release e auditoria do HPV). `sources/` guarda o ETL: uma `source` por pacote, a base que todas implementam (protocolo `Source` e etapas) e o registro. `shared/` guarda o apoio que várias `source`s usam (`download`, `statistics`, `contract` e `territory`, com capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). `tests/` espelha essa árvore. As dependências vão do CLI para `commands`, de `commands` para o registro, do registro para as `source`s e delas para `shared`, que importa só os caminhos da raiz e os próprios módulos. Nenhuma `source` importa outra. Em `commands`, só a auditoria do HPV importa diretamente o pacote de uma `source`. A regra completa e onde entra uma `source` nova ficam no [guia de desenvolvimento](development.md#organização-do-pacote).
+O pacote `pipeline/` tem na raiz só a entrada, o CLI, os caminhos e um [README](../pipeline/README.md) com o mapa das pastas e o significado das siglas. `commands/` guarda o fluxo de cada comando do terminal (`run`, atualização, Release e auditoria do HPV). `sources/` guarda o ETL: uma `source` por pacote, em `common/` ou na pasta do Observatório, a base que todas implementam (protocolo `Source` e etapas) e o registro. `shared/` guarda o apoio que várias `source`s usam (`download`, `statistics`, `contract` e `territory`, com capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). `tests/` espelha essa árvore. As dependências vão do CLI para `commands`, de `commands` para o registro, do registro para as `source`s e delas para `shared`, que importa só os caminhos da raiz e os próprios módulos. Nenhuma `source` importa outra, e só o registro conhece as de todos os Observatórios. Em `commands`, só a auditoria do HPV importa diretamente o pacote de uma `source`. A regra completa e onde entra uma `source` nova ficam no [guia de desenvolvimento](development.md#organização-do-pacote).
 
-Insumos, referências e limiares específicos ficam em Fontes de dados, [comuns](data-sources.md) e [do câncer](cancer/data-sources.md). Os comandos de processamento e seleção por `source` ou etapa ficam no [guia de desenvolvimento](development.md).
+Insumos, referências e limiares específicos ficam em Fontes de dados, [comuns](data-sources.md) e [do câncer](cancer/data-sources.md). Os comandos de processamento e seleção por Observatório, `source` ou etapa ficam no [guia de desenvolvimento](development.md).
 
 ## 15. Contrato de dados
 
@@ -197,7 +197,7 @@ As dívidas 1 a 3 estão na [spec do câncer, seção 17](cancer/spec.md#dívida
 
 **4. Limites do recálculo só com o estado publicado.** O nível 2 de [reprodução](reproducibility.md) registra os limites e as correções abaixo, mantidos como ressalva nos guias:
 
-- **`mesh`:** corrigido no código atual: `clean` preserva a lista municipal efetivamente usada em `clean/mesh/ibge_municipalities.json`; `validate` e `export` leem somente essa cópia do snapshot. O asset `state-mesh.tar.gz` a inclui, sem o ZIP da malha nem outros brutos. A prova restaura estado e contrato fora do diretório original, sem rede, e compara conteúdo, tipos e metadados com referência independente. Estados antigos continuam exigindo o insumo externo correspondente; nenhuma Release foi alterada. Evidência em [Restauração da referência da malha](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/mesh-state-recalculation.md).
+- **`mesh`:** corrigido no código atual: `clean` preserva a lista municipal efetivamente usada em `data/clean/common/mesh/ibge_municipalities.json`; `validate` e `export` leem somente essa cópia do snapshot. O asset de estado da malha (`state-common-mesh.tar.gz`; `state-mesh.tar.gz` até `data-2026-12-29`) a inclui, sem o ZIP da malha nem outros brutos. A prova restaura estado e contrato fora do diretório original, sem rede, e compara conteúdo, tipos e metadados com referência independente. Estados antigos continuam exigindo o insumo externo correspondente; nenhuma Release foi alterada. Evidência em [Restauração da referência da malha](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/mesh-state-recalculation.md).
 
 ### Requisitos antes de publicar
 

@@ -14,7 +14,7 @@ from pipeline.commands.release import (
     restore_release,
     restore_state,
 )
-from pipeline.commands.run import run_sources
+from pipeline.commands.run import observatories, run_sources, sources_of
 from pipeline.commands.update import update_sources
 from pipeline.paths import CLEAN_DIR, REPO_DIR, SITE_DATA_DIR
 from pipeline.sources.base import STEPS, Source
@@ -51,6 +51,14 @@ def _run(
                 f"unknown source: {args.source!r} (available: {', '.join(names) or 'none'})"
             )
         sources = [source for source in sources if source.name == args.source]
+    if args.observatory is not None:
+        available = observatories(sources)
+        if args.observatory not in available:
+            parser.error(
+                f"unknown Observatory: {args.observatory!r} "
+                f"(available: {', '.join(available) or 'none'})"
+            )
+        sources = sources_of(sources, args.observatory)
     steps = list(STEPS) if args.step is None else [args.step]
     return 0 if run_sources(sources, steps) else 1
 
@@ -84,14 +92,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="run the pipeline",
         description=f"Steps, in order: {STEP_ORDER}.",
     )
-    run.add_argument("--source", help="run only this source")
+    selection = run.add_mutually_exclusive_group()
+    selection.add_argument("--source", help="run only this source, as in cancer/sim")
+    selection.add_argument(
+        "--observatory", help="run only the common sources and those of this Observatory"
+    )
     run.add_argument("--step", choices=list(STEPS), help="run only this step")
     run.add_argument("--list", action="store_true", help="show steps and sources without running")
     run.add_argument("--year", type=int, help="legacy option; use hpv-audit --year for microdata")
     update = sub.add_parser(
         "update", help="prepare a local update for review, without changing live JSON"
     )
-    update.add_argument("--source", action="append", required=True)
+    update.add_argument(
+        "--source", action="append", required=True, help="source to update, as in cancer/sim"
+    )
     update.add_argument("--data-dir", type=Path, default=SITE_DATA_DIR)
     update.add_argument("--clean-dir", type=Path, default=CLEAN_DIR)
     update.add_argument("--output", type=Path, required=True)

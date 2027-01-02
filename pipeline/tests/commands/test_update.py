@@ -10,18 +10,18 @@ from pipeline.sources.registry import create_sources
 from pipeline.tests.helpers import FakeSource
 
 NAMES = [
-    "mesh",
-    "popsvs",
-    "painel",
-    "cnes",
-    "siscan",
-    "siscan_cytopathology",
-    "sim",
-    "hpv",
-    "inca",
-    "vigitel",
+    "common/mesh",
+    "common/popsvs",
+    "cancer/painel",
+    "cancer/cnes",
+    "cancer/siscan",
+    "cancer/siscan_cytopathology",
+    "cancer/sim",
+    "cancer/hpv",
+    "cancer/inca",
+    "cancer/vigitel",
 ]
-POPULATION_GROUP = ["popsvs", "siscan", "siscan_cytopathology", "sim"]
+POPULATION_GROUP = ["common/popsvs", "cancer/siscan", "cancer/siscan_cytopathology", "cancer/sim"]
 
 
 def files(root):
@@ -40,14 +40,16 @@ def scenario(tmp_path, monkeypatch):
     live.mkdir()
     (live / "municipalities.json").write_text('{"municipalities": []}')
     (live / "manifest.json").write_text('{"sources":{"sim":{"extracted_at":"old"}}}')
+    for group in ("common", "cancer"):
+        (live / group).mkdir()
     for name in NAMES:
         (clean / name).mkdir(parents=True)
         (clean / name / "previous").write_text(name)
-    (clean / "popsvs/population.parquet").write_bytes(b"available population")
-    (clean / "hpv/official.json").write_text("{}")
-    (clean / "hpv/census.parquet").write_bytes(b"census")
-    (clean / "hpv/months").mkdir()
-    (clean / "hpv/months/private.parquet").write_bytes(b"patient audit")
+    (clean / "common/popsvs/population.parquet").write_bytes(b"available population")
+    (clean / "cancer/hpv/official.json").write_text("{}")
+    (clean / "cancer/hpv/census.parquet").write_bytes(b"census")
+    (clean / "cancer/hpv/months").mkdir()
+    (clean / "cancer/hpv/months/private.parquet").write_bytes(b"patient audit")
     log: list[tuple[str, str]] = []
     failures: dict[str, str] = {}
 
@@ -62,12 +64,16 @@ def scenario(tmp_path, monkeypatch):
             (self.state / self.name).mkdir(exist_ok=True)
             (self.state / self.name / "attempt").write_text("new state")
             (self.data / f"{self.name}.json").write_text('{"attempt":true}')
-            if self.name == "sim":
+            if self.name == "cancer/sim":
                 assert (
-                    self.state / "popsvs/population.parquet"
+                    self.state / "common/popsvs/population.parquet"
                 ).read_bytes() == b"available population"
-            if self.name == "painel" and ("popsvs", "export") in log and "sim" not in failures:
-                assert (self.data / "popsvs.json").exists()
+            if (
+                self.name == "cancer/painel"
+                and ("common/popsvs", "export") in log
+                and "cancer/sim" not in failures
+            ):
+                assert (self.data / "common/popsvs.json").exists()
 
     def registry(clean_dir=clean, site_data_dir=live, **kwargs):
         return [WritingSource(name, clean_dir, site_data_dir) for name in NAMES]
@@ -95,9 +101,9 @@ def run_update(scenario, selected):
 @pytest.mark.parametrize(
     "selected,expected",
     [
-        (["painel", "popsvs"], [*POPULATION_GROUP, "painel"]),
-        (["sim"], ["sim"]),
-        (["mesh"], NAMES),
+        (["cancer/painel", "common/popsvs"], [*POPULATION_GROUP, "cancer/painel"]),
+        (["cancer/sim"], ["cancer/sim"]),
+        (["common/mesh"], NAMES),
     ],
 )
 def test_selection_execution_order_and_isolated_outputs(scenario, selected, expected):
@@ -118,23 +124,29 @@ def test_selection_execution_order_and_isolated_outputs(scenario, selected, expe
     for name in expected:
         assert (output / "dados" / f"{name}.json").read_text() == '{"attempt":true}'
         assert (output / "clean" / name / "attempt").read_text() == "new state"
-    assert not (output / "clean/hpv/months").exists()
+    assert not (output / "clean/cancer/hpv/months").exists()
     # Accepted snapshots are copies, not shared files with the live inputs.
-    (output / "clean/popsvs/population.parquet").write_bytes(b"changed review")
-    assert (clean / "popsvs/population.parquet").read_bytes() == b"available population"
+    (output / "clean/common/popsvs/population.parquet").write_bytes(b"changed review")
+    assert (clean / "common/popsvs/population.parquet").read_bytes() == b"available population"
 
 
 def test_late_group_failure_discards_all_members_and_continues_in_order(scenario):
     _, clean, output, log, failures = scenario
-    failures["sim"] = "validate"
-    failures["cnes"] = "compute"
-    selected = ["cnes", "painel", "popsvs"]
+    failures["cancer/sim"] = "validate"
+    failures["cancer/cnes"] = "compute"
+    selected = ["cancer/cnes", "cancer/painel", "common/popsvs"]
     code, report = run_update(scenario, selected)
     assert code == 1
-    assert report["successful"] == ["painel"]
+    assert report["successful"] == ["cancer/painel"]
     assert report["failures"] == [
-        {"sources": POPULATION_GROUP, "error": "sim: validate failed: sim failed at validate"},
-        {"sources": ["cnes"], "error": "cnes: compute failed: cnes failed at compute"},
+        {
+            "sources": POPULATION_GROUP,
+            "error": "cancer/sim: validate failed: cancer/sim failed at validate",
+        },
+        {
+            "sources": ["cancer/cnes"],
+            "error": "cancer/cnes: compute failed: cancer/cnes failed at compute",
+        },
     ]
     assert log == [
         *[
@@ -142,13 +154,16 @@ def test_late_group_failure_discards_all_members_and_continues_in_order(scenario
             for name in POPULATION_GROUP[:-1]
             for step in ("download", "clean", "compute", "validate", "export")
         ],
-        *[("sim", step) for step in ("download", "clean", "compute", "validate")],
-        *[("painel", step) for step in ("download", "clean", "compute", "validate", "export")],
-        ("cnes", "download"),
-        ("cnes", "clean"),
-        ("cnes", "compute"),
+        *[("cancer/sim", step) for step in ("download", "clean", "compute", "validate")],
+        *[
+            ("cancer/painel", step)
+            for step in ("download", "clean", "compute", "validate", "export")
+        ],
+        ("cancer/cnes", "download"),
+        ("cancer/cnes", "clean"),
+        ("cancer/cnes", "compute"),
     ]
-    for name in [*POPULATION_GROUP, "cnes"]:
+    for name in [*POPULATION_GROUP, "cancer/cnes"]:
         assert not (output / "dados" / f"{name}.json").exists()
         assert files(output / "clean" / name) == files(clean / name)
     assert (
@@ -158,12 +173,15 @@ def test_late_group_failure_discards_all_members_and_continues_in_order(scenario
 
 def test_mesh_failure_discards_every_source(scenario):
     live, _, output, _, failures = scenario
-    failures["vigitel"] = "validate"
-    code, report = run_update(scenario, ["mesh"])
+    failures["cancer/vigitel"] = "validate"
+    code, report = run_update(scenario, ["common/mesh"])
     assert code == 1
     assert report["successful"] == []
     assert report["failures"] == [
-        {"sources": NAMES, "error": "vigitel: validate failed: vigitel failed at validate"}
+        {
+            "sources": NAMES,
+            "error": "cancer/vigitel: validate failed: cancer/vigitel failed at validate",
+        }
     ]
     assert files(output / "dados") == files(live)
 
@@ -189,15 +207,18 @@ def test_public_registry_preserves_source_order(tmp_path):
 def test_direct_sim_compute_uses_existing_snapshot_population(tmp_path, monkeypatch):
     import shutil
 
-    from pipeline.tests.sources.sim.helpers import fixture_source
+    from pipeline.tests.sources.cancer.sim.helpers import fixture_source
 
     source, clean, site = fixture_source(tmp_path, monkeypatch)
     source.clean()
     state = tmp_path / "snapshot"
-    shutil.copytree(clean, state / "sim")
-    (state / "popsvs").mkdir()
-    shutil.copyfile(tmp_path / "population.parquet", state / "popsvs/population.parquet")
-    population = (state / "popsvs/population.parquet").read_bytes()
-    assert main(["run", "--source", "sim", "--step", "compute"], create_sources(state, site)) == 0
-    assert (state / "sim/computed.json").exists()
-    assert (state / "popsvs/population.parquet").read_bytes() == population
+    shutil.copytree(clean, state / "cancer/sim")
+    (state / "common/popsvs").mkdir(parents=True)
+    shutil.copyfile(tmp_path / "population.parquet", state / "common/popsvs/population.parquet")
+    population = (state / "common/popsvs/population.parquet").read_bytes()
+    assert (
+        main(["run", "--source", "cancer/sim", "--step", "compute"], create_sources(state, site))
+        == 0
+    )
+    assert (state / "cancer/sim/computed.json").exists()
+    assert (state / "common/popsvs/population.parquet").read_bytes() == population

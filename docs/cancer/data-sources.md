@@ -8,6 +8,8 @@ Estas são as `source`s próprias do Observatório do Câncer no Brasil, que se 
 
 ## Fonte e `source`
 
+Nos comandos e nas pastas de estado, o nome leva o grupo, como `cancer/painel`. Aqui, o nome curto indica o pacote.
+
 | `source` | Fonte | O que gera | Indicador ou uso |
 |---|---|---|---|
 | `painel` | Painel-Oncologia (DATASUS) | `map/within_60_days/`, `treatment_flow/`, fichas | Até 60 dias; % sem informação; faixa A/B/C; Fluxo de tratamento e Deslocamento |
@@ -59,7 +61,7 @@ Os mesmos campos saem em CSV e Parquet na Release, com a UF, a Fonte e o períod
   - toda UF com faixa de qualidade;
   - no Fluxo de tratamento: destinos dentro da malha, com 10 casos ou mais e somando o total de casos da origem; porcentagens entre 0 e 100; fluxo para toda origem com dado no até 60 dias;
   - no Deslocamento: distância típica em toda origem com dado e distância em todo destino, entre 0 e 20.040 km; faixa igual à da distância; faixa de volume em toda região com dado, igual à das contagens, e em nenhum município.
-- **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/painel/treatment_flows.parquet`, junto dos centros usados nas distâncias, `centers.geojson` e `region_centers.json`.
+- **Fluxo de tratamento:** cruza `MUN_RESID` com `MUN_TRATAM` nos casos com `TRATAMENTO` 2, 3 ou 4. O `CNES_TRAT` não é lido. As contagens ficam em `data/clean/cancer/painel/treatment_flows.parquet`, junto dos centros usados nas distâncias, `centers.geojson` e `region_centers.json`.
 - **Campos do Deslocamento:** em `treatment_flow/<tipo>.json`, `typical_distance_km` e `distance_band` por município com dado próprio e por região, `distance_km` por destino e `volume_band` só por região.
 - **Cobertura do Fluxo de tratamento** (extração de 17/10/2026, 2022–2024): 538.629 casos de "Todos os cânceres" e 204 municípios de destino, todos na malha. O Fluxo segue a cascata do até 60 dias, que exige média de 20 casos por ano na janela da Tendência (200 em 2015–2024). O protótipo da [issue #100](https://github.com/kvojps/brazil-cancer-map/issues/100) usava 60 casos em 2022–2024. Aplicada às mesmas contagens, a regra do protótipo reproduz os números dele, então a diferença vem só do mínimo: como os casos registrados cresceram, parte das regiões passa de 60 nos três anos sem chegar a 200 nos dez.
 
@@ -103,7 +105,7 @@ Os mesmos campos saem em CSV e Parquet na Release, com a UF, a Fonte e o períod
 ## `cnes`
 
 - **Insumos:** `HB<UF><aamm>.dbc` e `ST<UF><aamm>.dbc` das 27 UFs, na competência mais recente comum a todos, e `TAB_CNES.zip`, de onde vêm os nomes (`CADGERBR.dbf`), que os DBC não trazem.
-- **Habilitações usadas:** 1704, 1706–1713 e 1715 (`HABILITATIONS`, em `pipeline/sources/cnes/models.py`). Contam como radioterapia 1704, 1707, 1712, 1713 e 1715 (lido no código).
+- **Habilitações usadas:** 1704, 1706–1713 e 1715 (`HABILITATIONS`, em `pipeline/sources/cancer/cnes/models.py`). Contam como radioterapia 1704, 1707, 1712, 1713 e 1715 (lido no código).
 - **Pré-requisitos:** malha publicada. Node.js e `npm ci --prefix pipeline`, porque o mapshaper calcula os centroides.
 - **Calendário:** mensal. `HBSP2606` saiu em 15/07/2026, `2607` em 17/08, `2608` em 15/09 e `2609` em 15/10/2026.
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/HB/`, `.../Dados/ST/` e `.../Auxiliar/TAB_CNES.zip`.
@@ -113,13 +115,13 @@ Os mesmos campos saem em CSV e Parquet na Release, com a UF, a Fonte e o períod
 - **Limiares operacionais:** faixas amplas por UF, que não são metas: AC 1–10; AL 2–25; AM 1–20; AP 1–10; BA 10–100; CE 5–70; DF 2–30; ES 4–50; GO 5–60; MA 2–35; MG 20–180; MS 3–35; MT 3–35; PA 3–40; PB 3–35; PE 5–70; PI 2–30; PR 15–130; RJ 15–130; RN 3–35; RO 1–20; RR 1–10; RS 15–140; SC 10–90; SE 2–25; SP 40–300; TO 1–20.
 - **Resultado:** competência 202609, extração de 03/11/2026: 364 estabelecimentos, 480 habilitações ativas, listas para os 5.571 municípios; 208 municípios com serviço e 2.387 com serviço a até 50 km. Três ficam a 50 km e poucos metros (260640, 316520 e 410670) e contam como mais de 50 km.
 - **Campos do serviço mais próximo:** em `nearest_services.json`, `distance_km`, `up_to_50_km` e `radiotherapy_distance_km` por município, e a lista `municipalities_with_service`.
-- **Estado:** `facilities.parquet`, `centers.geojson`, `nearby.json` e, com as distâncias sem arredondar, `nearest_services.json`. Um estado anterior a esse arquivo pede só `run --source cnes --step compute`.
+- **Estado:** `facilities.parquet`, `centers.geojson`, `nearby.json` e, com as distâncias sem arredondar, `nearest_services.json`. Um estado anterior a esse arquivo pede só `run --source cancer/cnes --step compute`.
 - **Método:** códigos, proximidade e limites em [`/metodologia/#onde-se-tratar`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#onde-se-tratar).
 - **Referências:** [INCA, Onde tratar pelo SUS](https://www.gov.br/inca/pt-br/assuntos/cancer/tratamento/onde-tratar-pelo-sus); Portaria SAES/MS 1.399/2019.
 
 ## `siscan` e `siscan_cytopathology`
 
-As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/siscan/`, com caches separados em `data/clean/siscan/` e `data/clean/siscan_cytopathology/`.
+As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/cancer/siscan/`, com caches separados em `data/clean/cancer/siscan/` e `data/clean/cancer/siscan_cytopathology/`.
 
 | | `siscan` | `siscan_cytopathology` |
 |---|---|---|
@@ -172,7 +174,7 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/` e [Atlas On-line do INCA](https://www.inca.gov.br/dados/atlas.html), com [dados abertos](https://www.inca.gov.br/dados/portal/dataset/atlas-mortalidade).
 - **Volumes:** 1,52 GB em 2014–2025, ~130 MB por ano.
 - **Validações, que bloqueiam:**
-  - amostra de `pipeline/sources/sim/official-figures.json`: contagem exata e taxa com ±3% (relativo à taxa do Atlas: a publicada, para 2022; a calculada com os dados abertos dele, para 2025);
+  - amostra de `pipeline/sources/cancer/sim/official-figures.json`: contagem exata e taxa com ±3% (relativo à taxa do Atlas: a publicada, para 2022; a calculada com os dados abertos dele, para 2025);
   - série ajustada do C55: conservação de C53+C54+C55, outros tipos sem mudança, séries completas e taxas ausentes sempre sinalizadas;
   - todos os tipos, todos os municípios da malha, taxas finitas entre 0 e 10.000.
 - **Limiares operacionais:** o teto de 10.000 é plausibilidade, e os ±3% acomodam o POPSVS revisto.
@@ -190,7 +192,7 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 - **Validações, que bloqueiam:**
   - denominadores oficiais iguais ao Censo, por fatia;
   - cobertura dos municípios da malha, valores finitos e não negativos, Situação coerente com o valor;
-  - números oficiais em `pipeline/sources/hpv/official-figures.json` obrigatórios, com fonte, data e observações do total e dos dois sexos, em município com dado próprio e ano não provisório.
+  - números oficiais em `pipeline/sources/cancer/hpv/official-figures.json` obrigatórios, com fonte, data e observações do total e dos dois sexos, em município com dado próprio e ano não provisório.
 - **Limiares operacionais:** `tolerance_pp` é hoje **0,01 p.p.** O código aceita no máximo 1 p.p. Valores acima de 100% ficam sem corte, com nota.
 - **Formato de `official-figures.json`:** `source_url`, `extracted_at`, `tolerance_pp` e `observations`, cada uma com `municipality` (seis dígitos), `year`, `sex` (`F`, `M` ou `null` para o total) e `value`. O arquivo não é preenchido com valores inventados. Hoje traz nove observações reais de 2025, de Recife, Brasileia e Jundiaí.
 - **Resíduo no contrato publicado:** o `manifest.json` ainda lista os 81 ZIPs da auditoria, e as camadas trazem `audit_last_month`. É metadado antigo, sem efeito em nenhum valor. A exportação atual grava só `official.json` e `census.parquet`.
@@ -202,13 +204,13 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 - **Volumes:** por ano, 2020: 15,0 GB; 2021: 58,6 GB; 2022: 39,8 GB; 2023: 25,5 GB; 2024: 26,1 GB; 2025: 27,3 GB; 2026 até setembro: 23,1 GB. **Total de ~215 GB zipados**, cerca de 3,9 vezes isso descompactado, pela razão medida em setembro de 2026. Cada mês tem de 1,2 a 4,9 GB.
 - **Calendário:** mensal, com atraso de ~1 mês. Os meses do ano corrente são regravados juntos (os 9 de 2026, em 01/11/2026), e os anos de 2020–2025 foram regravados em agosto de 2026. Não se sabe se isso é rotina.
 - **Armadilhas:** HTTP 403 não significa mês ausente, por isso os meses vêm do catálogo. Mês anunciado que falha, ou mês ausente, interrompe a auditoria, sem virar zero. A API (`apidadosabertos.saude.gov.br`) só aceita `limit` e `offset`, sem filtro por vacina, e o endpoint CKAN do portal devolve 404. A leitura por `Range` não ajuda, porque o CSV é um só bloco comprimido.
-- **O que fica local:** extratos com chaves de pacientes em `data/clean/hpv/months/` e `audit.json`. Nada disso entra no git nem nas Releases.
+- **O que fica local:** extratos com chaves de pacientes em `data/clean/cancer/hpv/months/` e `audit.json`. Nada disso entra no git nem nas Releases.
 - **Não há medição do job anual.** Só há medições de etapas locais, no [registro histórico de duração e disco](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-benchmark.md).
 - **Método e evidência:** [`/metodologia/#hpv`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#hpv), [`data/hpv-official-inputs.md`](data/hpv-official-inputs.md).
 
 ## `inca`
 
-- **Insumos:** `pipeline/sources/inca/input-estimates-2026.json`, transcrito à mão das tabelas de Estado e Capital em 04/11/2026. Os 324 valores foram reconferidos. O download não acessa a rede.
+- **Insumos:** `pipeline/sources/cancer/inca/input-estimates-2026.json`, transcrito à mão das tabelas de Estado e Capital em 04/11/2026. Os 324 valores foram reconferidos. O download não acessa a rede.
 - **Pré-requisitos:** nenhum além dos gerais.
 - **Calendário:** a cada edição. Atual: 2026–2028, lançada em 04/02/2026. A página é reescrita a cada edição e não tem CSV oficial, por isso a extração não é automatizada. Uma edição nova exige mudar o código, que valida o nome da edição e o ano.
 - **Endereços:** <https://www.gov.br/inca/pt-br/assuntos/cancer/numeros/estimativa/estado-capital/brasil> e [PDF no Ninho](https://ninho.inca.gov.br/jspui/handle/123456789/18038).
@@ -225,7 +227,7 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 - **Validações, que bloqueiam:**
   - colunas presentes; ano, cidade, idade a partir de 18, `fumante` 0 ou 1 e peso positivo, sem descartar registros em silêncio;
   - as 27 capitais, com os mesmos anos; prevalência entre 0 e 100; amostra de pelo menos 2; intervalo coerente;
-  - total ponderado das capitais contra a Figura 31 (p. 100) do relatório oficial: 2019 = 9,7; 2020 = 9,2; 2021 = 9,0; 2023 = 9,2; 2024 = 11,5 (`pipeline/sources/vigitel/official-figures.json`).
+  - total ponderado das capitais contra a Figura 31 (p. 100) do relatório oficial: 2019 = 9,7; 2020 = 9,2; 2021 = 9,0; 2023 = 9,2; 2024 = 11,5 (`pipeline/sources/cancer/vigitel/official-figures.json`).
 - **Limiares operacionais:** ±3% relativos no total das capitais, para acomodar o arredondamento e a revisão de pesos de Fortaleza e Florianópolis de agosto de 2026. **Essa comparação não valida cada capital.**
 - **Resultado:** extração de 05/11/2026, 27 capitais, 18 anos observados entre 2006 e 2024.
 - **Método:** [`/metodologia/#tabagismo`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#tabagismo).

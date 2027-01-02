@@ -20,12 +20,12 @@ def test_population_and_panel_plan_without_constructing_sources():
         )
         for definition in SOURCE_DEFINITIONS
     )
-    selected = ["painel", "popsvs"]
+    selected = ["cancer/painel", "common/popsvs"]
     assert plan_update(selected, registry) == [
-        ["popsvs", "siscan", "siscan_cytopathology", "sim"],
-        ["painel"],
+        ["common/popsvs", "cancer/siscan", "cancer/siscan_cytopathology", "cancer/sim"],
+        ["cancer/painel"],
     ]
-    assert selected == ["painel", "popsvs"]
+    assert selected == ["cancer/painel", "common/popsvs"]
 
 
 def definition(name, **relations):
@@ -38,25 +38,25 @@ def definition(name, **relations):
 def test_sim_alone_does_not_select_its_population_producer():
     from pipeline.commands.update_plan import plan_update
 
-    assert plan_update(["sim"], SOURCE_DEFINITIONS) == [["sim"]]
+    assert plan_update(["cancer/sim"], SOURCE_DEFINITIONS) == [["cancer/sim"]]
 
 
 def test_mesh_includes_future_entries_in_registry_order():
     from pipeline.commands.update_plan import plan_update
 
     registry = (*SOURCE_DEFINITIONS, definition("future"))
-    assert plan_update(["mesh"], registry) == [
+    assert plan_update(["common/mesh"], registry) == [
         [
-            "mesh",
-            "popsvs",
-            "painel",
-            "cnes",
-            "siscan",
-            "siscan_cytopathology",
-            "sim",
-            "hpv",
-            "inca",
-            "vigitel",
+            "common/mesh",
+            "common/popsvs",
+            "cancer/painel",
+            "cancer/cnes",
+            "cancer/siscan",
+            "cancer/siscan_cytopathology",
+            "cancer/sim",
+            "cancer/hpv",
+            "cancer/inca",
+            "cancer/vigitel",
             "future",
         ]
     ]

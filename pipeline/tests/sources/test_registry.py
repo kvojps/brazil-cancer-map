@@ -1,8 +1,17 @@
 """Public registry construction binds declared inputs to the working snapshot."""
 
+import json
+
 import pytest
 
-from pipeline.sources.registry import SourceDefinition, SourceInput, create_sources
+from pipeline.paths import SITE_DATA_DIR
+from pipeline.sources.registry import (
+    SOURCE_DEFINITIONS,
+    SourceDefinition,
+    SourceInput,
+    create_sources,
+    validate_registry,
+)
 from pipeline.tests.helpers import FakeSource
 
 
@@ -121,8 +130,8 @@ def test_update_uses_new_consumer_relations_and_future_mesh_entries(
 @pytest.mark.parametrize(
     "name,indicator,expected",
     [
-        ("siscan", "mammography", 0.8),
-        ("siscan_cytopathology", "cytopathology", 1.2),
+        ("cancer/siscan", "mammography", 0.8),
+        ("cancer/siscan_cytopathology", "cytopathology", 1.2),
     ],
 )
 def test_screening_factories_compute_with_population_only_in_snapshot(
@@ -132,14 +141,14 @@ def test_screening_factories_compute_with_population_only_in_snapshot(
     import shutil
 
     from pipeline.cli import main
-    from pipeline.tests.sources.siscan.helpers import prepared_source
+    from pipeline.tests.sources.cancer.siscan.helpers import prepared_source
 
     source, site, clean = prepared_source(tmp_path)
     source.clean()
     snapshot = tmp_path / "snapshot"
     shutil.copytree(clean, snapshot / name)
-    (snapshot / "popsvs").mkdir()
-    shutil.move(tmp_path / "population.parquet", snapshot / "popsvs/population.parquet")
+    (snapshot / "common/popsvs").mkdir(parents=True)
+    shutil.move(tmp_path / "population.parquet", snapshot / "common/popsvs/population.parquet")
     for step in ("compute", "export"):
         assert main(["run", "--source", name, "--step", step], create_sources(snapshot, site)) == 0
     layer = json.loads((site / f"map/{indicator}/all.json").read_text())
@@ -246,3 +255,62 @@ def test_independent_group_starts_from_last_accepted_snapshot(tmp_path, fail_con
     assert (clean / "popsvs/population.parquet").read_bytes() == b"old"
     assert not (live / "population.json").exists()
     assert (output / "dados/independent.json").read_text() == "accepted"
+
+
+def test_every_registered_source_belongs_to_a_group_and_shows_its_registered_name():
+    names = [definition.name for definition in SOURCE_DEFINITIONS]
+
+    assert {name.split("/")[0] for name in names} == {"common", "cancer"}
+    assert all(len(name.split("/")) == 2 for name in names)
+    assert [source.name for source in create_sources()] == names
+
+
+@pytest.mark.parametrize("name", ["cancer/sim", "heart_stroke/sim", "flat"])
+def test_source_name_may_carry_its_group(name):
+    validate_registry([SourceDefinition(name, lambda clean, data, inputs: FakeSource(name, []))])
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        ".",
+        "..",
+        "/",
+        "/sim",
+        "cancer/",
+        "cancer//sim",
+        "cancer/..",
+        "../sim",
+        "./sim",
+        "cancer/sim/old",
+        "cancer\\sim",
+        "cancer/sim\n",
+    ],
+)
+def test_source_name_that_is_not_a_group_and_a_source_is_invalid(name):
+    with pytest.raises(ValueError, match="Invalid source name"):
+        validate_registry(
+            [SourceDefinition(name, lambda clean, data, inputs: FakeSource(name, []))]
+        )
+
+
+def test_manifest_keys_stay_without_the_group():
+    keys = {
+        source.name: source.manifest_key
+        for source in create_sources()
+        if hasattr(source, "manifest_key")
+    }
+
+    assert keys == {
+        "cancer/painel": "painel",
+        "cancer/cnes": "cnes",
+        "cancer/siscan": "siscan",
+        "cancer/siscan_cytopathology": "siscan_cytopathology",
+        "cancer/sim": "sim",
+        "cancer/hpv": "hpv",
+        "cancer/inca": "inca",
+        "cancer/vigitel": "vigitel",
+    }
+    published = json.loads((SITE_DATA_DIR / "manifest.json").read_text())
+    assert published["sources"].keys() == set(keys.values())

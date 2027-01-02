@@ -4,7 +4,7 @@
 
 Até aqui havia um só Observatório, e cada Release `data-AAAA-MM-DD` era a do câncer. Decidimos em 01/01/2027 que cada Observatório publica a **própria Versão de dados**, no seu ritmo, e que o `manifest.json` dele diz qual é. Assim, uma Versão nova sempre indica mudança naquele tema, e quem pesquisa um tema baixa e cita só o que usa.
 
-Nada mudou ainda no código nem nas Releases: a mudança faz parte da estruturação do monorepo.
+A mudança faz parte da estruturação do monorepo e é feita em partes. Os arquivos de estado já saem com o nome novo. O resto ainda não mudou no código, e nenhuma Release foi publicada no formato novo.
 
 ## Regras
 

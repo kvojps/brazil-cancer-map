@@ -15,12 +15,14 @@ Este documento traz as `source`s comuns e o que vale para todas. As de cada Obse
 
 Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicador. A ordem é a do registro em `pipeline/sources/registry.py`.
 
+Nos comandos e nas pastas de estado, o nome leva o grupo: `common/mesh` e `common/popsvs`. Neste documento e no de cada Observatório, o nome curto, como `mesh`, indica o pacote.
+
 | `source` | Fonte | O que gera | Indicador ou uso |
 |---|---|---|---|
 | `mesh` | IBGE, Malha Municipal Digital 2025 | `municipalities.topojson`, `municipalities.json` | **Nenhum Indicador.** Geometria e Região imediata. Fora do `manifest.json` |
-| `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
+| `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/common/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
 
-**Dependências:** as `source` de Indicador leem a malha publicada. Em `update`, escolher `mesh` recalcula todas as `source` selecionadas juntas, e escolher `popsvs` inclui `siscan`, `siscan_cytopathology` e `sim` no mesmo grupo. Uma falha descarta o grupo todo.
+**Dependências:** as `source` de Indicador leem a malha publicada. Em `update`, escolher `common/mesh` recalcula todas as `source` juntas, e escolher `common/popsvs` inclui `cancer/siscan`, `cancer/siscan_cytopathology` e `cancer/sim` no mesmo grupo. Uma falha descarta o grupo todo.
 
 ## Calendário
 
@@ -63,7 +65,7 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
 - **Endereços:** `ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/` e [TabNet](http://tabnet.datasus.gov.br/cgi/deftohtm.exe?ibge/cnv/popsvs2024br.def), que recusou HTTPS e respondeu por HTTP.
 - **Volumes:** ~3,4 MB por ano, 8,33 MB em 2025 (duas versões), 0,09 GB na série. Cerca de 25–27 MB por DBF descompactado.
 - **Revisão de 2025:** os dados publicados usam o `POP25.dbf` de 09/11/2026, do `POPSBR25.zip` publicado em 16/12/2026. O mesmo ZIP guarda a versão anterior, `POP25_2510.dbf`, idêntica ao arquivo de 29/10/2025 usado até a Versão de dados `data-2026-12-25`. A revisão muda 648 das 902.502 células, em quatro municípios: Goioerê e Moreira Sales (PR), Aracaju e São Cristóvão (SE). Ela só redistribui a população dentro de cada par, da mesma Região imediata, então os totais das regiões, das UFs e do Brasil não mudam.
-- **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (`download.py` e `validate.py` em `pipeline/sources/popsvs/`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
+- **Armadilhas:** no arquivo de 2025 os nomes de coluna estão em minúsculas, e `idade` tem largura 5. O código só aceita arquivos até `POPSBR25` e anos até 2025, então o arquivo de 2026 exige mudar o código (`download.py` e `validate.py` em `pipeline/sources/common/popsvs/`). Ao sair uma atualização, conferir se os anos anteriores foram regravados.
 - **Validações, que bloqueiam:**
   - 162 células distintas por município × ano;
   - domínios válidos de código, ano, sexo, idade e população;

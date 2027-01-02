@@ -13,6 +13,11 @@ class Source(Protocol):
     """
 
     name: str
+    """The registered name, `<group>/<source>`, as the command line shows it.
+
+    A source with an entry in `manifest.json` also has a `manifest_key`, without the group:
+    it is part of the published data and does not follow the name.
+    """
 
     def download(self) -> None:
         """Download raw data into `data/raw/`, with an incremental cache."""
