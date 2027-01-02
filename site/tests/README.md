@@ -63,12 +63,15 @@ o total de páginas.
 | Compara | Não compara |
 | --- | --- |
 | Endereço de cada página e dos demais arquivos publicados: faltar ou sobrar é diferença. | Conteúdo dos arquivos que não são páginas, como os JSON de `/dados/`. |
-| Título, descrição e texto, inclusive o que passa a ficar oculto com `hidden`, e os textos de `aria-label`, `alt`, `placeholder` e `title`. | Aparência: classes, estilos e o desenho dos gráficos. |
+| Título, descrição e texto, inclusive o que passa a ficar oculto com `hidden`, e os textos de `aria-label`, `alt`, `placeholder` e `title`. O espaço entre links, botões e outros elementos da mesma linha conta. | Aparência: `class`, `style` e, nos SVG, os atributos de desenho, como posição e cor. |
 | Destino dos links e dos demais caminhos da página, e as âncoras. | Código dos scripts e os caminhos que eles montam no navegador. |
+| Todos os outros atributos, como `value` de `meter` e `option`, `data-*`, `aria-*` e `popovertarget`. | Nome dos elementos: trocar `<h2>` por `<h3>` não é diferença. |
+| Todas as `<meta>`, inclusive `robots`, `og:*` e `refresh`. | Espaço entre blocos, espaços repetidos (também em `<pre>`) e a troca de `<br>` por espaço. |
 
 Só os nomes dos arquivos internos de estilo e script do Astro
-(`/_astro/<nome>.<hash>.css` e `.js`) são ignorados. A quantidade e a ordem
-deles na página contam.
+(`/_astro/<nome>.<hash>.css` e `.js`) e os atributos `data-astro-cid-*`, que
+ligam o estilo ao componente e mudam quando o arquivo muda de pasta, são
+ignorados. A quantidade e a ordem dos arquivos internos na página contam.
 
 ### Diferenças previstas
 
@@ -86,8 +89,9 @@ argumento:
 ```
 
 - `item` é `page`, `file`, `title`, `description`, `text`, `hidden-text`, `label`,
-  `link` ou `anchor`, os mesmos nomes que aparecem no resultado.
-- `before` e `after` trazem o valor inteiro, como o resultado o mostra. Só
+  `link`, `anchor`, `attribute` ou `meta`, os mesmos nomes que aparecem no resultado.
+- `before` e `after` trazem o valor inteiro, como o resultado o mostra: em
+  `attribute`, `meter value=62`; em `meta`, `robots=noindex`. Só
   `after` prevê um acréscimo, e só `before`, uma retirada.
 - `page` é o endereço da página **antes** da mudança e é obrigatório, exceto em
   `page` e `file`. Use `"*"` para todas.
