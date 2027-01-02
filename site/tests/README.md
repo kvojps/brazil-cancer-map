@@ -24,7 +24,7 @@ Execute na raiz do repositório.
 | --- | --- |
 | `npm run check --prefix site` | Diagnósticos de Astro e TypeScript. |
 | `npm test --prefix site` | Node seguido de integração. |
-| `npm run test:unit --prefix site` | Lógica, estado, renderização e tons. |
+| `npm run test:unit --prefix site` | Lógica, estado, renderização, tons e direção dos imports. |
 | `npm run test:integration --prefix site` | Dados publicados, HTML estático e servidor de desenvolvimento. |
 
 Node e integração dispensam Chromium e insumos do pipeline. A integração

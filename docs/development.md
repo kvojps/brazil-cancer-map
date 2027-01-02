@@ -153,7 +153,11 @@ As dependências seguem uma direção só:
 | Cada Observatório | `shared/` e a própria pasta. Nunca outro Observatório. |
 | `pages/` | `shared/` e todos os Observatórios. |
 
-Ninguém importa de `pages/`. Um componente que parece genérico, mas que só o câncer
+Ninguém importa de `pages/`. De fora de `src/`, o código só importa os dados de
+`site/public/`. O [teste de arquitetura do site](../site/tests/node/shared/architecture.test.mjs)
+falha quando um import foge dessa direção ou quando surge um arquivo fora dessas pastas.
+
+Um componente que parece genérico, mas que só o câncer
 usa, fica em `cancer/`: ele passa ao comum quando o segundo Observatório de fato o
 usar, como define o [ADR 16](adr/0016-observatory-folders-and-dependencies.md).
 
