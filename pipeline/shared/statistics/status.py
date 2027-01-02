@@ -1,4 +1,4 @@
-"""Fixed Situação classes on an indicator's own scale (spec, section 9)."""
+"""Fixed Situação classes on an indicator's own scale (common spec, section 9)."""
 
 import math
 from typing import Literal

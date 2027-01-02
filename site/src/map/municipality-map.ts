@@ -537,7 +537,7 @@ function insufficientDotsImage(): ImageData {
 }
 
 /**
- * Cover the "dado insuficiente" municipalities with dots (spec, section 11.1).
+ * Cover the "dado insuficiente" municipalities with dots (cancer spec, section 11.1).
  * `fill-pattern` cannot read feature-state, so a second layer draws the pattern,
  * filtered to the codes of the layer shown.
  */
@@ -584,7 +584,7 @@ function qualityHatchImage(): ImageData {
 }
 
 /**
- * Hatch the municipalities of the UFs in band C (spec, section 11.1), like the
+ * Hatch the municipalities of the UFs in band C (cancer spec, section 11.1), like the
  * dots: a pattern layer filtered to the codes of the layer shown.
  */
 function addQualityHatch(map: MapLibreMap): void {

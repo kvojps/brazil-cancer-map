@@ -1,5 +1,7 @@
 # Uma pasta por Observatório dentro de `pipeline/` e de `site/`
 
+**Vale para:** todos
+
 Com um segundo Observatório, é preciso separar o que é de cada tema do que os dois dividem. Decidimos em 01/01/2027 que `pipeline/` e `site/` continuam sendo **um pacote cada**, com uma pasta por Observatório dentro deles, e que as dependências têm uma direção só:
 
 - um Observatório pode importar do comum, e nunca de outro Observatório;

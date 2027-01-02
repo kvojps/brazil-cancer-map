@@ -220,7 +220,7 @@ ticket e como registrar o resultado.
 ## Contribuir
 
 Registre problemas e propostas no [tracker](agents/issue-tracker.md).
-Antes de alterar uma regra, consulte a [spec](spec.md), os [ADRs](adr/)
+Antes de alterar uma regra, consulte a [spec comum](spec.md), a [spec do câncer](cancer/spec.md), os [ADRs](adr/)
 e o [glossário](../GLOSSARY.md). Use inglês no código e nos commits e
 português nos documentos e nos textos públicos.
 

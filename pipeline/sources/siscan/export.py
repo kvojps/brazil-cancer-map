@@ -10,7 +10,7 @@ SOURCE_NAME = "SISCAN (DATASUS/Ministério da Saúde)"
 
 
 def attribution(screening: Screening) -> dict[str, str]:
-    """Attribution carried by every exported file (spec, section 2)."""
+    """Attribution carried by every exported file (common spec, section 2)."""
     return {
         "name": SOURCE_NAME,
         "url": FTP_ROOT,

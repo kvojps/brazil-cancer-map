@@ -1,5 +1,5 @@
 /**
- * What the map draws of the Fluxo de tratamento (spec, section 11.1): the published flow, the points of the mesh
+ * What the map draws of the Fluxo de tratamento (cancer spec, section 11.1): the published flow, the points of the mesh
  * and the selection come in, and arrows and markers come out, without WebGL. Every percentage arrives ready from the
  * pipeline.
  */

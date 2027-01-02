@@ -54,7 +54,7 @@ def parse_tabnet(page: str) -> dict[str, UfShare]:
 FTP_DIR = "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/"
 FILE_NAME = re.compile(r"^POBR(\d{4})\.dbc$", re.IGNORECASE)
 FIRST_YEAR = 2014
-"""The series starts in 2014 (spec, section 5); 2013, the Painel's first year, stays out."""
+"""The series starts in 2014 (cancer spec, section 5); 2013, the Painel's first year, stays out."""
 
 TABNET_URL = "http://tabnet.datasus.gov.br/cgi/webtabx.exe?PAINEL_ONCO/PAINEL_ONCOLOGIABR.def"
 

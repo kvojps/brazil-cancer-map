@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from .models import MapGeometry, MeshMunicipality, Topology
 
 MAX_GZIP_BYTES = 1_000_000
-"""First-visit budget for the geometry (spec, section 13: ~0.6–0.9 MB gzip)."""
+"""First-visit budget for the geometry (ADR 1: ~0.6–0.9 MB gzip)."""
 
 
 class MeshValidationError(Exception):

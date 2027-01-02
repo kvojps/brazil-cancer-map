@@ -11,7 +11,7 @@ SHAPEFILE = "BR_Municipios_2025"
 """Name of the shapefile's members in the IBGE archive, without the extension."""
 
 SIMPLIFY = "1.5%"
-"""Share of vertices kept. 1.5% lands at ~0.7 MB gzip (spec, section 13: 1–2%)."""
+"""Share of vertices kept. 1.5% lands at ~0.7 MB gzip (common spec, section 13: 1–2%)."""
 
 OPERATIONAL_AREA = r"/^\d\d0000\d$/"
 """IBGE codes of the "Áreas Operacionais" (Lagoa Mirim, Lagoa dos Patos): no health data."""

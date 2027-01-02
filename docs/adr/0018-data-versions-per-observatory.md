@@ -1,5 +1,7 @@
 # Uma Versão de dados por Observatório
 
+**Vale para:** todos
+
 Até aqui havia um só Observatório, e cada Release `data-AAAA-MM-DD` era a do câncer. Decidimos em 01/01/2027 que cada Observatório publica a **própria Versão de dados**, no seu ritmo, e que o `manifest.json` dele diz qual é. Assim, uma Versão nova sempre indica mudança naquele tema, e quem pesquisa um tema baixa e cita só o que usa.
 
 Nada mudou ainda no código nem nas Releases: a mudança faz parte da estruturação do monorepo.

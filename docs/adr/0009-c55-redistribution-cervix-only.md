@@ -1,10 +1,12 @@
 # Redistribuição do C55 só no colo do útero
 
+**Vale para:** câncer
+
 O C55 (útero, porção não especificada) vem caindo com a melhora do preenchimento das declarações de óbito, então parte do "aumento" do C53 é só óbito que antes era codificado como C55. Decidimos em 02/11/2026 redistribuir o C55 **na Tendência da mortalidade por colo do útero**, pela proporção C53/(C53+C54) da UF de residência × ano × faixa etária, aplicada aos C55 do município. O site **diverge do INCA de propósito**, e o cartão avisa: "Estimativa ajustada para registros sem localização definida; pode diferir do INCA."
 
 C26, R00–R99 e C76–C80 ficam sem redistribuição e entram como limitações declaradas. O total de "Todos" não muda.
 
-Regras vigentes: [spec, seção 6.2](../spec.md#62-mortalidade).
+Regras vigentes: [spec do câncer, seção 6.2](../cancer/spec.md#62-mortalidade).
 
 ## Alternativas consideradas
 

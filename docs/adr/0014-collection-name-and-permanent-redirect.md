@@ -1,5 +1,7 @@
 # Nome do conjunto, com o endereço antigo mantido como redirecionamento
 
+**Vale para:** todos
+
 O site passa a reunir mais de um Observatório, e `brazil-cancer-map` descreve só o primeiro. Decidimos em 01/01/2027 que o conjunto se chama **Observatórios do Brasil**, o repositório atual será renomeado para `brazil-observatories` e o site irá para `observatorios-do-brasil.kvojps.workers.dev`. O endereço antigo continuará no ar **sem prazo para acabar**, num Worker que só redireciona, porque citações e links já compartilhados dependem dele.
 
 A troca ainda não foi feita. Repositório e endereço mudam juntos, no fim da estruturação do monorepo e antes do lançamento do Observatório do Coração e AVC, para que uma quebra de link não se confunda com o Observatório novo.

@@ -16,7 +16,7 @@ SOURCE = {
     "conditions": "Dados abertos; reutilização com citação da fonte.",
     "period": "Coorte de 9–14 anos; ao menos uma dose de HPV quadrivalente ou nonavalente.",
 }
-"""Attribution carried by every exported file (spec, section 2)."""
+"""Attribution carried by every exported file (common spec, section 2)."""
 
 
 def map_layers(result: HpvResult) -> dict[str, object]:

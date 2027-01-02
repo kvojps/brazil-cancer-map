@@ -1,9 +1,9 @@
 # Contrato de interface
 
 Decisões de apresentação usadas pelo CSS e pelos testes. As regras de navegação,
-estado e consulta estão na [spec](spec.md#11-experiência) e os endereços municipais,
+estado e consulta estão na [spec do câncer](cancer/spec.md#11-experiência) e os endereços municipais,
 no [ADR 10](adr/0010-static-municipal-links.md). Os itens a confirmar continuam
-em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendências).
+em vigor até decisão do responsável. [Pendências da spec do câncer](cancer/spec.md#17-pendências).
 
 ## Páginas e navegação
 
@@ -17,12 +17,12 @@ em vigor até decisão do responsável. [Pendências da spec](spec.md#17-pendên
 - A logo reinicia a exploração e conserva o tema explícito válido. O item
   Mapa conserva seleção, recorte, visualização e tema. A seleção usa o
   documento estático `/municipio/<código>-<nome>/`. A normalização da URL,
-  os links antigos, as âncoras e Voltar/Avançar seguem a [spec](spec.md#111-mapa-inicial).
+  os links antigos, as âncoras e Voltar/Avançar seguem a [spec do câncer](cancer/spec.md#111-mapa-inicial).
 - O tema tem um único controle com nome acessível, lua no claro e sol no
   escuro. Sem tema explícito válido, vale a preferência do sistema. Sem
   JavaScript, o controle fica oculto.
 - O aviso de construção permanece no topo. A faixa integral e a leitura
-  compacta do dashboard móvel seguem a [spec](spec.md#2-identidade-licenças-e-requisitos-de-lançamento).
+  compacta do dashboard móvel seguem a [spec comum](spec.md#2-identidade-licenças-e-requisitos-de-lançamento).
 
 ## Fundamentos visuais
 
@@ -171,7 +171,7 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 - Menu, Busca, Filtros, Legenda e leitura do aviso abrem um por vez. O foco
   segue para o primeiro controle da superfície aberta e volta ao invocador
   visível ao fechar. Estado da consulta e histórico seguem a
-  [spec](spec.md#112-meu-município-consulta-integrada).
+  [spec do câncer](cancer/spec.md#112-meu-município-consulta-integrada).
 - O enquadramento inicial inclui Fernando de Noronha e reserva espaço para
   filtros e legenda. A busca informa quantos municípios encontrou e fecha
   ao selecionar. Com pouco espaço, cabeçalho, exploração, resumo e
@@ -224,7 +224,7 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   quando houver, pergunta, frase com o número em 32 px, Situação e Tendência com cor
   e textura (a leitura do mapa primeiro), origem e período do valor, % sem
   informação em uma frase curta e aviso da Faixa C. A origem própria acompanha o período.
-  A regional só aparece no aviso. Os [textos e o arredondamento](spec.md#9-referência-e-situação)
+  A regional só aparece no aviso. Os [textos e o arredondamento](cancer/spec.md#9-referência-e-situação)
   são os mesmos no tooltip, na Lista, no resumo, no painel e na página sem JavaScript.
   No celular, a pergunta tem 12 px e a frase, 14 px. As três ações do resumo
   cabem em uma linha a 390 px, e o que não couber na altura rola dentro dele. Dado insuficiente
@@ -245,13 +245,13 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   que traz ali também o período somado do valor. Um valor regional começa
   por “Dado da região:”.
   O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
-  Os valores vêm prontos do [Contrato de dados](spec.md#15-contrato-de-dados).
+  Os valores vêm prontos do [Contrato de dados](cancer/spec.md#15-contrato-de-dados).
 - **Linhas do Eixo** (nos quatro Eixos): `details` nativo por assunto,
   com título de 16 px, alvo de pelo menos 44 px, filete entre linhas e seta
   à direita. Fechada, a segunda linha traz o número em 16 px e, em 14 px,
   “Dado da região”, período somado e classes com cor e textura. Aberta, esse
   resumo sai, e o conteúdo segue a ordem da
-  [spec](spec.md#112-meu-município-consulta-integrada), com a Ação à vista e
+  [spec do câncer](cancer/spec.md#112-meu-município-consulta-integrada), com a Ação à vista e
   os controles “Ver a evolução” e “Entenda este número”. No Indicador do
   mapa, ficam só a barra, a Referência e o que o bloco do topo não diz. Uma
   linha aberta por vez em cada Eixo. Abrir uma fecha a anterior e mantém o
@@ -291,17 +291,17 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   contorno externo na cor da superfície.
 - **Territórios:** municípios com o dado da mesma Região imediata aparecem
   sem divisa entre si, sem falhas no preenchimento nem na hachura. As
-  demais divisas permanecem, conforme a [spec](spec.md#111-mapa-inicial).
+  demais divisas permanecem, conforme a [spec do câncer](cancer/spec.md#111-mapa-inicial).
   O mouse contorna o território inteiro, ou só o município com dado
   próprio ou Dado insuficiente. A seleção contorna só o município e, em
   “Deslocamento para tratamento”, também a região do dado regional.
 - **Enquadramento:** escolher um município no mapa conserva o zoom. Só em
   “Deslocamento para tratamento” a escolha ajusta o mapa à origem e a todos os
   destinos publicados, com 44 px de margem para as etiquetas, descontando
-  painel e controles. Se sobrar menos de 48 px de mapa, a margem cai para 8 px. As condições estão na [spec](spec.md#111-mapa-inicial).
+  painel e controles. Se sobrar menos de 48 px de mapa, a margem cai para 8 px. As condições estão na [spec do câncer](cancer/spec.md#111-mapa-inicial).
 - “Compartilhar” é secundário e fica junto de “Ver detalhes” no resumo,
   abaixo do nome nos detalhes móveis e junto ao nome no desktop.
-  Compartilhamento e cópia seguem a [spec](spec.md#112-meu-município-consulta-integrada).
+  Compartilhamento e cópia seguem a [spec do câncer](cancer/spec.md#112-meu-município-consulta-integrada).
   “Link copiado” aparece em uma região de status por três segundos, com
   prazo renovado a cada cópia e alinhamento ao botão quando couber.
   Em caso de falha, o campo “Link da consulta municipal” recebe foco com
@@ -309,7 +309,7 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
 - Falha do perfil tem mensagem e “Tentar novamente” no resumo e difere
   de Dado insuficiente ou “Sem dado neste recorte”. O foco, a câmera e o
   contexto de cada visualização seguem as regras da
-  [spec](spec.md#111-mapa-inicial), inclusive em rotação, recarga e nova tentativa.
+  [spec do câncer](cancer/spec.md#111-mapa-inicial), inclusive em rotação, recarga e nova tentativa.
   Girar o celular e voltar retoma o enquadramento anterior, mesmo que a pessoa
   tenha deixado a seleção sob os controles.
 

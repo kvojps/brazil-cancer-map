@@ -4,7 +4,8 @@ Issues e specs de trabalho ficam em
 https://github.com/kvojps/brazil-cancer-map/issues.
 Use o CLI `gh` dentro deste repositório.
 
-A spec vigente do produto continua em `docs/spec.md`.
+As regras vigentes do produto ficam na spec comum (`docs/spec.md`) e na de cada
+Observatório (`docs/cancer/spec.md`).
 Em divergência, vale o ADR mais recente em `docs/adr/`.
 
 ## Operações
@@ -59,7 +60,7 @@ Se restar trabalho, mantenha a pai aberta e registre-o em novas sub-issues.
 Para fechamento manual, publique a explicação com `gh issue comment`
 e então execute `gh issue close <n>`.
 
-Decisões permanentes e evidências necessárias ficam na spec,
+Decisões permanentes e evidências necessárias ficam nas specs,
 nos ADRs e em `docs/`.
 
 `.scratch/` pode guardar rascunhos temporários; não é um tracker.

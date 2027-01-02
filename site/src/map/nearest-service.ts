@@ -8,7 +8,7 @@ import { presentTreatmentFlow, type DistanceBand, type FlowDocuments, type Treat
  */
 export interface NearestService { distance_km: number; up_to_50_km: boolean; radiotherapy_distance_km: number }
 
-/** `nearest_services.json`, the same for every cancer type and always of the municipality itself (spec, section 15). */
+/** `nearest_services.json`, the same for every cancer type and always of the municipality itself (cancer spec, section 15). */
 export interface NearestServices {
   source: { name: string; url: string; conditions: string };
   /** The month of the CNES, as `YYYYMM`. */

@@ -57,14 +57,16 @@ def within_60_days_layer(
     The trend and the value are measured on the chemo/radio cases only, a series
     the Painel's 2018 and 2024 breaks leave untouched. The value pools the 3 latest
     consolidated years and carries a 95% interval; the % without treatment
-    information is over all the cases of the same years (spec, sections 6.3, 7 and 9).
+    information is over all the cases of the same years (cancer spec, sections 6.3, 7
+    and 9).
 
     A municipality below the minimum of chemo/radio cases shows its immediate
-    region's trend and shares, or none at all (spec, section 8).
+    region's trend and shares, or none at all (common spec, section 8; cancer spec,
+    section 8).
 
     Every municipality also carries its UF's quality band, from the % of all the
     cases without treatment information over the last 5 consolidated years
-    (spec, section 6.3); `quality` gives each UF's band and share.
+    (cancer spec, section 6.3); `quality` gives each UF's band and share.
 
     `counts` is keyed by (diagnosis year, municipality). `immediate_region_of` maps every
     municipality of the mesh to its immediate region: all of them are in the
@@ -209,14 +211,14 @@ def _series_points(
 
 VALUE_YEARS = 3
 """The value pools the last 3 consolidated years, steadier than any of them alone
-(spec, section 9)."""
+(cancer spec, section 9)."""
 
 QUALITY_YEARS = 5
-"""The quality band looks at the last 5 consolidated years (spec, section 6.3)."""
+"""The quality band looks at the last 5 consolidated years (cancer spec, section 6.3)."""
 
 
 class QualityBand(StrEnum):
-    """Quality of the treatment records of a UF × cancer type (spec, section 6.3)."""
+    """Quality of the treatment records of a UF × cancer type (cancer spec, section 6.3)."""
 
     A = "A"
     B = "B"
@@ -224,7 +226,7 @@ class QualityBand(StrEnum):
 
 
 def quality_band(without_treatment_info: int, cases: int) -> QualityBand | None:
-    """A, B or C from the share of cases without treatment information (spec, section 6.3):
+    """A, B or C from the share of cases without treatment information (cancer spec, section 6.3):
     A up to 15%, B above 15% and below 35%, C from 35%. Compared exactly, not rounded."""
     if not cases:
         return None
@@ -298,7 +300,7 @@ WATCH_MONTHS = 12
 
 def monthly_drops(months: Mapping[MonthKey, int], *, provisional: set[int]) -> list[str]:
     """Alerts for the months whose cases of a first treatment fell far below the median of the
-    12 months before, as the surgeries did from April 2024 (spec, section 14). Months of the
+    12 months before, as the surgeries did from April 2024 (cancer spec, section 14). Months of the
     provisional years are still filling in and are not watched."""
     if not months:
         return []

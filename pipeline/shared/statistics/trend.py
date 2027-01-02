@@ -1,4 +1,5 @@
-"""The Tendência of an indicator: one annual percent change with a 95% CI (spec, section 7)."""
+"""The Tendência of an indicator: one annual percent change with a 95% CI
+(common spec, section 7)."""
 
 import math
 from collections.abc import Collection, Iterable, Sequence
@@ -10,10 +11,10 @@ import statsmodels.api as sm
 from scipy import stats
 
 MAX_YEARS = 10
-"""The trend uses the last up to 10 consolidated years (spec, section 7)."""
+"""The trend uses the last up to 10 consolidated years (common spec, section 7)."""
 
 STABLE_BAND = 1.0
-"""Stable when the whole CI fits within ±1% a year, relative (spec, section 7)."""
+"""Stable when the whole CI fits within ±1% a year, relative (common spec, section 7)."""
 
 
 class TrendClass(StrEnum):

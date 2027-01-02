@@ -521,7 +521,7 @@ for (const [viewport, colorScheme] of [[PHONE, 'light'], [{ width: 320, height: 
   });
 }
 
-// The Fluxo de tratamento, whose texts are the ones of the ficha (docs/spec.md, sections 11.1 and 11.2).
+// The Fluxo de tratamento, whose texts are the ones of the ficha (cancer spec, sections 11.1 and 11.2).
 const flowOf = async (page, type) => (await page.request.get(`${base}/dados/treatment_flow/${type}.json`)).json();
 const headerNames = page => page.locator('.indicator-table thead th').evaluateAll(all => all.filter(th => !th.hidden).map(th => th.textContent.trim()));
 const FLOW_HEADERS = ['Município', 'UF', 'Origem do dado', 'Faixa de distância', 'Distância típica', 'Qualidade do registro na UF', 'Serviço habilitado mais próximo', 'Casos por ano na região', 'Destinos', 'Período', 'Mais dados'];

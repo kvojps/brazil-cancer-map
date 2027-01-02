@@ -1,10 +1,10 @@
 # Fontes oficiais das Ações
 
-Registro dos fatos oficiais que sustentam as Ações, com fontes, datas e o que não foi confirmado. Serve à revisão clínica, que está **pendente**: `site/src/content/actions.ts` registra `reviewer: null` em todas as Ações, e os detalhes clínicos seguem ocultos (spec, seções 10.4 e 17).
+Registro dos fatos oficiais que sustentam as Ações, com fontes, datas e o que não foi confirmado. Serve à revisão clínica, que está **pendente**: `site/src/content/actions.ts` registra `reviewer: null` em todas as Ações, e os detalhes clínicos seguem ocultos (spec do câncer, seções 10.4 e 17).
 
 **Data da verificação: 02/11/2026.** Método: leitura direta das leis no Planalto, das portarias na BVS/MS, das notas técnicas do Ministério da Saúde e do INCA (PDFs baixados e lidos), e das páginas do gov.br/saude, gov.br/inca, da Ouvidoria-Geral do SUS e da Defensoria Pública da União. Os endereços não foram reconferidos depois dessa data, e a reconferência faz parte da revisão.
 
-**Não é texto final para o cidadão nem orientação médica.** Os textos aprovados estão na spec, seção 10.2.
+**Não é texto final para o cidadão nem orientação médica.** Os textos aprovados estão na spec do câncer, seção 10.2.
 
 **Pontos com data, a reconferir na revisão:**
 
@@ -91,7 +91,7 @@ Nenhuma fonte oficial federal encontrada traz um passo a passo único. O que exi
 | Como pedir | "Procurar a UBS de referência" para saber quando fazer o exame. Informar o histórico pessoal e familiar. Com alterações, ir à UBS sem esperar a próxima mamografia | [MS, 29/10/2026](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/sus-amplia-acesso-a-mamografia-e-ao-tratamento-do-cancer-de-mama) |
 | Status | A NT 626 vale "até que sejam publicadas as novas diretrizes nacionais" (item 3.1). **Ainda não achei as novas diretrizes de mama publicadas.** O posicionamento do INCA de 2024 (50–69) ficou superado pela NT | NT 626/2025 |
 
-**Atenção para a Referência:** a razão de mamografias do INCA usa 50–69 anos ÷ 2. Com a faixa nova de 50–74, o denominador oficial pode mudar. O indicador continua em 50–69 até o INCA publicar uma ficha para 50–74 (spec, seção 9).
+**Atenção para a Referência:** a razão de mamografias do INCA usa 50–69 anos ÷ 2. Com a faixa nova de 50–74, o denominador oficial pode mudar. O indicador continua em 50–69 até o INCA publicar uma ficha para 50–74 (spec do câncer, seção 9).
 
 ### 3b. Colo do útero (DNA-HPV e citopatológico)
 
@@ -107,7 +107,7 @@ Nenhuma fonte oficial federal encontrada traz um passo a passo único. O que exi
 | Como pedir | "Procurar a UBS mais próxima" | [FAQ MS](https://www.gov.br/saude/pt-br/composicao/saes/atencao-ao-cancer/faq/faq) |
 | Lei | Lei 11.664/2008, art. 2º, II (redação da Lei 14.335/2022): o SUS realiza citopatológico, mamografia e colonoscopia "a todas as mulheres que já tenham atingido a puberdade, independentemente da idade". A periodicidade segue a regulamentação (inciso V) | [Lei 11.664/2008](https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/lei/l11664.htm) |
 
-**Atenção para os indicadores:** a "razão de citopatológicos 25–64 ÷ 3" perde sentido à medida que o DNA-HPV substitui o Papanicolau (intervalo de 5 anos, outro procedimento). A queda de citopatológicos pode ser só troca de exame, e não piora. Por isso a série foi encerrada em 2025 (spec, seção 6.4).
+**Atenção para os indicadores:** a "razão de citopatológicos 25–64 ÷ 3" perde sentido à medida que o DNA-HPV substitui o Papanicolau (intervalo de 5 anos, outro procedimento). A queda de citopatológicos pode ser só troca de exame, e não piora. Por isso a série foi encerrada em 2025 (spec do câncer, seção 6.4).
 
 ## 4. Vacina HPV
 
@@ -150,7 +150,7 @@ Textos das abas "Versão para população" do INCA (lidas pelo HTML de cada aba)
 | Oferta | 400 mil testes distribuídos aos estados. Implantação **gradual nas UBS a partir de novembro de 2026**, começando nas capitais e nos municípios com mais de 500 mil habitantes. Se der positivo, a pessoa vai para colonoscopia | [MS, 20/10/2026](https://www.gov.br/saude/pt-br/assuntos/noticias-ms/2026/outubro/ministerio-da-saude-inicia-oferta-no-sus-de-nove-medicamentos-oncologicos-de-alta-tecnologia-em-todas-as-regioes-do-pais) |
 | Diretrizes | As Diretrizes Brasileiras de Rastreamento do Câncer de Cólon e Reto ainda estão em **consulta pública** (Conitec, CP 20/2026, relatório preliminar: FIT bienal, ponto de corte de 50 ng/mL). Não achei a portaria final nem o número da portaria de inclusão na tabela | [Conitec – relatório preliminar](https://www.gov.br/conitec/pt-br/midias/consultas/relatorios/2026/relatorio-preliminar-diretrizes-brasileiras-do-rastreamento-do-cancer-de-colon-e-reto-cp-20/@@display-file/file) |
 
-**Efeito no projeto:** desde novembro de 2026 há um rastreamento oficial (FIT, 50–75 anos), ainda **em implantação e só em cidades grandes**. O texto vigente da Ação está na spec, seção 10.3: conhecer os sinais e perguntar na UBS, sem prometer oferta local. Ainda **não existe dado** para um indicador de cobertura de FIT. Para próstata e pulmão, a Ação "conheça os sinais" continua válida.
+**Efeito no projeto:** desde novembro de 2026 há um rastreamento oficial (FIT, 50–75 anos), ainda **em implantação e só em cidades grandes**. O texto vigente da Ação está na spec do câncer, seção 10.3: conhecer os sinais e perguntar na UBS, sem prometer oferta local. Ainda **não existe dado** para um indicador de cobertura de FIT. Para próstata e pulmão, a Ação "conheça os sinais" continua válida.
 
 ## 7. O que não foi possível confirmar
 

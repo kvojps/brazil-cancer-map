@@ -1,6 +1,6 @@
 # Conferência dos links da metodologia
 
-> Leitura curta. A [versão completa](https://github.com/kvojps/brazil-cancer-map/blob/11fd03c47e1ce09b9a2ccb873ccc75da1ccb304f/docs/data/methodology-links.md), com a cobertura editorial dos nove itens da spec em cada Indicador, está no commit `11fd03c`.
+> Leitura curta. A [versão completa](https://github.com/kvojps/brazil-cancer-map/blob/11fd03c47e1ce09b9a2ccb873ccc75da1ccb304f/docs/data/methodology-links.md), com a cobertura editorial dos nove itens da spec do câncer em cada Indicador, está no commit `11fd03c`.
 
 Sustenta a conferência dos links oficiais citada na página [Como calculamos](https://brazil-cancer-map.kvojps.workers.dev/metodologia/).
 

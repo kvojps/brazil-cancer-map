@@ -1,5 +1,5 @@
 /**
- * Which municipalities the map shows as one territory (spec, section 11.1):
+ * Which municipalities the map shows as one territory (cancer spec, section 11.1):
  * those that use the data of the same immediate region. Everything derives from
  * the published mesh and the origins of the layer, without WebGL.
  */

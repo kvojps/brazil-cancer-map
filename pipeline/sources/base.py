@@ -28,7 +28,7 @@ class Source(Protocol):
         """Check against official figures; raise on failure."""
 
     def export(self) -> None:
-        """Write the data contract consumed by the site (spec, section 15)."""
+        """Write the data contract consumed by the site (common spec, section 15)."""
 
 
 STEPS: dict[str, Callable[[Source], None]] = {
@@ -38,4 +38,4 @@ STEPS: dict[str, Callable[[Source], None]] = {
     "validate": lambda source: source.validate(),
     "export": lambda source: source.export(),
 }
-"""The pipeline steps, in the order they run (spec, section 14)."""
+"""The pipeline steps, in the order they run (common spec, section 14)."""

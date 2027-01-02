@@ -33,10 +33,10 @@ NO_TREATMENT_INFO = "5"
 CHEMO_RADIO = frozenset({"2", "3", "4"})
 """`TRATAMENTO` codes of a first treatment by chemotherapy, radiotherapy or both.
 Their registry (APAC) did not change in the Painel's 2018, 2019 and 2024 breaks,
-so the trend is measured on these cases only (spec, section 7)."""
+so the trend is measured on these cases only (cancer spec, section 7)."""
 
 PROVISIONAL_YEARS = 2
-"""The latest diagnosis years are still filling in treatment records (spec, section 6.4)."""
+"""The latest diagnosis years are still filling in treatment records (cancer spec, section 6.4)."""
 
 FIELDS = (
     "ANO_DIAGN",

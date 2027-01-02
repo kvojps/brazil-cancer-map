@@ -1,4 +1,4 @@
-/** The notice beside every Ação (spec, section 10.1). */
+/** The notice beside every Ação (cancer spec, section 10.1). */
 export const ACTION_NOTICE = 'Informação geral. A equipe de saúde orienta o cuidado indicado para você.';
 
 /** Editorial registry: clinical review remains pending until a reviewer is appointed. */
@@ -47,7 +47,7 @@ export const travelAction = {
   disclaimer: ACTION_NOTICE,
   version: '1',
   checkedAt: null,
-  verificationNote: 'Texto curto aprovado na spec, seção 10.2. Critérios e detalhes aguardam a conferência das fontes oficiais.',
+  verificationNote: 'Texto curto aprovado na spec do câncer, seção 10.2. Critérios e detalhes aguardam a conferência das fontes oficiais.',
   reviewedVersion: null, reviewedAt: null, reviewer: null,
 };
 
@@ -107,7 +107,7 @@ export const hpvAction = {
   exceptions: 'Grupos especiais têm esquemas próprios; a equipe orienta cada situação.',
   version: '1', checkedAt: '2026-11-04',
   sources: [{ title: 'Ministério da Saúde — HPV', url: 'https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/h/hpv/hpv' }],
-  verificationNote: 'Texto curto aprovado na spec, seção 10.2. Revisão clínica dos detalhes pendente.',
+  verificationNote: 'Texto curto aprovado na spec do câncer, seção 10.2. Revisão clínica dos detalhes pendente.',
   reviewedVersion: null, reviewedAt: null, reviewer: null,
 };
 

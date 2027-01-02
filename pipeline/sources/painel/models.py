@@ -13,7 +13,7 @@ TREATMENT_ALL_CANCERS = frozenset(
     f"C{n:02d}" for n in range(98) if n != 44 and n != 73 and not 76 <= n <= 80
 )
 """'Todos os cânceres' in the treatment axis: C00–C97 without C44, C73 and C76–C80
-(spec, section 5)."""
+(cancer spec, section 5)."""
 
 CANCER_TYPES: dict[str, Callable[[str], bool]] = {
     "all": TREATMENT_ALL_CANCERS.__contains__,
@@ -24,13 +24,13 @@ CANCER_TYPES: dict[str, Callable[[str], bool]] = {
     "lung": frozenset({"C33", "C34"}).__contains__,
 }
 """Cancer type → whether a 3-character ICD-10 code (`DIAG_DETH`) belongs to it:
-"Todos os cânceres" and the 5 types of the selector (spec, sections 3 and 5)."""
+"Todos os cânceres" and the 5 types of the selector (cancer spec, sections 3 and 5)."""
 
 
 WITHOUT_STATUS = frozenset({"prostate"})
 """Cancer types whose 60 dias has no Situação, only the Tendência: in prostate cancer,
 active surveillance is correct care, so a late start is not a failure of access
-(spec, sections 5 and 6.3)."""
+(cancer spec, sections 5 and 6.3)."""
 
 
 @dataclass(slots=True)

@@ -1,5 +1,7 @@
 # Deslocamento em faixas de distância, sem Situação
 
+**Vale para:** câncer
+
 A Leitura "Onde começam o tratamento" mostra só setas e não diz onde a viagem é um peso nem onde ela poderia ser menor. Decidimos em 29/12/2026 que ela passa a se chamar **"Deslocamento para tratamento"** e pinta o mapa pela **distância típica**: a mediana, em linha reta, entre o município de residência e o de início do tratamento, nos mesmos casos do Fluxo de tratamento. São quatro faixas: até 50 km, 50 a 100 km, 100 a 200 km e mais de 200 km.
 
 Tratar-se fora do próprio município continua neutro. O peso está na distância. Não há Situação nem Referência, porque não encontramos meta oficial de distância.

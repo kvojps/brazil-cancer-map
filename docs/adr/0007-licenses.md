@@ -1,10 +1,12 @@
 # Licenças: AGPL-3.0-or-later e CC BY-SA 4.0, sem CLA
 
+**Vale para:** todos
+
 O projeto quer código público e reutilizável, com versões modificadas também abertas. Decidimos em 02/11/2026 licenciar o código sob **`AGPL-3.0-or-later`** e os textos do projeto (Ações, metodologia, notas, ressalvas e glossário) sob **CC BY-SA 4.0**, com atribuição ao Observatório do Câncer no Brasil. Cada contribuição entra sob a licença da parte que altera, **sem CLA**. Os dados de terceiros seguem as condições de cada Fonte, e os arquivos que o pipeline gera não são cobertos pela licença do código.
 
 A decisão foi tomada depois de consultar o texto da AGPL-3.0-or-later na SPDX (seções 0, 2, 13 e 14) e o FAQ da GPL na gnu.org. Não é parecer jurídico.
 
-Regras vigentes: [spec, seção 2](../spec.md#2-identidade-licenças-e-requisitos-de-lançamento).
+Regras vigentes: [spec comum, seção 2](../spec.md#2-identidade-licenças-e-requisitos-de-lançamento) e [spec do câncer, seção 2](../cancer/spec.md#2-identidade-licenças-e-requisitos-de-lançamento).
 
 ## Alternativas consideradas
 

@@ -1,8 +1,10 @@
 # Site estático com JSON commitados, sem backend
 
+**Vale para:** todos
+
 O projeto precisa servir um mapa dos 5.571 municípios, com série histórica, sem nenhum custo de hospedagem. Decidimos em 02/11/2026 publicar um site Astro estático, sem backend nem banco de dados, em que todo número derivado sai pronto do pipeline como JSON commitado em `site/public/dados/`. O deploy é só o build do site, o diff do git mostra o que mudou nos dados a cada atualização, e a mesma regra vale no mapa e no Meu município, porque o front não faz conta estatística.
 
-Regras vigentes: [spec, seções 13 e 15](../spec.md#13-stack-e-arquitetura).
+Regras vigentes: [spec comum, seções 13 e 15](../spec.md#13-stack-e-arquitetura).
 
 ## Alternativas consideradas
 
@@ -31,5 +33,5 @@ A estimativa é anterior à página completa por município. A saída medida em 
 
 - Atualizar os dados exige commit e novo build. Não há como mudar um número sem passar pelo git.
 - Os dados completos saem em GitHub Releases, porque o site só leva o que exibe.
-- A saída real está longe da meta de 30 MB, e isso é dívida conhecida na [spec, seção 17](../spec.md#17-pendências). O limite de 20.000 arquivos continua atendido, e a saída ficou perto do limite de 1 GB do GitHub Pages, a alternativa prevista.
+- A saída real está longe da meta de 30 MB, e isso foi dívida conhecida, encerrada na [spec comum, seção 13](../spec.md#13-stack-e-arquitetura). O limite de 20.000 arquivos continua atendido, e a saída ficou perto do limite de 1 GB do GitHub Pages, a alternativa prevista.
 - O host mudou de Cloudflare Pages para Workers com assets estáticos, sem mudar esta decisão: o provedor deixou de oferecer a criação de projetos Pages.

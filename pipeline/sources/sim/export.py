@@ -17,7 +17,7 @@ SOURCE = {
         f"Óbitos por residência e causa básica, {YEARS[0]}–{YEARS[-1]}, sem anos preliminares."
     ),
 }
-"""Attribution carried by every exported file (spec, section 2)."""
+"""Attribution carried by every exported file (common spec, section 2)."""
 
 COMMON = {"source": SOURCE, "has_status": False, "reference": None}
 

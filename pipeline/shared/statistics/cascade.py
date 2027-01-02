@@ -1,10 +1,11 @@
-"""Small municipalities: whose data each municipality shows (spec, section 8)."""
+"""Small municipalities: whose data each municipality shows (common spec, section 8)."""
 
 from collections.abc import Mapping
 from enum import StrEnum
 
 MINIMUM_PER_YEAR = 20
-"""A unit has enough data with a mean of at least 20 a year in the window (spec, section 8)."""
+"""A unit has enough data with a mean of at least 20 a year in the window
+(common spec, section 8)."""
 
 
 class Origin(StrEnum):

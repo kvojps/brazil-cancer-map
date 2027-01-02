@@ -18,7 +18,7 @@ SOURCE = {
         "da malha: https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html"
     ),
 }
-"""Attribution carried by every exported file (spec, section 2)."""
+"""Attribution carried by every exported file (common spec, section 2)."""
 
 
 def map_files(topology: Topology, municipalities: Sequence[MeshMunicipality]) -> dict[str, object]:

@@ -1,4 +1,4 @@
-"""Download with an incremental cache and retries (spec, section 14, step 1)."""
+"""Download with an incremental cache and retries (common spec, section 14, step 1)."""
 
 import calendar
 import ftplib

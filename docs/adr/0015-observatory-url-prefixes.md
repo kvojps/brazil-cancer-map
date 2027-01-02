@@ -1,5 +1,7 @@
 # Um prefixo de URL por Observatório, com a raiz para o conjunto
 
+**Vale para:** todos
+
 Com mais de um Observatório no mesmo site, a raiz deixa de poder ser o mapa do câncer. Decidimos em 01/01/2027 que cada Observatório fica sob um prefixo próprio, `/cancer/` e `/coracao-e-avc/`, com as mesmas páginas dentro dele, e que a raiz é a página do conjunto:
 
 ```
