@@ -6,6 +6,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from pipeline.commands.compare import compare
 from pipeline.commands.hpv_audit import run_hpv_audit
 from pipeline.commands.release import (
     export_assets,
@@ -59,6 +60,8 @@ def _execute(args: argparse.Namespace) -> bool:
     match args.command:
         case "update":
             return update_sources(args.source, args.data_dir, args.clean_dir, args.output)
+        case "compare":
+            return compare(args.contract, args.tables, args.path_map, args.new_data_version)
         case "hpv-audit":
             run_hpv_audit(args.step, args.year)
         case "export-release":
@@ -121,4 +124,14 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     state.add_argument("--assets", type=Path, required=True)
     state.add_argument("--output", type=Path, required=True)
+    comparison = sub.add_parser(
+        "compare", help="fail when published data changed beyond the declared differences"
+    )
+    pair = ("REFERENCE", "CANDIDATE")
+    comparison.add_argument("--contract", type=Path, nargs=2, metavar=pair, help="JSON directories")
+    comparison.add_argument("--tables", type=Path, nargs=2, metavar=pair, help="Release assets")
+    comparison.add_argument("--path-map", type=Path, help="JSON object of old paths to new paths")
+    comparison.add_argument(
+        "--new-data-version", metavar="NAME", help="the name the data version must change to"
+    )
     return parser

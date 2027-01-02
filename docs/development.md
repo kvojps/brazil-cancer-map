@@ -57,7 +57,7 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 | Lugar | O que guarda |
 | --- | --- |
 | Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
-| `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado e `hpv-audit`. |
+| `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado, comparação de dados e `hpv-audit`. |
 | `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
 | `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
@@ -148,10 +148,57 @@ pipeline, por exemplo `pipeline/tests/sources/painel/` ou
 `pipeline/tests/shared/statistics/test_trend.py`. O
 [guia de testes do site](../site/tests/README.md) reúne os
 pré-requisitos de Chromium e os comandos para arquivos individuais, prévia
-estática e verificações automatizadas de acessibilidade.
+estática, verificações automatizadas de acessibilidade e
+[comparação de dois sites gerados](../site/tests/README.md#comparar-dois-sites-gerados).
 
 Execute as verificações pertinentes antes de integrar a mudança. O
 repositório depende dessas verificações locais.
+
+### Comparar os dados antes e depois
+
+Use `compare` quando uma mudança no código não deveria alterar nenhum dado
+publicado, como mover arquivos, separar módulos ou trocar caminhos. Ele compara
+uma referência com um candidato, nessa ordem:
+
+```sh
+uv run python -m pipeline compare \
+  --contract "$WORK/reference" site/public/dados \
+  --tables "$WORK/assets" "$WORK/new-assets"
+```
+
+| Opção | O que compara |
+| --- | --- |
+| `--contract` | Duas pastas com os JSON do Contrato de dados, por conteúdo e tipo: `1`, `1.0` e `true` são diferentes. A formatação e a ordem das chaves não contam. Arquivo faltando ou sobrando é diferença, qualquer que seja a extensão; os que não são JSON são comparados byte a byte. |
+| `--tables` | Duas pastas com as tabelas de uma Release, em CSV e Parquet, por linhas e valores. A ordem das linhas não conta; linha repetida conta. Os arquivos de estado são ignorados. |
+| `--path-map` | Opcional, vale para as duas comparações: um JSON com o caminho antigo e o novo de cada arquivo movido, como `{"manifest.json": "cancer/dados/manifest.json"}`. |
+| `--new-data-version` | Opcional, vale para as duas comparações: o novo nome da Versão de dados, como `data-cancer-2027-03-01`. Use só quando a mudança troca o nome. |
+
+Dê `--contract`, `--tables` ou os dois. O comando termina com erro se houver
+qualquer diferença não prevista e diz o arquivo e o trecho, no máximo dez por
+arquivo. Chave repetida em um JSON também é erro. Só estas diferenças são
+previstas:
+
+- no `manifest.json` e nas linhas dele nas tabelas, `pipeline_version`, que não
+  pode ficar vazia. As demais linhas do manifesto precisam ser iguais;
+- o nome da Versão de dados (`data_version`), só com `--new-data-version`. O
+  candidato precisa ter exatamente o nome declarado: outro nome, ou nenhum, falha;
+- a coluna `file`, só como o mapa de caminhos declara. Arquivo movido fora do
+  mapa falha, e um mapa que cita arquivo inexistente também.
+
+Uma nova diferença prevista entra em `_Expected`, em
+[`compare.py`](../pipeline/commands/compare.py), com teste.
+
+Para preparar os dois lados:
+
+1. Baixe a Release e restaure a referência e o estado como nos
+   [níveis 1 e 2 do guia do pesquisador](reproducibility.md#nível-1--restaurar-os-json),
+   mas com o código atual, sem trocar para o commit gerador. Faça isso em outro
+   clone ou worktree, para não misturar com o seu `data/clean/`.
+2. Recalcule as dez `source`s com o laço do nível 2.
+3. Gere as tabelas do resultado com
+   `uv run python -m pipeline export-release --output "$WORK/new-assets"`.
+4. Rode `compare`. Depois, devolva os JSON versionados com
+   `git restore site/public/dados`.
 
 ### Verificação do site em dois níveis
 
