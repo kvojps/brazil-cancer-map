@@ -32,6 +32,7 @@ def update_sources(
 ) -> bool:
     """Leave live data untouched; retain only successful dependency groups in output."""
     groups = plan_update(selected, registry)
+    _reject_state_without_groups(clean_dir, registry)
     if (
         output.exists()
         or output.resolve().is_relative_to(directory.resolve())
@@ -88,11 +89,26 @@ def update_sources(
     return not failures
 
 
+def _reject_state_without_groups(directory: Path, registry: Sequence[SourceDefinition]) -> None:
+    """Fail on state folders from before the groups, which would otherwise be left out unnoticed."""
+    left = [
+        short
+        for group, slash, short in (definition.name.partition("/") for definition in registry)
+        if slash and (directory / short).is_dir()
+    ]
+    if left:
+        raise ValueError(
+            f"State folders without a group in {directory}: {', '.join(left)}; "
+            "move them as docs/data-update.md explains"
+        )
+
+
 def copy_state(
     directory: Path, output: Path, *, registry: Sequence[SourceDefinition] = SOURCE_DEFINITIONS
 ) -> None:
     """Copy resumable state, excluding patient extracts and optional HPV audit inputs."""
     validate_registry(registry)
+    _reject_state_without_groups(directory, registry)
     output.mkdir(parents=True, exist_ok=True)
     for definition in registry:
         folder = directory / definition.name

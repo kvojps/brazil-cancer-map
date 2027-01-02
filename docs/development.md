@@ -218,17 +218,8 @@ Para preparar os dois lados:
 
    Depois, mova as pastas com os [comandos do guia de atualização](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos).
    Em uma versão posterior, basta o `restore-state` com o código atual.
-3. Restaure os JSON com o código atual e recalcule as dez `source`s:
-
-   ```sh
-   uv run --locked python -m pipeline restore-release --assets "$WORK/assets" --output site/public/dados
-   for source in common/mesh common/popsvs cancer/painel cancer/cnes cancer/siscan \
-     cancer/siscan_cytopathology cancer/sim cancer/hpv cancer/inca cancer/vigitel; do
-     for step in compute validate export; do
-       uv run --locked python -m pipeline run --source "$source" --step "$step" || exit 1
-     done
-   done
-   ```
+3. Restaure os JSON com o código atual e recalcule as dez `source`s com os comandos de
+   [Recálculo com o código atual](reproducibility.md#recálculo-com-o-código-atual).
 
    Recalcule `cancer/vigitel` com a máquina ociosa. O DuckDB soma números decimais em
    várias threads, e sob carga o último dígito de um erro padrão pode variar entre
@@ -267,7 +258,7 @@ Crie a unidade como pacote em `pipeline/sources/<grupo>/<nome>/`, no
 [formato comum](#formato-de-uma-source), com a classe reexportada pelo
 `__init__.py` e os dados versionados que só ela lê.
 Registre-a em [`pipeline/sources/registry.py`](../pipeline/sources/registry.py),
-com o nome `<grupo>/<nome>` e caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<grupo>/<nome>/`, o Contrato de dados e a preservação da
+com o nome `<grupo>/<nome>` e caminhos de estado, insumos e saída do mesmo snapshot. Se ela tem entrada no `manifest.json`, a classe traz também `manifest_key`, a chave publicada, sem o grupo. Cubra com fixtures, em `pipeline/tests/sources/<grupo>/<nome>/`, o Contrato de dados e a preservação da
 saída vigente em caso de falha. Veja os exemplos de registro, validação e
 fixtures na [verificação da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
 Os relatos de setup em clone limpo e de execução com fixtures de SISCAN e

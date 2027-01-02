@@ -316,6 +316,24 @@ def test_update_state_roundtrip_excludes_patient_audit(tmp_path):
     assert not (restored / "cancer/hpv/audit.json").exists()
 
 
+def test_state_not_yet_moved_to_the_groups_is_rejected_instead_of_left_out(tmp_path):
+    from pipeline.commands.release import export_state
+    from pipeline.commands.update import update_sources
+
+    live, clean = tmp_path / "live", tmp_path / "clean"
+    live.mkdir()
+    (clean / "common/popsvs").mkdir(parents=True)
+    (clean / "sim").mkdir()
+    (clean / "notes").mkdir()
+
+    with pytest.raises(ValueError, match="without a group in .*: sim; move them"):
+        export_state(clean, tmp_path / "assets")
+    with pytest.raises(ValueError, match="without a group in .*: sim; move them"):
+        update_sources(["cancer/inca"], live, clean, tmp_path / "review")
+    assert not (tmp_path / "assets").exists() or not list((tmp_path / "assets").iterdir())
+    assert not (tmp_path / "review").exists()
+
+
 def test_state_keeps_the_group_of_each_source_in_assets_and_restored_folders(tmp_path):
     from pipeline.commands.release import export_state, restore_state
 

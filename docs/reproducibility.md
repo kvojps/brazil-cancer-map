@@ -99,7 +99,7 @@ Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prov
 
 As correções abaixo valem para o código e os insumos indicados. Para uma reprodução fiel de uma Release, siga os limites de seu commit gerador.
 
-O código atual lê o estado em `data/clean/<grupo>/<source>/`, e os nomes das `source`s levam o grupo. Para usar o estado de `data-2026-12-29` ou anterior, restaure-o com o código gerador, como acima, devolva os JSON versionados com `git restore site/public/dados`, volte ao código atual com `git switch`, rode `uv sync --locked` e [mova as pastas](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos). Depois, restaure de novo os JSON com `restore-release` e recalcule:
+O código atual lê o estado em `data/clean/<grupo>/<source>/`, e os nomes das `source`s levam o grupo. Para usar o estado de `data-2026-12-29` ou anterior, restaure-o com o código gerador, como acima, devolva os JSON versionados com `git restore site/public/dados`, volte ao código atual com `git switch -`, rode `uv sync --locked` e [mova as pastas](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos). Depois, restaure de novo os JSON com `restore-release` e recalcule:
 
 ```bash
 for source in common/mesh common/popsvs cancer/painel cancer/cnes cancer/siscan \
