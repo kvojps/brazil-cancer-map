@@ -1,13 +1,17 @@
 ---
 import "../shared/theme.css";
 import BrandMark from "../components/BrandMark.astro";
+import { pagesUnder, type Observatory } from "../shared/observatory";
 interface Props {
+  observatory: Observatory;
   title: string;
   /** How search engines and shared links present the page; never shown on screen. */
   description?: string;
 }
 
-const { title, description } = Astro.props;
+const { observatory, title, description } = Astro.props;
+const pages = pagesUnder(observatory.prefix);
+const showsMap = Astro.url.pathname === pages.map || Astro.url.pathname.startsWith(pages.municipality);
 const SOURCE_CODE_URL = "https://github.com/kvojps/brazil-cancer-map";
 const MAINTAINER_GITHUB_URL = "https://github.com/kvojps";
 const MAINTAINER_LINKEDIN_URL = "https://www.linkedin.com/in/jos%C3%A9-ferreira-43a8071a1/";
@@ -49,21 +53,17 @@ const MAINTAINER_LINKEDIN_URL = "https://www.linkedin.com/in/jos%C3%A9-ferreira-
       <details class="site-menu">
         <summary aria-label="Menu"><span aria-hidden="true">☰</span></summary>
         <nav aria-label="Menu">
-          <a href="/">Mapa</a>
-          <a href="/municipios/">Municípios por UF</a>
-          <a href="/metodologia/">Como calculamos</a>
+          {observatory.navigation.map(({ label, href }) => <a href={href}>{label}</a>)}
           <!-- On a phone the map screen does not reach the footer and the header has no room for the theme. -->
-          <a class="menu-phone-only" href="/metodologia/#dados-e-fontes">Fontes e condições de reutilização</a>
+          <a class="menu-phone-only" href={`${pages.methodology}#dados-e-fontes`}>Fontes e condições de reutilização</a>
           <a class="menu-phone-only" href={SOURCE_CODE_URL}>Código-fonte</a>
           <a class="menu-phone-only" href="?theme=dark" data-theme-toggle data-theme-choice="dark" aria-label="Usar tema escuro"><span aria-hidden="true">☾</span>&nbsp;<span data-theme-label>Usar tema escuro</span></a>
         </nav>
       </details>
-      <a class="identity" href="/"><BrandMark /> Observatório do Câncer no Brasil</a>
+      <a class="identity" href={pages.map}><BrandMark /> {observatory.name}</a>
       <slot name="header-tools" />
       <nav aria-label="Navegação principal">
-        <a href="/">Mapa</a>
-        <a href="/municipios/" id={Astro.url.pathname === "/" || Astro.url.pathname.startsWith("/municipio/") ? "municipality-index-heading" : undefined}>Municípios por UF</a>
-        <a href="/metodologia/">Como calculamos</a>
+        {observatory.navigation.map(({ label, href }) => <a href={href} id={showsMap && href === pages.municipalities ? "municipality-index-heading" : undefined}>{label}</a>)}
       </nav>
       <nav aria-label="Tema" class="theme-switcher">
         <a class="control-link" href="?theme=dark" data-theme-toggle data-theme-choice="dark" aria-label="Usar tema escuro"><span aria-hidden="true">☾</span></a>
@@ -73,11 +73,11 @@ const MAINTAINER_LINKEDIN_URL = "https://www.linkedin.com/in/jos%C3%A9-ferreira-
       <slot />
     </main>
     <footer>
-      <strong><BrandMark /> Observatório do Câncer no Brasil</strong>
-      <a href="/metodologia/#dados-e-fontes">Downloads, fontes e condições de reutilização</a>
+      <strong><BrandMark /> {observatory.name}</strong>
+      <a href={`${pages.methodology}#dados-e-fontes`}>Downloads, fontes e condições de reutilização</a>
       <p>
         <a href={SOURCE_CODE_URL}>Código-fonte</a> sob a licença AGPL-3.0-or-later.
-        Textos sob CC BY-SA 4.0, com atribuição ao Observatório do Câncer no Brasil.
+        Textos sob CC BY-SA 4.0, com atribuição ao {observatory.name}.
         Os dados seguem as condições de cada fonte.
         Fonte tipográfica Inter sob a <a href="/fonts/OFL.txt">SIL Open Font License</a>.
       </p>
@@ -108,8 +108,3 @@ const MAINTAINER_LINKEDIN_URL = "https://www.linkedin.com/in/jos%C3%A9-ferreira-
     .construction-notice { display: grid; align-items: center; min-height: 43px; }
   }
 </style>
-
-<script>
-  import { mountSharedNavigation } from '../shared/navigation';
-  mountSharedNavigation();
-</script>

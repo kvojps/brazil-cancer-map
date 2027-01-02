@@ -1,4 +1,5 @@
-import { CANCER_TYPES, INDICATORS, MODE_LABELS, formatPercent, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, placeName, qualityText, ufQuality, type IndicatorLayer, type MapMode, type MunicipalityListing } from './indicator-layer.ts';
+import { CANCER_TYPES, INDICATORS, MODE_LABELS, formatPercent, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode } from './indicator-layer.ts';
+import { placeName, type MunicipalityListing } from '../shared/municipalities.ts';
 import { phraseText, present, referenceText } from './presentation.ts';
 import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction, mortalityAction } from '../content/actions.ts';
 import { TREATMENT_SCOPE, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';

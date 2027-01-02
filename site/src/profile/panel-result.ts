@@ -1,8 +1,9 @@
 import {
   CANCER_TYPES, formatPercent, INDICATORS, INSUFFICIENT_CSS, NO_STATUS_NOTE, QUALITY_WARNING,
   TREND_LABELS, valuePeriodText,
-  type MunicipalityIndicator, type MunicipalityListing, type QualityBand,
+  type MunicipalityIndicator, type QualityBand,
 } from '../map/indicator-layer.ts';
+import type { MunicipalityListing } from '../shared/municipalities.ts';
 import type { MapState } from '../map/map-state.ts';
 import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
 import type { NearestServicePresentation } from '../map/nearest-service.ts';

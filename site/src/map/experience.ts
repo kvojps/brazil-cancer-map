@@ -21,8 +21,8 @@ import {
   cancerTypeNotes,
   noStatusNote,
   type IndicatorLayer,
-  type MunicipalityListing,
 } from "../map/indicator-layer";
+import type { MunicipalityListing } from "../shared/municipalities";
 
 import { matchingMunicipalities, type MapFilters, type Matches, type ReadingContent } from './filters';
 import { mountFilterControls } from './filter-controls';

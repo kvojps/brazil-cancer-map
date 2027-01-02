@@ -1,13 +1,14 @@
 ---
 import { readFileSync } from 'node:fs';
 import { publicDir } from 'astro:config/server';
-import Base from '../../layouts/Base.astro';
+import Layout from '../../cancer/Layout.astro';
 import '../../profile/profile.css';
 import MapExperience from '../../components/MapExperience.astro';
 import MunicipalityProfile from '../../components/MunicipalityProfile.astro';
-import MunicipalitySearch from '../../components/MunicipalitySearch.astro';
+import MunicipalitySearch from '../../cancer/components/MunicipalitySearch.astro';
 import listing from '../../../public/dados/municipalities.json';
-import { CANCER_TYPES, placeName, type MunicipalityNames } from '../../map/indicator-layer';
+import { CANCER_TYPES, type MunicipalityNames } from '../../map/indicator-layer';
+import { placeName } from '../../shared/municipalities';
 import type { NearestServices } from '../../map/nearest-service';
 import type { TreatmentFlow } from '../../map/treatment-flow';
 import { municipalityPath, type UfProfile } from '../../profile/profile';
@@ -38,7 +39,7 @@ interface Props {
 }
 const { municipality, profile, flows, nearestServices, municipalities } = Astro.props;
 ---
-<Base title={`${placeName(municipality)} — Meu município`}>
+<Layout title={`${placeName(municipality)} — Meu município`}>
   <MunicipalitySearch slot="header-tools" />
   <MapExperience selected heading={placeName(municipality)}><MunicipalityProfile municipality={municipality} profile={profile} flows={flows} nearestServices={nearestServices} municipalities={municipalities} /></MapExperience>
-</Base>
+</Layout>

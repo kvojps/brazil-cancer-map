@@ -1,5 +1,10 @@
+---
+import { pagesUnder, type Observatory } from '../shared/observatory';
+interface Props { observatory: Observatory }
+const pages = pagesUnder(Astro.props.observatory.prefix);
+---
 <!-- On a phone the search stays behind this icon. Without JavaScript the search cannot run, so the link leads to the list by UF. -->
-<a class="search-toggle" href="/municipios/" aria-label="Buscar município">
+<a class="search-toggle" href={pages.municipalities} aria-label="Buscar município">
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
 </a>
 <div class="municipality-search" role="search">
@@ -10,11 +15,6 @@
   <p id="search-status" class="visually-hidden" role="status"></p>
   <ul id="municipality-results" aria-label="Municípios encontrados"></ul>
 </div>
-
-<script>
-  import { mountTemporarySurfaces } from '../shared/temporary-surfaces';
-  mountTemporarySurfaces();
-</script>
 
 <style>
   .search-toggle, .search-close { display: none; }

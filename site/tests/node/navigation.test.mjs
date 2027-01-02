@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { municipalityFromUrl, searchMunicipalities, searchStatusText } from '../../src/map/navigation.ts';
+import { municipalityFromUrl } from '../../src/map/navigation.ts';
+import { municipalityLinks, searchMunicipalities, searchStatusText } from '../../src/shared/municipality-search.ts';
 const places = [
   { code: '1', name: 'São João', uf: 'PE', immediate_region: '1' },
   { code: '2', name: 'São João', uf: 'PR', immediate_region: '2' },
@@ -22,4 +23,12 @@ test('the search status agrees in number and does not assume a keyboard', () => 
   assert.equal(searchStatusText(1), '1 município encontrado.');
   assert.equal(searchStatusText(20), '20 municípios encontrados.');
   assert.equal(searchStatusText(0), 'Nenhum município encontrado.');
+});
+
+test('each search result leads where the Observatory says', () => {
+  const municipalityPath = ({ code }) => `/other/municipio/${code}/`;
+  assert.deepEqual(municipalityLinks(places, 'sao joao', municipalityPath), [
+    { text: 'São João (PE)', href: '/other/municipio/1/' },
+    { text: 'São João (PR)', href: '/other/municipio/2/' },
+  ]);
 });

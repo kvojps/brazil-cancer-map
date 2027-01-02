@@ -1,8 +1,9 @@
 import { INSUFFICIENT } from '../content/indicator-notes.ts';
 import { BAND_STARTS, cutPassed, distanceText } from './distance.ts';
 import {
-  CANCER_TYPES, DEFAULT_CANCER_TYPE, INSUFFICIENT_CSS, placeName, TREND_COLORS, TREND_LABELS, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
+  CANCER_TYPES, DEFAULT_CANCER_TYPE, INSUFFICIENT_CSS, TREND_COLORS, TREND_LABELS, valueBasisText, valuePeriodText, type MunicipalityNames, type Origin,
 } from './indicator-layer.ts';
+import { placeName } from '../shared/municipalities.ts';
 import type { NearestService } from './nearest-service.ts';
 import { originOf, type Phrase } from './presentation.ts';
 

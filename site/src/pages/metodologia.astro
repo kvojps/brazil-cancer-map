@@ -1,6 +1,6 @@
 ---
-import Base from '../layouts/Base.astro';
-import HeaderSearch from '../components/HeaderSearch.astro';
+import Layout from '../cancer/Layout.astro';
+import HeaderSearch from '../cancer/components/HeaderSearch.astro';
 import manifest from '../../public/dados/manifest.json';
 const sim = (manifest.sources as Record<string, { extracted_at: string }>).sim;
 const period = manifest.indicators.within_60_days.all;
@@ -10,7 +10,7 @@ const siscan = (manifest.sources as Record<string, { extracted_at: string }>).si
 const sourceVersions = Object.entries(manifest.sources).map(([key, source]) => ({ key, ...source }));
 const cytopathology = (manifest.sources as Record<string, { extracted_at: string }>).siscan_cytopathology;
 ---
-<Base title="Como calculamos — Observatório do Câncer no Brasil">
+<Layout title="Como calculamos — Observatório do Câncer no Brasil">
 <HeaderSearch slot="header-tools" />
 <div class="methodology">
 <header class="methodology-header">
@@ -315,7 +315,7 @@ const cytopathology = (manifest.sources as Record<string, { extracted_at: string
 </div>
 </div>
 </div>
-</Base>
+</Layout>
 <script>
   import { mountSectionIndex } from '../shared/section-index';
   mountSectionIndex();

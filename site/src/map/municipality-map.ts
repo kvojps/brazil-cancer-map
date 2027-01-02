@@ -31,7 +31,6 @@ import {
   formatPercent,
   immediateRegionName,
   isHatched,
-  placeName,
   qualityPeriodText,
   qualityText,
   stateIn,
@@ -39,8 +38,8 @@ import {
   trendState,
   ufQuality,
   type IndicatorLayer,
-  type MunicipalityListing,
 } from "./indicator-layer";
+import { placeName, type MunicipalityListing } from "../shared/municipalities";
 import { onThemeChange, themeColor } from "./map-theme";
 import { phraseText, present } from "./presentation";
 import { roomyPaddings, type Padding } from "./framing";

@@ -1,4 +1,5 @@
-import { stateIn, type ClassMode, type IndicatorLayer, type MapMode, type MunicipalityListing, type StatusClass, type TrendClass } from './indicator-layer.ts';
+import { stateIn, type ClassMode, type IndicatorLayer, type MapMode, type StatusClass, type TrendClass } from './indicator-layer.ts';
+import type { MunicipalityListing } from '../shared/municipalities.ts';
 import type { DisplacementDocuments } from './nearest-service.ts';
 import { distanceState, type DistanceBand } from './treatment-flow.ts';
 

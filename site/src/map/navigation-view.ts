@@ -1,10 +1,11 @@
 import { mapStateOf, type Address, type Navigation } from './address';
-import { placeName, type MunicipalityListing } from './indicator-layer';
+import { placeName, type MunicipalityListing } from '../shared/municipalities';
 import { writeFilters } from './filters';
 import { writeMapState, type MapState } from './map-state';
 import type { UfProfile } from '../profile/profile';
 import { municipalityPath } from '../profile/profile';
-import { municipalityFromUrl, searchMunicipalities, searchStatusText } from './navigation';
+import { municipalityFromUrl } from './navigation';
+import { searchMunicipalities, searchStatusText } from '../shared/municipality-search';
 import { createMunicipalityQuery } from '../profile/municipality-query';
 import { mountPanelReading, type MunicipalityReading } from '../profile/panel-reading';
 import { axisResults, FLOW_LOADING, flowQuality, flowResult, panelResult, spokenResult } from '../profile/panel-result';

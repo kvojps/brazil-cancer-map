@@ -1,4 +1,4 @@
-import type { MunicipalityListing } from '../map/indicator-layer.ts';
+import type { MunicipalityListing } from '../shared/municipalities.ts';
 import { sameMapState, type MapState } from '../map/map-state.ts';
 import type { UfProfile } from './profile.ts';
 

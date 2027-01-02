@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { navigationUrl } from '../../src/shared/navigation.ts';
+import { cancer } from '../../src/cancer/observatory.ts';
+import { navigationUrl as observatoryNavigationUrl } from '../../src/shared/navigation.ts';
 import { readTheme } from '../../src/shared/theme-url.ts';
+
+const navigationUrl = (destination, current) => observatoryNavigationUrl(destination, current, cancer);
 
 const current = new URL('https://example.org/?indicador=mammography&tipo=breast&modo=tendencia&theme=dark');
 test('municipality links carry map context for return without filtering the profile axes', () => {
@@ -114,4 +117,21 @@ test('the UF goes along in every reading, and the other filters of the Deslocame
   assert.equal(to('/municipio/261160-recife/', '?modo=fluxo&faixa=50-100&faixa=mais-200&uf=PE&servico=sem-ate-50'), '?modo=fluxo&faixa=50-100&faixa=mais-200&uf=PE&servico=sem-ate-50');
   assert.equal(to('/', '?faixa=50-100&uf=PE'), '?uf=PE');
   assert.equal(to('/metodologia/', '?modo=tendencia&uf=PE'), '?modo=tendencia&uf=PE');
+});
+
+test('an Observatory under a prefix keeps the selection and its own state inside that prefix only', () => {
+  const other = { ...cancer, prefix: '/other/', carryState: (destination, from) => {
+    const result = new URLSearchParams(destination);
+    if (from.has('reading')) result.set('reading', from.get('reading'));
+    return result;
+  } };
+  const selected = new URL('https://example.org/other/municipio/261160-recife/?reading=deaths&tipo=breast&theme=dark');
+  const to = path => observatoryNavigationUrl(new URL(path, selected), selected, other).href;
+  for (const page of ['/other/', '/other/municipios/', '/other/metodologia/']) {
+    assert.equal(to(page), `https://example.org${page}?reading=deaths&municipio=261160&theme=dark`);
+  }
+  assert.equal(to('/other/municipio/260960-olinda/'), 'https://example.org/other/municipio/260960-olinda/?reading=deaths&theme=dark');
+  for (const outside of ['/', '/metodologia/', '/municipio/261160-recife/', '/other/dados/manifest.json']) {
+    assert.equal(to(outside), `https://example.org${outside}`);
+  }
 });

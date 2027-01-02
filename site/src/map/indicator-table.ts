@@ -1,3 +1,4 @@
+import { cancer } from "../cancer/observatory.ts";
 import { navigationUrl } from "../shared/navigation.ts";
 import type { Address } from './address.ts';
 import { municipalityPath } from "../profile/profile.ts";
@@ -23,8 +24,8 @@ import {
   type ClassMode,
   type IndicatorLayer,
   type MunicipalityIndicator,
-  type MunicipalityListing,
 } from "./indicator-layer.ts";
+import type { MunicipalityListing } from "../shared/municipalities.ts";
 
 /** The class a row shows closed: which column holds the map's reading, its swatch and its band C mark. */
 export function listReading(
@@ -195,7 +196,7 @@ export function mountIndicatorTable(
           return [label, ...content];
         };
         const link = document.createElement("a");
-        link.href = navigationUrl(new URL(municipalityPath(m), location.href), new URL(location.href)).href;
+        link.href = navigationUrl(new URL(municipalityPath(m), location.href), new URL(location.href), cancer).href;
         link.textContent = m.name;
         addCell("name", link);
         addCell("uf", ...labelled("uf", m.uf));

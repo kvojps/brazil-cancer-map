@@ -1,9 +1,9 @@
 ---
-import Base from '../layouts/Base.astro';
-import HeaderSearch from '../components/HeaderSearch.astro';
+import Layout from '../cancer/Layout.astro';
+import HeaderSearch from '../cancer/components/HeaderSearch.astro';
 import MunicipalityIndex from '../components/MunicipalityIndex.astro';
 ---
-<Base title="Municípios por UF | Observatório do Câncer no Brasil">
+<Layout title="Municípios por UF | Observatório do Câncer no Brasil">
   <HeaderSearch slot="header-tools" />
   <div class="directory">
     <header>
@@ -12,7 +12,7 @@ import MunicipalityIndex from '../components/MunicipalityIndex.astro';
     </header>
     <MunicipalityIndex />
   </div>
-</Base>
+</Layout>
 <style>
   .directory { max-width: 64rem; margin: 0 auto; padding-block: .5rem 3rem; }
   header { margin-block: 0 1.5rem; max-width: 42rem; }
