@@ -19,6 +19,7 @@ comando em [`pipeline/commands/`](../pipeline/commands/):
 | `run` | [`run.py`](../pipeline/commands/run.py) executa as etapas do [protocolo `Source`](../pipeline/sources/base.py). |
 | `update` | [`update.py`](../pipeline/commands/update.py), com os grupos definidos em [`update_plan.py`](../pipeline/commands/update_plan.py). |
 | `export-release`, `release`, `restore-release` e `restore-state` | [`release.py`](../pipeline/commands/release.py) |
+| `compare` | [`compare.py`](../pipeline/commands/compare.py), que [compara os dados antes e depois de uma mudança](development.md#comparar-os-dados-antes-e-depois). |
 | `hpv-audit` | [`hpv_audit.py`](../pipeline/commands/hpv_audit.py), que chama a auditoria guardada no pacote `hpv`. |
 
 O apoio que várias `source`s usam fica em [`pipeline/shared/`](../pipeline/shared/):
