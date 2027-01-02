@@ -66,4 +66,6 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Cobertura do SAMU**: Se o município é atendido pelo SAMU 192, segundo o Ministério da Saúde. Não mede o tempo de chegada nem o número de ambulâncias, e onde não há SAMU pode existir outro serviço de socorro. _Evitar_: "sem socorro" para o município sem SAMU.
 
+**Distância até o hospital**: A distância em linha reta entre o município e o mais próximo que tem hospital habilitado para a Doença escolhida: em cardiologia, no infarto; como centro de AVC, no AVC; em qualquer um dos dois, no conjunto. É uma Leitura do Mapa inicial do Coração e AVC, em faixas. Não tem Referência nem Situação, e hospital sem habilitação também pode atender. _Evitar_: "Deslocamento", que é do câncer e mede até onde os moradores de fato se tratam.
+
 **Causa mal registrada**: A causa de uma morte que o atestado não define ou descreve de forma vaga, como parada cardíaca. Quando o registro muda, a Tendência pode mudar sem que a saúde tenha mudado; por isso, a direção das mortes só aparece quando se mantém ao estimar o destino dessas mortes. _Evitar_: "código garbage"; e "Dado insuficiente" para esses casos, que é ter poucos casos.
