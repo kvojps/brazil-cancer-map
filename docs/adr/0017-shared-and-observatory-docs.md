@@ -4,7 +4,7 @@
 
 A spec mistura regras que valem para qualquer tema, como a Tendência e a cascata, com regras só do câncer, e o código a cita por seção em mais de 60 lugares. Decidimos em 01/01/2027 que haverá uma spec comum e uma por Observatório, **com os mesmos números de seção em todas**, e que o glossário e a sequência de ADRs continuam únicos.
 
-O glossário já foi reorganizado, a spec já foi dividida e cada ADR já diz para quem vale. O resto muda na estruturação do monorepo, junto com o código.
+O glossário já foi reorganizado, a spec, o contrato de interface e as Fontes de dados já foram divididos, as evidências já estão em `docs/cancer/data/` e cada ADR já diz para quem vale. O resto muda na estruturação do monorepo, junto com o código.
 
 ## Estrutura
 

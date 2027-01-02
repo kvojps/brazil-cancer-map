@@ -44,7 +44,7 @@ Com a extração de 17/10/2026, já com o recorte de quimio e radio:
 - **Com a cascata:** 1.225 municípios com dado próprio, 4.273 pela Região imediata e 73 com Dado insuficiente.
 - **Valor do Brasil, Todos, 2024:** 76.383 / 186.368 = 41,0%. A % sem informação (33,6%) e as faixas de qualidade não mudaram em nenhum município.
 - **Conferência com o TabNet:** contagens de casos e de "até 60 dias" exatas nas 351 combinações UF × ano (27 UFs, 2014–2026), nas duas tabelas.
-- **Vigilância mensal:** 16 alertas, sem bloquear a publicação. O limiar está em [`data-sources.md`](../../data-sources.md#painel).
+- **Vigilância mensal:** 16 alertas, sem bloquear a publicação. O limiar está em [`data-sources.md`](../data-sources.md#painel).
   - Cirurgia: abril de 2020 e abril a dezembro de 2024.
   - Quimio/radio: abril de 2020.
   - Sem informação: fevereiro de 2015, fevereiro de 2017 e abril a junho de 2020.

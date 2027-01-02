@@ -3,7 +3,8 @@
 Use Git, Node.js 24 (mínimo `22.23.4`) e as dependências de
 `npm ci --prefix site`. Os JSON publicados já estão no repositório.
 Para instalar e rodar o site, veja o [guia de desenvolvimento](../../docs/development.md).
-As decisões de apresentação ficam no [contrato de interface](../../docs/ui-contract.md).
+As decisões de apresentação ficam no contrato de interface,
+[comum](../../docs/ui-contract.md) e [do câncer](../../docs/cancer/ui-contract.md).
 
 ## Node e integração
 

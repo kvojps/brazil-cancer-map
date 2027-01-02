@@ -2,7 +2,7 @@
 
 > Leitura curta. A [versão completa](https://github.com/kvojps/brazil-cancer-map/blob/11fd03c47e1ce09b9a2ccb873ccc75da1ccb304f/docs/data/hpv-official-inputs.md), com os campos do formulário do TabNet, a inspeção do FTP e a leitura do dicionário da RNDS, está no commit `11fd03c`.
 
-O indicador publicado usa as **coortes agregadas oficiais** do Ministério ([ADR 4](../../adr/0004-hpv-from-official-aggregates.md)). Este registro traz o que é preciso para repetir a **auditoria** com microdados, que é opcional e local. Limiares e endereços em uso estão em [`data-sources.md`](../../data-sources.md#hpv).
+O indicador publicado usa as **coortes agregadas oficiais** do Ministério ([ADR 4](../../adr/0004-hpv-from-official-aggregates.md)). Este registro traz o que é preciso para repetir a **auditoria** com microdados, que é opcional e local. Limiares e endereços em uso estão em [`data-sources.md`](../data-sources.md#hpv).
 
 **Data:** verificação dos insumos em 04/11/2026, com consulta HTTP real ao TabNet e amostra DBF do FTP; carga da auditoria e extração dos agregados oficiais em 05/11/2026. Os endereços não foram reconferidos desde então.
 

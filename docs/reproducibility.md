@@ -342,7 +342,7 @@ Os códigos de algumas Regiões imediatas são iguais aos de municípios: separe
 
 ## Nível 3 — Refazer a partir das Fontes
 
-Em um clone separado, prepare Python 3.14+, `uv`, Node 24, espaço para os insumos e os pré-requisitos de [cada Fonte](data-sources.md). Instale Chromium (`uv run playwright install chromium` ou `CHROMIUM_PATH`) para baixar os agregados oficiais do HPV, obtenha o arquivo local do Vigitel com `./download-vigitel.sh` ou `VIGITEL_INPUT_PATH` e confira a edição transcrita do INCA.
+Em um clone separado, prepare Python 3.14+, `uv`, Node 24, espaço para os insumos e os pré-requisitos de cada Fonte, [comum](data-sources.md) ou [do câncer](cancer/data-sources.md). Instale Chromium (`uv run playwright install chromium` ou `CHROMIUM_PATH`) para baixar os agregados oficiais do HPV, obtenha o arquivo local do Vigitel com `./download-vigitel.sh` ou `VIGITEL_INPUT_PATH` e confira a edição transcrita do INCA.
 
 ```bash
 uv sync --locked

@@ -4,7 +4,7 @@ Esta é a spec viva comum: as regras que valem hoje para todos os Observatórios
 
 As decisões difíceis de reverter têm contexto e alternativas em [`adr/`](adr/); em divergência, vale o ADR mais recente. Os termos em maiúscula (Eixo, Indicador, Tendência, Situação, Referência, Ação, Região imediata, Dado insuficiente, Mapa inicial, Meu município, Tipo de câncer, Fonte, Contrato de dados, Versão de dados) seguem o [`GLOSSARY.md`](../GLOSSARY.md). **Fonte** é o provedor oficial; `source`, em código, é a unidade do pipeline.
 
-Os detalhes operacionais, as evidências e as decisões de apresentação ficam na documentação de [Fontes](data-sources.md), nas [evidências de dados](cancer/data/) e no [contrato de interface](ui-contract.md).
+Os detalhes operacionais, as evidências e as decisões de apresentação ficam na documentação de Fontes ([comum](data-sources.md) e [do câncer](cancer/data-sources.md)), nas [evidências de dados](cancer/data/) e no contrato de interface ([comum](ui-contract.md) e [do câncer](cancer/ui-contract.md)).
 
 ---
 
@@ -35,7 +35,7 @@ Nada comum aqui: veja a [spec do câncer, seção 1](cancer/spec.md#1-decisão-e
 
 ## 4. Fontes de dados
 
-Endereços, tamanhos, armadilhas e calendário de cada Fonte estão em `docs/data-sources.md`.
+Endereços, tamanhos, armadilhas e calendário de cada Fonte estão em `docs/data-sources.md` (comuns) e em `docs/cancer/data-sources.md` (do câncer).
 
 | Fonte | Uso no MVP | Granularidade | Acesso | Ritmo de publicação | Volume |
 |---|---|---|---|---|---|
@@ -170,7 +170,7 @@ A validação confere cobertura e plausibilidade e usa referências oficiais qua
 
 O pacote `pipeline/` tem na raiz só a entrada, o CLI, os caminhos e um [README](../pipeline/README.md) com o mapa das pastas e o significado das siglas. `commands/` guarda o fluxo de cada comando do terminal (`run`, atualização, Release e auditoria do HPV). `sources/` guarda o ETL: uma `source` por pacote, a base que todas implementam (protocolo `Source` e etapas) e o registro. `shared/` guarda o apoio que várias `source`s usam (`download`, `statistics`, `contract` e `territory`, com capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). `tests/` espelha essa árvore. As dependências vão do CLI para `commands`, de `commands` para o registro, do registro para as `source`s e delas para `shared`, que importa só os caminhos da raiz e os próprios módulos. Nenhuma `source` importa outra. Em `commands`, só a auditoria do HPV importa diretamente o pacote de uma `source`. A regra completa e onde entra uma `source` nova ficam no [guia de desenvolvimento](development.md#organização-do-pacote).
 
-Insumos, referências e limiares específicos ficam em [Fontes de dados](data-sources.md). Os comandos de processamento e seleção por `source` ou etapa ficam no [guia de desenvolvimento](development.md).
+Insumos, referências e limiares específicos ficam em Fontes de dados, [comuns](data-sources.md) e [do câncer](cancer/data-sources.md). Os comandos de processamento e seleção por `source` ou etapa ficam no [guia de desenvolvimento](development.md).
 
 ## 15. Contrato de dados
 
@@ -182,7 +182,7 @@ A Versão de dados é identificada por uma tag datada como `data-2026-12-29`. A 
 
 ## 16. Atualização e operação
 
-O mantenedor executa a atualização localmente, sem agendamento de dados no GitHub Actions. O site serve a última versão publicada entre execuções. As séries anuais seguem o calendário de sua Fonte. Veja o [ADR da atualização manual](adr/0006-manual-local-data-update.md) e o [calendário das Fontes](data-sources.md#calendário).
+O mantenedor executa a atualização localmente, sem agendamento de dados no GitHub Actions. O site serve a última versão publicada entre execuções. As séries anuais seguem o calendário de sua Fonte. Veja o [ADR da atualização manual](adr/0006-manual-local-data-update.md) e o calendário das Fontes, [comuns](data-sources.md#calendário) e [do câncer](cancer/data-sources.md#calendário).
 
 `update` prepara Contrato de dados e estado em snapshot isolado, para revisão antes da Release. Indicadores e denominadores dependentes são aceitos em conjunto. Uma falha descarta a cópia do grupo, preserva sua última versão válida e a data exibida, registra o erro e retorna código 1. Os grupos independentes continuam. A incorporação dos JSON ao site exige commit e deploy. O [guia de atualização](data-update.md) descreve a revisão, a publicação e a incorporação. A [verificação conjunta da pipeline](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md) demonstra descarte e continuidade.
 

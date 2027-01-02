@@ -43,6 +43,11 @@ Leia conforme a tarefa:
 
 - Antes de mudar código, a seção que toca o ticket, com o mesmo número nas duas specs:
   a comum, [`docs/spec.md`](docs/spec.md), e a do câncer, [`docs/cancer/spec.md`](docs/cancer/spec.md).
+- Telas e Fontes, também em um documento comum e um do câncer, com os mesmos títulos:
+  contrato de interface ([`docs/ui-contract.md`](docs/ui-contract.md) e
+  [`docs/cancer/ui-contract.md`](docs/cancer/ui-contract.md)) e Fontes de dados
+  ([`docs/data-sources.md`](docs/data-sources.md) e
+  [`docs/cancer/data-sources.md`](docs/cancer/data-sources.md)).
 - Setup, comandos, verificações, branches e PRs: [`docs/development.md`](docs/development.md).
 - Atualizar e publicar dados: [`docs/data-update.md`](docs/data-update.md).
 - Verificar ou reproduzir dados: [`docs/reproducibility.md`](docs/reproducibility.md).

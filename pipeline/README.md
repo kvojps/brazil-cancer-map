@@ -45,4 +45,5 @@ a classe em `source.py`, um módulo com o nome de cada etapa que faz algo,
 | `vigitel` | Vigilância de Fatores de Risco e Proteção para Doenças Crônicas por Inquérito Telefônico | Tabagismo nas capitais. |
 
 Períodos, insumos e armadilhas de cada uma estão em
-[Fontes de dados](../docs/data-sources.md).
+Fontes de dados, [comuns](../docs/data-sources.md) (`mesh` e `popsvs`) e
+[do câncer](../docs/cancer/data-sources.md) (as demais).

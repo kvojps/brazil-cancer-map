@@ -6,7 +6,7 @@ Com três faixas presas à Referência (até 80%, de 80% a 100% e a partir dela)
 
 Na mesma data, decidimos que o mapa **abre em “Como está hoje”**, e não mais em Tendência. No 60 dias × Todos, a Tendência deixa 67% dos municípios em “sem direção clara”, e a pessoa quer saber como está antes de saber se melhora ou piora. Com as quatro classes, a Situação passa a diferenciar os municípios.
 
-Regras vigentes: [spec comum, seção 9](../spec.md#9-referência-e-situação) e [spec do câncer, seções 9, 11.1 e 15](../cancer/spec.md#9-referência-e-situação). Tons: [contrato de interface](../ui-contract.md#fundamentos-visuais).
+Regras vigentes: [spec comum, seção 9](../spec.md#9-referência-e-situação) e [spec do câncer, seções 9, 11.1 e 15](../cancer/spec.md#9-referência-e-situação). Tons: [contrato de interface do câncer](../cancer/ui-contract.md#fundamentos-visuais).
 
 ## Regra
 

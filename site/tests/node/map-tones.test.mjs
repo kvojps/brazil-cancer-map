@@ -7,7 +7,7 @@ import { DIMMED_COLORS, FLOW_COLORS, SERVICE_COLORS, HATCH, INSUFFICIENT_DOTS, S
 
 const themes = parseThemeTokens(readFileSync(new URL('../../src/shared/theme.css', import.meta.url), 'utf8'));
 
-// The tables of the visual foundations decision (docs/ui-contract.md, section Fundamentos visuais).
+// The tables of the visual foundations decision (docs/ui-contract.md and docs/cancer/ui-contract.md, section Fundamentos visuais).
 const DECISION = {
   light: {
     improving: '#0f6e6b', worsening: '#d68f10', stable: '#9aa0a9', no_clear_direction: '#d9dde2', insufficient: '#f3f2ec',

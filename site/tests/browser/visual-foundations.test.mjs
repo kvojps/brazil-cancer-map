@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 
-// The contract of the visual foundations decision (docs/ui-contract.md, section Fundamentos visuais).
+// The contract of the visual foundations decision (docs/ui-contract.md and docs/cancer/ui-contract.md, section Fundamentos visuais).
 const base = process.env.SITE_URL ?? 'http://127.0.0.1:4321';
 const PAGES = ['/', '/municipios/', '/metodologia/', '/municipio/261160-recife/'];
 const NOTICE = 'Em construção. Dados ainda não validados; podem conter erros e mudar.';
