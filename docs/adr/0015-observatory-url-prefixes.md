@@ -22,6 +22,8 @@ No endereço antigo, cada caminho leva ao equivalente sob `/cancer/` no novo, in
 
 O redirecionamento começa temporário (302) e passa a permanente (301) depois da conferência no ar, porque o navegador pode guardar um 301 errado por muito tempo.
 
+O 302 dura **14 dias sem problemas** antes do 301. Nesse período, um número errado, uma página fora do ar ou um link antigo quebrado faz o endereço antigo voltar a servir o site completo até a correção. Depois do 301, só se corrige no endereço novo. Por isso o site novo é publicado e conferido antes de o endereço antigo começar a redirecionar.
+
 No endereço novo, caminhos sem prefixo, como `/municipio/…`, não existem: nenhum link assim terá sido publicado.
 
 ## Alternativas consideradas
