@@ -14,7 +14,9 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Panorama**: O Eixo que descreve o tamanho do problema. Reúne a Tendência de mortalidade e, no câncer, também os casos novos esperados (incidência estimada).
 
-**Indicador**: Uma medida publicada no mapa (por exemplo, cobertura de mamografia), definida por fonte, recorte geográfico e período.
+**Indicador**: Uma medida publicada no mapa (por exemplo, cobertura de mamografia), definida por fonte, abrangência geográfica e período.
+
+**Recorte**: A parte do tema que filtra os Indicadores de um Observatório, escolhida num seletor. No câncer é o Tipo de câncer; no Coração e AVC, a Doença. É o nome do conceito, e na tela aparece sempre o nome próprio de cada um. _Evitar_: para lugar ou período.
 
 **Mapa inicial**: O mapa do Brasil por município que abre cada Observatório, com suas Leituras e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios. _Evitar_: para a raiz do site, que é a Página do conjunto.
 
@@ -50,7 +52,7 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Eixos do câncer**: Prevenção, Detecção precoce, Acesso ao tratamento e Panorama.
 
-**Tipo de câncer**: O recorte por localização do câncer (por exemplo mama ou próstata) que filtra os indicadores do mapa. A visão padrão é "Todos os cânceres", e o seletor oferece mama, colo do útero, próstata, colorretal e pulmão. Quando um eixo não tem indicador para um tipo, ele mostra por que não tem.
+**Tipo de câncer**: O Recorte por localização do câncer (por exemplo mama ou próstata) que filtra os indicadores do mapa. A visão padrão é "Todos os cânceres", e o seletor oferece mama, colo do útero, próstata, colorretal e pulmão. Quando um eixo não tem indicador para um tipo, ele mostra por que não tem.
 
 **Até 60 dias**: O Indicador da parte dos casos que começam o tratamento em até 60 dias do diagnóstico, o prazo garantido por lei, contada entre os que começaram por quimioterapia ou radioterapia. Sua Situação soma os três últimos anos consolidados.
 
@@ -62,7 +64,7 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Eixos do Coração e AVC**: Prevenção, Socorro e hospital e Panorama.
 
-**Doença**: O recorte que filtra os indicadores do Coração e AVC: o conjunto das doenças do coração e da circulação, que é a visão padrão, o infarto ou o AVC. Equivale ao Tipo de câncer. _Evitar_: "tipo", que é do câncer.
+**Doença**: O Recorte que filtra os indicadores do Coração e AVC: o conjunto das doenças do coração e da circulação, que é a visão padrão, o infarto ou o AVC. Equivale ao Tipo de câncer. _Evitar_: "tipo", que é do câncer.
 
 **Cobertura do SAMU**: Se o município é atendido pelo SAMU 192, segundo o Ministério da Saúde. Não mede o tempo de chegada nem o número de ambulâncias, e onde não há SAMU pode existir outro serviço de socorro. _Evitar_: "sem socorro" para o município sem SAMU.
 

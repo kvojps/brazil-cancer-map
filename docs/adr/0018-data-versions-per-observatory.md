@@ -11,6 +11,7 @@ Nada mudou ainda no código nem nas Releases: a mudança faz parte da estrutura�
 - **Nome no manifesto:** o `manifest.json` de cada Observatório traz o nome da Versão, definido ao preparar a atualização. O comando de Release lê a tag dali. A metodologia mostra o nome, preenche a citação e leva direto àquela Release.
 - **Release completa:** cada uma traz também a malha, a lista de municípios e o estado de `mesh` e `popsvs` que usou.
 - **Insumo comum novo:** recalcula todos os Observatórios, e cada um ganha uma Versão. Todas entram no site na mesma publicação; se um falhar, nenhum avança. Mudar só um tema gera Versão só dele.
+- **Edição nova do Vigitel:** também atualiza o câncer e o Coração e AVC juntos, porque os dois publicam o mesmo número de fumantes. Um teste exige valores iguais. SIM e CNES podem ser atualizados em datas diferentes em cada tema.
 - **"Latest" do GitHub:** fica sempre com o câncer, porque os links antigos para `releases/latest` levavam a ele. O site e o README apontam para a Versão exata de cada tema.
 - **Comandos:** `export-release` e `release` exigem `--observatory cancer` ou `--observatory heart_stroke`. Os de restauração descobrem o Observatório pelos arquivos.
 - **Estado:** `state-<grupo>-<source>.tar.gz`, com o grupo `common`, `cancer` ou `heart_stroke` (por exemplo, `state-common-popsvs.tar.gz` e `state-cancer-sim.tar.gz`).

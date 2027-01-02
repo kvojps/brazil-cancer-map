@@ -41,8 +41,10 @@ site/tests/<tipo>/            shared, cancer e heart-stroke
 ## Regras
 
 - **Quando algo vira comum:** nasce comum o que não tem tema. O resto fica no câncer e só passa ao comum quando o segundo Observatório de fato o usar.
+- **Como algo passa ao comum:** no primeiro ticket do segundo Observatório que o usa, em commit próprio e anterior ao código novo. Esse commit só move ou separa código e prova que os dados e as páginas do câncer não mudaram. A lista do que passa na v1 do Coração e AVC está em [#177](https://github.com/kvojps/brazil-cancer-map/issues/177).
+- **Mapa e ficha municipal:** na v1 do Coração e AVC viram um mecanismo comum, que recebe de cada Observatório os Indicadores, os Recortes, os textos, as Ações e os Eixos. Ele aceita só o que os dois usam, sem opções para um terceiro.
 - **Dados publicados:** só a malha e a lista de municípios são comuns. Cada Observatório tem o próprio `manifest.json`.
-- **SIM:** o download, os arquivos brutos e a leitura dos registros são comuns. Cada Observatório tem a própria `source` `sim`, do `clean` em diante, porque as regras de causa são diferentes.
+- **SIM:** o download, os arquivos brutos e a leitura dos registros são comuns. Cada Observatório tem a própria `source` `sim`, do `clean` em diante, porque as regras de causa são diferentes. O CNES e o Vigitel seguem o mesmo desenho.
 - **CLI:** o nome da `source` leva o Observatório (`run --source cancer/sim`, `run --source common/mesh`). `run --observatory cancer` roda as comuns e as do câncer. Os nomes antigos deixam de existir.
 - **Cabeçalho do site:** recebe do Observatório o prefixo e o que preservar ao navegar. Hoje `site/src/shared/` importa o estado do mapa do câncer, e isso precisa ser desfeito na estruturação.
 
@@ -52,6 +54,7 @@ site/tests/<tipo>/            shared, cancer e heart-stroke
 - **Um registro de `source`s por Observatório:** descartado. Uma população nova precisa recalcular os dois.
 - **Uma `source` `sim` única:** descartada. Misturaria a redistribuição do C55 ([ADR 9](0009-c55-redistribution-cervix-only.md)) com a regra de causa do coração e AVC.
 - **Generalizar desde já o mapa e a ficha municipal:** descartado. Sem o segundo uso, seria adivinhar o que muda entre os temas.
+- **Copiar o mapa e a ficha para o Coração e AVC:** descartado. São cerca de 5 mil linhas, e cada correção teria de ser feita duas vezes.
 - **Manter os nomes antigos das `source`s como atalho:** descartado. Quem reproduz uma Versão de dados antiga usa o código daquela tag.
 
 ## Consequências
