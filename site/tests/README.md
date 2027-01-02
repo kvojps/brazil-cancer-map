@@ -3,7 +3,8 @@
 Use Git, Node.js 24 (mínimo `22.23.4`) e as dependências de
 `npm ci --prefix site`. Os JSON publicados já estão no repositório.
 Para instalar e rodar o site, veja o [guia de desenvolvimento](../../docs/development.md).
-As decisões de apresentação ficam no [contrato de interface](../../docs/ui-contract.md).
+As decisões de apresentação ficam no contrato de interface,
+[comum](../../docs/ui-contract.md) e [do câncer](../../docs/cancer/ui-contract.md).
 
 ## Node e integração
 
@@ -164,5 +165,5 @@ Uma sub-issue roda só os browser-tests listados no ticket; a suíte completa
 roda uma vez, no fechamento da issue pai. Veja a
 [verificação do site em dois níveis](../../docs/development.md#verificação-do-site-em-dois-níveis).
 
-A [spec](../../docs/spec.md#17-pendências) registra a sessão pendente com
+A [spec do câncer](../../docs/cancer/spec.md#17-pendências) registra a sessão pendente com
 leitor de tela.

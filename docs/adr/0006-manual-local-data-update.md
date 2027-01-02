@@ -1,10 +1,12 @@
 # Atualização manual local no lugar do agendamento em Actions
 
+**Vale para:** todos
+
 A primeira decisão, de 02/11/2026, previa atualizar os dados em GitHub Actions agendado, com runners gratuitos. Em 05/11/2026, logo depois de a medição em Actions ser bloqueada e de o HPV passar aos agregados oficiais, o mantenedor decidiu que **atualiza os dados manualmente na própria máquina**, sem nenhum agendamento de dados. A automação pode ser reavaliada no futuro, mas não é requisito. Quem vê o repositório não deve concluir que falta um cron: a falta é deliberada.
 
 Continuam valendo a publicação em Releases, as validações por `source`, a atualização conjunta de indicadores e denominadores dependentes e a preservação da última versão válida em caso de falha.
 
-Regras vigentes: [spec, seção 16](../spec.md#16-atualização-e-operação).
+Regras vigentes: [spec comum, seção 16](../spec.md#16-atualização-e-operação) e [spec do câncer, seção 16](../cancer/spec.md#16-atualização-e-operação).
 
 ## Alternativas consideradas
 

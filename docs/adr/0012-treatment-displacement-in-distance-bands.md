@@ -1,5 +1,7 @@
 # Deslocamento em faixas de distância, sem Situação
 
+**Vale para:** câncer
+
 A Leitura "Onde começam o tratamento" mostra só setas e não diz onde a viagem é um peso nem onde ela poderia ser menor. Decidimos em 29/12/2026 que ela passa a se chamar **"Deslocamento para tratamento"** e pinta o mapa pela **distância típica**: a mediana, em linha reta, entre o município de residência e o de início do tratamento, nos mesmos casos do Fluxo de tratamento. São quatro faixas: até 50 km, 50 a 100 km, 100 a 200 km e mais de 200 km.
 
 Tratar-se fora do próprio município continua neutro. O peso está na distância. Não há Situação nem Referência, porque não encontramos meta oficial de distância.
@@ -15,7 +17,7 @@ Tratar-se fora do próprio município continua neutro. O peso está na distânci
 
 ## De onde vêm os cortes
 
-- **50 km:** o pagamento do Tratamento Fora de Domicílio (TFD) é vedado em deslocamentos menores que isso. É regra de benefício, não meta de acesso. A vedação nasceu na Portaria SAS 55/1999, revogada por consolidação, e **continua vigente** no art. 135, § 5º, da [Portaria de Consolidação SAES/MS 1/2022](https://bvsms.saude.gov.br/bvs/saudelegis/saes/2022/prc0001_31_03_2022.html), conforme consulta de 29/12/2026. A Lei 15.390/2026 a repete e entra em vigor em abril de 2027. Evidência e limites da verificação: [Vedação do TFD abaixo de 50 km](../data/tfd-50km-rule.md).
+- **50 km:** o pagamento do Tratamento Fora de Domicílio (TFD) é vedado em deslocamentos menores que isso. É regra de benefício, não meta de acesso. A vedação nasceu na Portaria SAS 55/1999, revogada por consolidação, e **continua vigente** no art. 135, § 5º, da [Portaria de Consolidação SAES/MS 1/2022](https://bvsms.saude.gov.br/bvs/saudelegis/saes/2022/prc0001_31_03_2022.html), conforme consulta de 29/12/2026. A Lei 15.390/2026 a repete e entra em vigor em abril de 2027. Evidência e limites da verificação: [Vedação do TFD abaixo de 50 km](../cancer/data/tfd-50km-rule.md).
 - **100 e 200 km:** escolha do projeto, declarada na metodologia.
 
 ## Alternativas consideradas

@@ -1,6 +1,6 @@
 # Atualizar e publicar os dados
 
-Execute os comandos na raiz do repositório. A atualização é manual. Consulte o calendário, os insumos e os limiares de cada `source` em [Fontes de dados](data-sources.md). Uma nova extração segue os períodos configurados no código. Revise o pipeline antes de acrescentar um ano de mamografia, POPSVS ou uma edição INCA e preserve o encerramento da série de citopatológico em 2025.
+Execute os comandos na raiz do repositório. A atualização é manual. Consulte o calendário, os insumos e os limiares de cada `source` em [Fontes de dados comuns](data-sources.md) e [do câncer](cancer/data-sources.md). Uma nova extração segue os períodos configurados no código. Revise o pipeline antes de acrescentar um ano de mamografia, POPSVS ou uma edição INCA e preserve o encerramento da série de citopatológico em 2025.
 
 ```mermaid
 flowchart TD
@@ -47,7 +47,7 @@ Repita `--source` para selecionar mais de uma. `popsvs` agrupa `siscan`, `siscan
 
 1. Confira `attempted_at`, `selected`, `successful` e `failures` em `"$WORK/proposal/update.json"`. Se houver falha, preserve o log, corrija a causa e prepare outra proposta em um destino novo. O cache de download pode ser reaproveitado.
 2. Rode `git diff --no-index "$DATA_DIR" "$WORK/proposal/dados"`. Código 1 nesse comando indica diferenças. No `manifest.json`, confira o commit em `pipeline_version` sem `-dirty`, a proveniência e os períodos por Indicador e Tipo de câncer.
-3. Confira mapas e perfis, com atenção a períodos provisórios, valores ausentes, alertas e mudanças em séries, Tendência, Situação, cascata e faixa A/B/C. Investigue divergências com as [referências e os limiares por Fonte](data-sources.md).
+3. Confira mapas e perfis, com atenção a períodos provisórios, valores ausentes, alertas e mudanças em séries, Tendência, Situação, cascata e faixa A/B/C. Investigue divergências com as referências e os limiares por Fonte, nas [Fontes de dados comuns](data-sources.md) e [do câncer](cancer/data-sources.md).
 
 ## Publicar a Release e incorporar os JSON
 
@@ -96,8 +96,8 @@ git add site/public/dados
 git commit -m "data: publish data-AAAA-MM-DD"
 ```
 
-Envie a branch e abra o PR para `hml`. A publicação do site segue a promoção de `hml` para `main`, descrita no [guia de contribuição](development.md#contribuir). Registre o commit gerador do manifesto e o commit de incorporação. A [prova da Versão de dados](data/traceable-version-2026-12-29.md) registra os checksums, a restauração e o recálculo da Release `data-2026-12-29`.
+Envie a branch e abra o PR para `hml`. A publicação do site segue a promoção de `hml` para `main`, descrita no [guia de contribuição](development.md#contribuir). Registre o commit gerador do manifesto e o commit de incorporação. A [prova da Versão de dados](cancer/data/traceable-version-2026-12-29.md) registra os checksums, a restauração e o recálculo da Release `data-2026-12-29`.
 
 ## Auditoria HPV opcional
 
-A auditoria com microdados é local e separada da atualização oficial. Use `hpv-audit --step download` e `hpv-audit --step clean` com `--year` para preparar cada ano. `hpv-audit --step compute` exige o histórico completo e é executado sem `--year`. Veja os [comandos e insumos da auditoria](data/hpv-official-inputs.md).
+A auditoria com microdados é local e separada da atualização oficial. Use `hpv-audit --step download` e `hpv-audit --step clean` com `--year` para preparar cada ano. `hpv-audit --step compute` exige o histórico completo e é executado sem `--year`. Veja os [comandos e insumos da auditoria](cancer/data/hpv-official-inputs.md).

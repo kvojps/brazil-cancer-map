@@ -27,7 +27,7 @@ o escopo ou as recomendações não autoriza a implementação.
 ## Estrutura e guias
 
 O projeto é o Observatório do Câncer no Brasil, um monorepo com duas partes,
-ligadas só pelo contrato de dados (spec, seção 15): os JSON em `site/public/dados/`.
+ligadas só pelo contrato de dados (spec comum, seção 15): os JSON em `site/public/dados/`.
 
 - **`pipeline/`**: Python, rodado com `uv`. Calcula toda a estatística. Antes de
   criar, mover ou alterar código ou testes do pipeline, leia
@@ -41,7 +41,13 @@ ligadas só pelo contrato de dados (spec, seção 15): os JSON em `site/public/d
 
 Leia conforme a tarefa:
 
-- Antes de mudar código, a seção da spec que toca o ticket: [`docs/spec.md`](docs/spec.md).
+- Antes de mudar código, a seção que toca o ticket, com o mesmo número nas duas specs:
+  a comum, [`docs/spec.md`](docs/spec.md), e a do câncer, [`docs/cancer/spec.md`](docs/cancer/spec.md).
+- Telas e Fontes, também em um documento comum e um do câncer:
+  contrato de interface ([`docs/ui-contract.md`](docs/ui-contract.md) e
+  [`docs/cancer/ui-contract.md`](docs/cancer/ui-contract.md)) e Fontes de dados
+  ([`docs/data-sources.md`](docs/data-sources.md) e
+  [`docs/cancer/data-sources.md`](docs/cancer/data-sources.md)).
 - Setup, comandos, verificações, branches e PRs: [`docs/development.md`](docs/development.md).
 - Atualizar e publicar dados: [`docs/data-update.md`](docs/data-update.md).
 - Verificar ou reproduzir dados: [`docs/reproducibility.md`](docs/reproducibility.md).
@@ -70,5 +76,5 @@ Antes de realizar triagem, leia `docs/agents/triage-labels.md`.
 ### Domain docs
 
 O projeto tem contexto único: `GLOSSARY.md` e `docs/adr/` na raiz. Em divergência
-com a spec, vale o ADR mais recente.
+com uma spec, vale o ADR mais recente.
 Antes de explorar o domínio, leia `docs/agents/domain.md`.

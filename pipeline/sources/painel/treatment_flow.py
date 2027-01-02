@@ -1,4 +1,5 @@
-"""Fluxo de tratamento: where the residents of a place start treatment (spec, sections 5 and 15)."""
+"""Fluxo de tratamento: where the residents of a place start treatment
+(cancer spec, sections 5 and 15)."""
 
 from collections.abc import Mapping
 from dataclasses import replace
@@ -182,7 +183,7 @@ def _named(destinations: Destinations) -> list[str]:
 def _others(cases: int, total: int) -> OtherDestinations | None:
     """The pooled share, or only the whole percentage it stays below when it has too few cases.
     This does not keep the count secret: the interval of the 60 dias value usually gives away
-    the total, and with it the count often follows (spec, section 5)."""
+    the total, and with it the count often follows (cancer spec, section 5)."""
     if not cases:
         return None
     if cases >= MINIMUM_CASES:

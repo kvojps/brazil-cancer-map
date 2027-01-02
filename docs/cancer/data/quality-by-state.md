@@ -2,11 +2,11 @@
 
 > Leitura curta. A [versão completa](https://github.com/kvojps/brazil-cancer-map/blob/11fd03c47e1ce09b9a2ccb873ccc75da1ccb304f/docs/data/quality-by-state.md), com as tabelas por UF e tipo, está no commit `11fd03c`. Os valores por UF continuam em [`quality-by-state-treatment.csv`](quality-by-state-treatment.csv) e [`quality-by-state-deaths.csv`](quality-by-state-deaths.csv).
 
-Sustenta o recorte do MVP: 5 tipos de câncer, "Todos" sem C76–C80 no tratamento, e estadiamento e estômago fora (spec, seção 3).
+Sustenta o recorte do MVP: 5 tipos de câncer, "Todos" sem C76–C80 no tratamento, e estadiamento e estômago fora (spec do câncer, seção 3).
 
 **Data:** 02/11/2026. Painel-Oncologia `POBR2019–2024.dbc` (arquivos de 17/10/2026), janela de diagnóstico 2019–2023, e SIM `DO<UF>2022–2024.dbc`, finais.
 
-**Estas não são as faixas publicadas.** As faixas vigentes são por UF × tipo em 2020–2024 e estão nos JSON em `site/public/dados/map/within_60_days/`. Esta medição usou "abaixo de 15%" para a faixa A; a regra vigente é "até 15%" inclusive (spec, seção 6.3), e nenhum valor medido é exatamente 15,0.
+**Estas não são as faixas publicadas.** As faixas vigentes são por UF × tipo em 2020–2024 e estão nos JSON em `site/public/dados/map/within_60_days/`. Esta medição usou "abaixo de 15%" para a faixa A; a regra vigente é "até 15%" inclusive (spec do câncer, seção 6.3), e nenhum valor medido é exatamente 15,0.
 
 ## Resultado
 
@@ -33,7 +33,7 @@ Sustenta o recorte do MVP: 5 tipos de câncer, "Todos" sem C76–C80 no tratamen
 
 ## Método e limites
 
-% sem informação = casos do tipo com `TRATAMENTO = 5` sobre todos os casos do tipo, só neoplasias malignas, por UF de residência e ano de diagnóstico. Faixas pelos cortes de 15% e 35% da spec, seção 6.3, com a ressalva da faixa A acima. Os scripts exploratórios não fazem parte do repositório.
+% sem informação = casos do tipo com `TRATAMENTO = 5` sobre todos os casos do tipo, só neoplasias malignas, por UF de residência e ano de diagnóstico. Faixas pelos cortes de 15% e 35% da spec do câncer, seção 6.3, com a ressalva da faixa A acima. Os scripts exploratórios não fazem parte do repositório.
 
 - "Sem informação de tratamento" não é "não tratado": mistura tratamento fora do SUS, tratamento ainda não faturado e falhas na ligação CID + CNS.
 - O SIM foi medido só em 2022–2024.

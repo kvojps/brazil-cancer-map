@@ -2,7 +2,7 @@
 
 > Leitura curta. A [versão completa](https://github.com/kvojps/brazil-cancer-map/blob/11fd03c47e1ce09b9a2ccb873ccc75da1ccb304f/docs/data/painel-series-breaks.md), com a investigação por UF, estabelecimento e tipo, as tabelas intermediárias e todas as fontes, está no commit `11fd03c`.
 
-Sustenta o recorte de quimio e radio no valor, na Situação e na Tendência do 60 dias. A decisão e o custo aceito estão no [ADR 3](../adr/0003-within-60-days-on-chemo-and-radio-cases.md), e o método em [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias).
+Sustenta o recorte de quimio e radio no valor, na Situação e na Tendência do 60 dias. A decisão e o custo aceito estão no [ADR 3](../../adr/0003-within-60-days-on-chemo-and-radio-cases.md), e o método em [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias).
 
 **Data:** 03/11/2026, microdados `POBR2013–2026.dbc` da extração de 17/10/2026, a mesma do pipeline.
 

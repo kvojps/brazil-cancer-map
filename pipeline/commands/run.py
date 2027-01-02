@@ -15,7 +15,8 @@ def run_sources(sources: Sequence[Source], steps: Sequence[str]) -> bool:
             try:
                 STEPS[step](source)
             except Exception as error:
-                # A failed step stops that source; nothing from it moves on (spec, section 14).
+                # A failed step stops that source; nothing from it moves on
+                # (common spec, section 14).
                 print(f"{source.name}: {step} failed: {error}", file=sys.stderr)
                 succeeded = False
                 break

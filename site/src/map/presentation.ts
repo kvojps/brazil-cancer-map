@@ -44,7 +44,7 @@ export const REGIONAL_MARK = 'Dado da região';
 export const UNAVAILABLE_LABEL = 'Sem dado neste recorte';
 export const ADJUSTMENT_LABEL = 'Ajuste não calculável';
 const ADJUSTMENT_TEXT = `${ADJUSTMENT_LABEL}: faltam registros para estimar a redistribuição do C55.`;
-/** Neither a class nor Dado insuficiente, whose dots mean something else (spec, section 11.1). */
+/** Neither a class nor Dado insuficiente, whose dots mean something else (cancer spec, section 11.1). */
 export const NO_CLASS_SWATCH = 'var(--soft)';
 
 /** What the map and the List answer in the Deslocamento para tratamento. */
@@ -69,7 +69,7 @@ export function readingMode(indicator: string, mode: MapMode, data: Pick<Indicat
   }
 }
 
-/** Whether a result carries the band C of the map, which only the treatment indicator has (spec, section 11.1). */
+/** Whether a result carries the band C of the map, which only the treatment indicator has (cancer spec, section 11.1). */
 export function showsBandC(indicator: string, entry: MunicipalityIndicator | undefined, mode: ClassMode): boolean {
   return INDICATORS[indicator]!.hasTreatmentQuality && isHatched(entry, mode);
 }

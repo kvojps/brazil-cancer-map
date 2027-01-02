@@ -55,7 +55,7 @@ sys.exit(bool(differences))
 COMPARE
 ```
 
-A [prova da Versão de dados](data/traceable-version-2026-12-29.md) conferiu os 55 arquivos de `data-2026-12-29` nos dois formatos e registra os checksums. Para as versões anteriores, veja as provas de [`data-2026-12-28`](data/traceable-version-2026-12-28.md), de [`data-2026-12-25`](data/traceable-version-2026-12-25.md) e de [`data-2026-11-06`](data/traceable-version.md).
+A [prova da Versão de dados](cancer/data/traceable-version-2026-12-29.md) conferiu os 55 arquivos de `data-2026-12-29` nos dois formatos e registra os checksums. Para as versões anteriores, veja as provas de [`data-2026-12-28`](cancer/data/traceable-version-2026-12-28.md), de [`data-2026-12-25`](cancer/data/traceable-version-2026-12-25.md) e de [`data-2026-11-06`](cancer/data/traceable-version.md).
 
 ## Nível 2 — Recalcular com o estado
 
@@ -89,7 +89,7 @@ for source in mesh popsvs painel cnes siscan siscan_cytopathology sim hpv inca v
 done
 ```
 
-Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prova da Versão de dados](data/traceable-version-2026-12-29.md) registra a igualdade dos 55 arquivos após o recálculo de `data-2026-12-29` só com os assets. Em `data-2026-11-06`, a [igualdade](data/traceable-version.md) exigiu os insumos externos, e a falha temporal do HPV foi observada com [relógio simulado](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md).
+Compare `site/public/dados/` com `"$WORK/reference"` por conteúdo JSON. A [prova da Versão de dados](cancer/data/traceable-version-2026-12-29.md) registra a igualdade dos 55 arquivos após o recálculo de `data-2026-12-29` só com os assets. Em `data-2026-11-06`, a [igualdade](cancer/data/traceable-version.md) exigiu os insumos externos, e a falha temporal do HPV foi observada com [relógio simulado](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-temporal-recalculation.md).
 
 ### Recálculo com o código atual
 
@@ -342,7 +342,7 @@ Os códigos de algumas Regiões imediatas são iguais aos de municípios: separe
 
 ## Nível 3 — Refazer a partir das Fontes
 
-Em um clone separado, prepare Python 3.14+, `uv`, Node 24, espaço para os insumos e os pré-requisitos de [cada Fonte](data-sources.md). Instale Chromium (`uv run playwright install chromium` ou `CHROMIUM_PATH`) para baixar os agregados oficiais do HPV, obtenha o arquivo local do Vigitel com `./download-vigitel.sh` ou `VIGITEL_INPUT_PATH` e confira a edição transcrita do INCA.
+Em um clone separado, prepare Python 3.14+, `uv`, Node 24, espaço para os insumos e os pré-requisitos de cada Fonte, [comum](data-sources.md) ou [do câncer](cancer/data-sources.md). Instale Chromium (`uv run playwright install chromium` ou `CHROMIUM_PATH`) para baixar os agregados oficiais do HPV, obtenha o arquivo local do Vigitel com `./download-vigitel.sh` ou `VIGITEL_INPUT_PATH` e confira a edição transcrita do INCA.
 
 ```bash
 uv sync --locked

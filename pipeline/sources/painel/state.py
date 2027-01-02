@@ -1,7 +1,7 @@
 """The Painel files in `data/clean/`.
 
 They keep every count, small ones included, so the flow can be recalculated; the
-data contract only carries percentages (spec, section 15).
+data contract only carries percentages (cancer spec, section 15).
 """
 
 import json

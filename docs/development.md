@@ -31,8 +31,8 @@ O Node executa o mapshaper fixado no lockfile de `pipeline/`. A aquisição
 dos agregados oficiais do HPV requer Chromium. Instale com
 `uv run playwright install chromium` ou configure `CHROMIUM_PATH`.
 
-Para rodar a pipeline completa, prepare os [insumos e pré-requisitos por Fonte](data-sources.md)
-e execute na raiz:
+Para rodar a pipeline completa, prepare os insumos e pré-requisitos por Fonte,
+[comuns](data-sources.md) e [do câncer](cancer/data-sources.md), e execute na raiz:
 
 ```sh
 uv run python -m pipeline run
@@ -220,7 +220,7 @@ ticket e como registrar o resultado.
 ## Contribuir
 
 Registre problemas e propostas no [tracker](agents/issue-tracker.md).
-Antes de alterar uma regra, consulte a [spec](spec.md), os [ADRs](adr/)
+Antes de alterar uma regra, consulte a [spec comum](spec.md), a [spec do câncer](cancer/spec.md), os [ADRs](adr/)
 e o [glossário](../GLOSSARY.md). Use inglês no código e nos commits e
 português nos documentos e nos textos públicos.
 

@@ -1,5 +1,7 @@
 # No Coração e AVC, a Tendência de mortes só sai quando as contas concordam
 
+**Vale para:** Coração e AVC
+
 Cerca de 4% das mortes do país não têm causa definida no atestado (R00–R99), e perto de 29% das mortes do coração e da circulação têm causa vaga, como parada cardíaca. Quando esse registro muda, a Tendência muda junto, mesmo que a saúde não mude. Nenhuma correção é comprovadamente certa. Decidimos em 01/01/2027 que a Tendência das mortes por infarto, por AVC e pelo conjunto usa as mortes registradas e só é publicada quando **dá a mesma classe nas contas corrigidas**. Quando não dá, fica "sem direção clara".
 
 A regra vale só para o Observatório do Coração e AVC no Brasil, no Brasil, nas Regiões imediatas e nos municípios. Ela ainda não está no código.

@@ -1,10 +1,12 @@
 # HPV com agregados oficiais do Ministério, e microdados só como auditoria
 
+**Vale para:** câncer
+
 O plano inicial reconstruía a cobertura da vacina HPV a partir dos microdados do SI-PNI/RNDS, mas a reconstrução não reproduz o número qualificado pelo Ministério. Decidimos em 05/11/2026 publicar as **coortes oficiais agregadas** do painel do Ministério da Saúde. A redução dos microdados continua disponível para auditoria local, e sua reconstrução nunca substitui nem se apresenta como equivalente ao numerador oficial.
 
 O método continua sendo a coorte de 9–14 anos com ao menos uma dose, incluindo as vacinas quadrivalente e nonavalente, sem Tendência. O Observatório soma os numeradores e denominadores oficiais para o total e as Regiões imediatas, e confere os denominadores contra o Censo 2022.
 
-Regras vigentes: [spec, seções 4, 5, 6.1 e 6.4](../spec.md#4-fontes-de-dados).
+Regras vigentes: [spec do câncer, seções 4, 5, 6.1 e 6.4](../cancer/spec.md#4-fontes-de-dados).
 
 ## Alternativas consideradas
 

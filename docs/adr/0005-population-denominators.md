@@ -1,8 +1,10 @@
 # Denominadores: POPSVS revisto, e Censo 2022 fixo no HPV
 
+**Vale para:** todos
+
 Taxas e razões precisam bater com os números oficiais na validação, mas as Fontes oficiais não usam a mesma população. Decidimos em 02/11/2026 usar a estimativa **POPSVS** do Ministério da Saúde, revista depois do Censo 2022, como denominador padrão, e o **Censo 2022 fixo** (SIDRA 9514) em todos os anos da cobertura do HPV, como o painel do PNI. Um leitor esperaria um só denominador: o desvio é deliberado, para que cada número possa ser comparado com a sua referência oficial.
 
-Regras vigentes: [spec, seção 6.1](../spec.md#61-denominadores).
+Regras vigentes: [spec comum, seção 6.1](../spec.md#61-denominadores) e [spec do câncer, seção 6.1](../cancer/spec.md#61-denominadores).
 
 ## Alternativas consideradas
 

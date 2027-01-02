@@ -1,5 +1,5 @@
 /**
- * The map layer exported by the pipeline (spec, section 15) and how the site
+ * The map layer exported by the pipeline (cancer spec, section 15) and how the site
  * names and colors what it says. Every number arrives ready: the site only
  * looks values up and formats them, it never computes a statistic.
  */
@@ -12,13 +12,13 @@ export type TrendClass = "improving" | "worsening" | "stable" | "no_clear_direct
 export type TrendState = TrendClass | "insufficient";
 
 /**
- * Whose data a municipality shows (spec, section 8): its own, its immediate
+ * Whose data a municipality shows (common spec, section 8): its own, its immediate
  * region's when it has too few cases, or none when the region has too few too.
  */
 export type Origin = "municipality" | "immediate_region" | "insufficient";
 
 /**
- * Quality of the treatment records in the municipality's UF (spec, section 6.3),
+ * Quality of the treatment records in the municipality's UF (cancer spec, section 6.3),
  * from the % of all the cases without treatment information: A up to 15%, B
  * above 15% and below 35%, C from 35%.
  */
@@ -66,7 +66,7 @@ export interface Period {
   quality_years?: number[];
 }
 
-/** The 60 dias Tendência and value use only the cases first treated with chemo or radio (spec, sections 7 and 9). */
+/** The 60 dias Tendência and value use only the cases first treated with chemo or radio (cancer spec, sections 7 and 9). */
 const MEASURED_CASES_TEXT: Record<string, string> = {
   chemo_radio: "casos tratados com quimioterapia ou radioterapia",
 };
@@ -167,7 +167,7 @@ export const TREND_STATES: TrendState[] = [
 ];
 
 /**
- * Trend colors, without red (spec, section 11.1): blue-green and amber stay
+ * Trend colors, without red (cancer spec, section 11.1): blue-green and amber stay
  * apart for the common color-vision deficiencies; the grays differ in lightness.
  * Each is a theme token of shared/theme.css, so static documents follow the theme
  * without JavaScript; the map resolves them when it paints.
@@ -190,8 +190,8 @@ export const INSUFFICIENT_CSS =
   `0 0 / ${INSUFFICIENT_DOTS.spacing}px ${INSUFFICIENT_DOTS.spacing}px, ${TREND_COLORS.insufficient}`;
 
 /**
- * Band C gets diagonal hatching on the treatment indicator only (spec, section
- * 11.1), drawn over the class color so the class still shows. Each stripe is a dark
+ * Band C gets diagonal hatching on the treatment indicator only (cancer
+ * spec, section 11.1), drawn over the class color so the class still shows. Each stripe is a dark
  * line beside a light one, the same in both themes: whatever the class, one of the
  * two stands out. `tile` is the side of the square the map repeats, in px; the
  * widths are measured across the lines.
@@ -216,7 +216,7 @@ export function hatchCss(color: string): string {
 /** The hatched fill as CSS, for the legend swatch, over the most common class. */
 export const HATCH_CSS = hatchCss(TREND_COLORS.no_clear_direction);
 
-/** The approved warning of band C (spec, section 6.3). */
+/** The approved warning of band C (cancer spec, section 6.3). */
 export const QUALITY_WARNING =
   "Muitos casos estão sem informação de tratamento; o resultado pode não representar toda a situação.";
 
@@ -365,7 +365,7 @@ export function readingOptionLabel(indicator: string, mode: MapMode): string {
   return `${MODE_LABELS[mode]} — Disponível no indicador ${Object.values(INDICATORS).find(has)!.shortName}.`;
 }
 
-/** The cancer types of the selector, in its order; "all" is the default view (spec, section 3). */
+/** The cancer types of the selector, in its order; "all" is the default view (cancer spec, section 3). */
 export const CANCER_TYPES: Record<string, string> = {
   all: "Todos os cânceres",
   breast: "Mama",
@@ -375,18 +375,18 @@ export const CANCER_TYPES: Record<string, string> = {
   lung: "Pulmão",
 };
 
-/** "Todos os cânceres": its definition changes between axes (spec, section 5). */
+/** "Todos os cânceres": its definition changes between axes (cancer spec, section 5). */
 export const ALL_CANCERS = "all";
 
 export const DEFAULT_CANCER_TYPE = ALL_CANCERS;
 
-/** The approved note of "Todos os cânceres", beside the selector of the map and in "Entenda este número" (spec, section 11.2). */
+/** The approved note of "Todos os cânceres", beside the selector of the map and in "Entenda este número" (cancer spec, section 11.2). */
 export const ALL_CANCERS_NOTE =
   "Cada eixo usa os registros adequados ao seu indicador. No tratamento, excluímos alguns tipos " +
   "com informação incompleta. Por isso, 'Todos os cânceres' não reúne exatamente os mesmos tipos em todos os eixos.";
 
 /**
- * The fixed caveat of a cancer type without Situação (spec, sections 5 and 6.3):
+ * The fixed caveat of a cancer type without Situação (cancer spec, sections 5 and 6.3):
  * in prostate cancer, active surveillance is correct care.
  */
 export const NO_STATUS_NOTE =
@@ -462,7 +462,7 @@ export type MapMode = ClassMode | "treatment_flow";
 export type ClassMode = "trend" | "status";
 /** The name of each Leitura, in the order of its selector. */
 export const MODE_LABELS: Record<MapMode, string> = { status: "Como está hoje", trend: "Tendência", treatment_flow: "Deslocamento para tratamento" };
-/** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (spec, section 9). */
+/** The fixed classes of the Situação: cuts at 25%, 50% and the Referência (common spec, section 9). */
 export type StatusClass = "below_25" | "from_25_to_50" | "from_50_to_reference" | "reached";
 export type StatusState = StatusClass | "insufficient";
 /** Legend order. */
@@ -518,6 +518,6 @@ export const SERVICE_COLORS = { point: "var(--service)", edge: "var(--service-ed
 
 export const STATUS_LEGEND = "A cor mostra a porcentagem alcançada. Não é um ranking entre municípios.";
 
-/** Smoking has no percentage to complete: its Situação has only these two classes (spec, section 9). */
+/** Smoking has no percentage to complete: its Situação has only these two classes (common spec, section 9; cancer spec, section 9). */
 export type SmokingStatus = "reached" | "above_reference";
 export const SMOKING_STATUS_LABELS: Record<SmokingStatus, string> = { reached: "Atingiu a meta", above_reference: "Acima da meta" };

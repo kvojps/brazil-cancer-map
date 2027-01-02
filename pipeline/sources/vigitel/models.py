@@ -15,7 +15,7 @@ SOURCE = {
     "url": "https://svs.aids.gov.br/daent/cgdnt/vigitel/",
     "conditions": "Dados públicos; reutilização com citação da fonte.",
 }
-"""Attribution carried by every exported file (spec, section 2)."""
+"""Attribution carried by every exported file (common spec, section 2)."""
 
 REFERENCE = 5.9
 """Brazil's target for 2030, in percent of smokers."""

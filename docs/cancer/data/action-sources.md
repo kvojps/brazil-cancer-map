@@ -1,10 +1,10 @@
 # Fontes oficiais das Ações
 
-Registro dos fatos oficiais que sustentam as Ações, com fontes, datas e o que não foi confirmado. Serve à revisão clínica, que está **pendente**: `site/src/content/actions.ts` registra `reviewer: null` em todas as Ações, e os detalhes clínicos seguem ocultos (spec, seções 10.4 e 17).
+Registro dos fatos oficiais que sustentam as Ações, com fontes, datas e o que não foi confirmado. Serve à revisão clínica, que está **pendente**: `site/src/content/actions.ts` registra `reviewer: null` em todas as Ações, e os detalhes clínicos seguem ocultos (spec do câncer, seções 10.4 e 17).
 
 **Data da verificação: 02/11/2026.** Método: leitura direta das leis no Planalto, das portarias na BVS/MS, das notas técnicas do Ministério da Saúde e do INCA (PDFs baixados e lidos), e das páginas do gov.br/saude, gov.br/inca, da Ouvidoria-Geral do SUS e da Defensoria Pública da União. Os endereços não foram reconferidos depois dessa data, e a reconferência faz parte da revisão.
 
-**Não é texto final para o cidadão nem orientação médica.** Os textos aprovados estão na spec, seção 10.2.
+**Não é texto final para o cidadão nem orientação médica.** Os textos aprovados estão na spec do câncer, seção 10.2.
 
 **Pontos com data, a reconferir na revisão:**
 
@@ -76,7 +76,7 @@ Nenhuma fonte oficial federal encontrada traz um passo a passo único. O que exi
 | Navegação do paciente | A mesma lei criou o **Programa Nacional de Navegação da Pessoa com Diagnóstico de Câncer**: busca ativa e acompanhamento individual do diagnóstico ao tratamento (art. 13). Vigente desde cerca de 17/06/2024 (180 dias após o DOU de 20/12/2023) | idem |
 | Tratamento fora do município | **Tratamento Fora de Domicílio (TFD)**: transporte e hospedagem para quem se trata em outro município ou estado (Portaria SAS 55/1999, hoje nos arts. 135 a 147 da Portaria de Consolidação SAES/MS 1/2022; ver [a conferência de 29/12/2026](tfd-50km-rule.md)). A Lei 15.233/2025 prevê transporte e diárias para radioterapia em outro ente | [INCA – Direitos sociais](https://www.gov.br/inca/pt-br/acesso-a-informacao/perguntas-frequentes/direitos-sociais-da-pessoa-com-cancer); [Lei 12.732, art. 2º-A](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12732.htm) |
 | O que é UNACON/CACON | Critérios de habilitação na **Portaria SAES/MS 1.399/2019** (hoje na Portaria de Consolidação SAES 1/2022). **UNACON (17.06/17.07)**: cirurgia, oncologia clínica, cuidados paliativos e quimioterapia, com ou sem radioterapia. Trata os cânceres mais comuns. **CACON (17.12)**: trata todos os tipos de câncer | [Portaria SAES 1.399/2019](https://bvsms.saude.gov.br/bvs/saudelegis/saes/2019/prt1399_19_12_2019.html) |
-| Lista de hospitais | O INCA mantém "Onde tratar pelo SUS" por UF: "Todos os estados brasileiros têm pelo menos um hospital habilitado em oncologia". A página foi atualizada em 13/08/2026, mas a lista carrega por script. O site usa o CNES (`docs/data-sources.md`) | [INCA – Onde tratar pelo SUS](https://www.gov.br/inca/pt-br/assuntos/cancer/tratamento/onde-tratar-pelo-sus) |
+| Lista de hospitais | O INCA mantém "Onde tratar pelo SUS" por UF: "Todos os estados brasileiros têm pelo menos um hospital habilitado em oncologia". A página foi atualizada em 13/08/2026, mas a lista carrega por script. O site usa o CNES (`docs/cancer/data-sources.md`) | [INCA – Onde tratar pelo SUS](https://www.gov.br/inca/pt-br/assuntos/cancer/tratamento/onde-tratar-pelo-sus) |
 
 ## 3. Rastreamento: mamografia e colo do útero
 
@@ -91,7 +91,7 @@ Nenhuma fonte oficial federal encontrada traz um passo a passo único. O que exi
 | Como pedir | "Procurar a UBS de referência" para saber quando fazer o exame. Informar o histórico pessoal e familiar. Com alterações, ir à UBS sem esperar a próxima mamografia | [MS, 29/10/2026](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/sus-amplia-acesso-a-mamografia-e-ao-tratamento-do-cancer-de-mama) |
 | Status | A NT 626 vale "até que sejam publicadas as novas diretrizes nacionais" (item 3.1). **Ainda não achei as novas diretrizes de mama publicadas.** O posicionamento do INCA de 2024 (50–69) ficou superado pela NT | NT 626/2025 |
 
-**Atenção para a Referência:** a razão de mamografias do INCA usa 50–69 anos ÷ 2. Com a faixa nova de 50–74, o denominador oficial pode mudar. O indicador continua em 50–69 até o INCA publicar uma ficha para 50–74 (spec, seção 9).
+**Atenção para a Referência:** a razão de mamografias do INCA usa 50–69 anos ÷ 2. Com a faixa nova de 50–74, o denominador oficial pode mudar. O indicador continua em 50–69 até o INCA publicar uma ficha para 50–74 (spec do câncer, seção 9).
 
 ### 3b. Colo do útero (DNA-HPV e citopatológico)
 
@@ -107,7 +107,7 @@ Nenhuma fonte oficial federal encontrada traz um passo a passo único. O que exi
 | Como pedir | "Procurar a UBS mais próxima" | [FAQ MS](https://www.gov.br/saude/pt-br/composicao/saes/atencao-ao-cancer/faq/faq) |
 | Lei | Lei 11.664/2008, art. 2º, II (redação da Lei 14.335/2022): o SUS realiza citopatológico, mamografia e colonoscopia "a todas as mulheres que já tenham atingido a puberdade, independentemente da idade". A periodicidade segue a regulamentação (inciso V) | [Lei 11.664/2008](https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/lei/l11664.htm) |
 
-**Atenção para os indicadores:** a "razão de citopatológicos 25–64 ÷ 3" perde sentido à medida que o DNA-HPV substitui o Papanicolau (intervalo de 5 anos, outro procedimento). A queda de citopatológicos pode ser só troca de exame, e não piora. Por isso a série foi encerrada em 2025 (spec, seção 6.4).
+**Atenção para os indicadores:** a "razão de citopatológicos 25–64 ÷ 3" perde sentido à medida que o DNA-HPV substitui o Papanicolau (intervalo de 5 anos, outro procedimento). A queda de citopatológicos pode ser só troca de exame, e não piora. Por isso a série foi encerrada em 2025 (spec do câncer, seção 6.4).
 
 ## 4. Vacina HPV
 
@@ -150,7 +150,7 @@ Textos das abas "Versão para população" do INCA (lidas pelo HTML de cada aba)
 | Oferta | 400 mil testes distribuídos aos estados. Implantação **gradual nas UBS a partir de novembro de 2026**, começando nas capitais e nos municípios com mais de 500 mil habitantes. Se der positivo, a pessoa vai para colonoscopia | [MS, 20/10/2026](https://www.gov.br/saude/pt-br/assuntos/noticias-ms/2026/outubro/ministerio-da-saude-inicia-oferta-no-sus-de-nove-medicamentos-oncologicos-de-alta-tecnologia-em-todas-as-regioes-do-pais) |
 | Diretrizes | As Diretrizes Brasileiras de Rastreamento do Câncer de Cólon e Reto ainda estão em **consulta pública** (Conitec, CP 20/2026, relatório preliminar: FIT bienal, ponto de corte de 50 ng/mL). Não achei a portaria final nem o número da portaria de inclusão na tabela | [Conitec – relatório preliminar](https://www.gov.br/conitec/pt-br/midias/consultas/relatorios/2026/relatorio-preliminar-diretrizes-brasileiras-do-rastreamento-do-cancer-de-colon-e-reto-cp-20/@@display-file/file) |
 
-**Efeito no projeto:** desde novembro de 2026 há um rastreamento oficial (FIT, 50–75 anos), ainda **em implantação e só em cidades grandes**. O texto vigente da Ação está na spec, seção 10.3: conhecer os sinais e perguntar na UBS, sem prometer oferta local. Ainda **não existe dado** para um indicador de cobertura de FIT. Para próstata e pulmão, a Ação "conheça os sinais" continua válida.
+**Efeito no projeto:** desde novembro de 2026 há um rastreamento oficial (FIT, 50–75 anos), ainda **em implantação e só em cidades grandes**. O texto vigente da Ação está na spec do câncer, seção 10.3: conhecer os sinais e perguntar na UBS, sem prometer oferta local. Ainda **não existe dado** para um indicador de cobertura de FIT. Para próstata e pulmão, a Ação "conheça os sinais" continua válida.
 
 ## 7. O que não foi possível confirmar
 

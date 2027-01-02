@@ -1,4 +1,4 @@
-"""Reading and writing the data contract read by the site (spec, section 15)."""
+"""Reading and writing the data contract read by the site (common spec, section 15)."""
 
 import json
 import subprocess

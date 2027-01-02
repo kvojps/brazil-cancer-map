@@ -1,6 +1,6 @@
 # Vedação do TFD abaixo de 50 km
 
-Verifica se ainda vale a regra que dá origem ao corte de 50 km do Deslocamento ([ADR 12](../adr/0012-treatment-displacement-in-distance-bands.md)).
+Verifica se ainda vale a regra que dá origem ao corte de 50 km do Deslocamento ([ADR 12](../../adr/0012-treatment-displacement-in-distance-bands.md)).
 
 **Data da consulta: 29/12/2026.** Método: leitura direta dos textos no Diário Oficial da União (DOU), na BVS/MS e no Planalto, e busca no DOU por normas posteriores. Os trechos entre aspas foram copiados dessas páginas.
 

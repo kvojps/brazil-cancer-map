@@ -58,7 +58,7 @@ export type MunicipalFlow =
   | { origin: Extract<Origin, 'immediate_region'>; immediate_region: string }
   | { origin: Extract<Origin, 'insufficient'> };
 
-/** `treatment_flow/<type>.json`, with every percentage ready (spec, section 15). */
+/** `treatment_flow/<type>.json`, with every percentage ready (cancer spec, section 15). */
 export interface TreatmentFlow {
   cancer_type: string;
   source: { name: string; url: string; conditions: string; period: string };

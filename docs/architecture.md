@@ -72,10 +72,10 @@ fluxo do diagrama.
 
 **Dependem de ação fora do pipeline.** `run` e `update` não bastam:
 
-- [`vigitel`](data-sources.md#vigitel): o `download` não baixa nada. Ele só
+- [`vigitel`](cancer/data-sources.md#vigitel): o `download` não baixa nada. Ele só
   confere o arquivo local, obtido antes com `./download-vigitel.sh` ou
   indicado em `VIGITEL_INPUT_PATH`. Sem o arquivo, a `source` falha.
-- [`inca`](data-sources.md#inca): a entrada é um JSON transcrito à mão e
+- [`inca`](cancer/data-sources.md#inca): a entrada é um JSON transcrito à mão e
   versionado. `download`, `clean` e `compute` só validam esse JSON, e
   `export` o publica. Uma nova edição exige nova transcrição e revisão do
   pipeline.
@@ -85,13 +85,13 @@ faz nada:
 
 | `source` | Etapa sem efeito | Motivo |
 | --- | --- | --- |
-| [`hpv`](data-sources.md#hpv) | `clean` | O `download` já grava as coortes oficiais e o Censo padronizados. |
+| [`hpv`](cancer/data-sources.md#hpv) | `clean` | O `download` já grava as coortes oficiais e o Censo padronizados. |
 | [`mesh`](data-sources.md#mesh) | `compute` | A malha não tem estatística. |
 | [`popsvs`](data-sources.md#popsvs) | `compute` e `export` | A população é insumo do `compute` de `siscan`, `siscan_cytopathology` e `sim`. Não vira Indicador no site, e o `export` só revalida. |
 
 **Fora de `run` e `update`.** A auditoria do HPV com microdados não é uma
 `source` registrada. Ela roda só pelo comando `hpv-audit`, como descrito em
-[Fontes de dados](data-sources.md#hpv).
+[Fontes de dados do câncer](cancer/data-sources.md#hpv).
 
 O [Contrato de dados](spec.md#15-contrato-de-dados) é a fronteira entre
 pipeline e site. O Astro usa os JSON commitados para exibir valores, classes
@@ -129,7 +129,7 @@ resume a qualidade do registro por UF e tipo nos últimos cinco anos
 consolidados. A tabela do TabNet de todos os casos confere a contagem, o
 percentual em até 60 dias nesse universo e o percentual sem informação.
 Veja os filtros, as tolerâncias e a evidência da [comparação com o
-TabNet](data-sources.md#painel), além da [decisão sobre os
+TabNet](cancer/data-sources.md#painel), além da [decisão sobre os
 recortes](adr/0003-within-60-days-on-chemo-and-radio-cases.md).
 
 **Fluxo de tratamento** usa os casos e a origem do valor. O cálculo fica em

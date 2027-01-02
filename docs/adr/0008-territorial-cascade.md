@@ -1,8 +1,10 @@
 # Cascata município → Região imediata → Dado insuficiente
 
+**Vale para:** todos
+
 A maioria dos municípios não tem casos suficientes para uma Tendência própria, mas o site promete um dado para o município de cada pessoa. Decidimos em 02/11/2026 aplicar uma cascata, por indicador × tipo: o município usa o próprio dado se tiver média de pelo menos 20 por ano na janela; senão, usa o da sua **Região imediata** do IBGE, se ela passar do mínimo; senão, fica como **Dado insuficiente**. Nunca se sobe para a UF. A mesma origem vale para a Tendência e para a Situação, no mapa e no Meu município, para que uma pessoa nunca veja uma cor de um lugar e um número de outro.
 
-Regras vigentes: [spec, seção 8](../spec.md#8-municípios-pequenos).
+Regras vigentes: [spec comum, seção 8](../spec.md#8-municípios-pequenos) e [spec do câncer, seção 8](../cancer/spec.md#8-municípios-pequenos).
 
 ## Alternativas consideradas
 

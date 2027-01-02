@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { fileURLToPath } from 'node:url';
 
-// The contract of the Lista decision (docs/ui-contract.md, section Lista).
+// The contract of the Lista decision (docs/cancer/ui-contract.md, section Lista).
 const base = process.env.SITE_URL ?? 'http://127.0.0.1:4321';
 const CHROMIUM = process.env.CHROMIUM_PATH ?? '/snap/bin/chromium';
 const BALSAS = '/municipio/210140-balsas/';
@@ -521,7 +521,7 @@ for (const [viewport, colorScheme] of [[PHONE, 'light'], [{ width: 320, height: 
   });
 }
 
-// The Fluxo de tratamento, whose texts are the ones of the ficha (docs/spec.md, sections 11.1 and 11.2).
+// The Fluxo de tratamento, whose texts are the ones of the ficha (cancer spec, sections 11.1 and 11.2).
 const flowOf = async (page, type) => (await page.request.get(`${base}/dados/treatment_flow/${type}.json`)).json();
 const headerNames = page => page.locator('.indicator-table thead th').evaluateAll(all => all.filter(th => !th.hidden).map(th => th.textContent.trim()));
 const FLOW_HEADERS = ['Município', 'UF', 'Origem do dado', 'Faixa de distância', 'Distância típica', 'Qualidade do registro na UF', 'Serviço habilitado mais próximo', 'Casos por ano na região', 'Destinos', 'Período', 'Mais dados'];

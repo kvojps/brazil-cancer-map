@@ -1,10 +1,12 @@
 # Valor, Situação e Tendência dos 60 dias usando só quimio e radio
 
+**Vale para:** câncer
+
 A série de todos os casos do Painel-Oncologia tem duas mudanças de registro, em 2018 e em 2024, que parecem piora do atendimento sem ser. Decidimos em 03/11/2026 que o valor, a Situação e a Tendência do 60 dias usam **só os casos cujo primeiro tratamento foi quimioterapia, radioterapia ou ambos** (`TRATAMENTO` 2, 3 ou 4). Barra, gráfico e classe mostram a mesma série, cujo registro não tem degrau desde 2014. A % sem informação e a faixa A/B/C continuam sobre todos os casos, porque medem a qualidade do registro, não o prazo.
 
 Em 25/12/2026 revimos o período: o valor e a Situação **somam os três últimos anos consolidados** (hoje 2022–2024) em vez de usar só o último. O valor é a soma dos casos em até 60 dias dividida pela soma dos casos do recorte, não a média das porcentagens anuais. A % sem informação ao lado usa os mesmos três anos, e o valor leva uma margem, o intervalo de 95% de Wilson sobre as somas. Tendência, origem do dado, mínimo de casos, faixa A/B/C e série anual não mudam.
 
-Regras vigentes: [spec, seções 5, 6.3, 6.4, 7 e 9](../spec.md#64-anos-provisórios-e-séries-especiais).
+Regras vigentes: [spec do câncer, seções 5, 6.3, 6.4, 7 e 9](../cancer/spec.md#64-anos-provisórios-e-séries-especiais).
 
 ## Causas
 

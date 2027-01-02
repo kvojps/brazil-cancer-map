@@ -1,4 +1,4 @@
-"""Count cancer deaths by residence and redistribute the C55 deaths (spec, section 6.2).
+"""Count cancer deaths by residence and redistribute the C55 deaths (cancer spec, section 6.2).
 
 C55 is the uterus with its part unspecified. Its deaths are split between cervix
 (C53) and uterine body (C54) in the proportion observed in the same UF, year and

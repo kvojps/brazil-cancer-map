@@ -23,12 +23,13 @@ SOURCE = {
         "Dicionário e nota técnica: ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Doc/"
     ),
 }
-"""Attribution carried by every exported file (spec, section 2)."""
+"""Attribution carried by every exported file (common spec, section 2)."""
 
 INDICATOR = "within_60_days"
 
 TREATMENT_FLOW = "treatment_flow"
-"""Context, not an Indicator: its documents stay apart from the map layers (spec, section 15)."""
+"""Context, not an Indicator: its documents stay apart from the map layers
+(cancer spec, section 15)."""
 
 
 def map_layers(layers: Mapping[str, TreatmentLayer]) -> dict[str, object]:

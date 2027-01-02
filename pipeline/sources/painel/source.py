@@ -90,7 +90,7 @@ class PainelSource:
         """Check the calculated files against TabNet and against the counts behind them.
 
         A monthly drop in the cases of a first treatment only alerts the maintainer, on
-        stderr: it does not block the publication (spec, section 14).
+        stderr: it does not block the publication (cancer spec, section 14).
         """
         rows = state.read_cases(self._clean_dir)
         for alert in state.read_monthly_alerts(self._clean_dir):

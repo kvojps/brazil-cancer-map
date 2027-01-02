@@ -12,7 +12,7 @@ Sustenta a Versão de dados `data-2026-12-28`, com o Fluxo de tratamento, a mort
 - **Recálculo:** em um clone limpo do commit gerador, as dez `source`s passaram por `compute`, `validate` e `export` a partir de uma pasta de JSON vazia e chegaram aos JSON commitados. Nenhum arquivo do site ficou sem ser refeito.
 - **Restauração:** `restore-release` em CSV e em Parquet, em pastas separadas, reproduziu os mesmos JSON, com tipos numéricos e `pipeline_version`.
 - **Recálculo só com os assets:** em outro clone, sem `data/raw/`, `restore-state` e as dez `source`s deram zero diferenças.
-- **Conferência independente:** os trechos do guia do pesquisador, sem o código do pipeline, refazem o [até 60 dias](../reproducibility.md#campos-da-situação-e-do-até-60-dias) (33.426 leituras) e o [Fluxo de tratamento](../reproducibility.md#fluxo-de-tratamento) (3.417 origens), com zero diferenças.
+- **Conferência independente:** os trechos do guia do pesquisador, sem o código do pipeline, refazem o [até 60 dias](../../reproducibility.md#campos-da-situação-e-do-até-60-dias) (33.426 leituras) e o [Fluxo de tratamento](../../reproducibility.md#fluxo-de-tratamento) (3.417 origens), com zero diferenças.
 
 ## Insumos
 
@@ -66,4 +66,4 @@ A contagem inclui os municípios que passaram a ter classe ou deixaram de ter.
 
 ## Método
 
-Dois clones limpos do commit gerador `140d07d`, com `uv sync --locked` e `npm ci --prefix pipeline`: o primeiro recalculou o estado, e o segundo restaurou e recalculou só com os assets. O empacotador é o do commit em que os assets foram gerados, `573c27d`. A comparação é de conteúdo JSON, com os tipos e sem depender da ordem das chaves. Os comandos estão no [guia de atualização](../data-update.md) e no [guia do pesquisador](../reproducibility.md).
+Dois clones limpos do commit gerador `140d07d`, com `uv sync --locked` e `npm ci --prefix pipeline`: o primeiro recalculou o estado, e o segundo restaurou e recalculou só com os assets. O empacotador é o do commit em que os assets foram gerados, `573c27d`. A comparação é de conteúdo JSON, com os tipos e sem depender da ordem das chaves. Os comandos estão no [guia de atualização](../../data-update.md) e no [guia do pesquisador](../../reproducibility.md).
