@@ -159,7 +159,7 @@ A hospedagem usa Cloudflare Workers gratuito com assets estáticos em `workers.d
 
 Python e DuckDB, com pandas onde já usado. Cada `source` passa por `download` → `clean` → `compute` → `validate` → `export`. O dado bruto fica em `data/raw/`, fora do Git, com cache incremental e novas tentativas de FTP.
 
-`clean` padroniza os insumos em `data/clean/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. Lê DBC com `datasus_dbc` e `dbfread` e CSVs grandes com DuckDB. Aplica exclusões de CID e marcas de ano provisório. A estatística fica em `compute`. `export` produz o Contrato de dados após aprovação em `validate`.
+`clean` padroniza os insumos em `data/clean/`, em Parquet com código IBGE de seis dígitos e, conforme a Fonte, ano, tipo, sexo, faixa etária e contagem. A estatística fica em `compute`. `export` produz o Contrato de dados após aprovação em `validate`.
 
 A validação confere cobertura e plausibilidade e usa referências oficiais quando disponíveis:
 
@@ -176,6 +176,7 @@ Insumos, referências e limiares específicos ficam em Fontes de dados, [comuns]
 
 O Contrato de dados é a única fronteira entre `pipeline/` e `site/`. O Astro é compilado com os JSON commitados em [`site/public/dados/`](../site/public/dados/).
 
+- **Perfil** (`profiles/<UF>.json`). Série completa dos Indicadores e Tipos de câncer dos municípios da UF, carregada ao selecionar um município.
 - **Metadados e geografia**. `manifest.json` reúne versão do pipeline, extrações e períodos publicados. `municipalities.json` indexa os municípios e `municipalities.topojson` traz a malha.
 
 A Versão de dados é identificada por uma tag datada como `data-2026-12-29`. A Release leva o Contrato de dados completo em Parquet e CSV, com Fonte, período, condições de reutilização e a UF de cada município e Região imediata, e permite restaurar os JSON do site sem recalcular os Indicadores. Veja o [guia do pesquisador](reproducibility.md).

@@ -2,7 +2,7 @@
 
 Referência por `source` e por Fonte: insumos, pré-requisitos, calendário, endereços, volumes, validações e limiares operacionais. **Fonte** é o provedor oficial, e `source` é a unidade do pipeline (`GLOSSARY.md`). Fórmulas, classes, Referências e ressalvas ficam em [Como calculamos](https://brazil-cancer-map.kvojps.workers.dev/metodologia/). Os comandos de atualização ficam em `docs/data-update.md`.
 
-Este documento traz as `source`s comuns e o que vale para todas. As de cada Observatório ficam no documento dele, que só acrescenta a este ou registra uma exceção a ele: hoje, as [Fontes de dados do câncer](cancer/data-sources.md). Os dois usam os mesmos títulos de seção, e a procedência abaixo vale para os dois.
+Este documento traz as `source`s comuns e o que vale para todas. As de cada Observatório ficam no documento dele, que só acrescenta a este ou registra uma exceção a ele: hoje, as [Fontes de dados do câncer](cancer/data-sources.md). Uma seção sem conteúdo comum aponta para lá, e a procedência abaixo vale para os dois.
 
 **De onde vem cada informação:**
 

@@ -215,7 +215,7 @@ explicar a equivalência, e a âncora `#citopatologico` continua valendo.
   que traz ali também o período somado do valor. Um valor regional começa
   por “Dado da região:”.
   O seletor de Tipo fica junto do rótulo e acompanha Mapa/Lista.
-  Os valores vêm prontos do [Contrato de dados](spec.md#15-contrato-de-dados).
+  Os valores vêm prontos do [Contrato de dados](../spec.md#15-contrato-de-dados).
 - **Linhas do Eixo** (nos quatro Eixos): `details` nativo por assunto,
   com título de 16 px, alvo de pelo menos 44 px, filete entre linhas e seta
   à direita. Fechada, a segunda linha traz o número em 16 px e, em 14 px,

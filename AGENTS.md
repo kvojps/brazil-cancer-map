@@ -43,7 +43,7 @@ Leia conforme a tarefa:
 
 - Antes de mudar código, a seção que toca o ticket, com o mesmo número nas duas specs:
   a comum, [`docs/spec.md`](docs/spec.md), e a do câncer, [`docs/cancer/spec.md`](docs/cancer/spec.md).
-- Telas e Fontes, também em um documento comum e um do câncer, com os mesmos títulos:
+- Telas e Fontes, também em um documento comum e um do câncer:
   contrato de interface ([`docs/ui-contract.md`](docs/ui-contract.md) e
   [`docs/cancer/ui-contract.md`](docs/cancer/ui-contract.md)) e Fontes de dados
   ([`docs/data-sources.md`](docs/data-sources.md) e
