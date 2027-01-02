@@ -1,7 +1,7 @@
-import { homeMapContainer, onHomeAddressChange } from '../map/address.ts';
-import { readFilters, writeFilters } from '../map/filters.ts';
-import { readMapState, writeMapState } from '../map/map-state.ts';
-import { municipalityPath } from '../profile/profile.ts';
+import { homeMapContainer, onHomeAddressChange } from './map/address.ts';
+import { readFilters, writeFilters } from './map/filters.ts';
+import { readMapState, writeMapState } from './map/map-state.ts';
+import { municipalityPath } from './profile/profile.ts';
 import { pagesUnder, type Observatory } from '../shared/observatory.ts';
 
 const PREFIX = '/';

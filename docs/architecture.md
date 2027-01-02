@@ -144,7 +144,7 @@ origem já decidida na camada e não tem outra regra de mínimo.
 volume da região e a soma dos casos por distância ficam em
 [`displacement.py`](../pipeline/sources/cancer/painel/displacement.py). O centro da
 região segue a mesma regra do ponto de onde sai a seta no mapa (`regionPoint`,
-em [`territories.ts`](../site/src/map/territories.ts)); mudar uma exige mudar a
+em [`territories.ts`](../site/src/cancer/map/territories.ts)); mudar uma exige mudar a
 outra. Os centros ficam no estado, e o recálculo dispensa a malha e o mapshaper.
 
 Os quatro destinos em `site/public/dados/` podem ser conferidos no repositório.

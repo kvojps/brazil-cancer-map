@@ -1,0 +1,31 @@
+---
+import AxisNotice from './AxisNotice.astro';
+import TreatmentFlowRow from './TreatmentFlowRow.astro';
+import TreatmentRow from './TreatmentRow.astro';
+import WhereToTreatRow from './WhereToTreatRow.astro';
+import manifest from '../../../public/dados/manifest.json';
+import { CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
+import type { NearestServices } from '../map/nearest-service';
+import type { TreatmentFlow } from '../map/treatment-flow';
+import type { UfProfile } from '../profile/profile';
+/** The rows of Acesso ao tratamento. */
+interface Props {
+  profile: UfProfile;
+  code: string;
+  regionName: string;
+  /** The Fluxo de tratamento of each cancer type. */
+  flows: Record<string, TreatmentFlow>;
+  /** The nearest service of every municipality. */
+  nearestServices: NearestServices;
+  /** Every municipality by code, to name the destinations. */
+  municipalities: MunicipalityNames;
+}
+const { profile, code, regionName, flows, nearestServices, municipalities } = Astro.props;
+---
+{Object.entries(CANCER_TYPES).map(([cancerType, label]) => <section id={`tipo-${cancerType}`} tabindex="-1" data-cancer-type={cancerType}>
+  <h3>{label}</h3>
+  <TreatmentRow treatment={profile.indicators.within_60_days[cancerType]!} code={code} cancerType={cancerType} regionName={regionName} updatedAt={manifest.sources.painel.extracted_at} />
+  <TreatmentFlowRow flows={flows} nearestServices={nearestServices} code={code} cancerType={cancerType} municipalities={municipalities} regionName={regionName} updatedAt={manifest.sources.painel.extracted_at} />
+</section>)}
+<WhereToTreatRow services={profile.where_to_treat} code={code} nearest={nearestServices.municipalities[code]!} />
+<AxisNotice />

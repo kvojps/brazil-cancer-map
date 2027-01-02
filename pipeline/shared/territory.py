@@ -97,7 +97,7 @@ def write_region_centers(directory: Path, topology: Path) -> None:
     """Take the center of each immediate region from the published mesh, with mapshaper.
 
     It is the point where the arrows of the map start (`regionPoint` in
-    `site/src/map/territories.ts`): the two rules must stay the same.
+    `site/src/cancer/map/territories.ts`): the two rules must stay the same.
     """
     dissolved = subprocess.run(
         [str(MAPSHAPER), "-i", str(topology), "-dissolve", "CD_RGI", "-o", "-", "format=geojson"],

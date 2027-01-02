@@ -35,7 +35,9 @@ ligadas só pelo contrato de dados (spec comum, seção 15): os JSON em `site/pu
   seções seguintes, sobre o formato das `source`s e os testes. O mapa das pastas e
   das siglas está em [`pipeline/README.md`](pipeline/README.md).
 - **`site/`**: Astro com saída estática. Recebe taxa, razão, classe da Tendência,
-  Situação, cascata e faixa A/B/C prontas do pipeline e só as exibe.
+  Situação, cascata e faixa A/B/C prontas do pipeline e só as exibe. Antes de criar,
+  mover ou alterar código ou testes do site, leia
+  [Organização do site](docs/development.md#organização-do-site).
 
 `data/raw/` e `data/clean/` são locais e ficam fora do git.
 

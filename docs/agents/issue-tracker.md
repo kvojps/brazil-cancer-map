@@ -27,7 +27,7 @@ referências `Part of #<n>` e `Blocked by: #<n>` nas filhas.
 Uma issue está desbloqueada quando todos os seus bloqueadores estão fechados.
 
 Na verificação de cada sub-issue, liste os browser-tests afetados pela
-fatia: os arquivos de `site/tests/browser/` que cobrem as áreas do site
+fatia: os arquivos das pastas de `site/tests/browser/` que cobrem as áreas do site
 que ela toca. Quando a fatia não toca o site, escreva a lista vazia de
 forma explícita (por exemplo, "nenhum, porque a fatia só mexe no
 pipeline"). Quem implementa pode acrescentar arquivos à lista se a
