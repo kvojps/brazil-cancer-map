@@ -16,11 +16,11 @@ def test_painel_calculation_intermediates_and_new_instances_match_frozen_baselin
     tmp_path, monkeypatch
 ):
     _, clean, site = prepare(tmp_path, monkeypatch)
-    assert_baseline(FIXTURES / "compute-baseline.json", intermediate_state(clean / "painel"))
+    assert_baseline(FIXTURES / "compute-baseline.json", intermediate_state(clean / "cancer/painel"))
     for step in ("compute", "validate", "export"):
-        source = PainelSource(clean_dir=clean / "painel", site_data_dir=site)
-        assert main(["run", "--source", "painel", "--step", step], [source]) == 0
-    assert_baseline(FIXTURES / "compute-baseline.json", intermediate_state(clean / "painel"))
+        source = PainelSource(clean_dir=clean / "cancer/painel", site_data_dir=site)
+        assert main(["run", "--source", "cancer/painel", "--step", step], [source]) == 0
+    assert_baseline(FIXTURES / "compute-baseline.json", intermediate_state(clean / "cancer/painel"))
     expected = json.loads((FIXTURES / "painel-contract.json").read_text())
     actual = documents(site)
     assert actual["manifest.json"]["pipeline_version"]
@@ -38,10 +38,10 @@ def test_painel_calculates_in_memory_without_the_original_state(tmp_path, monkey
     )
 
     _, clean, site = prepare(tmp_path, monkeypatch)
-    rows = read_cases(clean / "painel")
-    monthly_counts = read_months(clean / "painel")
-    flow_counts = read_flow_counts(clean / "painel")
-    centers = read_displacement_centers(clean / "painel")
+    rows = read_cases(clean / "cancer/painel")
+    monthly_counts = read_months(clean / "cancer/painel")
+    flow_counts = read_flow_counts(clean / "cancer/painel")
+    centers = read_displacement_centers(clean / "cancer/painel")
     listing = json.loads((site / "municipalities.json").read_text())
     regions = {m["code"]: m["immediate_region"] for m in listing["municipalities"]}
     original_rows, original_months, original_regions = (

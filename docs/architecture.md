@@ -7,7 +7,8 @@ a `source` `painel`.
 Na raiz do repositório, execute a pipeline completa com
 `uv run python -m pipeline run`. O comando executa todas as etapas de cada
 `source` registrada. O [guia de desenvolvimento](development.md#trabalhar-no-pipeline)
-mostra os pré-requisitos e como listar ou selecionar `source`s e etapas.
+mostra os pré-requisitos e como listar ou selecionar `source`s e etapas ou rodar
+um Observatório só.
 
 A entrada [`python -m pipeline`](../pipeline/__main__.py)
 passa o [registro de `source`s](../pipeline/sources/registry.py) ao
@@ -36,7 +37,9 @@ importa outra. O teste de arquitetura verifica a [direção de todos os
 imports](development.md#organização-do-pacote).
 
 Cada `source` é um pacote em [`pipeline/sources/<grupo>/<nome>/`](../pipeline/sources/):
-`mesh` e `popsvs` em `common/`, e as demais em `cancer/`. O pacote tem a
+`mesh` e `popsvs` em `common/`, e as demais em `cancer/`. O nome registrado leva o
+grupo, como `common/mesh` e `cancer/sim`, e é o que os comandos recebem. O estado fica
+em `data/clean/<grupo>/<nome>/`, e os brutos em `data/raw/<nome>/`. O pacote tem a
 classe em `source.py`, reexportada pelo pacote, e os arquivos de dados versionados
 que só ela lê. Todas têm o [mesmo formato](development.md#formato-de-uma-source), com
 um módulo para cada etapa que faz algo. `siscan` e `siscan_cytopathology` compartilham o pacote `siscan`.
@@ -111,8 +114,8 @@ Os caminhos abaixo são relativos à raiz do repositório.
 | Etapa | Onde seguir o Indicador |
 | --- | --- |
 | `download` | O [download](../pipeline/sources/cancer/painel/download.py) baixa `POBR<ano>.dbc` do FTP do DATASUS, de 2014 em diante, e duas tabelas anuais do TabNet em HTML. Os arquivos ficam em `data/raw/painel/`. |
-| `clean` | A [contagem](../pipeline/sources/cancer/painel/clean.py) lê e agrega os DBC. O [estado local](../pipeline/sources/cancer/painel/state.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento, `treatment_flows.parquet` por ano, residência, município de tratamento e tipo (só quimio e radio) e `extract.json` com a data da extração. Tira da malha publicada, com o mapshaper, os centros dos municípios (`centers.geojson`) e das Regiões imediatas (`region_centers.json`). A etapa também copia as tabelas do TabNet para `data/clean/painel/tabnet/`. |
-| `compute` | A etapa lê os Parquet, os centros e a relação entre municípios e Regiões imediatas de [`municipalities.json`](../site/public/dados/municipalities.json). Passa os dados a [`calculate`](../pipeline/sources/cancer/painel/compute.py) e grava `layers/<tipo>.json`, `layers/<tipo>-profiles.json`, `layers/<tipo>-treatment-flow.json` e `monthly_alerts.json` em `data/clean/painel/`. |
+| `clean` | A [contagem](../pipeline/sources/cancer/painel/clean.py) lê e agrega os DBC. O [estado local](../pipeline/sources/cancer/painel/state.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento, `treatment_flows.parquet` por ano, residência, município de tratamento e tipo (só quimio e radio) e `extract.json` com a data da extração. Tira da malha publicada, com o mapshaper, os centros dos municípios (`centers.geojson`) e das Regiões imediatas (`region_centers.json`). A etapa também copia as tabelas do TabNet para `data/clean/cancer/painel/tabnet/`. |
+| `compute` | A etapa lê os Parquet, os centros e a relação entre municípios e Regiões imediatas de [`municipalities.json`](../site/public/dados/municipalities.json). Passa os dados a [`calculate`](../pipeline/sources/cancer/painel/compute.py) e grava `layers/<tipo>.json`, `layers/<tipo>-profiles.json`, `layers/<tipo>-treatment-flow.json` e `monthly_alerts.json` em `data/clean/cancer/painel/`. |
 | `validate` | A [validação](../pipeline/sources/cancer/painel/validate.py) compara agregados do recorte Todos os cânceres por UF e ano com as duas tabelas do TabNet. Também verifica cobertura da malha, percentuais plausíveis e presença de faixa nas UFs. Confere o Fluxo de tratamento com as contagens e com a origem das camadas, a faixa do Deslocamento com a distância e a faixa de volume com as contagens. Quedas mensais por modalidade geram alertas informativos. |
 | `export` | A [montagem dos documentos](../pipeline/sources/cancer/painel/export.py) usa os resultados calculados para gerar as camadas do mapa e os documentos do Fluxo de tratamento e incorporar o Indicador aos perfis por UF. `PainelSource.export` repete as verificações que bloqueiam a exportação, inclusive quando acionada isoladamente, e atualiza o manifesto. |
 

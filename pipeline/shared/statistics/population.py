@@ -25,7 +25,7 @@ class PopulationResult:
 class Population:
     """Query inclusive ages; age 80 represents everyone aged 80 or older."""
 
-    def __init__(self, path: Path = CLEAN_DIR / "popsvs" / "population.parquet") -> None:
+    def __init__(self, path: Path = CLEAN_DIR / "common" / "popsvs" / "population.parquet") -> None:
         self._path = path
 
     def get(

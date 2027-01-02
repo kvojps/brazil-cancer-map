@@ -32,13 +32,14 @@ from .validate import check_facilities, check_nearby, check_nearest
 
 
 class CnesSource:
-    name = "cnes"
+    name = "cancer/cnes"
+    manifest_key = "cnes"
 
     def __init__(
         self,
         *,
         raw_dir: Path = RAW_DIR / "cnes",
-        clean_dir: Path = CLEAN_DIR / "cnes",
+        clean_dir: Path = CLEAN_DIR / "cancer" / "cnes",
         site_data_dir: Path = SITE_DATA_DIR,
     ) -> None:
         self._raw_dir = raw_dir
@@ -85,7 +86,7 @@ class CnesSource:
         files[NEAREST_SERVICES] = nearest_services_document(facilities, nearest, extract)
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
-            source=self.name,
+            source=self.manifest_key,
             extract={"name": SOURCE["name"], **asdict(extract)},
             indicators={ENTRY: {"period": extract.period}},
         )

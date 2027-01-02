@@ -19,7 +19,8 @@ INPUT = Path(__file__).resolve().parent / "input-estimates-2026.json"
 
 
 class IncaSource:
-    name = "inca"
+    name = "cancer/inca"
+    manifest_key = "inca"
 
     def __init__(self, *, input_path: Path = INPUT, site_data_dir: Path = SITE_DATA_DIR) -> None:
         self._input_path = input_path
@@ -47,7 +48,7 @@ class IncaSource:
         files = updated_profiles(self._site_data_dir, INDICATOR, profile_entries(data))
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
-            source=self.name,
+            source=self.manifest_key,
             extract=manifest_extract(data),
             indicators={INDICATOR: manifest_periods(data)},
         )

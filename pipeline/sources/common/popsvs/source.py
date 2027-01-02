@@ -11,10 +11,13 @@ from .validate import check_population
 
 
 class PopsvsSource:
-    name = "popsvs"
+    name = "common/popsvs"
 
     def __init__(
-        self, *, raw_dir: Path = RAW_DIR / "popsvs", clean_dir: Path = CLEAN_DIR / "popsvs"
+        self,
+        *,
+        raw_dir: Path = RAW_DIR / "popsvs",
+        clean_dir: Path = CLEAN_DIR / "common" / "popsvs",
     ) -> None:
         self._raw_dir = raw_dir
         self._clean_dir = clean_dir

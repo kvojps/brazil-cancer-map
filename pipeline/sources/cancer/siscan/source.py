@@ -25,7 +25,8 @@ from .validate import check_municipalities, check_ratios
 
 
 class SiscanSource:
-    name = "siscan"
+    name = "cancer/siscan"
+    manifest_key = "siscan"
 
     def __init__(
         self,
@@ -33,12 +34,13 @@ class SiscanSource:
         raw_dir: Path = RAW_DIR / "siscan",
         clean_dir: Path | None = None,
         site_data_dir: Path = SITE_DATA_DIR,
-        population_path: Path = CLEAN_DIR / "popsvs" / "population.parquet",
+        population_path: Path = CLEAN_DIR / "common" / "popsvs" / "population.parquet",
         transport: Transport | None = None,
         indicator: str = "mammography",
     ) -> None:
         self._screening = SCREENINGS[indicator]
-        self.name = self._screening.source
+        self.manifest_key = self._screening.source
+        self.name = f"cancer/{self.manifest_key}"
         self._raw_dir, self._site_data_dir = raw_dir, site_data_dir
         self._clean_dir = clean_dir or CLEAN_DIR / self.name
         self._population_path = population_path
@@ -87,7 +89,7 @@ class SiscanSource:
         )
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
-            source=self.name,
+            source=self.manifest_key,
             extract=manifest_extract([state.read_extract(self._clean_dir, y) for y in YEARS]),
             indicators={
                 screening.indicator: dict.fromkeys(screening.cancer_types, asdict(layer.period))

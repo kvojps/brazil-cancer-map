@@ -17,13 +17,13 @@ from .validate import check_mesh
 class MeshSource:
     """The map geometry and each municipality's immediate region."""
 
-    name = "mesh"
+    name = "common/mesh"
 
     def __init__(
         self,
         *,
         raw_dir: Path = RAW_DIR / "mesh",
-        clean_dir: Path = CLEAN_DIR / "mesh",
+        clean_dir: Path = CLEAN_DIR / "common" / "mesh",
         site_data_dir: Path = SITE_DATA_DIR,
         transport: Transport | None = None,
     ) -> None:

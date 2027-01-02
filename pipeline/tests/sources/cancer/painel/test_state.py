@@ -23,8 +23,8 @@ def test_public_state_flow_reproduces_independent_treatment_contract(tmp_path, m
         page.write_text("later cache contents")
     (raw / "tabnet/1999.html").write_text("unrelated page")
     (raw / "patients.csv").write_text("private extract")
-    (clean / "hpv/months").mkdir(parents=True)
-    (clean / "hpv/months/patients.parquet").write_bytes(b"private audit")
+    (clean / "cancer/hpv/months").mkdir(parents=True)
+    (clean / "cancer/hpv/months/patients.parquet").write_bytes(b"private audit")
     assets = tmp_path / "assets"
     assert (
         main(
@@ -41,10 +41,10 @@ def test_public_state_flow_reproduces_independent_treatment_contract(tmp_path, m
         )
         == 0
     )
-    with tarfile.open(assets / "state-painel.tar.gz") as archive:
+    with tarfile.open(assets / "state-cancer-painel.tar.gz") as archive:
         pages = {m.name for m in archive.getmembers() if m.isfile() and m.name.endswith(".html")}
         assert pages == {
-            f"painel/tabnet/{folder}{year}.html"
+            f"cancer/painel/tabnet/{folder}{year}.html"
             for folder in ("", "chemo_radio/")
             for year in YEARS
         }
@@ -62,10 +62,10 @@ def test_public_state_flow_reproduces_independent_treatment_contract(tmp_path, m
     produced = tmp_path / "researcher/dados"
     assert main(["restore-state", "--assets", str(assets), "--output", str(restored)], []) == 0
     assert main(["restore-release", "--assets", str(assets), "--output", str(produced)], []) == 0
-    assert not (restored / "hpv/months").exists()
+    assert not (restored / "cancer/hpv/months").exists()
     sources = create_sources(restored, produced)
     for step in ("compute", "validate", "export"):
-        assert main(["run", "--source", "painel", "--step", step], sources) == 0
+        assert main(["run", "--source", "cancer/painel", "--step", step], sources) == 0
     expected = json.loads((FIXTURES / "painel-contract.json").read_text())
     actual = documents(produced)
     # Code identity legitimately changes as this regression test is committed.
@@ -81,7 +81,7 @@ def test_invalid_state_page_blocks_validation_and_preserves_contract(
 ):
     _, clean, site = prepare(tmp_path, monkeypatch)
     before = documents(site)
-    path = clean / "painel/tabnet" / folder / "2020.html"
+    path = clean / "cancer/painel/tabnet" / folder / "2020.html"
     if page is None:
         path.unlink()
     elif page == "empty":
@@ -93,7 +93,7 @@ def test_invalid_state_page_blocks_validation_and_preserves_contract(
     # The original raw pages remain valid; no fallback may hide a damaged state.
     sources = create_sources(clean, site)
     for step in ("validate", "export"):
-        assert main(["run", "--source", "painel", "--step", step], sources) == 1
+        assert main(["run", "--source", "cancer/painel", "--step", step], sources) == 1
     assert documents(site) == before
 
 
@@ -109,7 +109,7 @@ def test_update_snapshot_isolates_treatment_pages_and_failure_preserves_previous
             [
                 "update",
                 "--source",
-                "inca",
+                "cancer/inca",
                 "--data-dir",
                 str(site),
                 "--clean-dir",
@@ -121,13 +121,13 @@ def test_update_snapshot_isolates_treatment_pages_and_failure_preserves_previous
         )
         == 0
     )
-    assert (proposal / "clean/painel/tabnet/2020.html").read_bytes() == before_state[
-        Path("painel/tabnet/2020.html")
+    assert (proposal / "clean/cancer/painel/tabnet/2020.html").read_bytes() == before_state[
+        Path("cancer/painel/tabnet/2020.html")
     ]
-    (clean / "painel/tabnet/2020.html").write_text("changed original state")
+    (clean / "cancer/painel/tabnet/2020.html").write_text("changed original state")
     sources = create_sources(proposal / "clean", proposal / "dados")
     for step in ("compute", "validate", "export"):
-        assert main(["run", "--source", "painel", "--step", step], sources) == 0
+        assert main(["run", "--source", "cancer/painel", "--step", step], sources) == 0
     assert documents(site) == before_site
 
     def unavailable_ftp(directory):
@@ -140,7 +140,7 @@ def test_update_snapshot_isolates_treatment_pages_and_failure_preserves_previous
             [
                 "update",
                 "--source",
-                "painel",
+                "cancer/painel",
                 "--data-dir",
                 str(proposal / "dados"),
                 "--clean-dir",
@@ -154,7 +154,7 @@ def test_update_snapshot_isolates_treatment_pages_and_failure_preserves_previous
     )
     report = json.loads((failed / "update.json").read_text())
     assert report["successful"] == []
-    assert report["failures"][0]["sources"] == ["painel"]
+    assert report["failures"][0]["sources"] == ["cancer/painel"]
     assert "painel: download failed" in report["failures"][0]["error"]
     assert documents(failed / "dados") == documents(proposal / "dados")
     for directory in (failed / "clean", proposal / "clean"):

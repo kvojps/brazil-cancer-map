@@ -25,13 +25,14 @@ OFFICIAL_FIGURES = Path(__file__).resolve().parent / "official-figures.json"
 
 
 class VigitelSource:
-    name = "vigitel"
+    name = "cancer/vigitel"
+    manifest_key = "vigitel"
 
     def __init__(
         self,
         *,
         input_path: Path | None = None,
-        clean_dir: Path = CLEAN_DIR / "vigitel",
+        clean_dir: Path = CLEAN_DIR / "cancer" / "vigitel",
         site_data_dir: Path = SITE_DATA_DIR,
         reference_path: Path = OFFICIAL_FIGURES,
     ) -> None:
@@ -65,7 +66,7 @@ class VigitelSource:
         files = updated_profiles(self._site_data_dir, INDICATOR, profile_entries(results))
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
-            source=self.name,
+            source=self.manifest_key,
             extract=asdict(state.read_extract(self._clean_dir)),
             indicators=manifest_periods(results),
         )

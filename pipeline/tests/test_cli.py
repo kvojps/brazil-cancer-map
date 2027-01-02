@@ -1,4 +1,7 @@
+import pytest
+
 from pipeline.cli import main
+from pipeline.sources.registry import SOURCE_DEFINITIONS
 from pipeline.tests.helpers import FakeSource
 
 Log = list[tuple[str, str]]
@@ -105,7 +108,7 @@ def test_update_prepares_review_directory_without_changing_live_data(tmp_path):
         [
             "update",
             "--source",
-            "inca",
+            "cancer/inca",
             "--data-dir",
             str(live),
             "--clean-dir",
@@ -120,7 +123,7 @@ def test_update_prepares_review_directory_without_changing_live_data(tmp_path):
         json.loads((live / "manifest.json").read_text())["sources"]["hpv"]["extracted_at"] == "old"
     )
     assert (output / "dados/profiles/PE.json").exists()
-    assert json.loads((output / "update.json").read_text())["successful"] == ["inca"]
+    assert json.loads((output / "update.json").read_text())["successful"] == ["cancer/inca"]
 
 
 def test_update_failure_keeps_old_manifest_and_independent_source_succeeds(tmp_path):
@@ -136,9 +139,9 @@ def test_update_failure_keeps_old_manifest_and_independent_source_succeeds(tmp_p
         [
             "update",
             "--source",
-            "hpv",
+            "cancer/hpv",
             "--source",
-            "inca",
+            "cancer/inca",
             "--data-dir",
             str(live),
             "--clean-dir",
@@ -150,8 +153,8 @@ def test_update_failure_keeps_old_manifest_and_independent_source_succeeds(tmp_p
     )
     assert code == 1
     report = json.loads((output / "update.json").read_text())
-    assert report["successful"] == ["inca"]
-    assert report["failures"][0]["sources"] == ["hpv"]
+    assert report["successful"] == ["cancer/inca"]
+    assert report["failures"][0]["sources"] == ["cancer/hpv"]
     assert (live / "manifest.json").read_text() == original
     assert (
         json.loads((output / "dados/manifest.json").read_text())["sources"]["hpv"]["extracted_at"]
@@ -169,16 +172,16 @@ def test_population_failure_blocks_dependent_group_but_not_independent_source(
     live.mkdir()
     (live / "manifest.json").write_text('{"sources":{"sim":{"extracted_at":"old"}}}')
     clean = tmp_path / "clean"
-    (clean / "popsvs").mkdir(parents=True)
-    (clean / "popsvs/population.parquet").write_bytes(b"previous denominator")
+    (clean / "common/popsvs").mkdir(parents=True)
+    (clean / "common/popsvs/population.parquet").write_bytes(b"previous denominator")
     output = tmp_path / "review"
     code = run_cli(
         [
             "update",
             "--source",
-            "popsvs",
+            "common/popsvs",
             "--source",
-            "inca",
+            "cancer/inca",
             "--data-dir",
             str(live),
             "--clean-dir",
@@ -190,10 +193,121 @@ def test_population_failure_blocks_dependent_group_but_not_independent_source(
     )
     assert code == 1
     report = json.loads((output / "update.json").read_text())
-    assert report["successful"] == ["inca"]
-    assert report["failures"][0]["sources"] == ["popsvs", "siscan", "siscan_cytopathology", "sim"]
-    assert (output / "clean/popsvs/population.parquet").read_bytes() == b"previous denominator"
+    assert report["successful"] == ["cancer/inca"]
+    assert report["failures"][0]["sources"] == [
+        "common/popsvs",
+        "cancer/siscan",
+        "cancer/siscan_cytopathology",
+        "cancer/sim",
+    ]
+    assert (
+        output / "clean/common/popsvs/population.parquet"
+    ).read_bytes() == b"previous denominator"
     assert (
         json.loads((output / "dados/manifest.json").read_text())["sources"]["sim"]["extracted_at"]
         == "old"
     )
+
+
+OBSERVATORY_NAMES = [
+    "common/mesh",
+    "cancer/painel",
+    "common/popsvs",
+    "heart_stroke/sim",
+    "cancer/sim",
+]
+
+
+def grouped_sources(log):
+    return [FakeSource(name, log) for name in OBSERVATORY_NAMES]
+
+
+def test_run_with_observatory_executes_the_common_sources_and_its_own_in_registry_order():
+    log: Log = []
+
+    code = run_cli(["run", "--observatory", "cancer"], sources=grouped_sources(log))
+
+    assert code == 0
+    steps = ("download", "clean", "compute", "validate", "export")
+    assert log == [
+        (name, step)
+        for name in ("common/mesh", "cancer/painel", "common/popsvs", "cancer/sim")
+        for step in steps
+    ]
+
+
+@pytest.mark.parametrize(
+    "option,expected",
+    [
+        (["--observatory", "heart_stroke"], ["common/mesh", "common/popsvs", "heart_stroke/sim"]),
+        (["--source", "heart_stroke/sim"], ["heart_stroke/sim"]),
+    ],
+)
+def test_step_combines_with_observatory_and_with_source(option, expected):
+    log: Log = []
+
+    code = run_cli(["run", *option, "--step", "compute"], sources=grouped_sources(log))
+
+    assert code == 0
+    assert log == [(name, "compute") for name in expected]
+
+
+@pytest.mark.parametrize("unknown", ["lungs", "common", ""])
+def test_unknown_observatory_is_an_error_that_lists_the_registered_ones(capsys, unknown):
+    log: Log = []
+
+    code = run_cli(["run", "--observatory", unknown], sources=grouped_sources(log))
+
+    assert code == 2
+    assert log == []
+    assert f"{unknown!r} (available: cancer, heart_stroke)" in capsys.readouterr().err
+
+
+def test_observatory_and_source_are_mutually_exclusive(capsys):
+    log: Log = []
+
+    code = run_cli(
+        ["run", "--observatory", "cancer", "--source", "cancer/sim"], sources=grouped_sources(log)
+    )
+
+    assert code == 2
+    assert log == []
+    assert "not allowed with argument" in capsys.readouterr().err
+
+
+OLD_NAMES = [
+    "mesh",
+    "popsvs",
+    "painel",
+    "cnes",
+    "siscan",
+    "siscan_cytopathology",
+    "sim",
+    "hpv",
+    "inca",
+    "vigitel",
+]
+AVAILABLE = (
+    "common/mesh, common/popsvs, cancer/painel, cancer/cnes, cancer/siscan, "
+    "cancer/siscan_cytopathology, cancer/sim, cancer/hpv, cancer/inca, cancer/vigitel"
+)
+
+
+@pytest.mark.parametrize("old_name", OLD_NAMES)
+def test_old_source_names_are_rejected_with_the_available_ones(
+    tmp_path, monkeypatch, capsys, old_name
+):
+    def unexpected_sources(*args, **kwargs):
+        pytest.fail("an unknown name must be rejected before any source is built")
+
+    monkeypatch.setattr("pipeline.commands.update.create_sources", unexpected_sources)
+    log: Log = []
+    registered = [FakeSource(definition.name, log) for definition in SOURCE_DEFINITIONS]
+    output = tmp_path / "review"
+
+    assert run_cli(["run", "--source", old_name], sources=registered) == 2
+    assert AVAILABLE in capsys.readouterr().err
+    assert log == []
+    assert run_cli(["update", "--source", old_name, "--output", str(output)], sources=[]) == 1
+    assert AVAILABLE in capsys.readouterr().err
+    assert not output.exists()

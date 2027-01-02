@@ -28,15 +28,16 @@ OFFICIAL_FIGURES = Path(__file__).resolve().parent / "official-figures.json"
 
 
 class SimSource:
-    name = "sim"
+    name = "cancer/sim"
+    manifest_key = "sim"
 
     def __init__(
         self,
         *,
         raw_dir: Path = RAW_DIR / "sim",
-        clean_dir: Path = CLEAN_DIR / "sim",
+        clean_dir: Path = CLEAN_DIR / "cancer" / "sim",
         site_data_dir: Path = SITE_DATA_DIR,
-        population_path: Path = CLEAN_DIR / "popsvs" / "population.parquet",
+        population_path: Path = CLEAN_DIR / "common" / "popsvs" / "population.parquet",
         reference_path: Path = OFFICIAL_FIGURES,
         transport: Transport | None = None,
     ) -> None:
@@ -81,7 +82,7 @@ class SimSource:
         files |= updated_profiles(self._site_data_dir, INDICATOR, profile_entries(results, codes))
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
-            source=self.name,
+            source=self.manifest_key,
             extract={"name": SOURCE["name"], **asdict(state.read_extract(self._clean_dir))},
             indicators={
                 INDICATOR: {cancer: asdict(result.period) for cancer, result in results.items()}

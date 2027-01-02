@@ -48,7 +48,15 @@ Para preparar uma proposta isolada, use [`update`](data-update.md).
 | Comando | Quando usar |
 | --- | --- |
 | `uv run python -m pipeline run --list` | Consultar as etapas e as `source`s disponíveis sem executá-las. |
-| `uv run python -m pipeline run --source painel --step compute` | Executar só o cálculo de `painel`, com os insumos já preparados. |
+| `uv run python -m pipeline run --observatory cancer` | Executar as `source`s comuns e as do Observatório, na ordem do registro. |
+| `uv run python -m pipeline run --source cancer/painel` | Executar só uma `source`. Não combina com `--observatory`. |
+| `uv run python -m pipeline run --source cancer/painel --step compute` | Executar só o cálculo de `cancer/painel`, com os insumos já preparados. `--step` também combina com `--observatory`. |
+
+O nome da `source` leva o grupo: `common` ou o Observatório. Os nomes sem grupo, como
+`painel`, não existem mais: o comando falha e lista os disponíveis. O estado de cada uma
+fica em `data/clean/<grupo>/<nome>/`, e os brutos em `data/raw/<nome>/`. Se o seu
+`data/clean/` ainda não tem as pastas dos grupos, veja como
+[mover o estado local](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos).
 
 ### Organização do pacote
 
@@ -93,7 +101,7 @@ Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
 | --- | --- |
 | `source` | A classe: conhece os caminhos, lê, chama a etapa e grava. |
 | `download`, `clean`, `compute`, `validate`, `export` | O trabalho da etapa. Etapa sem efeito não tem módulo. |
-| `state` | A leitura e a escrita dos arquivos em `data/clean/`, quando necessário. |
+| `state` | A leitura e a escrita dos arquivos em `data/clean/<grupo>/<nome>/`, quando necessário. |
 | `models` | Os tipos e as constantes que mais de um módulo usa, quando necessário. |
 
 - `compute` e `validate` têm só funções puras: recebem dados e devolvem o
@@ -193,14 +201,41 @@ Uma nova diferença prevista entra em `_Expected`, em
 
 Para preparar os dois lados:
 
-1. Baixe a Release e restaure a referência e o estado como nos
-   [níveis 1 e 2 do guia do pesquisador](reproducibility.md#nível-1--restaurar-os-json),
-   mas com o código atual, sem trocar para o commit gerador. Faça isso em outro
-   clone ou worktree, para não misturar com o seu `data/clean/`.
-2. Recalcule as dez `source`s com o laço do nível 2.
-3. Gere as tabelas do resultado com
+1. Em outro clone ou worktree, para não misturar com o seu `data/clean/`, instale os
+   pré-requisitos do [nível 2 do guia do pesquisador](reproducibility.md#nível-2--recalcular-com-o-estado)
+   e deixe no commit que vai conferir. Baixe a Release e restaure a referência como no
+   [nível 1](reproducibility.md#nível-1--restaurar-os-json).
+2. Restaure o estado. Até `data-2026-12-29`, os arquivos de estado não têm grupo e só o
+   código gerador da Release os restaura. O exemplo usa o de `data-2026-12-29`:
+
+   ```sh
+   CANDIDATE=$(git rev-parse HEAD)
+   git switch --detach 884d5cff3994841327288fffca953854081777fa
+   uv run --locked python -m pipeline restore-state --assets "$WORK/assets" --output data/clean
+   git switch --detach "$CANDIDATE"
+   uv sync --locked
+   ```
+
+   Depois, mova as pastas com os [comandos do guia de atualização](data-update.md#mover-o-estado-local-para-as-pastas-dos-grupos).
+   Em uma versão posterior, basta o `restore-state` com o código atual.
+3. Restaure os JSON com o código atual e recalcule as dez `source`s:
+
+   ```sh
+   uv run --locked python -m pipeline restore-release --assets "$WORK/assets" --output site/public/dados
+   for source in common/mesh common/popsvs cancer/painel cancer/cnes cancer/siscan \
+     cancer/siscan_cytopathology cancer/sim cancer/hpv cancer/inca cancer/vigitel; do
+     for step in compute validate export; do
+       uv run --locked python -m pipeline run --source "$source" --step "$step" || exit 1
+     done
+   done
+   ```
+
+   Recalcule `cancer/vigitel` com a máquina ociosa. O DuckDB soma números decimais em
+   várias threads, e sob carga o último dígito de um erro padrão pode variar entre
+   execuções do mesmo código.
+4. Gere as tabelas do resultado com
    `uv run python -m pipeline export-release --output "$WORK/new-assets"`.
-4. Rode `compare`. Depois, devolva os JSON versionados com
+5. Rode `compare`. Depois, devolva os JSON versionados com
    `git restore site/public/dados`.
 
 ### Verificação do site em dois níveis
@@ -232,7 +267,7 @@ Crie a unidade como pacote em `pipeline/sources/<grupo>/<nome>/`, no
 [formato comum](#formato-de-uma-source), com a classe reexportada pelo
 `__init__.py` e os dados versionados que só ela lê.
 Registre-a em [`pipeline/sources/registry.py`](../pipeline/sources/registry.py),
-com caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<grupo>/<nome>/`, o Contrato de dados e a preservação da
+com o nome `<grupo>/<nome>` e caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<grupo>/<nome>/`, o Contrato de dados e a preservação da
 saída vigente em caso de falha. Veja os exemplos de registro, validação e
 fixtures na [verificação da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
 Os relatos de setup em clone limpo e de execução com fixtures de SISCAN e

@@ -203,7 +203,7 @@ def test_a_monthly_drop_alerts_the_maintainer_and_still_publishes(tmp_path, caps
 
     assert (site / "map" / "within_60_days" / "all.json").exists()
     assert capsys.readouterr().err == (
-        "painel: alert: surgery, 2024-04: 10 cases, 33% of the median of the 12 "
+        "cancer/painel: alert: surgery, 2024-04: 10 cases, 33% of the median of the 12 "
         "months before (30)\n"
     )
 

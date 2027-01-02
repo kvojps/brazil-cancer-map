@@ -56,7 +56,7 @@ class HpvAudit:
         self,
         *,
         raw_dir: Path = RAW_DIR / "hpv",
-        clean_dir: Path = CLEAN_DIR / "hpv",
+        clean_dir: Path = CLEAN_DIR / "cancer" / "hpv",
         years: tuple[int, ...] | None = None,
         transport: Transport | None = None,
     ) -> None:

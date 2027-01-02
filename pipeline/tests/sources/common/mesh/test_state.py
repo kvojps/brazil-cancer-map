@@ -33,9 +33,9 @@ def prepare(tmp_path):
     site.mkdir()
     reference = json.loads((FIXTURES / "mesh-contract.json").read_text())
     (site / "manifest.json").write_text(json.dumps(reference["manifest.json"]))
-    source = MeshSource(raw_dir=raw, clean_dir=clean / "mesh", site_data_dir=site)
+    source = MeshSource(raw_dir=raw, clean_dir=clean / "common/mesh", site_data_dir=site)
     for step in ("clean", "compute", "validate", "export"):
-        assert main(["run", "--source", "mesh", "--step", step], [source]) == 0
+        assert main(["run", "--source", "common/mesh", "--step", step], [source]) == 0
     return raw, clean, site
 
 
@@ -46,9 +46,9 @@ def test_public_state_flow_reproduces_independent_mesh_contract_without_raw_or_n
     # Poison the cache after validation: the state must retain the reference actually used.
     (raw / "ibge_municipalities.json").write_text("[]")
     (raw / "unrelated-private-extract.csv").write_text("never package raw inputs")
-    (clean / "hpv/months").mkdir(parents=True)
-    (clean / "hpv/months/patients.parquet").write_bytes(b"private audit")
-    (clean / "hpv/audit.json").write_text("{}")
+    (clean / "cancer/hpv/months").mkdir(parents=True)
+    (clean / "cancer/hpv/months/patients.parquet").write_bytes(b"private audit")
+    (clean / "cancer/hpv/audit.json").write_text("{}")
     assets = tmp_path / "assets"
     assert (
         main(
@@ -65,11 +65,11 @@ def test_public_state_flow_reproduces_independent_mesh_contract_without_raw_or_n
         )
         == 0
     )
-    with tarfile.open(assets / "state-mesh.tar.gz") as archive:
+    with tarfile.open(assets / "state-common-mesh.tar.gz") as archive:
         assert {m.name for m in archive.getmembers() if m.isfile()} == {
-            "mesh/municipalities.json",
-            "mesh/municipalities.topojson",
-            "mesh/ibge_municipalities.json",
+            "common/mesh/municipalities.json",
+            "common/mesh/municipalities.topojson",
+            "common/mesh/ibge_municipalities.json",
         }
     shutil.rmtree(tmp_path / "original")
 
@@ -82,12 +82,12 @@ def test_public_state_flow_reproduces_independent_mesh_contract_without_raw_or_n
     produced = tmp_path / "researcher/dados"
     assert main(["restore-state", "--assets", str(assets), "--output", str(restored)], []) == 0
     assert main(["restore-release", "--assets", str(assets), "--output", str(produced)], []) == 0
-    assert not (restored / "hpv/months").exists()
-    assert not (restored / "hpv/audit.json").exists()
+    assert not (restored / "cancer/hpv/months").exists()
+    assert not (restored / "cancer/hpv/audit.json").exists()
     # Use the registry, exactly as the CLI does, with only the restored directories.
     sources = create_sources(restored, produced)
     for step in ("compute", "validate", "export"):
-        assert main(["run", "--source", "mesh", "--step", step], sources) == 0
+        assert main(["run", "--source", "common/mesh", "--step", step], sources) == 0
     expected = json.loads((FIXTURES / "mesh-contract.json").read_text())
     assert json.dumps(documents(produced), sort_keys=True) == json.dumps(expected, sort_keys=True)
 
@@ -101,21 +101,21 @@ def test_invalid_snapshot_reference_never_uses_raw_fallback_or_replaces_valid_co
 ):
     _, clean, site = prepare(tmp_path)
     before = documents(site)
-    path = clean / "mesh/ibge_municipalities.json"
+    path = clean / "common/mesh/ibge_municipalities.json"
     if reference is None:
         path.unlink(missing_ok=True)
     else:
         path.write_text(reference)
     sources = create_sources(clean, site)
     for step in ("validate", "export"):
-        assert main(["run", "--source", "mesh", "--step", step], sources) == 1
+        assert main(["run", "--source", "common/mesh", "--step", step], sources) == 1
     assert documents(site) == before
 
 
 def test_update_snapshot_retains_mesh_reference_and_isolates_it_from_input(tmp_path):
     raw, clean, site = prepare(tmp_path)
     before = documents(site)
-    reference = (clean / "mesh/ibge_municipalities.json").read_bytes()
+    reference = (clean / "common/mesh/ibge_municipalities.json").read_bytes()
     proposal = tmp_path / "proposal"
     # INCA uses a versioned input and can update independently of the mesh.
     assert (
@@ -123,7 +123,7 @@ def test_update_snapshot_retains_mesh_reference_and_isolates_it_from_input(tmp_p
             [
                 "update",
                 "--source",
-                "inca",
+                "cancer/inca",
                 "--data-dir",
                 str(site),
                 "--clean-dir",
@@ -136,13 +136,13 @@ def test_update_snapshot_retains_mesh_reference_and_isolates_it_from_input(tmp_p
         == 0
     )
     assert documents(site) == before
-    assert (clean / "mesh/ibge_municipalities.json").read_bytes() == reference
-    assert (proposal / "clean/mesh/ibge_municipalities.json").read_bytes() == reference
+    assert (clean / "common/mesh/ibge_municipalities.json").read_bytes() == reference
+    assert (proposal / "clean/common/mesh/ibge_municipalities.json").read_bytes() == reference
     (raw / "ibge_municipalities.json").write_text("[]")
-    (clean / "mesh/ibge_municipalities.json").write_text("[]")
+    (clean / "common/mesh/ibge_municipalities.json").write_text("[]")
     sources = create_sources(proposal / "clean", proposal / "dados")
     for step in ("compute", "validate", "export"):
-        assert main(["run", "--source", "mesh", "--step", step], sources) == 0
+        assert main(["run", "--source", "common/mesh", "--step", step], sources) == 0
     assert (
         json.loads((proposal / "dados/municipalities.json").read_text())
         == before["municipalities.json"]
@@ -184,7 +184,7 @@ def test_failed_mesh_update_preserves_entire_dependency_group(tmp_path, monkeypa
             [
                 "update",
                 "--source",
-                "mesh",
+                "common/mesh",
                 "--data-dir",
                 str(site),
                 "--clean-dir",

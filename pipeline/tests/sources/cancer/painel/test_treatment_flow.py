@@ -474,7 +474,7 @@ def test_a_state_from_before_the_displacement_says_what_to_do(tmp_path, capsys, 
     source, clean, site = build_source(tmp_path, FLOWS, HISTORY)
     (clean / missing).unlink()
 
-    assert main(["run", "--source", "painel", "--step", "compute"], [source]) == 1
+    assert main(["run", "--source", "cancer/painel", "--step", "compute"], [source]) == 1
 
     error = capsys.readouterr().err
     assert missing in error
@@ -500,7 +500,7 @@ def test_a_state_from_before_the_flow_says_what_to_do_and_publishes_nothing(tmp_
     for path in (clean / "layers").glob("*-treatment-flow.json"):
         path.unlink()
 
-    assert main(["run", "--source", "painel", "--step", step], [source]) == 1
+    assert main(["run", "--source", "cancer/painel", "--step", step], [source]) == 1
 
     error = capsys.readouterr().err
     assert "this state predates the treatment flow; run the clean step again" in error
@@ -514,10 +514,10 @@ def test_the_release_state_recalculates_the_flow_elsewhere_and_only_it_carries_c
     original.mkdir()
     source, clean, site = build_source(original, FLOWS, {PORTO_VELHO: 100})
     for step in ("compute", "validate", "export"):
-        assert main(["run", "--source", "painel", "--step", step], [source]) == 0
+        assert main(["run", "--source", "cancer/painel", "--step", step], [source]) == 0
     expected = documents(site)
-    (original / "state").mkdir()
-    clean.rename(original / "state/painel")
+    (original / "state/cancer").mkdir(parents=True)
+    clean.rename(original / "state/cancer/painel")
     assets = tmp_path / "assets"
     assert (
         main(
@@ -546,10 +546,13 @@ def test_the_release_state_recalculates_the_flow_elsewhere_and_only_it_carries_c
     assert documents(contract) == expected
     # Only what the state recalculates may bring the flows back, without the mesh.
     shutil.rmtree(contract / "treatment_flow")
-    shutil.rmtree(restored / "painel/layers")
+    shutil.rmtree(restored / "cancer/painel/layers")
     for step in ("compute", "validate", "export"):
         assert (
-            main(["run", "--source", "painel", "--step", step], create_sources(restored, contract))
+            main(
+                ["run", "--source", "cancer/painel", "--step", step],
+                create_sources(restored, contract),
+            )
             == 0
         )
     assert documents(contract) == expected
@@ -559,7 +562,7 @@ def test_the_release_state_recalculates_the_flow_elsewhere_and_only_it_carries_c
             "SELECT year, cases FROM read_parquet(?) WHERE residence = ? AND destination = ? "
             "AND cancer_type = 'all'"
             " AND year >= 2022 ORDER BY year",
-            [str(restored / "painel/treatment_flows.parquet"), PORTO_VELHO, VILHENA],
+            [str(restored / "cancer/painel/treatment_flows.parquet"), PORTO_VELHO, VILHENA],
         ).fetchall()
         table = db.execute(
             "SELECT path, value FROM read_parquet(?)", [str(assets / "treatment_flow.parquet")]

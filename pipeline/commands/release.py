@@ -4,6 +4,8 @@ import csv
 import json
 import re
 import subprocess
+import tarfile
+import tempfile
 from collections.abc import Iterable, Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
@@ -13,7 +15,9 @@ from typing import Any
 
 import duckdb
 
+from pipeline.commands.update import HPV, HPV_STATE, copy_state
 from pipeline.shared.contract import MUNICIPALITIES, read_municipalities
+from pipeline.sources.registry import SOURCE_DEFINITIONS
 
 COLUMNS = ("file", "path", "value", "source", "period", "conditions", "citation", "uf")
 CITATION = "Ao citar o Observatório do Câncer no Brasil, cite também as fontes originais."
@@ -324,22 +328,23 @@ def publish_release(assets: list[Path], version: str, *, repository: str) -> Non
     )
 
 
+def _state_asset(source: str) -> str:
+    """The asset of a source's state: `state-cancer-sim.tar.gz` for `cancer/sim`."""
+    return f"state-{source.replace('/', '-')}.tar.gz"
+
+
 def export_state(directory: Path, output: Path) -> list[Path]:
     """Package resumable clean state, never the local HPV patient audit."""
-    import tarfile
-    import tempfile
-
-    from pipeline.commands.update import copy_state
-
     output.mkdir(parents=True, exist_ok=True)
     assets = []
     with tempfile.TemporaryDirectory(prefix="release-state-") as temporary:
         snapshot = Path(temporary) / "clean"
         copy_state(directory, snapshot)
-        for folder in sorted(snapshot.iterdir()):
-            asset = output / f"state-{folder.name}.tar.gz"
+        for folder in sorted(snapshot.glob("*/*")):
+            name = folder.relative_to(snapshot).as_posix()
+            asset = output / _state_asset(name)
             with tarfile.open(asset, "w:gz") as archive:
-                archive.add(folder, arcname=folder.name)
+                archive.add(folder, arcname=name)
             if asset.stat().st_size >= MAX_ASSET_BYTES:
                 raise ValueError(f"State asset must be smaller than 2 GiB: {asset.name}")
             assets.append(asset)
@@ -348,36 +353,42 @@ def export_state(directory: Path, output: Path) -> list[Path]:
 
 def restore_state(assets: Path, directory: Path) -> None:
     """Restore a complete state set into a new directory after checking archive paths."""
-    import tarfile
-
-    from pipeline.sources.registry import create_sources
-
     files = sorted(assets.glob("state-*.tar.gz"))
     if not files or directory.exists():
         raise ValueError("State restore requires assets and a new output directory")
-    names = {source.name for source in create_sources()}
     # Validate all archives before writing any state.
-    for file in files:
-        source = file.name[len("state-") : -len(".tar.gz")]
-        if source not in names:
-            raise ValueError(f"Unknown state source: {source}")
+    for file, source in zip(files, _state_sources(files), strict=True):
         with tarfile.open(file) as archive:
             for member in archive.getmembers():
-                path = Path(member.name)
-                if (
-                    path.is_absolute()
-                    or ".." in path.parts
-                    or not path.parts
-                    or path.parts[0] != source
-                    or not (member.isfile() or member.isdir())
-                    or (
-                        source == "hpv"
-                        and member.isfile()
-                        and member.name not in ("hpv/official.json", "hpv/census.parquet")
-                    )
-                ):
+                if not _is_safe_member(member, source):
                     raise ValueError(f"Unsafe state archive member: {member.name}")
     directory.mkdir(parents=True)
     for file in files:
         with tarfile.open(file) as archive:
             archive.extractall(directory, filter="data")
+
+
+def _state_sources(files: list[Path]) -> list[str]:
+    """The source of each state asset; reject unknown ones and the format of older Releases."""
+    names = [definition.name for definition in SOURCE_DEFINITIONS]
+    sources = {_state_asset(name): name for name in names}
+    without_group = {_state_asset(name.rpartition("/")[2]) for name in names}
+    for file in files:
+        if file.name in without_group:
+            raise ValueError(
+                f"{file.name} comes from an older Release, with state folders that have no group: "
+                "restore it with the code of its version (see docs/reproducibility.md)"
+            )
+        if file.name not in sources:
+            raise ValueError(f"Unknown state source: {file.name}")
+    return [sources[file.name] for file in files]
+
+
+def _is_safe_member(member: tarfile.TarInfo, source: str) -> bool:
+    """Whether a member stays in its source's folder and is not part of the HPV audit."""
+    path = Path(member.name)
+    if path.is_absolute() or ".." in path.parts or not path.is_relative_to(source):
+        return False
+    if source == HPV and member.isfile():
+        return member.name in {f"{HPV}/{name}" for name in HPV_STATE}
+    return member.isfile() or member.isdir()

@@ -15,12 +15,14 @@ Este documento traz as `source`s comuns e o que vale para todas. As de cada Obse
 
 Uma Fonte pode alimentar mais de uma `source`, e nem toda `source` gera Indicador. A ordem é a do registro em `pipeline/sources/registry.py`.
 
+Nos comandos e nas pastas de estado, o nome leva o grupo: `common/mesh` e `common/popsvs`. Neste documento e no de cada Observatório, o nome curto, como `mesh`, indica o pacote.
+
 | `source` | Fonte | O que gera | Indicador ou uso |
 |---|---|---|---|
 | `mesh` | IBGE, Malha Municipal Digital 2025 | `municipalities.topojson`, `municipalities.json` | **Nenhum Indicador.** Geometria e Região imediata. Fora do `manifest.json` |
-| `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
+| `popsvs` | MS/SVSA/CGIAE, estimativas POPSVS | `data/clean/common/popsvs/population.parquet`, sem arquivo para o site | **Nenhum Indicador.** Denominador de `siscan`, `siscan_cytopathology` e `sim`. Fora do `manifest.json` |
 
-**Dependências:** as `source` de Indicador leem a malha publicada. Em `update`, escolher `mesh` recalcula todas as `source` selecionadas juntas, e escolher `popsvs` inclui `siscan`, `siscan_cytopathology` e `sim` no mesmo grupo. Uma falha descarta o grupo todo.
+**Dependências:** as `source` de Indicador leem a malha publicada. Em `update`, escolher `common/mesh` recalcula todas as `source` juntas, e escolher `common/popsvs` inclui `cancer/siscan`, `cancer/siscan_cytopathology` e `cancer/sim` no mesmo grupo. Uma falha descarta o grupo todo.
 
 ## Calendário
 

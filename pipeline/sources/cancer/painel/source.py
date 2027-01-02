@@ -43,13 +43,14 @@ from .validate import check_treatment_results
 class PainelSource:
     """% of cases treated within 60 days, and % without treatment information."""
 
-    name = "painel"
+    name = "cancer/painel"
+    manifest_key = "painel"
 
     def __init__(
         self,
         *,
         raw_dir: Path = RAW_DIR / "painel",
-        clean_dir: Path = CLEAN_DIR / "painel",
+        clean_dir: Path = CLEAN_DIR / "cancer" / "painel",
         site_data_dir: Path = SITE_DATA_DIR,
     ) -> None:
         self._raw_dir = raw_dir
@@ -112,7 +113,7 @@ class PainelSource:
         files |= updated_profiles(self._site_data_dir, INDICATOR, profile_entries(result, codes))
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
-            source=self.name,
+            source=self.manifest_key,
             extract={"name": SOURCE["name"], **asdict(state.read_extract(self._clean_dir))},
             indicators=manifest_periods(result),
         )

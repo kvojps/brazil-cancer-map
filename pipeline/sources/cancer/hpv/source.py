@@ -26,13 +26,14 @@ OFFICIAL_FIGURES = Path(__file__).resolve().parent / "official-figures.json"
 
 
 class HpvSource:
-    name = "hpv"
+    name = "cancer/hpv"
+    manifest_key = "hpv"
 
     def __init__(
         self,
         *,
         raw_dir: Path = RAW_DIR / "hpv",
-        clean_dir: Path = CLEAN_DIR / "hpv",
+        clean_dir: Path = CLEAN_DIR / "cancer" / "hpv",
         site_data_dir: Path = SITE_DATA_DIR,
         reference_path: Path = OFFICIAL_FIGURES,
     ) -> None:
@@ -65,7 +66,7 @@ class HpvSource:
         files |= updated_profiles(self._site_data_dir, INDICATOR, profile_entries(result, codes))
         files[MANIFEST] = updated_manifest(
             self._site_data_dir,
-            source=self.name,
+            source=self.manifest_key,
             extract={
                 "name": SOURCE["name"],
                 "extracted_at": state.read_extraction_date(self._clean_dir),

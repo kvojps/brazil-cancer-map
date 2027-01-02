@@ -119,7 +119,7 @@ def prepare(tmp_path, monkeypatch):
                     )
 
     monkeypatch.setattr("pipeline.sources.cancer.painel.clean.read_dbc", decode)
-    source = PainelSource(raw_dir=raw, clean_dir=clean / "painel", site_data_dir=site)
+    source = PainelSource(raw_dir=raw, clean_dir=clean / "cancer/painel", site_data_dir=site)
     for step in ("clean", "compute", "validate", "export"):
-        assert main(["run", "--source", "painel", "--step", step], [source]) == 0
+        assert main(["run", "--source", "cancer/painel", "--step", step], [source]) == 0
     return raw, clean, site

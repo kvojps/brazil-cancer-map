@@ -22,7 +22,7 @@ def test_hpv_official_calculation_intermediates_and_new_instances_match_frozen_b
         source = HpvSource(
             clean_dir=official, site_data_dir=site, reference_path=tmp_path / "references.json"
         )
-        assert main(["run", "--source", "hpv", "--step", step], [source]) == 0
+        assert main(["run", "--source", "cancer/hpv", "--step", step], [source]) == 0
     assert_baseline(FIXTURES / "compute-baseline.json", intermediate_state(official))
     expected = json.loads((FIXTURES / "hpv-2026-contract.json").read_text())
     actual = documents(site)

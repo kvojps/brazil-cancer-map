@@ -26,13 +26,16 @@ def test_restored_state_reproduces_the_independent_2026_contract(
 
     source, site, clean = prepared_source(tmp_path, last_year=2026)
     state = tmp_path / "state"
-    state.mkdir()
-    shutil.move(clean, state / "hpv")
+    (state / "cancer").mkdir(parents=True)
+    shutil.move(clean, state / "cancer/hpv")
     assets = tmp_path / "assets"
     export_state(state, assets)
     restored = tmp_path / "restored"
     restore_state(assets, restored)
-    assert {p.name for p in (restored / "hpv").iterdir()} == {"official.json", "census.parquet"}
+    assert {p.name for p in (restored / "cancer/hpv").iterdir()} == {
+        "official.json",
+        "census.parquet",
+    }
 
     class Clock(datetime):
         @classmethod
@@ -49,7 +52,9 @@ def test_restored_state_reproduces_the_independent_2026_contract(
         "pipeline.sources.cancer.hpv.download.download_official_cohorts", unexpected_download
     )
     source = HpvSource(
-        clean_dir=restored / "hpv", site_data_dir=site, reference_path=tmp_path / "references.json"
+        clean_dir=restored / "cancer/hpv",
+        site_data_dir=site,
+        reference_path=tmp_path / "references.json",
     )
     source.compute()
     source.validate()
@@ -145,10 +150,10 @@ def test_hpv_validation_failure_discards_snapshot_and_preserves_input_state(tmp_
     source.compute()
     source.export()
     state = tmp_path / "state"
-    state.mkdir()
-    shutil.move(clean, state / "hpv")
+    (state / "cancer").mkdir(parents=True)
+    shutil.move(clean, state / "cancer/hpv")
     previous_site = {p.relative_to(site): p.read_bytes() for p in site.rglob("*.json")}
-    previous_state = (state / "hpv/official.json").read_bytes()
+    previous_state = (state / "cancer/hpv/official.json").read_bytes()
 
     def download(destination, years):
         official = json.loads(previous_state)
@@ -161,15 +166,15 @@ def test_hpv_validation_failure_discards_snapshot_and_preserves_input_state(tmp_
     monkeypatch.setattr("pipeline.sources.cancer.hpv.download.download_official_cohorts", download)
     output = tmp_path / "proposal"
     # The fixture municipalities cannot satisfy the production official sample.
-    assert not update_sources(["hpv"], site, state, output)
+    assert not update_sources(["cancer/hpv"], site, state, output)
     report = json.loads((output / "update.json").read_text())
     assert "validate failed: official HPV sample" in report["failures"][0]["error"]
     assert {p.relative_to(site): p.read_bytes() for p in site.rglob("*.json")} == previous_site
     assert {
         p.relative_to(output / "dados"): p.read_bytes() for p in (output / "dados").rglob("*.json")
     } == previous_site
-    assert (state / "hpv/official.json").read_bytes() == previous_state
-    assert (output / "clean/hpv/official.json").read_bytes() == previous_state
+    assert (state / "cancer/hpv/official.json").read_bytes() == previous_state
+    assert (output / "clean/cancer/hpv/official.json").read_bytes() == previous_state
 
 
 def test_monthly_extract_counts_people_once_and_removes_raw(tmp_path, monkeypatch):

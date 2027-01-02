@@ -17,6 +17,10 @@ from pipeline.sources.registry import (
     validate_registry,
 )
 
+HPV = "cancer/hpv"
+HPV_STATE = ("official.json", "census.parquet")
+"""The only HPV files that leave the local state: the rest belongs to the patient audit."""
+
 
 def update_sources(
     selected: list[str],
@@ -51,7 +55,7 @@ def update_sources(
             try:
                 for name in group:
                     if (
-                        name not in {"mesh", "popsvs", "inca"}
+                        name not in {"common/mesh", "common/popsvs", "cancer/inca"}
                         and not (work / "dados/municipalities.json").exists()
                     ):
                         step = "prepare"
@@ -94,10 +98,10 @@ def copy_state(
         folder = directory / definition.name
         if not folder.exists():
             continue
-        if definition.name == "hpv":
-            target = output / "hpv"
-            target.mkdir()
-            for name in ("official.json", "census.parquet"):
+        if definition.name == HPV:
+            target = output / HPV
+            target.mkdir(parents=True)
+            for name in HPV_STATE:
                 if (folder / name).is_file():
                     shutil.copy2(folder / name, target / name)
         else:

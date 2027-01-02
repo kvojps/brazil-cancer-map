@@ -13,6 +13,7 @@ class Source(Protocol):
     """
 
     name: str
+    """The registered name, `<group>/<source>`, as the command line shows it."""
 
     def download(self) -> None:
         """Download raw data into `data/raw/`, with an incremental cache."""
