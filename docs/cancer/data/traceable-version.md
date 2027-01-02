@@ -2,7 +2,7 @@
 
 > Leitura curta. A [versão completa](https://github.com/kvojps/brazil-cancer-map/blob/11fd03c47e1ce09b9a2ccb873ccc75da1ccb304f/docs/data/traceable-version.md), com a preparação local, as tentativas descartadas e os comandos usados na prova, está no commit `11fd03c`.
 
-Sustenta a restauração e o recálculo da Versão de dados `data-2026-11-06` descritos no [guia do pesquisador](../reproducibility.md) e no [guia do mantenedor](../data-update.md).
+Sustenta a restauração e o recálculo da Versão de dados `data-2026-11-06` descritos no [guia do pesquisador](../../reproducibility.md) e no [guia do mantenedor](../../data-update.md).
 
 **Data:** 06/11/2026. A [Release `data-2026-11-06`](https://github.com/kvojps/brazil-cancer-map/releases/tag/data-2026-11-06) foi publicada às 18:40:28 UTC e conferida a partir dos assets baixados.
 
@@ -31,4 +31,4 @@ Sustenta a restauração e o recálculo da Versão de dados `data-2026-11-06` de
 
 ## Método
 
-Em clone limpo do commit gerador, Python 3.14.4, sem download das Fontes: `gh release download`, `restore-release` nos dois formatos, `restore-state` em `data/clean` e as etapas `compute`, `validate` e `export` na ordem do registro. Comparação canônica dos JSON, sem exigir igualdade de bytes. Na incorporação ao site, `uv run mypy` (48 arquivos), `uv run pytest` (173 testes), `npm run check` e `npm test` do site passaram. O passo a passo para repetir está no [guia do pesquisador](../reproducibility.md).
+Em clone limpo do commit gerador, Python 3.14.4, sem download das Fontes: `gh release download`, `restore-release` nos dois formatos, `restore-state` em `data/clean` e as etapas `compute`, `validate` e `export` na ordem do registro. Comparação canônica dos JSON, sem exigir igualdade de bytes. Na incorporação ao site, `uv run mypy` (48 arquivos), `uv run pytest` (173 testes), `npm run check` e `npm test` do site passaram. O passo a passo para repetir está no [guia do pesquisador](../../reproducibility.md).

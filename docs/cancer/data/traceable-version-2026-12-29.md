@@ -12,8 +12,8 @@ Sustenta a Versão de dados com o Deslocamento e o serviço habilitado mais pró
 - **Recálculo:** em um clone limpo do commit gerador, as dez `source`s passaram por `compute`, `validate` e `export` a partir de uma pasta de JSON vazia e chegaram aos JSON commitados.
 - **Restauração:** `restore-release` em CSV e em Parquet reproduziu os mesmos JSON.
 - **Recálculo só com os assets, sem rede:** em outro clone, sem `data/raw/`, sem os JSON do Deslocamento e do serviço mais próximo e sem os resultados calculados do estado, as dez `source`s refizeram tudo com zero diferenças.
-- **Conferência independente:** os trechos do guia do pesquisador, sem o código do pipeline, refazem o [até 60 dias](../reproducibility.md#campos-da-situação-e-do-até-60-dias) (33.426 leituras) e o [Fluxo com o Deslocamento](../reproducibility.md#fluxo-de-tratamento) (3.417 origens), com zero diferenças.
-- **Filtros:** o trecho [Repetir os filtros](../reproducibility.md#repetir-os-filtros-do-deslocamento) deu, só com as tabelas, os mesmos municípios que os JSON em 162 combinações: 27 UFs, três Tipos de câncer e dois grupos de faixas, sempre sem serviço a até 50 km.
+- **Conferência independente:** os trechos do guia do pesquisador, sem o código do pipeline, refazem o [até 60 dias](../../reproducibility.md#campos-da-situação-e-do-até-60-dias) (33.426 leituras) e o [Fluxo com o Deslocamento](../../reproducibility.md#fluxo-de-tratamento) (3.417 origens), com zero diferenças.
+- **Filtros:** o trecho [Repetir os filtros](../../reproducibility.md#repetir-os-filtros-do-deslocamento) deu, só com as tabelas, os mesmos municípios que os JSON em 162 combinações: 27 UFs, três Tipos de câncer e dois grupos de faixas, sempre sem serviço a até 50 km.
 
 ## Diferenças para data-2026-12-28
 
@@ -35,4 +35,4 @@ Sustenta a Versão de dados com o Deslocamento e o serviço habilitado mais pró
 
 Os checksums dos 31 assets, conferidos nos bytes baixados do endereço público, estão em [`data-2026-12-29-sha256.txt`](data-2026-12-29-sha256.txt). Reempacotar o estado muda os bytes dos `state-*.tar.gz`, mas não o conteúdo.
 
-Foram usados dois clones do commit gerador `884d5cf`, com `uv sync --locked` e `npm ci --prefix pipeline`, e os cálculos rodaram sem acesso à rede. A comparação é de conteúdo JSON, com os tipos e sem depender da ordem das chaves. Os comandos estão no [guia de atualização](../data-update.md) e no [guia do pesquisador](../reproducibility.md).
+Foram usados dois clones do commit gerador `884d5cf`, com `uv sync --locked` e `npm ci --prefix pipeline`, e os cálculos rodaram sem acesso à rede. A comparação é de conteúdo JSON, com os tipos e sem depender da ordem das chaves. Os comandos estão no [guia de atualização](../../data-update.md) e no [guia do pesquisador](../../reproducibility.md).

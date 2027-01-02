@@ -13,7 +13,7 @@ Sustenta a Versão de dados `data-2026-12-25`, com as quatro classes da Situaç�
 - **Recálculo:** as dez `source`s passaram por `compute`, `validate` e `export` no commit `685001a`. Depois, só o HPV foi recalculado, no commit gerador, para corrigir o texto de `denominator_note`. Contra a preparação anterior, só mudaram esse texto e `pipeline_version`, em 4 arquivos.
 - **Restauração:** `restore-release` em CSV e em Parquet, em pastas separadas, reproduziu os mesmos JSON, com tipos numéricos e `pipeline_version`.
 - **Recálculo só com os assets:** em outro clone do commit gerador, sem `data/raw/`, `restore-state` e as dez `source`s deram zero diferenças. O estado agora inclui as páginas TabNet e a lista do IBGE, então `mesh` e `painel` dispensam os insumos externos que `data-2026-11-06` exigia.
-- **Conferência independente:** o [trecho do guia do pesquisador](../reproducibility.md#campos-da-situação-e-do-até-60-dias) refaz soma, margem e % sem informação a partir das contagens, sem usar o código do pipeline: 33.426 leituras, zero diferenças.
+- **Conferência independente:** o [trecho do guia do pesquisador](../../reproducibility.md#campos-da-situação-e-do-até-60-dias) refaz soma, margem e % sem informação a partir das contagens, sem usar o código do pipeline: 33.426 leituras, zero diferenças.
 
 ## Diferenças para data-2026-11-06
 
@@ -44,4 +44,4 @@ Tendência, origem, faixa A/B/C, séries anuais, mortalidade, casos estimados e 
 
 ## Método
 
-Dois clones limpos do commit gerador `e8005ef`, com `uv sync --locked` e `npm ci --prefix pipeline`: o primeiro partiu do estado da preparação anterior, recalculou o HPV e gerou os assets, e o segundo os restaurou e recalculou. A comparação é de conteúdo JSON, com os tipos e sem depender da ordem das chaves. Os comandos estão no [guia de atualização](../data-update.md) e no [guia do pesquisador](../reproducibility.md).
+Dois clones limpos do commit gerador `e8005ef`, com `uv sync --locked` e `npm ci --prefix pipeline`: o primeiro partiu do estado da preparação anterior, recalculou o HPV e gerou os assets, e o segundo os restaurou e recalculou. A comparação é de conteúdo JSON, com os tipos e sem depender da ordem das chaves. Os comandos estão no [guia de atualização](../../data-update.md) e no [guia do pesquisador](../../reproducibility.md).

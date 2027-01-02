@@ -344,9 +344,9 @@ Conferência de cada `source` do câncer na validação:
 
 | `source` | Conferência |
 |---|---|
-| `painel` | Contagens, % em até 60 dias e % sem informação contra o TabNet, ano a ano, conforme a tabela. Valor dentro da margem. Fluxo de tratamento: destinos na malha, com 10 casos ou mais e somando o total da origem; porcentagens entre 0 e 100; e fluxo para toda origem com dado no até 60 dias. Deslocamento: distância típica em toda origem com dado e distância em todo destino, nenhuma negativa ou acima do limite para o Brasil, e faixa igual à da distância; faixa de volume em toda região com dado, igual à que sai das contagens, e em nenhum município. Quedas de patamar na série nacional por mês e modalidade geram alerta sem bloquear. [Evidência das quebras](../data/painel-series-breaks.md). |
-| `sim` | Contagens exatas e taxas com tolerância de ±3% contra o Atlas do INCA, considerando POPSVS revisto. [Conferência do Atlas](../data/sim-atlas-check.md). |
-| `hpv` | Denominadores do Censo 2022 e coberturas contra o painel oficial. [Insumos e conferências](../data/hpv-official-inputs.md). |
+| `painel` | Contagens, % em até 60 dias e % sem informação contra o TabNet, ano a ano, conforme a tabela. Valor dentro da margem. Fluxo de tratamento: destinos na malha, com 10 casos ou mais e somando o total da origem; porcentagens entre 0 e 100; e fluxo para toda origem com dado no até 60 dias. Deslocamento: distância típica em toda origem com dado e distância em todo destino, nenhuma negativa ou acima do limite para o Brasil, e faixa igual à da distância; faixa de volume em toda região com dado, igual à que sai das contagens, e em nenhum município. Quedas de patamar na série nacional por mês e modalidade geram alerta sem bloquear. [Evidência das quebras](data/painel-series-breaks.md). |
+| `sim` | Contagens exatas e taxas com tolerância de ±3% contra o Atlas do INCA, considerando POPSVS revisto. [Conferência do Atlas](data/sim-atlas-check.md). |
+| `hpv` | Denominadores do Censo 2022 e coberturas contra o painel oficial. [Insumos e conferências](data/hpv-official-inputs.md). |
 | `vigitel` | Total ponderado das capitais e DF com tolerância de ±3%. [Referência](../data-sources.md#vigitel). |
 | `siscan`, `siscan_cytopathology` | Presença dos municípios e valores plausíveis |
 | `cnes` | Cobertura, competência e faixas por UF. Serviço mais próximo em todo município, com distância igual à das listas de Onde se tratar, e "até 50 km" conforme a distância sem arredondar |
@@ -363,7 +363,7 @@ Conferência de cada `source` do câncer na validação:
 
 Painel-Oncologia, CNES e HPV têm checagem mensal. A Estimativa INCA é conferida a cada edição. Valem as regras de consolidação, inclusive o encerramento da série de Papanicolau.
 
-O HPV usa coortes oficiais agregadas. A auditoria opcional (`hpv-audit`) e os extratos de pacientes ficam locais, fora do Git e das Releases. A [prova de `data-2026-12-29`](../data/traceable-version-2026-12-29.md) registra o recálculo só com os assets, e a [prova de `data-2026-11-06`](../data/traceable-version.md), os limites dessa versão e a ausência de estado em `data-2026-11-05`.
+O HPV usa coortes oficiais agregadas. A auditoria opcional (`hpv-audit`) e os extratos de pacientes ficam locais, fora do Git e das Releases. A [prova de `data-2026-12-29`](data/traceable-version-2026-12-29.md) registra o recálculo só com os assets, e a [prova de `data-2026-11-06`](data/traceable-version.md), os limites dessa versão e a ausência de estado em `data-2026-11-05`.
 
 ## 17. Pendências
 

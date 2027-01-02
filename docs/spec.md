@@ -4,7 +4,7 @@ Esta é a spec viva comum: as regras que valem hoje para todos os Observatórios
 
 As decisões difíceis de reverter têm contexto e alternativas em [`adr/`](adr/); em divergência, vale o ADR mais recente. Os termos em maiúscula (Eixo, Indicador, Tendência, Situação, Referência, Ação, Região imediata, Dado insuficiente, Mapa inicial, Meu município, Tipo de câncer, Fonte, Contrato de dados, Versão de dados) seguem o [`GLOSSARY.md`](../GLOSSARY.md). **Fonte** é o provedor oficial; `source`, em código, é a unidade do pipeline.
 
-Os detalhes operacionais, as evidências e as decisões de apresentação ficam na documentação de [Fontes](data-sources.md), nas [evidências de dados](data/) e no [contrato de interface](ui-contract.md).
+Os detalhes operacionais, as evidências e as decisões de apresentação ficam na documentação de [Fontes](data-sources.md), nas [evidências de dados](cancer/data/) e no [contrato de interface](ui-contract.md).
 
 ---
 

@@ -7,7 +7,7 @@ Referência por `source` e por Fonte: insumos, pré-requisitos, calendário, end
 - **Validações e limiares:** lidos no código em 06/11/2026, em `pipeline/sources/` e `pipeline/shared/download.py`. A lista de `source` foi conferida com `run --list`.
 - **Calendário e volumes:** listagens feitas em 02/11/2026, salvo outra data indicada. São uma foto: só uma listagem não mostra se uma regravação é rotina.
 - **Resultados:** da carga real indicada em cada seção. A carga completa não foi repetida para escrever este documento.
-- **Endereços:** como usados no código ou anotados na data da listagem. A última conferência dos links da metodologia está em [`data/methodology-links.md`](data/methodology-links.md).
+- **Endereços:** como usados no código ou anotados na data da listagem. A última conferência dos links da metodologia está em [`cancer/data/methodology-links.md`](cancer/data/methodology-links.md).
 
 ## Fonte e `source`
 
@@ -152,9 +152,9 @@ Conferir uma Fonte não significa publicar um período novo. As séries anuais t
   | Pulmão | 89 | 0 | 0 | 0 |
 - **Abandono do tratamento não é medido:** `TRATAMENTO` 5, sem informação, pode ser falta de registro, rede privada ou óbito. Na APAC de Pernambuco (janeiro a junho de 2026), o motivo de saída 16, a confirmar como evasão na tabela oficial, aparece em 2 de 124.622 registros, e a chave anônima do paciente falta em 43% dos de quimioterapia e em 71% dos de radioterapia.
 - **Limiares operacionais:** 1% de diferença nos casos e 0,5 p.p. nas porcentagens por UF, porque o TabNet e o FTP se atualizam em dias diferentes.
-- **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`data/painel-series-breaks.md`](data/painel-series-breaks.md#resultado-depois-das-decisões).
+- **Alerta, que não bloqueia:** contagem nacional por mês e modalidade de primeiro tratamento, abaixo de 75% da mediana dos 12 meses anteriores, com mês ausente valendo zero e sem vigiar os anos provisórios. Hoje dispara 16 alertas, listados em [`cancer/data/painel-series-breaks.md`](cancer/data/painel-series-breaks.md#resultado-depois-das-decisões).
 - **Resultado:** extração de 17/10/2026, contagens **exatas** nas 351 combinações UF × ano (27 UFs, 2014–2026), nas duas tabelas.
-- **Método e evidência:** [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias) e [`#onde-comecam-o-tratamento`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#onde-comecam-o-tratamento), [`data/painel-series-breaks.md`](data/painel-series-breaks.md), [`data/quality-by-state.md`](data/quality-by-state.md).
+- **Método e evidência:** [`/metodologia/#60-dias`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#60-dias) e [`#onde-comecam-o-tratamento`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#onde-comecam-o-tratamento), [`cancer/data/painel-series-breaks.md`](cancer/data/painel-series-breaks.md), [`cancer/data/quality-by-state.md`](cancer/data/quality-by-state.md).
 
 ## `cnes`
 
@@ -232,7 +232,7 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
   - série ajustada do C55: conservação de C53+C54+C55, outros tipos sem mudança, séries completas e taxas ausentes sempre sinalizadas;
   - todos os tipos, todos os municípios da malha, taxas finitas entre 0 e 10.000.
 - **Limiares operacionais:** o teto de 10.000 é plausibilidade, e os ±3% acomodam o POPSVS revisto.
-- **Método e evidência:** [`/metodologia/#mortalidade`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#mortalidade), [`data/sim-atlas-check.md`](data/sim-atlas-check.md), [`data/c55-validation.md`](data/c55-validation.md).
+- **Método e evidência:** [`/metodologia/#mortalidade`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#mortalidade), [`cancer/data/sim-atlas-check.md`](cancer/data/sim-atlas-check.md), [`cancer/data/c55-validation.md`](cancer/data/c55-validation.md).
 
 ## `hpv`
 
@@ -253,14 +253,14 @@ As duas `source` leem a mesma Fonte e compartilham o pacote `pipeline/sources/si
 
 **Auditoria (`hpv-audit`):**
 
-- **Insumos:** um ZIP por mês com um CSV de microdados (`;`), de todas as vacinas, e a D1 consolidada do TabNet de 2015–2019. Códigos das vacinas e campos em [`data/hpv-official-inputs.md`](data/hpv-official-inputs.md).
+- **Insumos:** um ZIP por mês com um CSV de microdados (`;`), de todas as vacinas, e a D1 consolidada do TabNet de 2015–2019. Códigos das vacinas e campos em [`cancer/data/hpv-official-inputs.md`](cancer/data/hpv-official-inputs.md).
 - **Endereços:** `https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/PNI/csv/vacinacao_<mes>_<ano>_csv.zip`, com meses abreviados em português, e [catálogo de 2026](https://dadosabertos.saude.gov.br/dataset/doses-aplicadas-pelo-programa-de-nacional-de-imunizacoes-pni-2026).
 - **Volumes:** por ano, 2020: 15,0 GB; 2021: 58,6 GB; 2022: 39,8 GB; 2023: 25,5 GB; 2024: 26,1 GB; 2025: 27,3 GB; 2026 até setembro: 23,1 GB. **Total de ~215 GB zipados**, cerca de 3,9 vezes isso descompactado, pela razão medida em setembro de 2026. Cada mês tem de 1,2 a 4,9 GB.
 - **Calendário:** mensal, com atraso de ~1 mês. Os meses do ano corrente são regravados juntos (os 9 de 2026, em 01/11/2026), e os anos de 2020–2025 foram regravados em agosto de 2026. Não se sabe se isso é rotina.
 - **Armadilhas:** HTTP 403 não significa mês ausente, por isso os meses vêm do catálogo. Mês anunciado que falha, ou mês ausente, interrompe a auditoria, sem virar zero. A API (`apidadosabertos.saude.gov.br`) só aceita `limit` e `offset`, sem filtro por vacina, e o endpoint CKAN do portal devolve 404. A leitura por `Range` não ajuda, porque o CSV é um só bloco comprimido.
 - **O que fica local:** extratos com chaves de pacientes em `data/clean/hpv/months/` e `audit.json`. Nada disso entra no git nem nas Releases.
 - **Não há medição do job anual.** Só há medições de etapas locais, no [registro histórico de duração e disco](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/hpv-benchmark.md).
-- **Método e evidência:** [`/metodologia/#hpv`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#hpv), [`data/hpv-official-inputs.md`](data/hpv-official-inputs.md).
+- **Método e evidência:** [`/metodologia/#hpv`](https://brazil-cancer-map.kvojps.workers.dev/metodologia/#hpv), [`cancer/data/hpv-official-inputs.md`](cancer/data/hpv-official-inputs.md).
 
 ## `inca`
 
@@ -306,11 +306,11 @@ A portaria que regulamenta a Lei 14.758/2023 não foi lida, e não se sabe se el
 
 | Arquivo | O que sustenta |
 |---|---|
-| [`data/quality-by-state.md`](data/quality-by-state.md) | Recorte de 5 tipos, "Todos" sem C76–C80, estadiamento e estômago fora |
-| [`data/painel-series-breaks.md`](data/painel-series-breaks.md) | Recorte de quimio e radio no 60 dias |
-| [`data/sim-atlas-check.md`](data/sim-atlas-check.md) | Segi/Doll com 80+ e tolerância de ±3% |
-| [`data/c55-validation.md`](data/c55-validation.md) | Redistribuição do C55 no colo do útero |
-| [`data/hpv-official-inputs.md`](data/hpv-official-inputs.md) | Agregados oficiais do HPV e como repetir a auditoria |
-| [`data/action-sources.md`](data/action-sources.md) | Fontes das Ações, para a revisão clínica |
-| [`data/tfd-50km-rule.md`](data/tfd-50km-rule.md) | Origem e vigência do corte de 50 km do Deslocamento |
-| [`data/methodology-links.md`](data/methodology-links.md) | Conferência dos links da metodologia |
+| [`cancer/data/quality-by-state.md`](cancer/data/quality-by-state.md) | Recorte de 5 tipos, "Todos" sem C76–C80, estadiamento e estômago fora |
+| [`cancer/data/painel-series-breaks.md`](cancer/data/painel-series-breaks.md) | Recorte de quimio e radio no 60 dias |
+| [`cancer/data/sim-atlas-check.md`](cancer/data/sim-atlas-check.md) | Segi/Doll com 80+ e tolerância de ±3% |
+| [`cancer/data/c55-validation.md`](cancer/data/c55-validation.md) | Redistribuição do C55 no colo do útero |
+| [`cancer/data/hpv-official-inputs.md`](cancer/data/hpv-official-inputs.md) | Agregados oficiais do HPV e como repetir a auditoria |
+| [`cancer/data/action-sources.md`](cancer/data/action-sources.md) | Fontes das Ações, para a revisão clínica |
+| [`cancer/data/tfd-50km-rule.md`](cancer/data/tfd-50km-rule.md) | Origem e vigência do corte de 50 km do Deslocamento |
+| [`cancer/data/methodology-links.md`](cancer/data/methodology-links.md) | Conferência dos links da metodologia |

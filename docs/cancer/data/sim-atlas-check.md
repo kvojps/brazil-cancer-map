@@ -54,7 +54,7 @@ As cinco linhas da tabela entraram em `official-figures.json` e bloqueiam a publ
 
 ## C26: digestivo mal definido
 
-Nenhuma fonte oficial redistribui o C26, e o projeto também não ([ADR 9](../adr/0009-c55-redistribution-cervix-only.md)). Medido no TabNet, 2014–2024:
+Nenhuma fonte oficial redistribui o C26, e o projeto também não ([ADR 9](../../adr/0009-c55-redistribution-cervix-only.md)). Medido no TabNet, 2014–2024:
 
 - o C26 representa **5,0–5,9% dos óbitos digestivos** (C15–C26) em todos os anos;
 - redistribuí-lo aumentaria o colorretal em cerca de 5% no Brasil, de 0,4% no ES a 7,6% no PI em 2024;
