@@ -1,7 +1,7 @@
 ---
-import Base from "../layouts/Base.astro";
-import MapExperience from "../components/MapExperience.astro";
-import MunicipalitySearch from "../components/MunicipalitySearch.astro";
+import Layout from "../cancer/Layout.astro";
+import MapExperience from "../cancer/components/MapExperience.astro";
+import MunicipalitySearch from "../cancer/components/MunicipalitySearch.astro";
 ---
 
-<Base title="Observatório do Câncer no Brasil" description="Veja como está o cuidado com o câncer em cada município do Brasil, e o que pode melhorar."><MunicipalitySearch slot="header-tools" /><MapExperience /></Base>
+<Layout title="Observatório do Câncer no Brasil" description="Veja como está o cuidado com o câncer em cada município do Brasil, e o que pode melhorar."><MunicipalitySearch slot="header-tools" /><MapExperience /></Layout>

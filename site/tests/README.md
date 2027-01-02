@@ -6,6 +6,16 @@ Para instalar e rodar o site, veja o [guia de desenvolvimento](../../docs/develo
 As decisões de apresentação ficam no contrato de interface,
 [comum](../../docs/ui-contract.md) e [do câncer](../../docs/cancer/ui-contract.md).
 
+## Pastas
+
+Cada tipo de teste (`node/`, `integration/` e `browser/`) se divide em `shared/`, o
+que não tem tema, e `cancer/`, o que é do Observatório do Câncer. Um teste do comum
+não importa de um Observatório. Hoje a integração e os testes de navegador são todos
+do câncer, e `browser/shared/` guarda só a extensão de zoom que vários deles usam. A
+pasta que ainda não tem arquivo não existe. Os comandos encontram os arquivos
+`*.test.mjs` em qualquer subpasta. As pastas do código estão no
+[guia de desenvolvimento](../../docs/development.md#organização-do-site).
+
 ## Node e integração
 
 Execute na raiz do repositório.
@@ -14,7 +24,7 @@ Execute na raiz do repositório.
 | --- | --- |
 | `npm run check --prefix site` | Diagnósticos de Astro e TypeScript. |
 | `npm test --prefix site` | Node seguido de integração. |
-| `npm run test:unit --prefix site` | Lógica, estado, renderização e tons. |
+| `npm run test:unit --prefix site` | Lógica, estado, renderização, tons e direção dos imports. |
 | `npm run test:integration --prefix site` | Dados publicados, HTML estático e servidor de desenvolvimento. |
 
 Node e integração dispensam Chromium e insumos do pipeline. A integração
@@ -25,8 +35,8 @@ prévia do projeto. Execute o build e a integração em momentos distintos.
 Para executar um arquivo na raiz:
 
 ```sh
-node --test site/tests/node/map-tones.test.mjs
-node --test site/tests/integration/municipality.test.mjs
+node --test site/tests/node/cancer/map-tones.test.mjs
+node --test site/tests/integration/cancer/municipality.test.mjs
 ```
 
 ### Tons do mapa
@@ -138,7 +148,7 @@ Ajuste `SITE_URL` se o Astro informar outra porta.
 export SITE_URL=http://127.0.0.1:4322
 npm run test:browser --prefix site
 npm run test:a11y --prefix site
-node --test site/tests/browser/municipality.test.mjs
+node --test site/tests/browser/cancer/municipality.test.mjs
 ```
 
 `test:a11y` seleciona `accessibility.test.mjs` e
@@ -153,7 +163,7 @@ direto. Passar a opção pelo npm, depois de `--`, não funciona, porque ela
 chega depois dos arquivos e o Node a ignora.
 
 ```sh
-node --test --test-concurrency=4 site/tests/browser/*.test.mjs
+node --test --test-concurrency=4 "site/tests/browser/**/*.test.mjs"
 ```
 
 Use `--test-concurrency=1` se a concorrência 2 de `test:browser` atingir

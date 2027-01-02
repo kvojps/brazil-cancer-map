@@ -1,44 +1,20 @@
 ---
-import { readFileSync } from 'node:fs';
-import { publicDir } from 'astro:config/server';
-import Base from '../../layouts/Base.astro';
-import '../../profile/profile.css';
-import MapExperience from '../../components/MapExperience.astro';
-import MunicipalityProfile from '../../components/MunicipalityProfile.astro';
-import MunicipalitySearch from '../../components/MunicipalitySearch.astro';
-import listing from '../../../public/dados/municipalities.json';
-import { CANCER_TYPES, placeName, type MunicipalityNames } from '../../map/indicator-layer';
-import type { NearestServices } from '../../map/nearest-service';
-import type { TreatmentFlow } from '../../map/treatment-flow';
-import { municipalityPath, type UfProfile } from '../../profile/profile';
+import type { InferGetStaticPropsType } from 'astro';
+import Layout from '../../cancer/Layout.astro';
+import '../../cancer/profile/profile.css';
+import MapExperience from '../../cancer/components/MapExperience.astro';
+import MunicipalityProfile from '../../cancer/components/MunicipalityProfile.astro';
+import MunicipalitySearch from '../../cancer/components/MunicipalitySearch.astro';
+import { municipalityPages } from '../../cancer/profile/municipality-pages';
+import { placeName } from '../../shared/municipalities';
 
 export function getStaticPaths() {
-  // Read data directly: Vite's dev JSON transformation exceeds the Node heap.
-  // Share each parsed UF across its municipalities instead of parsing per page.
-  const published = <T,>(name: string) => JSON.parse(readFileSync(new URL(`dados/${name}.json`, publicDir), 'utf8')) as T;
-  const profiles = new Map<string, UfProfile>();
-  const flows = Object.fromEntries(Object.keys(CANCER_TYPES).map(type => [type, published<TreatmentFlow>(`treatment_flow/${type}`)]));
-  const nearestServices = published<NearestServices>('nearest_services');
-  const municipalities = Object.fromEntries(listing.municipalities.map(({ code, name, uf, immediate_region }) => [code, { name, uf, immediate_region }]));
-  return listing.municipalities.map(municipality => {
-    let profile = profiles.get(municipality.uf);
-    if (!profile) {
-      profile = published<UfProfile>(`profiles/${municipality.uf}`);
-      profiles.set(municipality.uf, profile);
-    }
-    return { params: { slug: municipalityPath(municipality).split('/')[2] }, props: { municipality, profile, flows, nearestServices, municipalities } };
-  });
+  return municipalityPages();
 }
-interface Props {
-  municipality: typeof listing.municipalities[number];
-  profile: UfProfile;
-  flows: Record<string, TreatmentFlow>;
-  nearestServices: NearestServices;
-  municipalities: MunicipalityNames;
-}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { municipality, profile, flows, nearestServices, municipalities } = Astro.props;
 ---
-<Base title={`${placeName(municipality)} — Meu município`}>
+<Layout title={`${placeName(municipality)} — Meu município`}>
   <MunicipalitySearch slot="header-tools" />
   <MapExperience selected heading={placeName(municipality)}><MunicipalityProfile municipality={municipality} profile={profile} flows={flows} nearestServices={nearestServices} municipalities={municipalities} /></MapExperience>
-</Base>
+</Layout>

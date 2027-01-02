@@ -1,0 +1,10 @@
+---
+import MunicipalitySearch from '../../shared/components/MunicipalitySearch.astro';
+import { cancer } from '../observatory';
+---
+<MunicipalitySearch observatory={cancer} />
+<script>
+  import { mountTemporarySurfaces } from '../../shared/temporary-surfaces';
+  import { cancer } from '../observatory';
+  mountTemporarySurfaces(cancer.map);
+</script>

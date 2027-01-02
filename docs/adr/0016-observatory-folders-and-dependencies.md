@@ -10,7 +10,7 @@ Com um segundo Observatório, é preciso separar o que é de cada tema do que os
 
 Um teste falha quando a regra é quebrada, no pipeline e no site. No código, os Observatórios são `cancer` e `heart_stroke` (`heart-stroke` nas pastas do site); o português fica nas URLs do [ADR 15](0015-observatory-url-prefixes.md).
 
-A mudança faz parte da estruturação do monorepo e é feita em partes. O pipeline já segue a estrutura abaixo: as pastas das `source`s e dos testes, os nomes das `source`s, o estado em `data/clean/` e o CLI. Falta o site.
+A mudança faz parte da estruturação do monorepo e é feita em partes. O pipeline já segue a estrutura abaixo: as pastas das `source`s e dos testes, os nomes das `source`s, o estado em `data/clean/` e o CLI. O código e os testes do site também. Faltam as páginas e os dados publicados sob o prefixo de cada Observatório.
 
 ## Estrutura
 
@@ -48,7 +48,7 @@ site/tests/<tipo>/            shared, cancer e heart-stroke
 - **Dados publicados:** só a malha e a lista de municípios são comuns. Cada Observatório tem o próprio `manifest.json`.
 - **SIM:** o download, os arquivos brutos e a leitura dos registros são comuns. Cada Observatório tem a própria `source` `sim`, do `clean` em diante, porque as regras de causa são diferentes. O CNES e o Vigitel seguem o mesmo desenho.
 - **CLI:** o nome da `source` leva o Observatório (`run --source cancer/sim`, `run --source common/mesh`). `run --observatory cancer` roda as comuns e as do câncer. Os nomes antigos deixam de existir.
-- **Cabeçalho do site:** recebe do Observatório o prefixo e o que preservar ao navegar. Hoje `site/src/shared/` importa o estado do mapa do câncer, e isso precisa ser desfeito na estruturação.
+- **Cabeçalho do site:** recebe do Observatório o nome, o prefixo, os itens de navegação, como montar o link de um município e o que preservar ao navegar. A interface está em `site/src/shared/observatory.ts`, e o câncer a preenche em `site/src/cancer/observatory.ts`.
 
 ## Alternativas consideradas
 

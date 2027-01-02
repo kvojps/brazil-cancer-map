@@ -1,7 +1,7 @@
-import { onHomeAddressChange } from '../map/address';
+import type { ObservatoryMap } from './observatory';
 
 /** Coordinate temporary controls without changing the municipal or exploration state. */
-export function mountTemporarySurfaces(): void {
+export function mountTemporarySurfaces(map: ObservatoryMap): void {
   const header = document.querySelector<HTMLElement>('.site-header');
   const searchToggle = document.querySelector<HTMLAnchorElement>('.search-toggle');
   const input = document.querySelector<HTMLInputElement>('#municipality-search');
@@ -37,7 +37,7 @@ export function mountTemporarySurfaces(): void {
     if (menu?.open) menu.open = false;
     switching = false;
   };
-  onHomeAddressChange(({ cause }) => { if (cause === 'reset') replaceSurface(); });
+  map.onAddressChange(({ cause }) => { if (cause === 'reset') replaceSurface(); });
   searchToggle.setAttribute('aria-controls', 'municipality-search-surface');
   searchToggle.setAttribute('aria-expanded', 'false');
   search.id = 'municipality-search-surface';

@@ -135,6 +135,39 @@ importa de outro arquivo de teste: o que vários testes usam fica em um
 módulo `helpers.py`, na raiz de `tests/` quando serve a mais de uma parte
 ou na pasta da `source` quando serve só a ela.
 
+## Organização do site
+
+Cada responsabilidade de `site/src/` tem um lugar:
+
+| Lugar | O que guarda |
+| --- | --- |
+| `shared/` | O que não tem tema: o layout base (`Base.astro`), o tema visual, o menu, a busca de município e a interface que cada Observatório preenche (`observatory.ts`). |
+| `cancer/` | O que é do Observatório do Câncer: o layout e o que ele entrega ao comum (`observatory.ts`), `components/`, `content/` (Ações e notas dos Indicadores), `map/` e `profile/` (a ficha municipal). |
+| `pages/` | As rotas. Cada página só monta o que está nas pastas acima. |
+
+As dependências seguem uma direção só:
+
+| Parte | Pode importar de `src/` |
+| --- | --- |
+| `shared/` | Outros módulos de `shared/`. |
+| Cada Observatório | `shared/` e a própria pasta. Nunca outro Observatório. |
+| `pages/` | `shared/` e todos os Observatórios. |
+
+Ninguém importa de `pages/`. De fora de `src/`, o código só importa os dados de
+`site/public/`. O [teste de arquitetura do site](../site/tests/node/shared/architecture.test.mjs)
+falha quando um import foge dessa direção ou quando surge um arquivo fora dessas pastas
+ou de um tipo que ele não lê.
+
+Um componente que parece genérico, mas que só o câncer
+usa, fica em `cancer/`: ele passa ao comum quando o segundo Observatório de fato o
+usar, como define o [ADR 16](adr/0016-observatory-folders-and-dependencies.md).
+
+Em `site/tests/`, cada tipo (`node`, `integration` e `browser`) tem as pastas
+`shared/` e `cancer/`. Um teste do comum não importa de um Observatório, e o
+teste de arquitetura também confere isso. Os comandos
+encontram os arquivos `*.test.mjs` em qualquer subpasta. Veja o
+[guia de testes do site](../site/tests/README.md).
+
 ## Testes e verificações
 
 Da raiz do repositório:

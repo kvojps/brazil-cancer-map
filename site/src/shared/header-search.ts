@@ -1,14 +1,12 @@
-import { placeName, type MunicipalityListing } from '../map/indicator-layer';
-import { searchMunicipalities, searchStatusText } from '../map/navigation';
-import { municipalityPath } from '../profile/profile';
-
-type Municipality = MunicipalityListing['municipalities'][number];
+import type { Municipality, MunicipalityListing } from './municipalities';
+import { municipalityLinks, searchStatusText } from './municipality-search';
+import { pagesUnder, type Observatory } from './observatory';
 
 /**
  * The search on pages without the dashboard. The list is large, so it loads when the search is first used,
  * and each result is a link to the dashboard: the shared navigation adds the theme and the filters to it.
  */
-export function mountHeaderSearch(listingUrl: string): void {
+export function mountHeaderSearch(listingUrl: string, observatory: Observatory): void {
   const input = document.querySelector<HTMLInputElement>('#municipality-search')!;
   const results = document.querySelector<HTMLElement>('#municipality-results')!;
   const status = document.querySelector<HTMLElement>('#search-status')!;
@@ -41,7 +39,7 @@ export function mountHeaderSearch(listingUrl: string): void {
       void show();
     });
     status.textContent = 'Não foi possível carregar a busca.';
-    results.replaceChildren(item(status.textContent), item(retry), item(link('Municípios por UF', '/municipios/')));
+    results.replaceChildren(item(status.textContent), item(retry), item(link('Municípios por UF', pagesUnder(observatory.prefix).municipalities)));
   };
   const show = async () => {
     const query = input.value;
@@ -59,10 +57,10 @@ export function mountHeaderSearch(listingUrl: string): void {
       return;
     }
     if (query !== input.value) return;
-    const matches = searchMunicipalities(all, query);
+    const matches = municipalityLinks(all, query, observatory.municipalityPath);
     status.textContent = searchStatusText(matches.length);
     results.replaceChildren(...(matches.length
-      ? matches.map(place => item(link(placeName(place), municipalityPath(place))))
+      ? matches.map(({ text, href }) => item(link(text, href)))
       : [item(status.textContent)]));
   };
   input.addEventListener('focus', () => { load().catch(() => {}); });

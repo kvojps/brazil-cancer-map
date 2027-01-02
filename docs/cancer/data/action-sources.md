@@ -1,6 +1,6 @@
 # Fontes oficiais das Ações
 
-Registro dos fatos oficiais que sustentam as Ações, com fontes, datas e o que não foi confirmado. Serve à revisão clínica, que está **pendente**: `site/src/content/actions.ts` registra `reviewer: null` em todas as Ações, e os detalhes clínicos seguem ocultos (spec do câncer, seções 10.4 e 17).
+Registro dos fatos oficiais que sustentam as Ações, com fontes, datas e o que não foi confirmado. Serve à revisão clínica, que está **pendente**: `site/src/cancer/content/actions.ts` registra `reviewer: null` em todas as Ações, e os detalhes clínicos seguem ocultos (spec do câncer, seções 10.4 e 17).
 
 **Data da verificação: 02/11/2026.** Método: leitura direta das leis no Planalto, das portarias na BVS/MS, das notas técnicas do Ministério da Saúde e do INCA (PDFs baixados e lidos), e das páginas do gov.br/saude, gov.br/inca, da Ouvidoria-Geral do SUS e da Defensoria Pública da União. Os endereços não foram reconferidos depois dessa data, e a reconferência faz parte da revisão.
 

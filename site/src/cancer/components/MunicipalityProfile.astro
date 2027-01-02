@@ -1,0 +1,49 @@
+---
+import AccessAxis from './AccessAxis.astro';
+import EarlyDetectionAxis from './EarlyDetectionAxis.astro';
+import PanoramaAxis from './PanoramaAxis.astro';
+import PreventionAxis from './PreventionAxis.astro';
+import listing from '../../../public/dados/municipalities.json';
+import { CANCER_TYPES, type MunicipalityNames } from '../map/indicator-layer';
+import type { NearestServices } from '../map/nearest-service';
+import type { TreatmentFlow } from '../map/treatment-flow';
+import { type UfProfile } from '../profile/profile';
+
+interface Props {
+  municipality: typeof listing.municipalities[number];
+  profile: UfProfile;
+  /** The Fluxo de tratamento of each cancer type. */
+  flows: Record<string, TreatmentFlow>;
+  /** The nearest service of every municipality. */
+  nearestServices: NearestServices;
+  /** Every municipality by code, to name the destinations. */
+  municipalities: MunicipalityNames;
+}
+const { municipality, profile, flows, nearestServices, municipalities } = Astro.props;
+const regions: Record<string, string> = listing.immediate_regions;
+const axis = { profile, code: municipality.code, regionName: regions[municipality.immediate_region] ?? municipality.immediate_region };
+---
+  <div class="profile" data-code={municipality.code}>
+    <nav aria-label="Tipo de câncer" class="profile-types">
+      {Object.entries(CANCER_TYPES).map(([type, label]) => <a class="control-link" href={`?tipo=${type}#tipo-${type}`} data-profile-type={type}>{label}</a>)}
+    </nav>
+    <nav aria-label="Eixos" class="profile-axes">
+      <a class="control-link" href="#acesso">Acesso ao tratamento</a>
+      <a class="control-link" href="#deteccao">Detecção precoce</a>
+      <a class="control-link" href="#prevencao">Prevenção</a>
+      <a class="control-link" href="#panorama">Panorama</a>
+    </nav>
+    <details id="acesso" data-profile-axis open><summary>Acesso ao tratamento</summary>
+      <AccessAxis {...axis} flows={flows} nearestServices={nearestServices} municipalities={municipalities} />
+    </details>
+    <details id="deteccao" data-profile-axis open><summary>Detecção precoce</summary>
+      <EarlyDetectionAxis {...axis} />
+    </details>
+    <details id="prevencao" data-profile-axis open><summary>Prevenção</summary>
+      <PreventionAxis {...axis} />
+    </details>
+    <details id="panorama" data-profile-axis open><summary>Panorama</summary>
+      <PanoramaAxis {...axis} uf={municipality.uf} />
+    </details>
+    <p><a href={`/dados/profiles/${municipality.uf}.json`}>Baixar os dados da ficha da UF</a> · <a href="/metodologia/">Como calculamos</a></p>
+  </div>
