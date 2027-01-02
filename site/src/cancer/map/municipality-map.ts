@@ -39,7 +39,7 @@ import {
   ufQuality,
   type IndicatorLayer,
 } from "./indicator-layer";
-import { placeName, type MunicipalityListing } from "../../shared/municipalities";
+import { placeName, type Municipality, type MunicipalityListing } from "../../shared/municipalities";
 import { onThemeChange, themeColor } from "./map-theme";
 import { phraseText, present } from "./presentation";
 import { roomyPaddings, type Padding } from "./framing";
@@ -444,7 +444,7 @@ function codeFilter(codes: string[]): FilterSpecification {
 function tooltip(
   layer: IndicatorLayer,
   code: string,
-  places: Map<string, MunicipalityListing["municipalities"][number]>,
+  places: Map<string, Municipality>,
   listing: MunicipalityListing,
   mode: ClassMode,
 ): HTMLElement {
@@ -484,7 +484,7 @@ function tooltip(
  * while the flow is not there. The layer brings the band C of the records, which the map does not hatch here.
  */
 function flowTooltip(
-  documents: DisplacementDocuments | undefined, code: string, places: Record<string, MunicipalityListing["municipalities"][number]>,
+  documents: DisplacementDocuments | undefined, code: string, places: Record<string, Municipality>,
   listing: MunicipalityListing, layer: IndicatorLayer | undefined,
 ): HTMLElement {
   const place = places[code];

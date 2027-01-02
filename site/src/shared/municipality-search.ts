@@ -1,7 +1,5 @@
-import { placeName, type MunicipalityListing } from './municipalities.ts';
+import { placeName, type Municipality } from './municipalities.ts';
 import type { Observatory } from './observatory.ts';
-
-type Municipality = MunicipalityListing['municipalities'][number];
 
 const normalized = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 

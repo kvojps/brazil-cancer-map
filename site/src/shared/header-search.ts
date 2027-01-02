@@ -1,8 +1,6 @@
-import type { MunicipalityListing } from './municipalities';
+import type { Municipality, MunicipalityListing } from './municipalities';
 import { municipalityLinks, searchStatusText } from './municipality-search';
 import { pagesUnder, type Observatory } from './observatory';
-
-type Municipality = MunicipalityListing['municipalities'][number];
 
 /**
  * The search on pages without the dashboard. The list is large, so it loads when the search is first used,

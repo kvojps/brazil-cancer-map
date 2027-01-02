@@ -1,4 +1,4 @@
-import type { MunicipalityListing } from './municipalities.ts';
+import type { Municipality } from './municipalities.ts';
 
 /** What the common header needs to know about the Observatory's map. */
 export interface ObservatoryMap {
@@ -16,7 +16,7 @@ export interface Observatory {
   /** The items of the main navigation, also in the menu. */
   readonly navigation: readonly { readonly label: string; readonly href: string }[];
   /** Where a result of the municipality search leads. */
-  municipalityPath(municipality: MunicipalityListing['municipalities'][number]): string;
+  municipalityPath(municipality: Municipality): string;
   /** The query of `destination` with what the Observatory keeps of the `current` one; the theme and the municipality are common. */
   carryState(destination: URLSearchParams, current: URLSearchParams): URLSearchParams;
   readonly map: ObservatoryMap;

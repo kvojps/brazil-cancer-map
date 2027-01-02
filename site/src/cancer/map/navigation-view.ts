@@ -1,5 +1,5 @@
 import { mapStateOf, type Address, type Navigation } from './address';
-import { placeName, type MunicipalityListing } from '../../shared/municipalities';
+import { placeName, type Municipality, type MunicipalityListing } from '../../shared/municipalities';
 import { writeFilters } from './filters';
 import { writeMapState, type MapState } from './map-state';
 import type { UfProfile } from '../profile/profile';
@@ -16,7 +16,6 @@ import type { MapCamera } from './camera';
 
 /** The composition where the panel is a sheet at the bottom; repeated in the CSS of the components that take part in it. */
 const SHEET = '(max-width: 767px)';
-type Municipality = MunicipalityListing['municipalities'][number];
 
 /** The documents of the Deslocamento, or why there are none. */
 export type FlowContent = DisplacementDocuments | 'loading' | 'failed';
@@ -238,7 +237,7 @@ export function mountMunicipalityNavigation(camera: MapCamera, listing: Municipa
     // The camera hears of the selection once the panel has placed the sheet around it.
     camera.select(place.code, { preserveCamera });
   };
-  const selectFromSearch = (place: MunicipalityListing['municipalities'][number]) => {
+  const selectFromSearch = (place: Municipality) => {
     results.replaceChildren();
     select(place);
     heading.focus({ preventScroll: true });

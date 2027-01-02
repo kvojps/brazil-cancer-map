@@ -5,14 +5,14 @@ import { readTheme } from './theme-url.ts';
 export function navigationUrl(destination: URL, current: URL, observatory: Observatory): URL {
   const result = new URL(destination);
   const pages = pagesUnder(observatory.prefix);
-  const single = [pages.map, pages.methodology, pages.municipalities].includes(result.pathname);
-  if (result.origin !== current.origin || !(single || result.pathname.startsWith(pages.municipality))) return result;
+  const withoutMunicipality = [pages.map, pages.methodology, pages.municipalities].includes(result.pathname);
+  if (result.origin !== current.origin || !(withoutMunicipality || result.pathname.startsWith(pages.municipality))) return result;
   const theme = readTheme(result.searchParams) ?? readTheme(current.searchParams);
   result.searchParams.delete('theme');
   result.search = observatory.carryState(result.searchParams, current.searchParams).toString();
   result.searchParams.delete('municipio');
   const indexDestination = result.hash === '#municipality-index-heading' || result.hash.startsWith('#municipalities-');
-  if (single && !indexDestination) {
+  if (withoutMunicipality && !indexDestination) {
     const selected = current.pathname.startsWith(pages.municipality) ? current.pathname.slice(pages.municipality.length).match(/^(\d+)-/)?.[1] : undefined;
     const code = selected ?? current.searchParams.get('municipio');
     if (code) result.searchParams.set('municipio', code);

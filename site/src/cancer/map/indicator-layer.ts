@@ -5,7 +5,7 @@
  */
 
 import { SHORT_SERIES } from '../content/indicator-notes.ts';
-import type { MunicipalityListing, MunicipalityName } from '../../shared/municipalities.ts';
+import type { Municipality, MunicipalityListing, MunicipalityName } from '../../shared/municipalities.ts';
 
 export type TrendClass = "improving" | "worsening" | "stable" | "no_clear_direction";
 
@@ -418,7 +418,7 @@ export const REGION_NOTE =
 
 /** The name of a municipality's immediate region, as IBGE names it. */
 export function immediateRegionName(
-  place: MunicipalityListing["municipalities"][number] | undefined,
+  place: Municipality | undefined,
   listing: MunicipalityListing,
 ): string | undefined {
   return place && listing.immediate_regions[place.immediate_region];

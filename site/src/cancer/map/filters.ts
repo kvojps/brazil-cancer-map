@@ -1,5 +1,5 @@
 import { stateIn, type ClassMode, type IndicatorLayer, type MapMode, type StatusClass, type TrendClass } from './indicator-layer.ts';
-import type { MunicipalityListing } from '../../shared/municipalities.ts';
+import type { Municipality } from '../../shared/municipalities.ts';
 import type { DisplacementDocuments } from './nearest-service.ts';
 import { distanceState, type DistanceBand } from './treatment-flow.ts';
 
@@ -82,7 +82,7 @@ export type ReadingContent = ClassContent | { displacement: DisplacementDocument
  */
 export interface Matches { codes: Set<string>; regional: number }
 
-type Place = Pick<MunicipalityListing['municipalities'][number], 'code' | 'uf'>;
+type Place = Pick<Municipality, 'code' | 'uf'>;
 
 /**
  * The municipalities that match, for the map, the List and their count alike; undefined when nothing filters.

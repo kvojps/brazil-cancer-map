@@ -1,17 +1,16 @@
 import { CANCER_TYPES, INDICATORS, MODE_LABELS, formatPercent, trendDescriptions, marginText, valuePeriodText, QUALITY_WARNING, NO_STATUS_NOTE, qualityText, ufQuality, type IndicatorLayer, type MapMode } from './indicator-layer.ts';
-import { placeName, type MunicipalityListing } from '../../shared/municipalities.ts';
+import { placeName, type Municipality } from '../../shared/municipalities.ts';
 import { phraseText, present, referenceText } from './presentation.ts';
 import { treatmentAction, mammographyAction, cervicalScreeningAction, hpvAction, mortalityAction } from '../content/actions.ts';
 import { TREATMENT_SCOPE, MAMMOGRAPHY_AGES, CYTOPATHOLOGY_TRANSITION, SCREENING_SCOPE, HPV_DIRECTION, HPV_DOSE, HPV_DENOMINATOR, C55_NOTE } from '../content/indicator-notes.ts';
 import { municipalityPath, type UfProfile } from '../profile/profile.ts';
 
-type Place = MunicipalityListing['municipalities'][number];
 const escape = (text: unknown) => String(text).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 const p = (text: unknown) => `<p>${escape(text)}</p>`;
 const methodology: Record<string, string> = { within_60_days: '60-dias', mammography: 'mamografia', cytopathology: 'citopatologico', hpv: 'hpv', mortality: 'mortalidade' };
 
 /** Render published results only; the full series and other axes belong to the municipal page. */
-export function renderMunicipalityPreview(place: Place, region: string, layer: IndicatorLayer | undefined, mode: MapMode, details?: UfProfile, indicator = layer?.indicator ?? 'within_60_days', cancerType = layer?.cancer_type ?? 'all'): string {
+export function renderMunicipalityPreview(place: Municipality, region: string, layer: IndicatorLayer | undefined, mode: MapMode, details?: UfProfile, indicator = layer?.indicator ?? 'within_60_days', cancerType = layer?.cancer_type ?? 'all'): string {
   const indicatorTexts = INDICATORS[indicator]!;
   const treatment = indicator === 'within_60_days';
   const hpv = indicator === 'hpv';

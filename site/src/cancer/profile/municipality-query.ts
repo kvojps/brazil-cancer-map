@@ -1,8 +1,7 @@
-import type { MunicipalityListing } from '../../shared/municipalities.ts';
+import type { Municipality } from '../../shared/municipalities.ts';
 import { sameMapState, type MapState } from '../map/map-state.ts';
 import type { UfProfile } from './profile.ts';
 
-type Municipality = MunicipalityListing['municipalities'][number];
 interface Content { html: string; profile: UfProfile }
 interface Selection { place: Municipality; pending?: Promise<void>; content?: Content }
 

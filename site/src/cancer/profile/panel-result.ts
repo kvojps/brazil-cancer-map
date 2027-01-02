@@ -3,15 +3,13 @@ import {
   TREND_LABELS, valuePeriodText,
   type MunicipalityIndicator, type QualityBand,
 } from '../map/indicator-layer.ts';
-import type { MunicipalityListing } from '../../shared/municipalities.ts';
+import type { Municipality } from '../../shared/municipalities.ts';
 import type { MapState } from '../map/map-state.ts';
 import { ADJUSTMENT_LABEL, figureText, missingTreatmentText, NO_CLASS_SWATCH, phraseText, present, REGIONAL_MARK, UNAVAILABLE_LABEL, type IndicatorData as SharedData, type Phrase, type Reading } from '../map/presentation.ts';
 import type { NearestServicePresentation } from '../map/nearest-service.ts';
 import { awayText, DISTANCE_BAND_NAME, DISTANCE_LABELS, distanceSwatch, TREATMENT_FLOW_QUESTION, type TreatmentFlowPresentation } from '../map/treatment-flow.ts';
 import { smokingReadings } from './prevention-rows.ts';
 import type { UfProfile } from './profile.ts';
-
-type Place = MunicipalityListing['municipalities'][number];
 
 /** What the panel says first, the same with the sheet collapsed or open. */
 export interface PanelResult {
@@ -77,7 +75,7 @@ function indicatorData(profile: UfProfile, indicator: string, cancerType: string
 
 const sentences = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' ') || null;
 
-export function panelResult(place: Place, profile: UfProfile, state: MapState, region: string | undefined): PanelResult {
+export function panelResult(place: Municipality, profile: UfProfile, state: MapState, region: string | undefined): PanelResult {
   const { indicator, cancerType } = state;
   const data = indicatorData(profile, indicator, cancerType);
   const entry = data?.municipalities[place.code];
@@ -120,7 +118,7 @@ export function panelResult(place: Place, profile: UfProfile, state: MapState, r
 export const FLOW_LOADING: PanelResult = { ...EMPTY, kind: 'loading', explanation: 'Carregando os destinos do tratamento…' };
 
 /** The quality of the treatment records behind a published flow, which shares the cases of the 60 dias. */
-export function flowQuality(place: Place, profile: UfProfile, { cancerType }: Pick<TreatmentFlowPresentation, 'cancerType'>): QualityBand | null {
+export function flowQuality(place: Municipality, profile: UfProfile, { cancerType }: Pick<TreatmentFlowPresentation, 'cancerType'>): QualityBand | null {
   return indicatorData(profile, TREATMENT, cancerType)?.municipalities[place.code]?.quality_band ?? null;
 }
 
@@ -153,7 +151,7 @@ export function spokenResult(name: string, result: PanelResult): string {
   return `${name}: ${parts.filter(part => part !== null && part !== undefined).map(part => part.endsWith('.') ? part : `${part}.`).join(' ')}`;
 }
 
-function indicatorLine(place: Place, profile: UfProfile, state: MapState, indicator: string): AxisResultLine[] {
+function indicatorLine(place: Municipality, profile: UfProfile, state: MapState, indicator: string): AxisResultLine[] {
   const text = INDICATORS[indicator]!;
   if (!text.modes[state.cancerType]) return [];
   const line = { label: text.shortName, current: indicator === state.indicator };
@@ -187,7 +185,7 @@ function estimatedCasesLine(profile: UfProfile, state: MapState): AxisResultLine
 }
 
 /** What each closed Eixo says in its title, by the id of the Eixo. An Eixo with only guidance has no line. */
-export function axisResults(place: Place, profile: UfProfile, state: MapState): Record<string, AxisResultLine[]> {
+export function axisResults(place: Municipality, profile: UfProfile, state: MapState): Record<string, AxisResultLine[]> {
   const lines = (...indicators: string[]) => indicators.flatMap(indicator => indicatorLine(place, profile, state, indicator));
   return {
     acesso: lines(TREATMENT),
