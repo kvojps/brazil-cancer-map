@@ -148,7 +148,8 @@ pipeline, por exemplo `pipeline/tests/sources/painel/` ou
 `pipeline/tests/shared/statistics/test_trend.py`. O
 [guia de testes do site](../site/tests/README.md) reúne os
 pré-requisitos de Chromium e os comandos para arquivos individuais, prévia
-estática e verificações automatizadas de acessibilidade.
+estática, verificações automatizadas de acessibilidade e
+[comparação de dois sites gerados](../site/tests/README.md#comparar-dois-sites-gerados).
 
 Execute as verificações pertinentes antes de integrar a mudança. O
 repositório depende dessas verificações locais.

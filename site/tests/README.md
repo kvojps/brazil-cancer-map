@@ -36,6 +36,71 @@ insuficiente da Leitura, a hachura da faixa C sobre cada classe e o contraste da
 e dos pontos de serviço sobre cada faixa do Deslocamento, nos dois temas. Os testes de
 tons também fazem parte de `test:unit`.
 
+## Comparar dois sites gerados
+
+Use antes de publicar uma mudança que não deveria alterar as páginas, como mover
+código de pasta, ou que só deveria alterar o que foi previsto, como trocar um
+endereço. A ferramenta compara todas as páginas de dois builds, inclusive as
+5.571 municipais, e falha se houver qualquer diferença fora da lista.
+
+Gere o site de antes em outra pasta e o de depois na sua. Cada build ocupa
+cerca de 1,4 GB. Execute da raiz:
+
+```sh
+git worktree add --detach ../site-before <commit de antes>
+npm ci --prefix ../site-before/site
+npm run build --prefix ../site-before/site
+npm run build --prefix site
+node site/scripts/compare-sites.mjs ../site-before/site/dist site/dist
+git worktree remove --force ../site-before
+```
+
+A comparação leva cerca de dois minutos. Ela termina com código 0 quando não
+há diferença fora da lista e com código 1 quando há, com a página e o trecho.
+A mesma diferença em várias páginas aparece uma vez só, com as três primeiras e
+o total de páginas.
+
+| Compara | Não compara |
+| --- | --- |
+| Endereço de cada página e dos demais arquivos publicados: faltar ou sobrar é diferença. | Conteúdo dos arquivos que não são páginas, como os JSON de `/dados/`. |
+| Título, descrição e texto, inclusive o que passa a ficar oculto com `hidden`, e os textos de `aria-label`, `alt`, `placeholder` e `title`. | Aparência: classes, estilos e o desenho dos gráficos. |
+| Destino dos links e dos demais caminhos da página, e as âncoras. | Código dos scripts e os caminhos que eles montam no navegador. |
+
+Só os nomes dos arquivos internos de estilo e script do Astro
+(`/_astro/<nome>.<hash>.css` e `.js`) são ignorados. A quantidade e a ordem
+deles na página contam.
+
+### Diferenças previstas
+
+Escreva a lista **antes** da mudança, em um JSON, e passe o arquivo como terceiro
+argumento:
+
+```json
+[
+  { "item": "page", "before": "/*", "after": "/cancer/*" },
+  { "item": "page", "after": "/" },
+  { "item": "link", "page": "*", "before": "/metodologia/*", "after": "/cancer/metodologia/*" },
+  { "item": "text", "page": "*", "after": "Observatórios do Brasil" },
+  { "item": "text", "page": "/metodologia/", "before": "Texto antigo.", "after": "Texto novo." }
+]
+```
+
+- `item` é `page`, `file`, `title`, `description`, `text`, `hidden-text`, `label`,
+  `link` ou `anchor`, os mesmos nomes que aparecem no resultado.
+- `before` e `after` trazem o valor inteiro, como o resultado o mostra. Só
+  `after` prevê um acréscimo, e só `before`, uma retirada.
+- `page` é o endereço da página **antes** da mudança e é obrigatório, exceto em
+  `page` e `file`. Use `"*"` para todas.
+- Um `*` por campo vale por qualquer trecho, e em `after` repete o trecho de `before`.
+- Com `before`, a entrada vale em todo lugar em que casa, e a primeira que casa é a usada.
+  O que deveria mudar e não mudou também é diferença: um link que ficou no
+  endereço antigo falha.
+- Um acréscimo é aceito, mas não exigido. Confira no resultado em quantas páginas apareceu.
+
+No fim, o resultado mostra quantas vezes e em quantas páginas cada entrada foi
+usada, ou `never used`. Uma entrada sem uso não falha, mas pede
+conferência: a mudança prevista pode não ter acontecido.
+
 ## Navegador
 
 Use Chromium com suporte a extensões locais para os testes de zoom nativo.
