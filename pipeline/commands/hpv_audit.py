@@ -1,6 +1,6 @@
 """Run one step of the local HPV patient audit, kept apart from the registered sources."""
 
-from pipeline.sources.hpv.audit import HpvAudit
+from pipeline.sources.cancer.hpv.audit import HpvAudit
 
 
 def run_hpv_audit(step: str, year: int | None) -> None:

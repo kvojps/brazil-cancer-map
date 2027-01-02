@@ -13,7 +13,7 @@ O indicador publicado usa as **coortes agregadas oficiais** do Ministério ([ADR
 - **Desde 2020 vêm os microdados RNDS mensais**, com os códigos **67 (quadrivalente) e 93 (nonavalente)**. Os códigos históricos do TabNet são outros: 93 feminino e 94 masculino.
 - **A auditoria não reproduz os numeradores oficiais.** A carga de janeiro de 2020 a setembro de 2026, com 81 extratos, divergiu do painel oficial nos numeradores, com denominadores censitários idênticos. O dicionário não documenta o hash de `co_paciente` nem a qualificação interna da NT, e a deduplicação não foi ajustada para bater com amostras. Por isso o indicador usa os agregados oficiais.
 
-**Números oficiais da publicação** (`pipeline/sources/hpv/official-figures.json`, extração de 05/11/2026, tabela `KeWXGFP`, ano 2025):
+**Números oficiais da publicação** (`pipeline/sources/cancer/hpv/official-figures.json`, extração de 05/11/2026, tabela `KeWXGFP`, ano 2025):
 
 | Município | Recorte | Numerador | Denominador | Cobertura |
 |---|---|---:|---:|---:|
@@ -29,13 +29,13 @@ O indicador publicado usa as **coortes agregadas oficiais** do Ministério ([ADR
 
 ## Campos
 
-- **TabNet 2015–2019:** POST Latin-1 a `webtabx.exe?bd_pni/dpnibr.def`, com linha Município, coluna Faixa_Etária, incremento Doses_aplicadas, imunobiológico HPV Quadrivalente Feminino ou Masculino, 1ª dose e idades 9–14. Os valores exatos do formulário são lidos da página atual por `pipeline/sources/hpv/historical_inputs.py`.
+- **TabNet 2015–2019:** POST Latin-1 a `webtabx.exe?bd_pni/dpnibr.def`, com linha Município, coluna Faixa_Etária, incremento Doses_aplicadas, imunobiológico HPV Quadrivalente Feminino ou Masculino, 1ª dose e idades 9–14. Os valores exatos do formulário são lidos da página atual por `pipeline/sources/cancer/hpv/historical_inputs.py`.
 - **FTP `DPNI<UF><aa>.dbf`:** `ANO`, `ANOMES`, `MUNIC` (6 dígitos), `FX_ETARIA`, `IMUNO`, `DOSE` e `QT_DOSE`; o sexo vem embutido no imunobiológico.
 - **RNDS:** o [dicionário oficial](https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/dbbni/Dicionario_tb_ria_rotina.pdf) define `co_paciente` (paciente), `co_documento`, `co_municipio_paciente` (residência), `nu_idade_paciente`, `co_troca_documento`, `st_documento` e `st_vida_paciente`. Os cabeçalhos reais dos arquivos usam outros nomes: confira-os por versão antes de fixar um mapeamento.
 
 ## Como repetir a auditoria
 
-1. Extrair do TabNet a D1 de 2015–2019 por município × sexo × idade e conferir a amostra de Brasileia. O formulário é lido e enviado por `pipeline/sources/hpv/historical_inputs.py`.
+1. Extrair do TabNet a D1 de 2015–2019 por município × sexo × idade e conferir a amostra de Brasileia. O formulário é lido e enviado por `pipeline/sources/cancer/hpv/historical_inputs.py`.
 2. Manter a RNDS longitudinal por paciente com os códigos 67 e 93 e idade de 9 a 14 anos, tratando registros substituídos ou excluídos conforme o esquema real dos arquivos.
 3. Compor as diagonais até cada ano de avaliação e dividir pelo Censo 2022, sem somar totais anuais.
 4. Comparar com o painel oficial. Divergências podem ser levadas ao DPNI (`pni@saude.gov.br`), sem afirmar equivalência sem evidência.

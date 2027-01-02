@@ -6,15 +6,15 @@ from pathlib import Path
 
 from pipeline.paths import CLEAN_DIR, SITE_DATA_DIR
 from pipeline.sources.base import Source
-from pipeline.sources.cnes import CnesSource
-from pipeline.sources.hpv import HpvSource
-from pipeline.sources.inca import IncaSource
-from pipeline.sources.mesh import MeshSource
-from pipeline.sources.painel import PainelSource
-from pipeline.sources.popsvs import PopsvsSource
-from pipeline.sources.sim import SimSource
-from pipeline.sources.siscan import SiscanSource
-from pipeline.sources.vigitel import VigitelSource
+from pipeline.sources.cancer.cnes import CnesSource
+from pipeline.sources.cancer.hpv import HpvSource
+from pipeline.sources.cancer.inca import IncaSource
+from pipeline.sources.cancer.painel import PainelSource
+from pipeline.sources.cancer.sim import SimSource
+from pipeline.sources.cancer.siscan import SiscanSource
+from pipeline.sources.cancer.vigitel import VigitelSource
+from pipeline.sources.common.mesh import MeshSource
+from pipeline.sources.common.popsvs import PopsvsSource
 
 
 @dataclass(frozen=True)

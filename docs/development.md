@@ -58,7 +58,7 @@ Cada responsabilidade de `pipeline/` tem um lugar:
 | --- | --- |
 | Raiz | A entrada (`__main__.py`), o CLI, que só interpreta argumentos, os caminhos e o [README](../pipeline/README.md) com o mapa das pastas e das siglas. |
 | `commands/` | O fluxo de cada comando do terminal: `run`, atualização com seu plano, Release com o estado, comparação de dados e `hpv-audit`. |
-| `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro (`registry.py`). |
+| `sources/` | O ETL: uma `source` por pacote, do `download` ao `export`, com os arquivos de dados versionados que só ela lê. As comuns (`mesh` e `popsvs`) ficam em `common/` e as de cada Observatório na pasta dele: hoje, `cancer/`. Traz também a base (`base.py`, com o protocolo `Source` e `STEPS`) e o registro único (`registry.py`). |
 | `shared/` | O apoio que várias `source`s usam: `download`, `statistics` (toda a estatística compartilhada), `contract` (leitura e escrita do Contrato de dados) e `territory` (capitais, centros dos municípios e das Regiões imediatas e distância em linha reta). |
 | `tests/` | Espelho das pastas acima, com as fixtures junto dos testes que as usam. |
 
@@ -67,24 +67,27 @@ As dependências seguem uma direção só:
 | Parte | Pode importar do pacote |
 | --- | --- |
 | `shared/` | Os caminhos e outros módulos de `shared/`. |
-| Cada `source` | Os caminhos, `shared/`, a base e o próprio pacote. Nunca outra `source`, o registro ou `commands/`. |
-| Registro | Os caminhos, a base e as `source`s. |
+| Cada `source` | Os caminhos, `shared/`, a base e o próprio pacote. Nunca outra `source`, seja comum, do mesmo Observatório ou de outro, nem o registro ou `commands/`. |
+| Registro | Os caminhos, a base e todas as `source`s, comuns e de cada Observatório. |
 | `commands/` | Os caminhos, `shared/`, a base, o registro e outros módulos de `commands/`. Só `hpv_audit.py` importa diretamente o pacote de uma `source`, o `hpv`. |
 | CLI | Os caminhos, a base, o registro e `commands/`. |
 
-Os caminhos, a base e o `__init__.py` de `sources/` não importam nada do
-pacote. O [teste de arquitetura](../pipeline/tests/test_architecture.py) falha
-quando um import foge dessa direção ou quando surge um módulo fora dessas partes.
+Os caminhos, a base e o `__init__.py` de `sources/` e de cada pasta de grupo não
+importam nada do pacote. O [teste de arquitetura](../pipeline/tests/test_architecture.py) falha
+quando um import foge dessa direção ou quando surge um módulo fora dessas partes,
+como uma `source` direto em `sources/`. As pastas seguem o
+[ADR 16](adr/0016-observatory-folders-and-dependencies.md).
 
-Uma `source` nova entra como pacote em `pipeline/sources/<nome>/` e no
-registro, como descrito em [Contribuir](#contribuir). Se uma regra servir a mais
+Uma `source` nova entra como pacote em `pipeline/sources/<grupo>/<nome>/` e no
+registro. O grupo é `common`, quando ela não tem tema, ou o Observatório, como
+`cancer`. O passo a passo está em [Contribuir](#contribuir). Se uma regra servir a mais
 de uma `source`, mova-a para o módulo de `shared/` que trata do assunto. Os
-testes dela ficam em `pipeline/tests/sources/<nome>/`.
+testes dela ficam em `pipeline/tests/sources/<grupo>/<nome>/`.
 
 ### Formato de uma `source`
 
 Toda `source` tem os mesmos módulos, inclusive as pequenas. O modelo é
-[`sim`](../pipeline/sources/sim/).
+[`sim`](../pipeline/sources/cancer/sim/).
 
 | Módulo | Papel |
 | --- | --- |
@@ -144,7 +147,7 @@ função. Uma função acima do limite é dividida: não há exceção de comple
 no pipeline. O `ruff check` também falha quando um `# noqa` deixa de ser necessário.
 
 Use `uv run pytest pipeline/tests/<caminho>` para testar uma parte do
-pipeline, por exemplo `pipeline/tests/sources/painel/` ou
+pipeline, por exemplo `pipeline/tests/sources/cancer/painel/` ou
 `pipeline/tests/shared/statistics/test_trend.py`. O
 [guia de testes do site](../site/tests/README.md) reúne os
 pré-requisitos de Chromium e os comandos para arquivos individuais, prévia
@@ -225,11 +228,11 @@ e o [glossário](../GLOSSARY.md). Use inglês no código e nos commits e
 português nos documentos e nos textos públicos.
 
 Para trabalhar em uma `source`, comece pela [arquitetura da pipeline](architecture.md).
-Crie a unidade como pacote em `pipeline/sources/<nome>/`, no
+Crie a unidade como pacote em `pipeline/sources/<grupo>/<nome>/`, no
 [formato comum](#formato-de-uma-source), com a classe reexportada pelo
 `__init__.py` e os dados versionados que só ela lê.
 Registre-a em [`pipeline/sources/registry.py`](../pipeline/sources/registry.py),
-com caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<nome>/`, o Contrato de dados e a preservação da
+com caminhos de estado, insumos e saída do mesmo snapshot. Cubra com fixtures, em `pipeline/tests/sources/<grupo>/<nome>/`, o Contrato de dados e a preservação da
 saída vigente em caso de falha. Veja os exemplos de registro, validação e
 fixtures na [verificação da reorganização](https://github.com/kvojps/brazil-cancer-map/blob/04c2e4921f8b21f449b9f30601e900b9a12352a2/docs/data/pipeline-reorganization-verification.md).
 Os relatos de setup em clone limpo e de execução com fixtures de SISCAN e

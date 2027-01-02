@@ -10,7 +10,7 @@ Com um segundo Observatório, é preciso separar o que é de cada tema do que os
 
 Um teste falha quando a regra é quebrada, no pipeline e no site. No código, os Observatórios são `cancer` e `heart_stroke` (`heart-stroke` nas pastas do site); o português fica nas URLs do [ADR 15](0015-observatory-url-prefixes.md).
 
-Nada foi movido ainda: a mudança faz parte da estruturação do monorepo.
+A mudança faz parte da estruturação do monorepo e é feita em partes. As pastas das `source`s e dos testes do pipeline já seguem a estrutura abaixo. Faltam, nesta ordem, os nomes das `source`s, o estado em `data/clean/` e o CLI, e depois o site.
 
 ## Estrutura
 

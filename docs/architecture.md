@@ -35,7 +35,8 @@ importa só os caminhos da raiz e os próprios módulos, e nenhuma `source`
 importa outra. O teste de arquitetura verifica a [direção de todos os
 imports](development.md#organização-do-pacote).
 
-Cada `source` é um pacote em [`pipeline/sources/<nome>/`](../pipeline/sources/), com a
+Cada `source` é um pacote em [`pipeline/sources/<grupo>/<nome>/`](../pipeline/sources/):
+`mesh` e `popsvs` em `common/`, e as demais em `cancer/`. O pacote tem a
 classe em `source.py`, reexportada pelo pacote, e os arquivos de dados versionados
 que só ela lê. Todas têm o [mesmo formato](development.md#formato-de-uma-source), com
 um módulo para cada etapa que faz algo. `siscan` e `siscan_cytopathology` compartilham o pacote `siscan`.
@@ -104,16 +105,16 @@ esses arquivos.
 
 ## Indicador de 60 dias no Painel-Oncologia
 
-[`PainelSource`](../pipeline/sources/painel/source.py) coordena o percurso.
+[`PainelSource`](../pipeline/sources/cancer/painel/source.py) coordena o percurso.
 Os caminhos abaixo são relativos à raiz do repositório.
 
 | Etapa | Onde seguir o Indicador |
 | --- | --- |
-| `download` | O [download](../pipeline/sources/painel/download.py) baixa `POBR<ano>.dbc` do FTP do DATASUS, de 2014 em diante, e duas tabelas anuais do TabNet em HTML. Os arquivos ficam em `data/raw/painel/`. |
-| `clean` | A [contagem](../pipeline/sources/painel/clean.py) lê e agrega os DBC. O [estado local](../pipeline/sources/painel/state.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento, `treatment_flows.parquet` por ano, residência, município de tratamento e tipo (só quimio e radio) e `extract.json` com a data da extração. Tira da malha publicada, com o mapshaper, os centros dos municípios (`centers.geojson`) e das Regiões imediatas (`region_centers.json`). A etapa também copia as tabelas do TabNet para `data/clean/painel/tabnet/`. |
-| `compute` | A etapa lê os Parquet, os centros e a relação entre municípios e Regiões imediatas de [`municipalities.json`](../site/public/dados/municipalities.json). Passa os dados a [`calculate`](../pipeline/sources/painel/compute.py) e grava `layers/<tipo>.json`, `layers/<tipo>-profiles.json`, `layers/<tipo>-treatment-flow.json` e `monthly_alerts.json` em `data/clean/painel/`. |
-| `validate` | A [validação](../pipeline/sources/painel/validate.py) compara agregados do recorte Todos os cânceres por UF e ano com as duas tabelas do TabNet. Também verifica cobertura da malha, percentuais plausíveis e presença de faixa nas UFs. Confere o Fluxo de tratamento com as contagens e com a origem das camadas, a faixa do Deslocamento com a distância e a faixa de volume com as contagens. Quedas mensais por modalidade geram alertas informativos. |
-| `export` | A [montagem dos documentos](../pipeline/sources/painel/export.py) usa os resultados calculados para gerar as camadas do mapa e os documentos do Fluxo de tratamento e incorporar o Indicador aos perfis por UF. `PainelSource.export` repete as verificações que bloqueiam a exportação, inclusive quando acionada isoladamente, e atualiza o manifesto. |
+| `download` | O [download](../pipeline/sources/cancer/painel/download.py) baixa `POBR<ano>.dbc` do FTP do DATASUS, de 2014 em diante, e duas tabelas anuais do TabNet em HTML. Os arquivos ficam em `data/raw/painel/`. |
+| `clean` | A [contagem](../pipeline/sources/cancer/painel/clean.py) lê e agrega os DBC. O [estado local](../pipeline/sources/cancer/painel/state.py) grava `cases.parquet` por ano, município de residência e tipo, `months.parquet` por mês e modalidade de primeiro tratamento, `treatment_flows.parquet` por ano, residência, município de tratamento e tipo (só quimio e radio) e `extract.json` com a data da extração. Tira da malha publicada, com o mapshaper, os centros dos municípios (`centers.geojson`) e das Regiões imediatas (`region_centers.json`). A etapa também copia as tabelas do TabNet para `data/clean/painel/tabnet/`. |
+| `compute` | A etapa lê os Parquet, os centros e a relação entre municípios e Regiões imediatas de [`municipalities.json`](../site/public/dados/municipalities.json). Passa os dados a [`calculate`](../pipeline/sources/cancer/painel/compute.py) e grava `layers/<tipo>.json`, `layers/<tipo>-profiles.json`, `layers/<tipo>-treatment-flow.json` e `monthly_alerts.json` em `data/clean/painel/`. |
+| `validate` | A [validação](../pipeline/sources/cancer/painel/validate.py) compara agregados do recorte Todos os cânceres por UF e ano com as duas tabelas do TabNet. Também verifica cobertura da malha, percentuais plausíveis e presença de faixa nas UFs. Confere o Fluxo de tratamento com as contagens e com a origem das camadas, a faixa do Deslocamento com a distância e a faixa de volume com as contagens. Quedas mensais por modalidade geram alertas informativos. |
+| `export` | A [montagem dos documentos](../pipeline/sources/cancer/painel/export.py) usa os resultados calculados para gerar as camadas do mapa e os documentos do Fluxo de tratamento e incorporar o Indicador aos perfis por UF. `PainelSource.export` repete as verificações que bloqueiam a exportação, inclusive quando acionada isoladamente, e atualiza o manifesto. |
 
 **Valor, Situação e Tendência** usam casos cujo primeiro tratamento foi
 quimioterapia, radioterapia ou ambos (`TRATAMENTO` 2, 3 ou 4). O valor é a
@@ -133,12 +134,12 @@ TabNet](cancer/data-sources.md#painel), além da [decisão sobre os
 recortes](adr/0003-within-60-days-on-chemo-and-radio-cases.md).
 
 **Fluxo de tratamento** usa os casos e a origem do valor. O cálculo fica em
-[`treatment_flow.py`](../pipeline/sources/painel/treatment_flow.py), que lê a
+[`treatment_flow.py`](../pipeline/sources/cancer/painel/treatment_flow.py), que lê a
 origem já decidida na camada e não tem outra regra de mínimo.
 
 **Deslocamento** usa os mesmos casos e a mesma origem. As faixas, a mediana, o
 volume da região e a soma dos casos por distância ficam em
-[`displacement.py`](../pipeline/sources/painel/displacement.py). O centro da
+[`displacement.py`](../pipeline/sources/cancer/painel/displacement.py). O centro da
 região segue a mesma regra do ponto de onde sai a seta no mapa (`regionPoint`,
 em [`territories.ts`](../site/src/map/territories.ts)); mudar uma exige mudar a
 outra. Os centros ficam no estado, e o recálculo dispensa a malha e o mapshaper.

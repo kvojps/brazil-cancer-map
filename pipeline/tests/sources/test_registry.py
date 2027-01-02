@@ -132,7 +132,7 @@ def test_screening_factories_compute_with_population_only_in_snapshot(
     import shutil
 
     from pipeline.cli import main
-    from pipeline.tests.sources.siscan.helpers import prepared_source
+    from pipeline.tests.sources.cancer.siscan.helpers import prepared_source
 
     source, site, clean = prepared_source(tmp_path)
     source.clean()
