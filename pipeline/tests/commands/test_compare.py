@@ -76,6 +76,23 @@ def test_a_missing_and_an_extra_file_are_differences(compare_contracts):
     assert "profiles/AC.json: extra file" in said
 
 
+def test_a_file_of_any_other_type_is_part_of_the_contract(compare_contracts, tmp_path, capsys):
+    compare_contracts(CONTRACT, CONTRACT)
+    (tmp_path / "old/map/notes.txt").write_text("a")
+    (tmp_path / "new/map/.cache").write_text("b")
+    for side in ("old", "new"):
+        (tmp_path / side / "LICENSE").write_text(side)
+
+    code = main(["compare", "--contract", str(tmp_path / "old"), str(tmp_path / "new")], sources=[])
+
+    said = capsys.readouterr().out
+    assert code == 1
+    assert "3 unexpected differences" in said
+    assert "map/notes.txt: missing file" in said
+    assert "map/.cache: extra file" in said
+    assert "LICENSE: content" in said
+
+
 def test_a_directory_without_a_contract_is_not_equal_to_another(compare_contracts):
     code, said = compare_contracts({}, {})
 
@@ -83,19 +100,67 @@ def test_a_directory_without_a_contract_is_not_equal_to_another(compare_contract
     assert "No contract files" in said
 
 
-def test_the_pipeline_version_and_the_name_of_the_data_version_may_change(compare_contracts):
-    manifest = {
-        "data_version": "data-cancer-2027-03-01",
-        **MANIFEST,
-        "pipeline_version": "0.1.0+bbbbbbb",
-    }
+NEW_VERSION = "data-cancer-2027-03-01"
+DECLARED = ("--new-data-version", NEW_VERSION)
 
-    code, said = compare_contracts(CONTRACT, {**CONTRACT, "manifest.json": manifest})
+
+def with_versions(**versions):
+    return {**CONTRACT, "manifest.json": {**MANIFEST, **versions}}
+
+
+def test_the_pipeline_version_may_change(compare_contracts):
+    code, said = compare_contracts(CONTRACT, with_versions(pipeline_version="0.1.0+bbbbbbb"))
 
     assert code == 0
     assert "0 unexpected differences" in said
     assert 'pipeline_version: "0.1.0+aaaaaaa" → "0.1.0+bbbbbbb"' in said
-    assert 'data_version: nothing → "data-cancer-2027-03-01"' in said
+
+
+@pytest.mark.parametrize("reference", [CONTRACT, with_versions(data_version="data-2026-12-29")])
+def test_the_name_of_the_data_version_changes_only_to_the_declared_one(
+    compare_contracts, reference
+):
+    renamed = with_versions(data_version=NEW_VERSION)
+
+    code, said = compare_contracts(reference, renamed, *DECLARED)
+    assert code == 0
+    assert "0 unexpected differences" in said
+    assert f'→ "{NEW_VERSION}"' in said
+
+    code, said = compare_contracts(reference, renamed)
+    assert code == 1
+    assert f'→ "{NEW_VERSION}"' in said
+
+
+@pytest.mark.parametrize("name", ["data-2026-12-29", "data-cancer-2027-03-02", "", None])
+def test_any_name_other_than_the_declared_one_fails(compare_contracts, name):
+    reference = with_versions(data_version="data-2026-12-29")
+
+    code, said = compare_contracts(reference, with_versions(data_version=name), *DECLARED)
+
+    assert code == 1
+    assert f'data_version: {json.dumps(name)}, not the declared "{NEW_VERSION}"' in said
+
+
+def test_a_declared_name_that_the_candidate_lacks_fails(compare_contracts):
+    code, said = compare_contracts(CONTRACT, CONTRACT, *DECLARED)
+
+    assert code == 1
+    assert f'data_version: nothing, not the declared "{NEW_VERSION}"' in said
+
+
+def test_a_declared_name_without_a_manifest_to_hold_it_fails(compare_contracts):
+    code, said = compare_contracts({"a.json": {}}, {"a.json": {}}, *DECLARED)
+
+    assert code == 1
+    assert "manifest.json" in said
+
+
+def test_an_empty_declared_name_is_refused(compare_contracts):
+    code, said = compare_contracts(CONTRACT, CONTRACT, "--new-data-version", "")
+
+    assert code == 1
+    assert "--new-data-version" in said
 
 
 @pytest.mark.parametrize(
@@ -110,6 +175,11 @@ def test_the_pipeline_version_and_the_name_of_the_data_version_may_change(compar
             "manifest.json",
             {**MANIFEST, "pipeline_version": 1},
             'manifest.json: pipeline_version: "0.1.0+aaaaaaa" → 1',
+        ),
+        (
+            "manifest.json",
+            {**MANIFEST, "pipeline_version": " "},
+            'manifest.json: pipeline_version: "0.1.0+aaaaaaa" → " "',
         ),
         (
             "manifest.json",
@@ -205,6 +275,19 @@ def test_a_file_that_is_not_json_fails_with_its_name(compare_contracts, tmp_path
 
     assert code == 1
     assert "map/hpv/male.json" in capsys.readouterr().err
+
+
+def test_a_repeated_key_fails_with_its_file_and_name(compare_contracts, tmp_path, capsys):
+    compare_contracts(CONTRACT, CONTRACT)
+    for side in ("old", "new"):
+        (tmp_path / side / "map/hpv/female.json").write_text('{"a": {"value": 1, "value": 2}}')
+
+    code = main(["compare", "--contract", str(tmp_path / "old"), str(tmp_path / "new")], sources=[])
+
+    assert code == 1
+    said = capsys.readouterr().err
+    assert "map/hpv/female.json" in said
+    assert '"value"' in said
 
 
 COLUMNS = ("file", "path", "value", "source", "period", "conditions", "citation", "uf")
@@ -319,18 +402,48 @@ def test_directories_without_tables_are_not_equal(tmp_path, capsys):
     assert "No release tables" in said
 
 
-def test_the_rows_of_the_versions_in_the_manifest_may_change(compare_tables):
-    # A version name written first takes over the origin, which goes with the first row.
-    versions = [
-        ("manifest.json", '["data_version"]', '"data-cancer-2027-03-01"', *ORIGIN),
-        ("manifest.json", '["pipeline_version"]', '"0.1.0+bbbbbbb"', *NO_ORIGIN),
-    ]
+def test_a_repeated_key_in_a_changed_row_fails_with_the_table_and_the_key(compare_tables):
+    repeated = (*ROWS[2][:2], '{"value": 2, "value": 1, "trend": null}', *NO_ORIGIN)
 
-    code, said = compare_tables(ROWS, [*versions, *ROWS[1:]])
+    code, said = compare_tables(ROWS, [*ROWS[:2], repeated, ROWS[3]])
+
+    assert code == 1
+    assert "compare failed: contract." in said
+    assert '"value"' in said
+
+
+# A version name written first takes over the origin, which goes with the first row.
+NAMED = [
+    ("manifest.json", '["data_version"]', f'"{NEW_VERSION}"', *ORIGIN),
+    ("manifest.json", '["pipeline_version"]', '"0.1.0+bbbbbbb"', *NO_ORIGIN),
+    *ROWS[1:],
+]
+
+
+def test_the_rows_of_the_versions_in_the_manifest_may_change(compare_tables):
+    code, said = compare_tables(ROWS, NAMED, *DECLARED)
 
     assert code == 0
     assert 'pipeline_version: "0.1.0+aaaaaaa" → "0.1.0+bbbbbbb"' in said
     assert 'data_version: nothing → "data-cancer-2027-03-01"' in said
+
+
+@pytest.mark.parametrize(
+    "candidate,options",
+    [(NAMED, ()), (NAMED, ("--new-data-version", "data-other")), (ROWS, DECLARED)],
+    ids=["undeclared", "another name", "name lacking"],
+)
+def test_the_name_of_the_data_version_in_the_tables_is_only_the_declared_one(
+    compare_tables, candidate, options
+):
+    code, said = compare_tables(ROWS, candidate, *options)
+
+    assert code == 1
+    assert "data_version: " in said
+
+
+def test_a_declared_name_that_the_tables_already_have_passes(compare_tables):
+    assert compare_tables(NAMED, NAMED, *DECLARED)[0] == 0
 
 
 @pytest.mark.parametrize(
@@ -339,9 +452,10 @@ def test_the_rows_of_the_versions_in_the_manifest_may_change(compare_tables):
         [ROWS[1]],
         [ROWS[0], ROWS[0], ROWS[1]],
         [(*ROWS[0][:3], *NO_ORIGIN), ROWS[1]],
+        [(*ROWS[0][:2], '""', *ORIGIN), ROWS[1]],
         [ROWS[0], (*ROWS[1][:2], '{"extracted_at": "2026-12-29"}', *NO_ORIGIN)],
     ],
-    ids=["no version", "version twice", "origin lost", "another manifest row"],
+    ids=["no version", "version twice", "origin lost", "empty version", "another manifest row"],
 )
 def test_the_other_changes_in_the_rows_of_the_manifest_fail(compare_tables, manifest):
     code, said = compare_tables(ROWS, [*manifest, *ROWS[2:]])

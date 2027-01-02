@@ -168,21 +168,24 @@ uv run python -m pipeline compare \
 
 | Opção | O que compara |
 | --- | --- |
-| `--contract` | Duas pastas com os JSON do Contrato de dados, por conteúdo e tipo: `1`, `1.0` e `true` são diferentes. A formatação e a ordem das chaves não contam. Arquivo faltando ou sobrando é diferença. |
+| `--contract` | Duas pastas com os JSON do Contrato de dados, por conteúdo e tipo: `1`, `1.0` e `true` são diferentes. A formatação e a ordem das chaves não contam. Arquivo faltando ou sobrando é diferença, qualquer que seja a extensão; os que não são JSON são comparados byte a byte. |
 | `--tables` | Duas pastas com as tabelas de uma Release, em CSV e Parquet, por linhas e valores. A ordem das linhas não conta; linha repetida conta. Os arquivos de estado são ignorados. |
 | `--path-map` | Opcional, vale para as duas comparações: um JSON com o caminho antigo e o novo de cada arquivo movido, como `{"manifest.json": "cancer/dados/manifest.json"}`. |
+| `--new-data-version` | Opcional, vale para as duas comparações: o novo nome da Versão de dados, como `data-cancer-2027-03-01`. Use só quando a mudança troca o nome. |
 
 Dê `--contract`, `--tables` ou os dois. O comando termina com erro se houver
 qualquer diferença não prevista e diz o arquivo e o trecho, no máximo dez por
-arquivo. Só estas diferenças são previstas:
+arquivo. Chave repetida em um JSON também é erro. Só estas diferenças são
+previstas:
 
-- no `manifest.json`, `pipeline_version` e o nome da Versão de dados
-  (`data_version`), e as linhas deles nas tabelas. As demais linhas do manifesto
-  precisam ser iguais;
+- no `manifest.json` e nas linhas dele nas tabelas, `pipeline_version`, que não
+  pode ficar vazia. As demais linhas do manifesto precisam ser iguais;
+- o nome da Versão de dados (`data_version`), só com `--new-data-version`. O
+  candidato precisa ter exatamente o nome declarado: outro nome, ou nenhum, falha;
 - a coluna `file`, só como o mapa de caminhos declara. Arquivo movido fora do
   mapa falha, e um mapa que cita arquivo inexistente também.
 
-Uma nova diferença prevista entra em `EXPECTED_FIELDS`, em
+Uma nova diferença prevista entra em `_Expected`, em
 [`compare.py`](../pipeline/commands/compare.py), com teste.
 
 Para preparar os dois lados:

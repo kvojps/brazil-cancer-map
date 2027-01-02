@@ -61,7 +61,7 @@ def _execute(args: argparse.Namespace) -> bool:
         case "update":
             return update_sources(args.source, args.data_dir, args.clean_dir, args.output)
         case "compare":
-            return compare(args.contract, args.tables, args.path_map)
+            return compare(args.contract, args.tables, args.path_map, args.new_data_version)
         case "hpv-audit":
             run_hpv_audit(args.step, args.year)
         case "export-release":
@@ -131,4 +131,7 @@ def _build_parser() -> argparse.ArgumentParser:
     comparison.add_argument("--contract", type=Path, nargs=2, metavar=pair, help="JSON directories")
     comparison.add_argument("--tables", type=Path, nargs=2, metavar=pair, help="Release assets")
     comparison.add_argument("--path-map", type=Path, help="JSON object of old paths to new paths")
+    comparison.add_argument(
+        "--new-data-version", metavar="NAME", help="the name the data version must change to"
+    )
     return parser

@@ -1,10 +1,10 @@
 """Compare published data before and after a change (spec #179).
 
-Only the declared differences pass: the fields in ``EXPECTED_FIELDS`` and, with a map
-of paths, where each file is. Anything else is unexpected, and is said with its file
-and its place.
+Only the declared differences pass: those of ``_Expected``. Anything else is unexpected,
+and is said with its file and its place.
 """
 
+import hashlib
 import json
 from collections import Counter
 from collections.abc import Collection, Iterable, Iterator, Mapping
@@ -22,8 +22,8 @@ MANIFEST = "manifest.json"
 MISSING = object()
 """Stands for the side of a difference where there is nothing."""
 
-EXPECTED_FIELDS = {"pipeline_version": False, "data_version": True}
-"""Top-level text fields of the manifest that may change, and whether each may be new."""
+PIPELINE_VERSION = "pipeline_version"
+DATA_VERSION = "data_version"
 
 JSON_COLUMNS = ("path", "value", "source", "period")
 """The columns of a release table that hold JSON; the others are plain text."""
@@ -46,6 +46,9 @@ MAX_EXCERPT = 120
 Row = dict[str, str | None]
 """A row of a release table, by column."""
 
+_Versions = dict[tuple[str, str], list[Any]]
+"""The values of each version field, by file and field. More than one is a repeated row."""
+
 
 @dataclass
 class _Report:
@@ -59,8 +62,11 @@ class _Report:
     def add(self, file: str, text: str) -> None:
         self.unexpected.setdefault(file, []).append(text)
 
+    @property
     def passed(self) -> bool:
-        """Print the report; return whether nothing unexpected was found."""
+        return not self.unexpected
+
+    def show(self) -> None:
         total = sum(map(len, self.unexpected.values()))
         print(f"{self.title}: {self.files} files in the reference, {total} unexpected differences")
         for text in self.expected:
@@ -70,7 +76,6 @@ class _Report:
                 print(f"  {file}: {text}")
             if len(texts) > MAX_LINES:
                 print(f"  {file}: and {len(texts) - MAX_LINES} more differences")
-        return total == 0
 
 
 @dataclass(frozen=True)
@@ -84,18 +89,58 @@ class _Difference:
         return f"{'.'.join(self.place)}: {old} → {new}"
 
 
-def compare(contract: list[Path] | None, tables: list[Path] | None, path_map: Path | None) -> bool:
+@dataclass(frozen=True)
+class _Expected:
+    """The differences declared on the command line, besides a new pipeline version."""
+
+    paths: Mapping[str, str]
+    """The new path of each moved file, by the old one."""
+    data_version: str | None
+    """The new name of the data version, which may not change without it."""
+
+    def allows(self, file: str, difference: _Difference) -> bool:
+        if Path(file).name != MANIFEST:
+            return False
+        old, new = difference.old, difference.new
+        if difference.place == (PIPELINE_VERSION,):
+            return isinstance(old, str) and isinstance(new, str) and bool(new.strip())
+        if difference.place == (DATA_VERSION,):
+            return self.data_version is not None and new == self.data_version
+        return False
+
+    def check_names(self, manifests: Mapping[str, list[Any]], report: _Report) -> None:
+        """Report each manifest of the candidate whose names are not the declared one."""
+        if self.data_version is None:
+            return
+        declared = f"not the declared {_text(self.data_version)}"
+        if not manifests:
+            report.add(MANIFEST, f"{DATA_VERSION}: no manifest, {declared}")
+        for place, names in manifests.items():
+            if names != [self.data_version]:
+                found = ", ".join(map(_text, names)) or "nothing"
+                report.add(place, f"{DATA_VERSION}: {found}, {declared}")
+
+
+def compare(
+    contract: list[Path] | None,
+    tables: list[Path] | None,
+    path_map: Path | None,
+    new_data_version: str | None,
+) -> bool:
     """Compare what was given, reference first; return whether all of it is as expected."""
-    paths = _read_path_map(path_map) if path_map else {}
+    if new_data_version is not None and not new_data_version.strip():
+        raise ValueError("--new-data-version needs a name")
+    expected = _Expected(_read_path_map(path_map) if path_map else {}, new_data_version)
     reports = []
     if contract is not None:
-        reports.append(_compare_contracts(contract[0], contract[1], paths))
+        reports.append(_compare_contracts(contract[0], contract[1], expected))
     if tables is not None:
-        reports.append(_compare_tables(tables[0], tables[1], paths))
+        reports.append(_compare_tables(tables[0], tables[1], expected))
     if not reports:
         raise ValueError("Give --contract, --tables or both")
-    passed = [report.passed() for report in reports]
-    return all(passed)
+    for report in reports:
+        report.show()
+    return all(report.passed for report in reports)
 
 
 def _read_path_map(file: Path) -> dict[str, str]:
@@ -114,17 +159,23 @@ def _check_paths(paths: Mapping[str, str], files: Collection[str]) -> None:
         raise ValueError(f"The path map gives the same path to two files: {joined}")
 
 
-def _compare_contracts(reference: Path, candidate: Path, paths: Mapping[str, str]) -> _Report:
+def _compare_contracts(reference: Path, candidate: Path, expected: _Expected) -> _Report:
     old, new = _read_contract(reference), _read_contract(candidate)
-    _check_paths(paths, old.keys())
-    old = {paths.get(file, file): document for file, document in old.items()}
+    _check_paths(expected.paths, old.keys())
+    old = {expected.paths.get(file, file): document for file, document in old.items()}
     report = _Report("contract", len(old))
     for file in _in_both(old, new, report):
         for difference in _differences(old[file], new[file]):
-            if _is_expected(file, difference):
+            if expected.allows(file, difference):
                 report.expected.append(f"{file}: {difference}")
             else:
                 report.add(file, str(difference))
+    manifests = {
+        file: [document[DATA_VERSION]] if DATA_VERSION in document else []
+        for file, document in new.items()
+        if Path(file).name == MANIFEST
+    }
+    expected.check_names(manifests, report)
     return report
 
 
@@ -138,11 +189,17 @@ def _in_both(old: Collection[str], new: Collection[str], report: _Report) -> lis
 
 
 def _read_contract(directory: Path) -> dict[str, Any]:
-    documents = {}
-    for path in directory.rglob("*"):
+    """Every file of the directory: what the JSON ones hold, and the bytes of the others."""
+    documents: dict[str, Any] = {}
+    for path in directory.rglob("*", recurse_symlinks=True):
+        if path.is_dir():
+            continue
+        file = path.relative_to(directory).as_posix()
         if path.suffix in (".json", ".topojson"):
-            file = path.relative_to(directory).as_posix()
             documents[file] = _read_json(path, file)
+        else:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            documents[file] = {"content": f"sha256 {digest}"}
     if not documents:
         raise ValueError(f"No contract files in {directory}")
     return documents
@@ -150,23 +207,40 @@ def _read_contract(directory: Path) -> dict[str, Any]:
 
 def _read_json(path: Path, name: str) -> Any:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return _parse_json(path.read_text(encoding="utf-8"))
     except ValueError as error:
         raise ValueError(f"{name} is not valid JSON: {error}") from error
 
 
-def _compare_tables(reference: Path, candidate: Path, paths: Mapping[str, str]) -> _Report:
+def _parse_json(text: str) -> Any:
+    return json.loads(text, object_pairs_hook=_object)
+
+
+def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """The object of these pairs. Plain `json` would keep only the last of a repeated key."""
+    repeated = [key for key, count in Counter(key for key, _ in pairs).items() if count > 1]
+    if repeated:
+        raise ValueError(f"repeated key {_text(repeated[0])}")
+    return dict(pairs)
+
+
+def _compare_tables(reference: Path, candidate: Path, expected: _Expected) -> _Report:
     """Compare each table by its rows, in any order, counting the repeated ones."""
     old, new = _tables(reference), _tables(candidate)
     report = _Report("tables", len(old))
+    manifests: dict[str, list[Any]] = {}
     with duckdb.connect() as connection:
-        if paths:
-            _check_paths(paths, _files_in(connection, old.values()))
+        if expected.paths:
+            _check_paths(expected.paths, _files_in(connection, old.values()))
         for name in _in_both(old, new, report):
             try:
-                _compare_table(connection, old[name], new[name], paths, report)
-            except (duckdb.Error, json.JSONDecodeError) as error:
+                _compare_table(connection, old[name], new[name], expected, report)
+                names = _data_versions(connection, new[name])
+            except (duckdb.Error, ValueError) as error:
                 raise ValueError(f"{name} cannot be compared: {error}") from error
+            if names is not None:
+                manifests[name] = names
+    expected.check_names(manifests, report)
     return report
 
 
@@ -190,11 +264,20 @@ def _files_in(connection: duckdb.DuckDBPyConnection, tables: Iterable[Path]) -> 
     return files
 
 
+def _data_versions(connection: duckdb.DuckDBPyConnection, table: Path) -> list[Any] | None:
+    """The names of the data version in a table, or None when it has no row of the manifest."""
+    query = f"SELECT path, value FROM {READ[table.suffix]} WHERE parse_filename(file) = ?"
+    rows = connection.execute(query, [str(table), MANIFEST]).fetchall()
+    if not rows:
+        return None
+    return [_parse_json(value) for path, value in rows if _parse_json(path) == [DATA_VERSION]]
+
+
 def _compare_table(
     connection: duckdb.DuckDBPyConnection,
     old: Path,
     new: Path,
-    paths: Mapping[str, str],
+    expected: _Expected,
     report: _Report,
 ) -> None:
     read = READ[old.suffix]
@@ -210,13 +293,19 @@ def _compare_table(
         "CREATE OR REPLACE TEMP TABLE old AS SELECT * REPLACE "
         f"(coalesce(map($from::VARCHAR[], $to::VARCHAR[])[file], file) AS file) "
         f"FROM {read.replace('?', '$table')}",
-        {"from": list(paths), "to": list(paths.values()), "table": str(old)},
+        {
+            "from": list(expected.paths),
+            "to": list(expected.paths.values()),
+            "table": str(old),
+        },
     )
     connection.execute(f"CREATE OR REPLACE TEMP TABLE new AS FROM {read}", [str(new)])
     names = [name for name, *_ in columns[0]]
     missing = _rows_only_in(connection, "old", "new", names)
     extra = _rows_only_in(connection, "new", "old", names)
-    _compare_versions(old.name, missing, extra, report)
+    old_versions, missing = _split_versions(missing)
+    new_versions, extra = _split_versions(extra)
+    _compare_versions(old.name, old_versions, new_versions, expected, report)
     _compare_rows(old.name, missing, extra, report)
 
 
@@ -227,12 +316,9 @@ def _rows_only_in(
     return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
 
 
-def _compare_versions(table: str, missing: list[Row], extra: list[Row], report: _Report) -> None:
-    """Take the version names out of their rows, leaving only the origin some of them carry.
-
-    The origin goes with the first row of the manifest, which a new version name can become.
-    """
-    old, new = _take_versions(missing), _take_versions(extra)
+def _compare_versions(
+    table: str, old: _Versions, new: _Versions, expected: _Expected, report: _Report
+) -> None:
     for file, name in sorted(old.keys() | new.keys()):
         before, after = old.get((file, name), []), new.get((file, name), [])
         place = f"{file} {name}"
@@ -242,31 +328,38 @@ def _compare_versions(table: str, missing: list[Row], extra: list[Row], report: 
         for difference in _differences(
             before[0] if before else MISSING, after[0] if after else MISSING, (name,)
         ):
-            if _is_expected(file, difference):
+            if expected.allows(file, difference):
                 report.expected.append(f"{table}: {file} {difference}")
             else:
                 report.add(table, f"{file} {difference}")
 
 
-def _take_versions(rows: list[Row]) -> dict[tuple[str, str], list[Any]]:
-    versions: dict[tuple[str, str], list[Any]] = {}
-    for row in list(rows):
+def _split_versions(rows: Iterable[Row]) -> tuple[_Versions, list[Row]]:
+    """The versions these rows hold, and the rows left to compare without them.
+
+    Of the row of a version is left only the origin, if it has one. The origin goes with
+    the first row of the manifest, which a new version name can become.
+    """
+    versions: _Versions = {}
+    others = []
+    for row in rows:
         name = _version_name(row)
         if name is None:
+            others.append(row)
             continue
         versions.setdefault((str(row["file"]), name), []).append(_parsed(row, "value"))
-        row.update(path="version rows", value=None)
-        if not any(text for column, text in row.items() if column not in ("file", "path")):
-            rows.remove(row)
-    return versions
+        origin = {**row, "path": "version rows", "value": None}
+        if any(text for column, text in origin.items() if column not in ("file", "path")):
+            others.append(origin)
+    return versions, others
 
 
 def _version_name(row: Row) -> str | None:
-    """The declared field a row holds, when it is one of the manifest."""
+    """The version field a row holds, when it is one of the manifest."""
     if Path(row["file"] or "").name != MANIFEST:
         return None
     path = _parsed(row, "path")
-    return path[0] if len(path) == 1 and path[0] in EXPECTED_FIELDS else None
+    return path[0] if path in ([PIPELINE_VERSION], [DATA_VERSION]) else None
 
 
 def _compare_rows(table: str, missing: list[Row], extra: list[Row], report: _Report) -> None:
@@ -299,20 +392,7 @@ def _row_text(row: Row) -> str:
 
 def _parsed(row: Row, column: str) -> Any:
     text = row[column]
-    return json.loads(text) if text is not None and column in JSON_COLUMNS else text
-
-
-def _is_expected(file: str, difference: _Difference) -> bool:
-    if Path(file).name != MANIFEST or len(difference.place) != 1:
-        return False
-    (name,) = difference.place
-    return (
-        name in EXPECTED_FIELDS
-        and isinstance(difference.new, str)
-        and (
-            isinstance(difference.old, str) or (difference.old is MISSING and EXPECTED_FIELDS[name])
-        )
-    )
+    return _parse_json(text) if text is not None and column in JSON_COLUMNS else text
 
 
 def _differences(old: Any, new: Any, place: tuple[str, ...] = ()) -> Iterator[_Difference]:
