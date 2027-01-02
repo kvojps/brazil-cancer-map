@@ -12,6 +12,8 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Eixo**: Um agrupamento temático dos Indicadores de um Observatório. Cada Observatório tem os seus, e cada Indicador pertence a exatamente um.
 
+**Panorama**: O Eixo que descreve o tamanho do problema. Reúne a Tendência de mortalidade e, no câncer, também os casos novos esperados (incidência estimada).
+
 **Indicador**: Uma medida publicada no mapa (por exemplo, cobertura de mamografia), definida por fonte, recorte geográfico e período.
 
 **Mapa inicial**: O mapa do Brasil por município que abre cada Observatório, com suas Leituras e acesso à consulta municipal completa no próprio dashboard. A cor nunca expressa posição entre municípios. _Evitar_: para a raiz do site, que é a Página do conjunto.
@@ -24,11 +26,13 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Tendência**: A direção recente de um indicador, em uma de quatro classes: melhorando, piorando, estável (sabemos que quase não mudou) ou sem direção clara (a mudança é incerta demais para dizer). Quando nem há casos suficientes para calcular, o indicador fica como dado insuficiente, que não é uma Tendência. Aparece na linha de todo indicador que a tenha e é uma das leituras do Mapa inicial, a padrão quando não há Situação. "Melhorando" depende do indicador: para a mortalidade, é cair; para a cobertura, é subir. É sempre medida como variação percentual anual, em relação ao próprio valor do indicador. _Evitar_: pontos percentuais para expressar a Tendência. _Evitar_: "estável" para uma série que só não mostrou mudança significativa.
 
-**Ação**: Um próximo passo concreto de prevenção, cuidado ou acesso a direitos, associado a um indicador ou oferecido num eixo sem indicador pertinente. É orientação geral, disponível mesmo quando o dado é insuficiente, e não uma conduta individual determinada pela situação do município.
+**Tendência de mortalidade**: A variação da taxa de mortalidade ao longo do tempo. Só ela pinta o mapa; o painel do Meu município também mostra a taxa de mortalidade, sem contagem de óbitos e sem Situação, porque a mortalidade não tem Referência.
+
+**Ação**: Um próximo passo concreto de prevenção, cuidado ou acesso a direitos, associado a um indicador ou oferecido num eixo sem indicador pertinente. É orientação geral, disponível mesmo quando o dado é insuficiente, e não uma conduta individual determinada pela situação do município. A única exceção é o socorro: onde não há SAMU, a Ação não manda ligar 192 e orienta a procurar o serviço de emergência da cidade.
 
 **Referência**: O valor com que a situação de um indicador é comparada. É a meta oficial (por exemplo, 100% dos casos tratados em até 60 dias); indicador sem meta compatível não tem Referência. Nunca é um ranking entre municípios.
 
-**Situação**: O valor do indicador no período consolidado mais recente, em classes fixas. São quatro: menos de 25%, de 25% a 50%, de 50% até a Referência e atingiu a Referência. Quando menos é melhor, como no tabagismo, são só duas: atingiu a meta ou acima da meta. O período é o último ano, salvo no indicador que declara somar mais de um. É a cor do modo "como está hoje" do Mapa inicial e aparece na linha do indicador. Indicador sem Referência não tem Situação. Nunca depende do valor de outros municípios. _Evitar_: "perto" e "longe".
+**Situação**: O valor do indicador no período consolidado mais recente, em classes fixas. São quatro: menos de 25%, de 25% a 50%, de 50% até a Referência e atingiu a Referência. Quando menos é melhor, como no tabagismo, são só duas: atingiu a meta ou acima da meta. Quando o valor é sim ou não, como na Cobertura do SAMU, também são duas: tem ou não tem. O período é o último ano, salvo no indicador que declara somar mais de um. É a cor do modo "como está hoje" do Mapa inicial e aparece na linha do indicador. Indicador sem Referência não tem Situação. Nunca depende do valor de outros municípios. _Evitar_: "perto" e "longe".
 
 **Região imediata**: O grupo de municípios vizinhos definido pelo IBGE cujo dado substitui o de um município com poucos casos, tanto no Mapa inicial quanto no Meu município. Para o cidadão, aparece como "toda a região de X". _Evitar_: "agregado" em texto para o público.
 
@@ -46,11 +50,7 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 **Eixos do câncer**: Prevenção, Detecção precoce, Acesso ao tratamento e Panorama.
 
-**Panorama**: O Eixo do câncer que descreve o tamanho do problema: casos novos esperados (incidência estimada) e a tendência de mortalidade.
-
 **Tipo de câncer**: O recorte por localização do câncer (por exemplo mama ou próstata) que filtra os indicadores do mapa. A visão padrão é "Todos os cânceres", e o seletor oferece mama, colo do útero, próstata, colorretal e pulmão. Quando um eixo não tem indicador para um tipo, ele mostra por que não tem.
-
-**Tendência de mortalidade**: A variação da taxa de mortalidade ao longo do tempo. Só ela pinta o mapa; o painel do Meu município também mostra a taxa de mortalidade, sem contagem de óbitos e sem Situação, porque a mortalidade não tem Referência.
 
 **Até 60 dias**: O Indicador da parte dos casos que começam o tratamento em até 60 dias do diagnóstico, o prazo garantido por lei, contada entre os que começaram por quimioterapia ou radioterapia. Sua Situação soma os três últimos anos consolidados.
 
@@ -60,6 +60,10 @@ Cada palavra tem um só significado em todos os Observatórios. Os termos comuns
 
 ## Coração e AVC
 
-Os demais termos entram com as decisões da v1.
+**Eixos do Coração e AVC**: Prevenção, Socorro e hospital e Panorama.
+
+**Doença**: O recorte que filtra os indicadores do Coração e AVC: o conjunto das doenças do coração e da circulação, que é a visão padrão, o infarto ou o AVC. Equivale ao Tipo de câncer. _Evitar_: "tipo", que é do câncer.
+
+**Cobertura do SAMU**: Se o município é atendido pelo SAMU 192, segundo o Ministério da Saúde. Não mede o tempo de chegada nem o número de ambulâncias, e onde não há SAMU pode existir outro serviço de socorro. _Evitar_: "sem socorro" para o município sem SAMU.
 
 **Causa mal registrada**: A causa de uma morte que o atestado não define ou descreve de forma vaga, como parada cardíaca. Quando o registro muda, a Tendência pode mudar sem que a saúde tenha mudado; por isso, a direção das mortes só aparece quando se mantém ao estimar o destino dessas mortes. _Evitar_: "código garbage"; e "Dado insuficiente" para esses casos, que é ter poucos casos.
